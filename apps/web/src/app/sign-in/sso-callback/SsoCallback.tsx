@@ -57,7 +57,7 @@ export function SsoCallback({ returnTo, legal }: SsoCallbackProps) {
   const consentRef = useRef<HTMLInputElement>(null);
 
   const startHref = (notice: GoogleNotice) =>
-    `/sign-in/new?${new URLSearchParams({ google: notice, redirect_url: returnTo }).toString()}`;
+    `/sign-in?${new URLSearchParams({ google: notice, redirect_url: returnTo }).toString()}`;
 
   /**
    * Whether Clerk's bot check refused the call, returned or thrown. A refusal
