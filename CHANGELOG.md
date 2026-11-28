@@ -1,3 +1,11 @@
+## [1.580.1](https://github.com/featherweight-design/concert-crawl/compare/v1.580.0...v1.580.1) (2026-11-28)
+
+
+### Bug Fixes
+
+* **auth:** mount Clerk's bot check on the Google callback ([cfb80ef](https://github.com/featherweight-design/concert-crawl/commit/cfb80efcc92dc7f24bf5826f75f652225ba16638)), closes [#clerk-captcha](https://github.com/featherweight-design/concert-crawl/issues/clerk-captcha)
+* **auth:** report thrown and bot-check captcha refusals on the callback ([78dfa86](https://github.com/featherweight-design/concert-crawl/commit/78dfa86ce2a93e8c6c5f27eabd098ee05eb44e7c))
+
 # [1.580.0](https://github.com/featherweight-design/concert-crawl/compare/v1.579.0...v1.580.0) (2026-11-28)
 
 
