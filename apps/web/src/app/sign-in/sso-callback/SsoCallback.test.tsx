@@ -148,6 +148,21 @@ describe('SsoCallback', () => {
     );
   });
 
+  it('reports a bot-check refusal Clerk throws, not only one it returns', async () => {
+    mocks.signUp.status = 'missing_requirements';
+    mocks.signUp.isTransferable = true;
+    mocks.signIn.create.mockRejectedValue(clerkError(400, 'captcha_invalid'));
+    renderCallback('/events');
+    await settle();
+    expect(mocks.replace).toHaveBeenCalledWith(
+      '/sign-in/new?google=failed&redirect_url=%2Fevents',
+    );
+    expect(mocks.captureException).toHaveBeenCalledWith(
+      expect.objectContaining({ message: 'sso-callback-captcha' }),
+      { tags: { site: 'sso-callback-captcha' } },
+    );
+  });
+
   it('waits for Clerk before deciding anything', async () => {
     mocks.clerk.loaded = false;
     renderCallback();
@@ -284,6 +299,24 @@ describe('SsoCallback', () => {
     );
   });
 
+  it('tags a bot check that throws a captcha refusal as captcha', async () => {
+    resolveFn()?.mockRejectedValue(clerkError(400, 'captcha_invalid'));
+    mocks.signIn.status = 'complete';
+    renderCallback();
+    await settle();
+    expect(mocks.replace).toHaveBeenCalledWith(
+      '/sign-in/new?google=failed&redirect_url=%2Fevents',
+    );
+    expect(mocks.captureException).toHaveBeenCalledWith(
+      expect.objectContaining({ message: 'sso-callback-captcha' }),
+      { tags: { site: 'sso-callback-captcha' } },
+    );
+    expect(mocks.captureException).not.toHaveBeenCalledWith(
+      expect.objectContaining({ message: 'sso-callback-protect-failed' }),
+      expect.anything(),
+    );
+  });
+
   it('goes to the failed line when finishing the sign-in fails', async () => {
     mocks.signIn.status = 'complete';
     mocks.signIn.finalize.mockResolvedValue({ error: { code: 'x' } });
@@ -390,7 +423,11 @@ describe('SsoCallback, consent still needed', () => {
     expect(screen.getByText(COPY.google.failed)).toBeInTheDocument();
     expect(mocks.signUp.finalize).not.toHaveBeenCalled();
     expect(captchaMount()).not.toBeNull();
-    // A second press clears the strip until Clerk answers again.
+    expect(mocks.captureException).toHaveBeenCalledWith(
+      expect.objectContaining({ message: 'sso-callback-captcha' }),
+      { tags: { site: 'sso-callback-captcha' } },
+    );
+    // A second press that fails for another reason drops the strip.
     mocks.signUp.update.mockResolvedValue({ error: { code: 'x' } });
     make();
     await settle();
