@@ -47,7 +47,8 @@ const redirectTo = (path: string): NextResponse =>
  * CONCERT-CRAWL-WEB-E). The clears ride on the redirect response instead.
  */
 export async function GET(request: NextRequest): Promise<NextResponse> {
-  // TEMPORARY (2026-11-28) timing, removed with the fix it measures.
+  // TEMPORARY (2026-11-28) timing, removed with the fix it measures. Sent only
+  // from the hand-off's own return below; the early redirects are not a sign-up.
   const started = performance.now();
   const { userId, getToken } = await auth();
   const authMs = Math.round(performance.now() - started);
