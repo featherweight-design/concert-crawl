@@ -83,7 +83,7 @@ describe('the password estimator loads lazily', () => {
   });
 
   // The failure path: each planted import, with or without an extension, must be caught, and the lazy forms must not be.
-  const panel = join(SRC, 'components/auth/flow/StrengthPanel.tsx');
+  const panel = join(SRC, 'components/auth/StrengthPanel.tsx');
   it.each([
     ['import { estimate } from "../../lib/auth/strength-estimator";'],
     ['import { estimate } from "@/lib/auth/strength-estimator";'],
