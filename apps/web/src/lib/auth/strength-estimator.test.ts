@@ -5,7 +5,7 @@
 // `/sign-in/forgot` here). "Player" is The 99's word for the person signing up.
 //
 // G3, the estimator's agreement with Clerk (live password strength R1c). CI never calls Clerk: `strength-fixture.json` holds
-// the dev instance's recorded answers (`pnpm record:clerk-strength`), and these tests hold the meter to them. Clerk's line is
+// the dev instance's recorded answers (recorded in The 99 by `pnpm record:clerk-strength`; no such script here), and these tests hold the meter to them. Clerk's line is
 // `min_zxcvbn_strength` 2. The estimator may err weak (Weak where Clerk accepts) but never the other way.
 import { describe, expect, it } from 'vitest';
 import fixture from './strength-fixture.json';
