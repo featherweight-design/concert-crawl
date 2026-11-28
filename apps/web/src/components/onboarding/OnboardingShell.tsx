@@ -1,7 +1,6 @@
 'use client';
 
 import { useState, useRef, useEffect, useCallback } from 'react';
-import { useRouter } from 'next/navigation';
 import { ProgressDots } from './ProgressDots';
 import { CCClusterMark } from '@/components/brand/cc-cluster-mark/CCClusterMark';
 import { CCWordmark } from '@/components/brand/cc-wordmark/CCWordmark';
@@ -18,6 +17,7 @@ import { SkipRail, type SkipMode } from './SkipRail';
 import { useOnboardingSuggestions } from './lib/use-pick-suggestions';
 import { useArtistSearch } from '@/components/consumer/artist-picker/lib/use-artist-search';
 import { useArtistPicksCommit } from './lib/use-artist-picks-commit';
+import { leaveTour } from './lib/leave-tour';
 import { useMarkOnboarded } from './lib/use-mark-onboarded';
 import { reportSignupTiming } from '@/lib/auth/signup-timing';
 import type { ArtistSearchState } from '@/components/consumer/artist-picker/lib/use-artist-search';
@@ -202,7 +202,6 @@ export function OnboardingShell({
   genres = [],
 }: OnboardingShellProps = {}) {
   const [index, setIndex] = useState(0);
-  const router = useRouter();
   const markOnboarded = useMarkOnboarded();
   const mobileScrollRef = useRef<HTMLDivElement>(null);
   const total = FLOW.length;
@@ -449,9 +448,10 @@ export function OnboardingShell({
       clearPicks(SEARCH_PICKS_KEY);
       clearPicks(STEP_INDEX_KEY);
       // Marked done before leaving (synchronously), so the proxy lets the
-      // visitor through on the very next request.
+      // visitor through on the very next request. A full load, never
+      // `router.push`: see `leaveTour`.
       markOnboarded();
-      router.push(finishHref);
+      leaveTour(finishHref);
       return;
     }
     // The only step whose CTA writes anything. `commit` advances itself once

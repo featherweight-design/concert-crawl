@@ -1,6 +1,5 @@
 'use client';
 
-import Link from 'next/link';
 import { useMarkOnboarded } from './lib/use-mark-onboarded';
 import { ONBOARDING_COPY } from './definitions/copy';
 import { DEFAULT_RETURN_PATH } from '@/lib/auth/intent';
@@ -82,7 +81,9 @@ export const SkipRail = ({ mode }: { mode: SkipMode }) => {
   const markOnboarded = useMarkOnboarded();
   // Skipping counts as done, exactly like finishing. The mark is synchronous
   // (a cookie, then a background stamp), so the link navigates as it always
-  // did: same look, copy and focus order. A middle-click opens a new tab
+  // did: same look, copy and focus order. A plain anchor, never `next/link`:
+  // the client router can replay a bounce back to the tour from memory (see
+  // `leaveTour`), and a full load always asks the server. A middle-click opens a new tab
   // without a click event, so it is marked through onAuxClick.
   const leave = (): void => {
     dropPickMirrors();
@@ -99,14 +100,14 @@ export const SkipRail = ({ mode }: { mode: SkipMode }) => {
         }}
       >
         <div style={{ display: 'flex', justifyContent: 'flex-end' }}>
-          <Link
+          <a
             href={mode.href}
             style={LOUD_LINK}
             onClick={leave}
             onAuxClick={leave}
           >
             {copy.midIntent(mode.destinationLabel)}
-          </Link>
+          </a>
         </div>
         <div
           role="status"
@@ -128,13 +129,13 @@ export const SkipRail = ({ mode }: { mode: SkipMode }) => {
   }
 
   return (
-    <Link
+    <a
       href={mode.kind === 'menu' ? DEFAULT_RETURN_PATH : mode.href}
       style={QUIET_LINK}
       onClick={leave}
       onAuxClick={leave}
     >
       {mode.kind === 'menu' ? copy.menu : copy.default}
-    </Link>
+    </a>
   );
 };

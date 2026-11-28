@@ -11,10 +11,15 @@ import {
   fireEvent,
 } from '@testing-library/react';
 
-const push = vi.fn();
-
+// Leaving the tour is a full page load (`leave-tour.ts`). The router mock
+// stays so a regression back to `router.push` fails loudly here.
+const leaveTour = vi.fn();
+vi.mock('./lib/leave-tour', () => ({
+  leaveTour: (href: string) => leaveTour(href),
+}));
+const routerPush = vi.fn();
 vi.mock('next/navigation', () => ({
-  useRouter: () => ({ push }),
+  useRouter: () => ({ push: routerPush }),
 }));
 
 // The mark itself is its own module's business (use-mark-onboarded). Here it
@@ -158,7 +163,8 @@ Object.defineProperty(window, 'matchMedia', {
 });
 
 beforeEach(() => {
-  push.mockClear();
+  leaveTour.mockClear();
+  routerPush.mockClear();
   markOnboarded.mockClear();
   fetchArtistSuggestions.mockReset();
   fetchArtistSuggestions.mockResolvedValue(SUGGESTIONS);
@@ -258,7 +264,18 @@ describe('OnboardingShell — post-auth tour (#794)', () => {
     expect(primaryCtas()[0]!.textContent).toBe(nav.finishButton(null));
     next();
     expect(markOnboarded).toHaveBeenCalledTimes(1);
-    expect(push).toHaveBeenCalledWith('/events');
+    expect(leaveTour).toHaveBeenCalledWith('/events');
+  });
+
+  it('leaves with a full page load, never the client router (bounce replay)', () => {
+    // Next's client router remembers a mid-tour bounce from the destination
+    // back to /onboarding and replays it on `router.push`, sending no request:
+    // Start browsing did nothing (Hugh's staging walk, 2026-11-28).
+    renderShell();
+    advanceToEnd();
+    next();
+    expect(leaveTour).toHaveBeenCalledWith('/events');
+    expect(routerPush).not.toHaveBeenCalled();
   });
 
   it('records the tour as done before Finish leaves (onboarding required)', () => {
@@ -268,9 +285,9 @@ describe('OnboardingShell — post-auth tour (#794)', () => {
     advanceToEnd();
     next();
     expect(markOnboarded).toHaveBeenCalledTimes(1);
-    expect(push).toHaveBeenCalledWith('/events');
+    expect(leaveTour).toHaveBeenCalledWith('/events');
     expect(markOnboarded.mock.invocationCallOrder[0]).toBeLessThan(
-      push.mock.invocationCallOrder[0]!,
+      leaveTour.mock.invocationCallOrder[0]!,
     );
   });
 
@@ -284,7 +301,7 @@ describe('OnboardingShell — post-auth tour (#794)', () => {
     expect(primaryCtas()[0]!.textContent).toBe(nav.finishButton(null));
     next();
     expect(markOnboarded).toHaveBeenCalledTimes(1);
-    expect(push).toHaveBeenCalledWith('/events/e1');
+    expect(leaveTour).toHaveBeenCalledWith('/events/e1');
   });
 
   it('sends an unsafe return path to the default instead of following it', () => {
@@ -292,7 +309,7 @@ describe('OnboardingShell — post-auth tour (#794)', () => {
     advanceToEnd();
     next();
     expect(markOnboarded).toHaveBeenCalledTimes(1);
-    expect(push).toHaveBeenCalledWith('/events');
+    expect(leaveTour).toHaveBeenCalledWith('/events');
   });
 
   it('ends by returning the visitor to their pending show, intent attached', () => {
@@ -305,7 +322,7 @@ describe('OnboardingShell — post-auth tour (#794)', () => {
     expect(primaryCtas()[0]!.textContent).toBe(nav.finishButton('Geese'));
     next();
     expect(markOnboarded).toHaveBeenCalledTimes(1);
-    expect(push).toHaveBeenCalledWith(
+    expect(leaveTour).toHaveBeenCalledWith(
       `/events/e1?intent=watch%3A${EVENT_ID}&label=Geese`,
     );
   });
@@ -322,7 +339,7 @@ describe('OnboardingShell — post-auth tour (#794)', () => {
     advanceToEnd();
     next();
     expect(markOnboarded).toHaveBeenCalledTimes(1);
-    expect(push).toHaveBeenCalledWith(
+    expect(leaveTour).toHaveBeenCalledWith(
       `/events/e1?intent=watch%3A${EVENT_ID}&label=Geese&tier=premium`,
     );
   });
