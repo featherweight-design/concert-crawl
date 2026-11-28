@@ -59,6 +59,18 @@ export function SsoCallback({ returnTo, legal }: SsoCallbackProps) {
   const startHref = (notice: GoogleNotice) =>
     `/sign-in/new?${new URLSearchParams({ google: notice, redirect_url: returnTo }).toString()}`;
 
+  /**
+   * Whether Clerk's bot check refused the call, returned or thrown. A refusal
+   * is reported, since a challenged Google return is otherwise just "failed".
+   */
+  function reportCaptcha(refusal: unknown): boolean {
+    if (classifySignUpError(refusal) !== 'captcha') return false;
+    Sentry.captureException(new Error('sso-callback-captcha'), {
+      tags: { site: 'sso-callback-captcha' },
+    });
+    return true;
+  }
+
   async function finalize(which: 'signIn' | 'signUp'): Promise<boolean> {
     const navigate = async ({
       session,
@@ -106,10 +118,12 @@ export function SsoCallback({ returnTo, legal }: SsoCallbackProps) {
         // Google may have been started from either page: settle both flows.
         await resolve('signIn');
         await resolve('signUp');
-      } catch {
-        Sentry.captureException(new Error('sso-callback-protect-failed'), {
-          tags: { site: 'sso-callback-protect-failed' },
-        });
+      } catch (err) {
+        if (!reportCaptcha(err)) {
+          Sentry.captureException(new Error('sso-callback-protect-failed'), {
+            tags: { site: 'sso-callback-protect-failed' },
+          });
+        }
         router.replace(startHref('failed'));
         return;
       }
@@ -125,6 +139,7 @@ export function SsoCallback({ returnTo, legal }: SsoCallbackProps) {
       if (outcome === 'signInTransfer') {
         // Started from the sign-up page by someone who already has an account:
         // it becomes the sign-in it should have been. Never the other way.
+        let refusal: unknown = null;
         try {
           const { error } = await signIn.create({ transfer: true });
           if (
@@ -134,14 +149,11 @@ export function SsoCallback({ returnTo, legal }: SsoCallbackProps) {
           ) {
             return;
           }
-          if (classifySignUpError(error) === 'captcha') {
-            Sentry.captureException(new Error('sso-callback-captcha'), {
-              tags: { site: 'sso-callback-captcha' },
-            });
-          }
-        } catch {
-          // Falls to the failed note below.
+          refusal = error;
+        } catch (err) {
+          refusal = err;
         }
+        reportCaptcha(refusal);
         router.replace(startHref('failed'));
         return;
       }
@@ -172,7 +184,7 @@ export function SsoCallback({ returnTo, legal }: SsoCallbackProps) {
     }
     setBusy(true);
     setFailed(false);
-    setCaptchaFailed(false);
+    let refusal: unknown = null;
     try {
       const { error } = await signUp.update({ legalAccepted: true });
       if (
@@ -182,12 +194,13 @@ export function SsoCallback({ returnTo, legal }: SsoCallbackProps) {
       ) {
         return;
       }
-      // Clerk's bot check refused the press: say so, as sign-up does, and
-      // leave its widget in the mount below for the next press.
-      setCaptchaFailed(classifySignUpError(error) === 'captcha');
-    } catch {
-      // Falls to the failed line below.
+      refusal = error;
+    } catch (err) {
+      refusal = err;
     }
+    // Clerk's bot check refused the press: say so, as sign-up does. Its widget
+    // stays in the mount below for the next press.
+    setCaptchaFailed(reportCaptcha(refusal));
     setFailed(true);
     setBusy(false);
   }
