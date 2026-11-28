@@ -43,11 +43,16 @@ vi.mock('@clerk/nextjs', () => ({
 vi.mock('next/navigation', () => ({
   useRouter: () => ({ replace: mocks.replace }),
 }));
+vi.mock('@clerk/nextjs/errors', () => ({
+  isClerkAPIResponseError: (err: unknown) =>
+    Boolean(err && typeof err === 'object' && 'errors' in err),
+}));
 vi.mock('@sentry/nextjs', () => ({
   captureException: mocks.captureException,
 }));
 
 import { AUTH_FLOW_COPY } from '@/components/auth/flow/definitions/copy';
+import { SIGN_UP_COPY } from '@/app/sign-up/definitions/copy';
 import { SIGN_IN_COPY } from '../definitions/copy';
 import { SsoCallback } from './SsoCallback';
 
@@ -58,6 +63,11 @@ const legal = { terms: <p>The terms.</p>, privacy: <p>The privacy policy.</p> };
 const renderCallback = (returnTo = '/events') =>
   render(<SsoCallback returnTo={returnTo} legal={legal} />);
 const settle = () => act(async () => {});
+const clerkError = (status: number, ...codes: string[]) => ({
+  status,
+  errors: codes.map((code) => ({ code })),
+});
+const captchaMount = () => document.getElementById('clerk-captcha');
 
 // Runs `navigate` the way Clerk's finalize does.
 const finalizeRuns = (
@@ -110,6 +120,32 @@ describe('SsoCallback', () => {
     ).toBeInTheDocument();
     expect(screen.getByText(COPY.google.returnBody)).toBeInTheDocument();
     await settle();
+  });
+
+  it("mounts Clerk's bot-check target while it settles the return", async () => {
+    // Without it, a check Clerk asks for here fails captcha_invalid.
+    renderCallback();
+    expect(captchaMount()).not.toBeNull();
+    expect(screen.queryByText(SIGN_UP_COPY.bot.title)).toBeNull();
+    await settle();
+  });
+
+  it('tells Sentry, and goes to the failed note, when the bot check refuses the transfer', async () => {
+    mocks.signUp.status = 'missing_requirements';
+    mocks.signUp.isTransferable = true;
+    mocks.signIn.create.mockResolvedValue({
+      error: clerkError(400, 'captcha_invalid'),
+    });
+    renderCallback('/events');
+    await settle();
+    expect(mocks.signIn.finalize).not.toHaveBeenCalled();
+    expect(mocks.replace).toHaveBeenCalledWith(
+      '/sign-in/new?google=failed&redirect_url=%2Fevents',
+    );
+    expect(mocks.captureException).toHaveBeenCalledWith(
+      expect.objectContaining({ message: 'sso-callback-captcha' }),
+      { tags: { site: 'sso-callback-captcha' } },
+    );
   });
 
   it('waits for Clerk before deciding anything', async () => {
@@ -333,6 +369,32 @@ describe('SsoCallback, consent still needed', () => {
     expect(
       screen.getByRole('button', { name: COPY.googleConsent.submit }),
     ).not.toHaveAttribute('aria-busy');
+  });
+
+  it("keeps Clerk's bot-check target on the consent box", async () => {
+    await toConsent();
+    expect(captchaMount()).not.toBeNull();
+    expect(screen.queryByText(SIGN_UP_COPY.bot.title)).toBeNull();
+  });
+
+  it('shows the bot check, not only the failed line, when Clerk refuses it', async () => {
+    await toConsent();
+    mocks.signUp.update.mockResolvedValue({
+      error: clerkError(400, 'captcha_invalid'),
+    });
+    fireEvent.click(screen.getByRole('checkbox'));
+    make();
+    await settle();
+    expect(screen.getByText(SIGN_UP_COPY.bot.title)).toBeInTheDocument();
+    expect(screen.getByText(SIGN_UP_COPY.bot.body)).toBeInTheDocument();
+    expect(screen.getByText(COPY.google.failed)).toBeInTheDocument();
+    expect(mocks.signUp.finalize).not.toHaveBeenCalled();
+    expect(captchaMount()).not.toBeNull();
+    // A second press clears the strip until Clerk answers again.
+    mocks.signUp.update.mockResolvedValue({ error: { code: 'x' } });
+    make();
+    await settle();
+    expect(screen.queryByText(SIGN_UP_COPY.bot.title)).toBeNull();
   });
 
   it('"Not now" goes back to the start with a cancelled note', async () => {

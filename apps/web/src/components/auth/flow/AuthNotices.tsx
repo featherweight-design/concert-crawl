@@ -83,3 +83,32 @@ export function AuthIconTile({
     </span>
   );
 }
+
+/**
+ * Clerk's bot check: the drawn "One quick check" strip while it holds the
+ * press or after it failed (board `05/signup-bot-check-m`), and the
+ * `#clerk-captcha` mount Clerk draws its widget into. The mount must be in the
+ * page whenever Clerk may ask, or the call fails with `captcha_invalid`, so it
+ * renders whether or not the strip shows. One per page: Clerk finds it by id.
+ */
+export function BotCheck({
+  visible,
+  title,
+  body,
+}: {
+  visible: boolean;
+  title: string;
+  body: string;
+}) {
+  return (
+    <>
+      {visible ? (
+        <div role="status" className="flex flex-col gap-1">
+          <b className="text-sm text-fg">{title}</b>
+          <span className="text-[13px] text-fg-muted">{body}</span>
+        </div>
+      ) : null}
+      <div id="clerk-captcha" className="empty:hidden" />
+    </>
+  );
+}

@@ -30,7 +30,11 @@ import { CodeBoxes } from '@/components/auth/flow/CodeBoxes';
 import { ConsentCheck, LegalLink } from '@/components/auth/flow/ConsentCheck';
 import { AUTH_FLOW_COPY } from '@/components/auth/flow/definitions/copy';
 import { LegalSheet } from '@/components/auth/flow/LegalSheet';
-import { AuthBanner, StepTrail } from '@/components/auth/flow/AuthNotices';
+import {
+  AuthBanner,
+  BotCheck,
+  StepTrail,
+} from '@/components/auth/flow/AuthNotices';
 import {
   classifyCodeError,
   classifySignUpError,
@@ -541,15 +545,11 @@ export function SignUpFlow({
           ) : null}
           {FLOW.consent.end}
         </ConsentCheck>
-        {/* Clerk draws its bot check here when it needs one. It must be
-            mounted: without it the call fails with `captcha_invalid`. */}
-        {botVisible ? (
-          <div role="status" className="flex flex-col gap-1">
-            <b className="text-sm text-fg">{COPY.bot.title}</b>
-            <span className="text-[13px] text-fg-muted">{COPY.bot.body}</span>
-          </div>
-        ) : null}
-        <div id="clerk-captcha" className="empty:hidden" />
+        <BotCheck
+          visible={botVisible}
+          title={COPY.bot.title}
+          body={COPY.bot.body}
+        />
         <div aria-live="polite">
           {failed ? <AuthErrorLine>{SIGN_IN_COPY.failed}</AuthErrorLine> : null}
           {throttle.remaining > 0 ? (
