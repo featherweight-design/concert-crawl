@@ -19,6 +19,7 @@ import { useOnboardingSuggestions } from './lib/use-pick-suggestions';
 import { useArtistSearch } from '@/components/consumer/artist-picker/lib/use-artist-search';
 import { useArtistPicksCommit } from './lib/use-artist-picks-commit';
 import { useMarkOnboarded } from './lib/use-mark-onboarded';
+import { reportSignupTiming } from '@/lib/auth/signup-timing';
 import type { ArtistSearchState } from '@/components/consumer/artist-picker/lib/use-artist-search';
 import {
   ARTIST_PICKS_KEY,
@@ -266,6 +267,11 @@ export function OnboardingShell({
     () => new Set(),
   );
   const [picksHydrated, setPicksHydrated] = useState(false);
+  // TEMPORARY (2026-11-28): the tour's first paint ends a sign-up's timing
+  // record. Removed with the fix it measures; see lib/auth/signup-timing.
+  useEffect(() => {
+    reportSignupTiming();
+  }, []);
   useEffect(() => {
     setPickedGenres(new Set(readPicks(GENRE_PICKS_KEY)));
     setPickedArtists(new Set(readPicks(ARTIST_PICKS_KEY)));

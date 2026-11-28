@@ -26,6 +26,7 @@ import {
 import { IntentCard } from '@/components/auth/flow/IntentCard';
 import type { IntentSubject } from '@/lib/auth/intent-subject';
 import { ssoCallbackUrl } from '@/lib/auth/sso';
+import { markSignupStage } from '@/lib/auth/signup-timing';
 import { CodeBoxes } from '@/components/auth/flow/CodeBoxes';
 import { ConsentCheck, LegalLink } from '@/components/auth/flow/ConsentCheck';
 import { AUTH_FLOW_COPY } from '@/components/auth/flow/definitions/copy';
@@ -277,6 +278,7 @@ export function SignUpFlow({
   async function finish(): Promise<boolean> {
     const { error } = await signUp.finalize({
       navigate: async ({ session, decorateUrl }) => {
+        markSignupStage('navigate');
         const task = session?.currentTask;
         if (task) {
           // eslint-disable-next-line @next/next/no-location-assign-relative-destination -- the task page needs a full load, not a client transition
@@ -338,6 +340,7 @@ export function SignUpFlow({
           setCodeLine('failed');
         } else {
           verified.current = true;
+          markSignupStage('done');
           setScreen('done');
           if (!(await finish())) {
             setScreen('verify');

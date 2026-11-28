@@ -13,6 +13,7 @@ import {
   sanitizeReturnPath,
 } from '@/lib/auth/intent';
 import { decodePendingTier } from '@/lib/auth/pending-tier';
+import { reportSignupServerTiming } from '@/lib/auth/signup-timing-server';
 
 /**
  * Whether a sanitized destination already points at the tour. Compared as a
@@ -46,7 +47,12 @@ const redirectTo = (path: string): NextResponse =>
  * CONCERT-CRAWL-WEB-E). The clears ride on the redirect response instead.
  */
 export async function GET(request: NextRequest): Promise<NextResponse> {
+  // TEMPORARY (2026-11-28) timing, removed with the fix it measures.
+  const started = performance.now();
   const { userId, getToken } = await auth();
+  const authMs = Math.round(performance.now() - started);
+  let redeemMs: number | null = null;
+  let redeemStatus: number | null = null;
   if (!userId) return redirectTo('/sign-in');
 
   const secret = process.env.INVITE_COOKIE_SECRET;
@@ -59,6 +65,7 @@ export async function GET(request: NextRequest): Promise<NextResponse> {
   // failed call leaves the cookie for the next visit to retry.
   let clearInvite = false;
   if (verified) {
+    const redeemStarted = performance.now();
     try {
       const token = await getToken();
       const apiUrl = process.env.NEXT_PUBLIC_API_URL ?? 'http://localhost:3001';
@@ -70,6 +77,7 @@ export async function GET(request: NextRequest): Promise<NextResponse> {
         },
         body: JSON.stringify({ code: verified.code }),
       });
+      redeemStatus = res.status;
       if (res.ok || res.status === 409) {
         clearInvite = true;
       } else {
@@ -85,7 +93,9 @@ export async function GET(request: NextRequest): Promise<NextResponse> {
       // Network failure — leave the cookie so the next load can retry.
       console.warn('[auth/complete] redeem-code fetch failed', { err });
     }
+    redeemMs = Math.round(performance.now() - redeemStarted);
   }
+  reportSignupServerTiming({ authMs, redeemMs, redeemStatus });
 
   // Where the visitor was headed before the funnel took over (#1226). The
   // cookie is signed, but it is still a redirect target, so it is re-sanitised
