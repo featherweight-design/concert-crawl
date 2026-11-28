@@ -1,3 +1,11 @@
+## [1.580.2](https://github.com/featherweight-design/concert-crawl/compare/v1.580.1...v1.580.2) (2026-11-28)
+
+
+### Bug Fixes
+
+* **auth:** harden the temporary sign-up timing ([07343c3](https://github.com/featherweight-design/concert-crawl/commit/07343c377bd46f42cfe98dcdb34ad316a81f972e))
+* **auth:** temporary staging timing for the sign-up hand-off ([9515d6f](https://github.com/featherweight-design/concert-crawl/commit/9515d6f953d03c33f91f2c327535c5a8873978b1))
+
 ## [1.580.1](https://github.com/featherweight-design/concert-crawl/compare/v1.580.0...v1.580.1) (2026-11-28)
 
 
