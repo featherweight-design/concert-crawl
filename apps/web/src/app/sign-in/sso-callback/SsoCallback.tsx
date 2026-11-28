@@ -5,6 +5,7 @@ import * as Sentry from '@sentry/nextjs';
 import { useRouter } from 'next/navigation';
 import { useEffect, useRef, useState } from 'react';
 import { AuthErrorLine } from '@/components/auth/flow/AuthField';
+import { BotCheck } from '@/components/auth/flow/AuthNotices';
 import { AuthHeading, AuthPage } from '@/components/auth/flow/AuthPage';
 import {
   GoogleButton,
@@ -14,6 +15,7 @@ import {
 import { ConsentCheck, LegalLink } from '@/components/auth/flow/ConsentCheck';
 import { AUTH_FLOW_COPY } from '@/components/auth/flow/definitions/copy';
 import { LegalSheet } from '@/components/auth/flow/LegalSheet';
+import { classifySignUpError } from '@/lib/auth/clerk-errors';
 import { decideCallback, type GoogleNotice } from '@/lib/auth/sso';
 import { AuthLoadingState } from '@/app/sign-in/AuthLoadingState';
 import { SIGN_IN_COPY } from '@/app/sign-in/definitions/copy';
@@ -22,6 +24,7 @@ import type { ReactNode } from 'react';
 
 const COPY = SIGN_IN_COPY.googleConsent;
 const FLOW = AUTH_FLOW_COPY;
+const BOT = SIGN_UP_COPY.bot;
 
 interface SsoCallbackProps {
   /** The sanitized return path: where a finished sign-in or sign-up goes. */
@@ -49,6 +52,7 @@ export function SsoCallback({ returnTo, legal }: SsoCallbackProps) {
   const [consentError, setConsentError] = useState(false);
   const [busy, setBusy] = useState(false);
   const [failed, setFailed] = useState(false);
+  const [captchaFailed, setCaptchaFailed] = useState(false);
   const [doc, setDoc] = useState<'terms' | 'privacy' | null>(null);
   const consentRef = useRef<HTMLInputElement>(null);
 
@@ -130,6 +134,11 @@ export function SsoCallback({ returnTo, legal }: SsoCallbackProps) {
           ) {
             return;
           }
+          if (classifySignUpError(error) === 'captcha') {
+            Sentry.captureException(new Error('sso-callback-captcha'), {
+              tags: { site: 'sso-callback-captcha' },
+            });
+          }
         } catch {
           // Falls to the failed note below.
         }
@@ -163,6 +172,7 @@ export function SsoCallback({ returnTo, legal }: SsoCallbackProps) {
     }
     setBusy(true);
     setFailed(false);
+    setCaptchaFailed(false);
     try {
       const { error } = await signUp.update({ legalAccepted: true });
       if (
@@ -172,6 +182,9 @@ export function SsoCallback({ returnTo, legal }: SsoCallbackProps) {
       ) {
         return;
       }
+      // Clerk's bot check refused the press: say so, as sign-up does, and
+      // leave its widget in the mount below for the next press.
+      setCaptchaFailed(classifySignUpError(error) === 'captcha');
     } catch {
       // Falls to the failed line below.
     }
@@ -208,6 +221,7 @@ export function SsoCallback({ returnTo, legal }: SsoCallbackProps) {
           </LegalLink>
           {FLOW.consent.end}
         </ConsentCheck>
+        <BotCheck visible={captchaFailed} title={BOT.title} body={BOT.body} />
         <div aria-live="polite">
           {failed ? (
             <AuthErrorLine>{SIGN_IN_COPY.google.failed}</AuthErrorLine>
@@ -240,6 +254,9 @@ export function SsoCallback({ returnTo, legal }: SsoCallbackProps) {
         title={SIGN_IN_COPY.google.returnTitle}
         sub={SIGN_IN_COPY.google.returnBody}
       />
+      {/* Settling the bot check and the transfer can both make Clerk ask, and
+          it draws its widget here. Unmounted, the ask fails captcha_invalid. */}
+      <BotCheck visible={false} title={BOT.title} body={BOT.body} />
       <GoogleButton busy />
     </AuthPage>
   );
