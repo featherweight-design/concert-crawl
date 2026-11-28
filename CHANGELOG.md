@@ -1,3 +1,16 @@
+# [1.581.0](https://github.com/featherweight-design/concert-crawl/compare/v1.580.2...v1.581.0) (2026-11-28)
+
+
+### Bug Fixes
+
+* **auth:** log estimator failures without the password; review fixes ([621dd45](https://github.com/featherweight-design/concert-crawl/commit/621dd4548f6911dfdc62a74034fae3bccd690af1))
+* **deps:** keep fwd-stack config pins; add only the zxcvbn entries ([fcad853](https://github.com/featherweight-design/concert-crawl/commit/fcad8530284f58a58cdce37124ef6ba165341a79))
+
+
+### Features
+
+* **auth:** password strength estimator, ported from The 99 ([7196b2a](https://github.com/featherweight-design/concert-crawl/commit/7196b2acc84b85ec8cb8f5f7842548e54b81ceda))
+
 ## [1.580.2](https://github.com/featherweight-design/concert-crawl/compare/v1.580.1...v1.580.2) (2026-11-28)
 
 
