@@ -267,7 +267,7 @@ export function OnboardingShell({
     () => new Set(),
   );
   const [picksHydrated, setPicksHydrated] = useState(false);
-  // TEMPORARY (2026-11-28): the tour's first paint ends a sign-up's timing
+  // TEMPORARY (2026-11-28): the tour's first frame ends a sign-up's timing
   // record. Removed with the fix it measures; see lib/auth/signup-timing.
   useEffect(() => {
     reportSignupTiming();

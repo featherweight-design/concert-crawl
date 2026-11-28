@@ -14,14 +14,20 @@ export const reportSignupServerTiming = (split: {
   authMs: number;
   redeemMs: number | null;
   redeemStatus: number | null;
+  totalMs: number;
 }): void => {
   if (adminEnvironment() !== 'staging') return;
-  after(async () => {
-    Sentry.captureMessage('signup-timing-server', {
-      level: 'info',
-      tags: { site: 'signup-timing' },
-      extra: split,
+  // Never throws: a diagnostic must not break the redirect it measures.
+  try {
+    after(async () => {
+      Sentry.captureMessage('signup-timing-server', {
+        level: 'info',
+        tags: { site: 'signup-timing' },
+        extra: split,
+      });
+      await Sentry.flush(2000);
     });
-    await Sentry.flush(2000);
-  });
+  } catch {
+    // No measurement, never a failed hand-off.
+  }
 };
