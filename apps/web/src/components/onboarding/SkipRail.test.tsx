@@ -18,7 +18,7 @@ vi.mock('next/link', () => ({
     href: string;
     children: React.ReactNode;
   }) => (
-    <a href={href} {...rest}>
+    <a href={href} data-next-link="" {...rest}>
       {children}
     </a>
   ),
@@ -39,6 +39,25 @@ afterEach(() => {
 });
 
 describe('SkipRail — three weights, one position (#794)', () => {
+  it.each([
+    ['default', { kind: 'default', href: '/events' }],
+    [
+      'mid-intent',
+      { kind: 'mid-intent', destinationLabel: 'Geese', href: '/events/e1' },
+    ],
+    ['menu', { kind: 'menu' }],
+  ] as const)(
+    'leaves through a plain anchor, never next/link (%s)',
+    (_label, mode) => {
+      // Next's client router replays a mid-tour bounce back to /onboarding
+      // from memory, so a <Link> Skip sent no request and stayed on the tour
+      // (Hugh's staging walk, 2026-11-28). A plain anchor is a full load.
+      render(<SkipRail mode={mode} />);
+      const skip = screen.getByRole('link');
+      expect(skip.hasAttribute('data-next-link')).toBe(false);
+    },
+  );
+
   it('renders a quiet mono link by default', () => {
     render(<SkipRail mode={{ kind: 'default', href: '/events' }} />);
     const skip = screen.getByRole('link', { name: /^skip$/i });
@@ -128,8 +147,8 @@ describe('SkipRail — three weights, one position (#794)', () => {
       });
       link.dispatchEvent(event);
       expect(markOnboarded).toHaveBeenCalledTimes(1);
-      // The mock Link has no router; a prevented click would mean the
-      // component itself held the navigation.
+      // A prevented click would mean the component itself held the
+      // navigation.
       expect(event.defaultPrevented).toBe(false);
     });
 
