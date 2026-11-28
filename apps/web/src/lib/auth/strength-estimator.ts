@@ -11,7 +11,7 @@
 // refuses), 2 and 3 are Good, 4 is Strong. Agreement with Clerk is pinned against recorded answers in
 // `strength-fixture.json` (`strength-estimator.test.ts`). Any estimator failure reads as not loaded (`unscored`): it errs weak.
 //
-// A password never leaves this module: nothing here logs, reports or stores it.
+// A password never leaves this module: nothing here logs, reports or stores it (the two catches log an error, never the input).
 
 import { ZxcvbnFactory } from '@zxcvbn-ts/core';
 import {
@@ -42,6 +42,7 @@ type Estimator = {
   longest: number;
 };
 let estimator: Estimator | 'failed' | null = null;
+let checkFailureLogged = false;
 /**
  * Built on the first estimate, not at import: building the dictionaries' index is the costly part. A build that fails is
  * remembered, so a broken chunk is not rebuilt on every keystroke; the panel stays on `unscored`.
@@ -67,7 +68,9 @@ function build(): Estimator | null {
       longest: passwords.reduce((max, word) => Math.max(max, word.length), 0),
     };
     return estimator;
-  } catch {
+  } catch (err) {
+    // No password is involved in the build, so the error itself is safe to log.
+    console.error('Password strength estimator failed to build', err);
     estimator = 'failed';
     return null;
   }
@@ -141,7 +144,15 @@ export function estimate(
       commonOk: common,
       guides: { length, numberOrSymbol, common },
     };
-  } catch {
+  } catch (err) {
+    // Logged once, and by name only: a check error could carry the password in its message.
+    if (!checkFailureLogged) {
+      checkFailureLogged = true;
+      console.error(
+        'Password strength check failed',
+        err instanceof Error ? err.name : typeof err,
+      );
+    }
     return unscored(pw);
   }
 }

@@ -111,16 +111,17 @@ export const hasPlayerWord = (
   );
 };
 
-const LEET: Record<string, string> = {
-  '4': 'a',
-  '@': 'a',
-  '3': 'e',
-  '0': 'o',
-  '5': 's',
-  $: 's',
-  '7': 't',
-  '!': 'i',
-};
+// Built from pairs: a bare `$` key trips id-length once prettier unquotes it.
+const LEET: Record<string, string> = Object.fromEntries([
+  ['4', 'a'],
+  ['@', 'a'],
+  ['3', 'e'],
+  ['0', 'o'],
+  ['5', 's'],
+  ['$', 's'],
+  ['7', 't'],
+  ['!', 'i'],
+]);
 const unleet = (text: string, one: string) =>
   text.replace(/[4@305$7!1]/g, (ch) => (ch === '1' ? one : (LEET[ch] ?? ch)));
 

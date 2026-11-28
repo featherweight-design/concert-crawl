@@ -93,6 +93,7 @@ describe('the password estimator loads lazily', () => {
     ['import { estimate } from "../../lib/auth/strength-estimator.js";'],
     ['import { estimate } from "@/lib/auth/strength-estimator.mjs";'],
     ['import { estimate } from "../../lib/auth/strength-estimator.ts";'],
+    ['import def, { estimate } from "../../lib/auth/strength-estimator";'],
     ['import { ZxcvbnFactory } from "@zxcvbn-ts/core";'],
     ['const z = require("@zxcvbn-ts/core");'],
   ])('catches %s', (line) => {
