@@ -95,7 +95,6 @@ export async function GET(request: NextRequest): Promise<NextResponse> {
     }
     redeemMs = Math.round(performance.now() - redeemStarted);
   }
-  reportSignupServerTiming({ authMs, redeemMs, redeemStatus });
 
   // Where the visitor was headed before the funnel took over (#1226). The
   // cookie is signed, but it is still a redirect target, so it is re-sanitised
@@ -156,5 +155,11 @@ export async function GET(request: NextRequest): Promise<NextResponse> {
       path: INVITE_COOKIE_PATH,
     });
   }
+  reportSignupServerTiming({
+    authMs,
+    redeemMs,
+    redeemStatus,
+    totalMs: Math.round(performance.now() - started),
+  });
   return response;
 }

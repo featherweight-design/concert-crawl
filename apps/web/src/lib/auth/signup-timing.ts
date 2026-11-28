@@ -62,26 +62,54 @@ export const markSignupStage = (stage: SignupStage): void => {
 const gap = (from: number | undefined, to: number | undefined) =>
   from !== undefined && to !== undefined ? to - from : null;
 
+/** A record older than this is a sign-up that never reached the tour. */
+const MAX_AGE_MS = 2 * 60 * 1000;
+
+/** The hop's own requests: `/auth/complete` and the tour's document or RSC. */
+const HOP_PATH = /^\/(auth\/complete|onboarding)\/?$/;
+
 /** What the browser timed for the hop's own requests. */
 const hopEntries = () =>
-  performance
-    .getEntries()
-    .filter(
-      (
-        entry,
-      ): entry is PerformanceResourceTiming | PerformanceNavigationTiming =>
-        (entry.entryType === 'resource' || entry.entryType === 'navigation') &&
-        /\/(auth\/complete|onboarding)/.test(new URL(entry.name).pathname),
-    )
-    .map((entry) => ({
-      path: new URL(entry.name).pathname,
-      type: entry.entryType,
-      durationMs: Math.round(entry.duration),
-    }));
+  performance.getEntries().flatMap((entry) => {
+    if (entry.entryType !== 'resource' && entry.entryType !== 'navigation') {
+      return [];
+    }
+    const path = new URL(entry.name, window.location.origin).pathname;
+    if (!HOP_PATH.test(path)) return [];
+    return [
+      {
+        path,
+        type: entry.entryType,
+        durationMs: Math.round(entry.duration),
+        // A document load that followed redirects folds them into one entry.
+        redirects:
+          entry instanceof PerformanceNavigationTiming
+            ? entry.redirectCount
+            : null,
+      },
+    ];
+  });
+
+const send = (stamps: Stamps & { done: number }) => {
+  const painted = Date.now();
+  if (painted - stamps.done > MAX_AGE_MS) return;
+  Sentry.captureMessage('signup-timing', {
+    level: 'info',
+    tags: { site: 'signup-timing' },
+    extra: {
+      doneToNavigateMs: gap(stamps.done, stamps.navigate),
+      navigateToPaintMs: gap(stamps.navigate, painted),
+      doneToPaintMs: gap(stamps.done, painted),
+      hop: hopEntries(),
+    },
+  });
+};
 
 /**
- * Sends the record, once, from the tour's first paint, and clears it. A
- * record with no `done` stamp is not a sign-up and is dropped.
+ * Sends the record, once, at the tour's first paint (the frame after mount),
+ * and clears it. A record with no `done` stamp, or one older than
+ * `MAX_AGE_MS`, is not this sign-up and is dropped. Never throws: a
+ * diagnostic must not break the tour it measures.
  */
 export const reportSignupTiming = (): void => {
   if (!enabled()) return;
@@ -91,17 +119,13 @@ export const reportSignupTiming = (): void => {
   } catch {
     // Nothing to clear.
   }
-  if (!stamps?.done) return;
-  const painted = Date.now();
-  const extra = {
-    doneToNavigateMs: gap(stamps.done, stamps.navigate),
-    navigateToPaintMs: gap(stamps.navigate, painted),
-    doneToPaintMs: gap(stamps.done, painted),
-    hop: hopEntries(),
-  };
-  Sentry.captureMessage('signup-timing', {
-    level: 'info',
-    tags: { site: 'signup-timing' },
-    extra,
+  const done = stamps?.done;
+  if (!stamps || done === undefined) return;
+  requestAnimationFrame(() => {
+    try {
+      send({ ...stamps, done });
+    } catch {
+      // No measurement, never a broken tour.
+    }
   });
 };
