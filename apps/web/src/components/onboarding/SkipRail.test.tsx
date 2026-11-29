@@ -158,6 +158,15 @@ describe('SkipRail — three weights, one position (#794)', () => {
       );
     });
 
+    it('sends one leave for a double press during the stamp wait', () => {
+      render(<SkipRail mode={{ kind: 'default', href: '/events' }} />);
+      const link = screen.getByRole('link', { name: /^skip$/i });
+      fireEvent.click(link);
+      fireEvent.click(link);
+      expect(markOnboarded).toHaveBeenCalledTimes(1);
+      expect(leaveTour).toHaveBeenCalledTimes(1);
+    });
+
     it.each([
       ['meta', { metaKey: true }],
       ['ctrl', { ctrlKey: true }],

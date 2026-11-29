@@ -279,6 +279,15 @@ describe('OnboardingShell — post-auth tour (#794)', () => {
     expect(routerPush).not.toHaveBeenCalled();
   });
 
+  it('sends one leave for a double press on Start browsing', () => {
+    renderShell();
+    advanceToEnd();
+    next();
+    next();
+    expect(markOnboarded).toHaveBeenCalledTimes(1);
+    expect(leaveTour).toHaveBeenCalledTimes(1);
+  });
+
   it('records the tour as done before Finish leaves (onboarding required)', () => {
     // The proxy sends an unmarked new account back to the tour, so the mark
     // must come first or the visitor bounces straight back here.
