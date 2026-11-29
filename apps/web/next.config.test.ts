@@ -1,13 +1,14 @@
 // @vitest-environment node
 import { describe, expect, it, vi } from 'vitest';
 
-const { serwistInit } = vi.hoisted(() => ({
+const { serwistInit, sentryConfig } = vi.hoisted(() => ({
   serwistInit: vi.fn(() => (config: unknown) => config),
+  sentryConfig: vi.fn((config: unknown, _options: unknown) => config),
 }));
 
 vi.mock('@serwist/next', () => ({ default: serwistInit }));
 vi.mock('@sentry/nextjs/config', () => ({
-  withSentryConfig: (config: unknown) => config,
+  withSentryConfig: sentryConfig,
 }));
 
 describe('next.config Serwist options', () => {
@@ -19,6 +20,19 @@ describe('next.config Serwist options', () => {
     await import('./next.config');
     expect(serwistInit).toHaveBeenCalledWith(
       expect.objectContaining({ register: false }),
+    );
+  });
+});
+
+describe('next.config Sentry options', () => {
+  // Browser events go through our own origin, so a blocker that drops
+  // sentry.io requests does not drop them (the proxy matcher skips the path).
+  it('tunnels browser events through SENTRY_TUNNEL_ROUTE', async () => {
+    const { SENTRY_TUNNEL_ROUTE } = await import('./src/lib/sentry-tunnel');
+    await import('./next.config');
+    expect(sentryConfig).toHaveBeenCalledWith(
+      expect.anything(),
+      expect.objectContaining({ tunnelRoute: SENTRY_TUNNEL_ROUTE }),
     );
   });
 });

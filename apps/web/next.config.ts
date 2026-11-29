@@ -4,6 +4,7 @@ import { withSentryConfig } from '@sentry/nextjs/config';
 import withSerwistInit from '@serwist/next';
 import rootPkg from '../../package.json';
 import { CLERK_JS_VERSION, CLERK_UI_VERSION } from './src/lib/clerk-scripts';
+import { SENTRY_TUNNEL_ROUTE } from './src/lib/sentry-tunnel';
 
 const config: NextConfig = {
   reactStrictMode: true,
@@ -111,6 +112,9 @@ export default withSentryConfig(withSerwist(config), {
   // Suppress output locally; print in CI for source map upload confirmation
   silent: !process.env['CI'],
   widenClientFileUpload: true,
+  // Browser events go to our own origin and are forwarded to Sentry, so a blocker that drops sentry.io requests
+  // does not drop them (see SENTRY_TUNNEL_ROUTE).
+  tunnelRoute: SENTRY_TUNNEL_ROUTE,
   // Delete source maps from the build output after uploading to Sentry
   sourcemaps: {
     deleteSourcemapsAfterUpload: true,
