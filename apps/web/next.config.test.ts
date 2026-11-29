@@ -28,6 +28,10 @@ describe('next.config Sentry options', () => {
   // Browser events go through our own origin, so a blocker that drops
   // sentry.io requests does not drop them (the proxy matcher skips the path).
   it('tunnels browser events through SENTRY_TUNNEL_ROUTE', async () => {
+    // A fresh module, so the call asserted on is this import's, not one left
+    // over from an earlier test in the file.
+    vi.resetModules();
+    sentryConfig.mockClear();
     const { SENTRY_TUNNEL_ROUTE } = await import('./src/lib/sentry-tunnel');
     await import('./next.config');
     expect(sentryConfig).toHaveBeenCalledWith(
