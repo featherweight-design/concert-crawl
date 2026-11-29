@@ -1,3 +1,17 @@
+# [1.583.0](https://github.com/featherweight-design/concert-crawl/compare/v1.582.0...v1.583.0) (2026-11-29)
+
+
+### Bug Fixes
+
+* **web:** carry the chosen tier past the launched code screen ([6521e4b](https://github.com/featherweight-design/concert-crawl/commit/6521e4bff0c8b560ee03e2bcdf6b3c6c6b021ebb))
+* **web:** keep invite entry points and old auth links working after the cutover ([dabf3e5](https://github.com/featherweight-design/concert-crawl/commit/dabf3e59ab52136255adba1860f9171ecd292360))
+* **web:** send old clerk sub-paths under sign-in and sign-up to the flow start ([f502f21](https://github.com/featherweight-design/concert-crawl/commit/f502f2135d1ee165e3777f3798862cc5504c0b2b))
+
+
+### Features
+
+* **web:** cut sign-in and sign-up over to the custom flows ([d27d06c](https://github.com/featherweight-design/concert-crawl/commit/d27d06cb824a911b2322600ea29153fb167a1725))
+
 # [1.582.0](https://github.com/featherweight-design/concert-crawl/compare/v1.581.1...v1.582.0) (2026-11-29)
 
 
