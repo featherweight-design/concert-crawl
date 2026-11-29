@@ -5,6 +5,7 @@ import { render, screen, fireEvent } from '@testing-library/react';
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 import type { ArtistSearchAllResult } from '@concert-crawl/types';
 import { stubMatchMedia } from '@/test-utils/match-media';
+import { CONSUMER_COPY } from '@/components/consumer/definitions/copy';
 
 const mockPush = vi.fn();
 const mockRetry = vi.fn();
@@ -126,6 +127,7 @@ vi.mock('../../../lib/search/useSearch', () => ({
 
 import { SearchPalette } from './SearchPalette';
 
+const copy = CONSUMER_COPY.search;
 const onClose = vi.fn();
 
 beforeEach(() => {
@@ -227,9 +229,33 @@ describe('SearchPalette', () => {
     expect(scrollIntoView).toHaveBeenCalledWith({ block: 'nearest' });
   });
 
-  it('draws only ESC beside the typed query on desktop, no clear button', () => {
+  it('draws a 22px clear left of ESC on desktop once something is typed', () => {
+    render(<SearchPalette open={true} onClose={onClose} />);
+    const clear = screen.getByRole('button', { name: 'Clear' });
+    expect(clear.style.width).toBe('22px');
+    expect(clear.style.height).toBe('22px');
+    const [esc] = screen.getAllByText(copy.paletteEscHint);
+    expect(esc).toBeDefined();
+    expect(
+      clear.compareDocumentPosition(esc ?? clear) &
+        Node.DOCUMENT_POSITION_FOLLOWING,
+    ).toBeTruthy();
+  });
+
+  it('draws no clear on desktop while the field is empty', () => {
+    mockHookState.query = '';
     render(<SearchPalette open={true} onClose={onClose} />);
     expect(screen.queryByRole('button', { name: 'Clear' })).toBeNull();
+    mockHookState.query = 'radio';
+  });
+
+  it('clears the query and keeps focus in the field on desktop', () => {
+    render(<SearchPalette open={true} onClose={onClose} />);
+    const clear = screen.getByRole('button', { name: 'Clear' });
+    clear.focus();
+    fireEvent.click(clear);
+    expect(mockHookState.clearQuery).toHaveBeenCalledTimes(1);
+    expect(document.activeElement).toBe(document.querySelector('input'));
   });
 
   it('leaves Enter to a focused control inside the panel', () => {
