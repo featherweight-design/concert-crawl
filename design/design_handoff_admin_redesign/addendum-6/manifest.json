@@ -1,0 +1,226 @@
+[
+ {
+  "section": "01-icon-hero",
+  "name": "custom-hero-palette-spec",
+  "title": "1 · Custom-icon hero, the palette",
+  "note": "Each setting lends its thumbnail colours; three stroke colours, lead first.",
+  "w": 1320,
+  "h": 1060
+ },
+ {
+  "section": "01-icon-hero",
+  "name": "custom-hero-d",
+  "title": "1 · Icon step with the custom hero, desktop",
+  "note": "Glass and note in Club’s palette, and where the setting came from.",
+  "w": 1280,
+  "h": 1500
+ },
+ {
+  "section": "01-icon-hero",
+  "name": "custom-hero-m",
+  "title": "1 · Icon step with the custom hero, phone",
+  "note": "The same hero at 358×150.",
+  "w": 390,
+  "h": 900
+ },
+ {
+  "section": "01-icon-hero",
+  "name": "hero-setting-default-spec",
+  "title": "2 · Hero setting, the default",
+  "note": "Capacity type from Basics, Street when empty.",
+  "w": 1180,
+  "h": 880
+ },
+ {
+  "section": "02-guide",
+  "name": "guide-badges-spec",
+  "title": "4 · Guide badges, one set",
+  "note": "Drafted, Check this, Blank, Yours on both sizes.",
+  "w": 1100,
+  "h": 520
+ },
+ {
+  "section": "02-guide",
+  "name": "guide-m",
+  "title": "4 · Guide, phone, with the one set",
+  "note": "The phone list with the desktop words.",
+  "w": 390,
+  "h": 844
+ },
+ {
+  "section": "02-guide",
+  "name": "guide-tap-spec",
+  "title": "3 · Tap to write, the behaviour",
+  "note": "Inline, not a sheet or full screen.",
+  "w": 1240,
+  "h": 440
+ },
+ {
+  "section": "02-guide",
+  "name": "guide-tap-to-write-m",
+  "title": "3 · Tap to write, phone",
+  "note": "The row opens in place into the 16px field; Done closes it.",
+  "w": 390,
+  "h": 844
+ },
+ {
+  "section": "02-guide",
+  "name": "guide-tap-drafted-m",
+  "title": "3 · Tapping a drafted row, phone",
+  "note": "The drafted words are already in the field.",
+  "w": 390,
+  "h": 844
+ },
+ {
+  "section": "02-guide",
+  "name": "guide-states-spec",
+  "title": "5 · Guide draft states",
+  "note": "Drafting, draft failed, redraft failed.",
+  "w": 1240,
+  "h": 420
+ },
+ {
+  "section": "02-guide",
+  "name": "guide-drafting-d",
+  "title": "5 · Guide · drafting",
+  "note": "Pages tick off; Insider tip is live.",
+  "w": 560,
+  "h": 520
+ },
+ {
+  "section": "02-guide",
+  "name": "guide-draft-failed-d",
+  "title": "5 · Guide · draft failed",
+  "note": "Try again or write it yourself.",
+  "w": 560,
+  "h": 330
+ },
+ {
+  "section": "02-guide",
+  "name": "guide-redraft-failed-d",
+  "title": "5 · Guide · redraft failed",
+  "note": "Inline alert; fields unchanged.",
+  "w": 560,
+  "h": 470
+ },
+ {
+  "section": "02-guide",
+  "name": "guide-drafting-m",
+  "title": "5 · Guide · drafting, phone",
+  "note": "",
+  "w": 390,
+  "h": 844
+ },
+ {
+  "section": "02-guide",
+  "name": "guide-draft-failed-m",
+  "title": "5 · Guide · draft failed, phone",
+  "note": "",
+  "w": 390,
+  "h": 844
+ },
+ {
+  "section": "02-guide",
+  "name": "guide-redraft-failed-m",
+  "title": "5 · Guide · redraft failed, phone",
+  "note": "",
+  "w": 390,
+  "h": 844
+ },
+ {
+  "section": "03-gone-live",
+  "name": "gone-guide-spec",
+  "title": "6 · Gone live, the guide line",
+  "note": "Three outcomes, and nothing written.",
+  "w": 1240,
+  "h": 520
+ },
+ {
+  "section": "03-gone-live",
+  "name": "gone-guide-published-d",
+  "title": "6 · Gone live · guide published",
+  "note": "",
+  "w": 1280,
+  "h": 560
+ },
+ {
+  "section": "03-gone-live",
+  "name": "gone-guide-draft-d",
+  "title": "6 · Gone live · guide kept as a draft",
+  "note": "",
+  "w": 1280,
+  "h": 560
+ },
+ {
+  "section": "03-gone-live",
+  "name": "gone-guide-failed-d",
+  "title": "6 · Gone live · guide failed to publish",
+  "note": "",
+  "w": 1280,
+  "h": 560
+ },
+ {
+  "section": "03-gone-live",
+  "name": "gone-guide-published-m",
+  "title": "6 · Gone live · guide published, phone",
+  "note": "",
+  "w": 390,
+  "h": 844
+ },
+ {
+  "section": "03-gone-live",
+  "name": "gone-guide-draft-m",
+  "title": "6 · Gone live · guide kept as a draft, phone",
+  "note": "",
+  "w": 390,
+  "h": 844
+ },
+ {
+  "section": "03-gone-live",
+  "name": "gone-guide-failed-m",
+  "title": "6 · Gone live · guide failed, phone",
+  "note": "",
+  "w": 390,
+  "h": 844
+ },
+ {
+  "section": "04-source-feed",
+  "name": "source-feed-spec",
+  "title": "7 · Ticketing feed, the fields",
+  "note": "Seller, venue ID, test and errors.",
+  "w": 1240,
+  "h": 640
+ },
+ {
+  "section": "04-source-feed",
+  "name": "source-words-spec",
+  "title": "8 · The radio’s words",
+  "note": "The Source tab’s set on both sizes.",
+  "w": 1240,
+  "h": 480
+ },
+ {
+  "section": "04-source-feed",
+  "name": "source-feed-d",
+  "title": "7 · Source · ticketing feed, desktop",
+  "note": "Fields under the radio; the test reads the feed.",
+  "w": 1280,
+  "h": 1060
+ },
+ {
+  "section": "04-source-feed",
+  "name": "source-feed-m",
+  "title": "7 · Source · ticketing feed, phone",
+  "note": "The same fields, full width.",
+  "w": 390,
+  "h": 1100
+ },
+ {
+  "section": "04-source-feed",
+  "name": "source-feed-wrong-id-m",
+  "title": "7 · Source · wrong venue ID, phone",
+  "note": "The test card goes danger; Continue stays off.",
+  "w": 390,
+  "h": 1000
+ }
+]
