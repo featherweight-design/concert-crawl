@@ -7,12 +7,24 @@
 // catalogue entry). PROBE_SKIP_BOUNCE=1 skips the mid-tour visit (control).
 const RETURN = '/events';
 const TOUR = `/onboarding?return=${encodeURIComponent(RETURN)}`;
-const LAST_STEP = 7; // FLOW in OnboardingShell.tsx: 'done' is the eighth step.
+// The tour's own step mirror (STEP_INDEX_KEY in the artist picker). The last
+// step's index is read from the tour's "Step 1 of N" counter, never copied.
 const STEP_INDEX_KEY = 'cc.onboarding.stepIndex';
 
 export default async function ({ page, base, press, check }) {
   const origin = new URL(base).origin;
   const log = [];
+  // The account-level done stamp. Leaving is a full load, so it must be on
+  // the wire before the page unloads (the cookie alone covers one browser).
+  const stamps = [];
+  page.on('request', (req) => {
+    if (
+      req.method() === 'POST' &&
+      new URL(req.url()).pathname === '/v1/me/onboarded'
+    ) {
+      stamps.push(req.url());
+    }
+  });
   page.on('request', (req) => {
     const url = new URL(req.url());
     if (url.origin !== origin || url.pathname !== RETURN) return;
@@ -39,9 +51,19 @@ export default async function ({ page, base, press, check }) {
     );
   }
   // Jump to the last step through the tour's own step mirror.
+  const counter = await page
+    .getByText(/^Step \d+ of \d+$/i)
+    .first()
+    .textContent();
+  const total = Number(/of (\d+)/i.exec(counter ?? '')?.[1]);
+  check(
+    Number.isInteger(total) && total > 1,
+    'the tour shows its step counter',
+    String(counter),
+  );
   await page.evaluate(
     ([key, idx]) => window.sessionStorage.setItem(key, String(idx)),
-    [STEP_INDEX_KEY, LAST_STEP],
+    [STEP_INDEX_KEY, total - 1],
   );
   await page.reload();
   const cta = page.getByRole('button', { name: /start browsing/i }).first();
@@ -61,6 +83,11 @@ export default async function ({ page, base, press, check }) {
     Boolean(cookie),
     'the press sets the cc_onboarded cookie',
     cookie ? 'set' : 'missing',
+  );
+  check(
+    stamps.length > 0,
+    'the done stamp is sent before the page unloads',
+    `${stamps.length} POST /v1/me/onboarded`,
   );
   check(
     landed.pathname === RETURN,

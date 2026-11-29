@@ -13,9 +13,9 @@ import {
 
 // Leaving the tour is a full page load (`leave-tour.ts`). The router mock
 // stays so a regression back to `router.push` fails loudly here.
-const leaveTour = vi.fn();
+const leaveTour = vi.fn(async (_href: string, _sent?: Promise<void>) => {});
 vi.mock('./lib/leave-tour', () => ({
-  leaveTour: (href: string) => leaveTour(href),
+  leaveTour: (href: string, sent?: Promise<void>) => leaveTour(href, sent),
 }));
 const routerPush = vi.fn();
 vi.mock('next/navigation', () => ({
@@ -24,7 +24,8 @@ vi.mock('next/navigation', () => ({
 
 // The mark itself is its own module's business (use-mark-onboarded). Here it
 // only has to happen before Finish navigates.
-const markOnboarded = vi.fn();
+const sent = Promise.resolve();
+const markOnboarded = vi.fn(() => sent);
 vi.mock('./lib/use-mark-onboarded', () => ({
   useMarkOnboarded: () => markOnboarded,
 }));
@@ -264,7 +265,7 @@ describe('OnboardingShell — post-auth tour (#794)', () => {
     expect(primaryCtas()[0]!.textContent).toBe(nav.finishButton(null));
     next();
     expect(markOnboarded).toHaveBeenCalledTimes(1);
-    expect(leaveTour).toHaveBeenCalledWith('/events');
+    expect(leaveTour).toHaveBeenCalledWith('/events', sent);
   });
 
   it('leaves with a full page load, never the client router (bounce replay)', () => {
@@ -274,7 +275,7 @@ describe('OnboardingShell — post-auth tour (#794)', () => {
     renderShell();
     advanceToEnd();
     next();
-    expect(leaveTour).toHaveBeenCalledWith('/events');
+    expect(leaveTour).toHaveBeenCalledWith('/events', sent);
     expect(routerPush).not.toHaveBeenCalled();
   });
 
@@ -285,7 +286,7 @@ describe('OnboardingShell — post-auth tour (#794)', () => {
     advanceToEnd();
     next();
     expect(markOnboarded).toHaveBeenCalledTimes(1);
-    expect(leaveTour).toHaveBeenCalledWith('/events');
+    expect(leaveTour).toHaveBeenCalledWith('/events', sent);
     expect(markOnboarded.mock.invocationCallOrder[0]).toBeLessThan(
       leaveTour.mock.invocationCallOrder[0]!,
     );
@@ -301,7 +302,7 @@ describe('OnboardingShell — post-auth tour (#794)', () => {
     expect(primaryCtas()[0]!.textContent).toBe(nav.finishButton(null));
     next();
     expect(markOnboarded).toHaveBeenCalledTimes(1);
-    expect(leaveTour).toHaveBeenCalledWith('/events/e1');
+    expect(leaveTour).toHaveBeenCalledWith('/events/e1', sent);
   });
 
   it('sends an unsafe return path to the default instead of following it', () => {
@@ -309,7 +310,7 @@ describe('OnboardingShell — post-auth tour (#794)', () => {
     advanceToEnd();
     next();
     expect(markOnboarded).toHaveBeenCalledTimes(1);
-    expect(leaveTour).toHaveBeenCalledWith('/events');
+    expect(leaveTour).toHaveBeenCalledWith('/events', sent);
   });
 
   it('ends by returning the visitor to their pending show, intent attached', () => {
@@ -324,6 +325,7 @@ describe('OnboardingShell — post-auth tour (#794)', () => {
     expect(markOnboarded).toHaveBeenCalledTimes(1);
     expect(leaveTour).toHaveBeenCalledWith(
       `/events/e1?intent=watch%3A${EVENT_ID}&label=Geese`,
+      sent,
     );
   });
 
@@ -341,6 +343,7 @@ describe('OnboardingShell — post-auth tour (#794)', () => {
     expect(markOnboarded).toHaveBeenCalledTimes(1);
     expect(leaveTour).toHaveBeenCalledWith(
       `/events/e1?intent=watch%3A${EVENT_ID}&label=Geese&tier=premium`,
+      sent,
     );
   });
 

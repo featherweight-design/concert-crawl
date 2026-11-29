@@ -447,11 +447,10 @@ export function OnboardingShell({
       // anyone who comes back from the account menu in the same session.
       clearPicks(SEARCH_PICKS_KEY);
       clearPicks(STEP_INDEX_KEY);
-      // Marked done before leaving (synchronously), so the proxy lets the
+      // Marked done before leaving (the cookie at once), so the proxy lets the
       // visitor through on the very next request. A full load, never
-      // `router.push`: see `leaveTour`.
-      markOnboarded();
-      leaveTour(finishHref);
+      // `router.push`, once the stamp is sent: see `leaveTour`.
+      void leaveTour(finishHref, markOnboarded());
       return;
     }
     // The only step whose CTA writes anything. `commit` advances itself once

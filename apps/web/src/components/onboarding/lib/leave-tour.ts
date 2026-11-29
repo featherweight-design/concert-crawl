@@ -14,7 +14,26 @@
  * A full load always asks the server, which by then has the `cc_onboarded`
  * cookie. Leaving the tour happens once per account, so the reload costs
  * nothing anyone notices.
+ *
+ * `sent` is the done-stamp from `useMarkOnboarded`: it settles once the stamp
+ * request is on the wire. The unload waits for it, because a request not yet
+ * issued when the page goes is lost, but never longer than `SEND_WAIT_MS`: a
+ * slow token must not hold the person on the tour, and the cookie already lets
+ * this device through.
  */
-export const leaveTour = (href: string): void => {
+export const SEND_WAIT_MS = 1000;
+
+export const leaveTour = async (
+  href: string,
+  sent: Promise<void> = Promise.resolve(),
+): Promise<void> => {
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  await Promise.race([
+    sent,
+    new Promise<void>((resolve) => {
+      timer = setTimeout(resolve, SEND_WAIT_MS);
+    }),
+  ]);
+  clearTimeout(timer);
   window.location.assign(href);
 };

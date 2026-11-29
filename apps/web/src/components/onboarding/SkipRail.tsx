@@ -1,5 +1,7 @@
 'use client';
 
+import type { MouseEvent } from 'react';
+import { leaveTour } from './lib/leave-tour';
 import { useMarkOnboarded } from './lib/use-mark-onboarded';
 import { ONBOARDING_COPY } from './definitions/copy';
 import { DEFAULT_RETURN_PATH } from '@/lib/auth/intent';
@@ -79,15 +81,32 @@ const LOUD_LINK: React.CSSProperties = {
  */
 export const SkipRail = ({ mode }: { mode: SkipMode }) => {
   const markOnboarded = useMarkOnboarded();
-  // Skipping counts as done, exactly like finishing. The mark is synchronous
-  // (a cookie, then a background stamp), so the link navigates as it always
-  // did: same look, copy and focus order. A plain anchor, never `next/link`:
-  // the client router can replay a bounce back to the tour from memory (see
-  // `leaveTour`), and a full load always asks the server. A middle-click opens a new tab
-  // without a click event, so it is marked through onAuxClick.
-  const leave = (): void => {
+  // Skipping counts as done, exactly like finishing. A plain anchor, never
+  // `next/link`: the client router can replay a bounce back to the tour from
+  // memory, so a plain press leaves through `leaveTour`, a full load once the
+  // done-stamp is sent. A modified or middle click opens a new tab and leaves
+  // this page alive, so it keeps the browser's own handling and is only marked
+  // (onAuxClick covers the middle button, which fires no click).
+  const mark = (): Promise<void> => {
     dropPickMirrors();
-    markOnboarded();
+    return markOnboarded();
+  };
+  const leave = (event: MouseEvent<HTMLAnchorElement>): void => {
+    const newTab =
+      event.button !== 0 ||
+      event.metaKey ||
+      event.ctrlKey ||
+      event.shiftKey ||
+      event.altKey;
+    if (newTab) {
+      void mark();
+      return;
+    }
+    event.preventDefault();
+    void leaveTour(event.currentTarget.href, mark());
+  };
+  const markOnly = (): void => {
+    void mark();
   };
   if (mode.kind === 'mid-intent') {
     return (
@@ -104,7 +123,7 @@ export const SkipRail = ({ mode }: { mode: SkipMode }) => {
             href={mode.href}
             style={LOUD_LINK}
             onClick={leave}
-            onAuxClick={leave}
+            onAuxClick={markOnly}
           >
             {copy.midIntent(mode.destinationLabel)}
           </a>
@@ -133,7 +152,7 @@ export const SkipRail = ({ mode }: { mode: SkipMode }) => {
       href={mode.kind === 'menu' ? DEFAULT_RETURN_PATH : mode.href}
       style={QUIET_LINK}
       onClick={leave}
-      onAuxClick={leave}
+      onAuxClick={markOnly}
     >
       {mode.kind === 'menu' ? copy.menu : copy.default}
     </a>

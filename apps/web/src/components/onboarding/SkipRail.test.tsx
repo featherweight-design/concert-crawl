@@ -4,9 +4,14 @@ import React from 'react';
 import { describe, it, expect, vi, afterEach } from 'vitest';
 import { render, screen, cleanup, fireEvent } from '@testing-library/react';
 
-const markOnboarded = vi.fn();
+const sent = Promise.resolve();
+const markOnboarded = vi.fn(() => sent);
 vi.mock('./lib/use-mark-onboarded', () => ({
   useMarkOnboarded: () => markOnboarded,
+}));
+const leaveTour = vi.fn(async (_href: string, _sent?: Promise<void>) => {});
+vi.mock('./lib/leave-tour', () => ({
+  leaveTour: (href: string, after?: Promise<void>) => leaveTour(href, after),
 }));
 
 vi.mock('next/link', () => ({
@@ -34,7 +39,8 @@ import { SkipRail } from './SkipRail';
 
 afterEach(() => {
   cleanup();
-  markOnboarded.mockReset();
+  markOnboarded.mockClear();
+  leaveTour.mockClear();
   window.sessionStorage.clear();
 });
 
@@ -132,25 +138,46 @@ describe('SkipRail — three weights, one position (#794)', () => {
   });
 
   // Skipping is done, like finishing: the proxy sends an unmarked new account
-  // back to the tour. The mark is synchronous, so the link still navigates.
+  // back to the tour. A plain press leaves through `leaveTour` (a full load,
+  // once the stamp is sent); a new-tab click keeps the browser's own handling.
   describe('skipping records the tour as done (onboarding required)', () => {
-    it.each([
-      ['a plain click', {}],
-      ['a new-tab click', { metaKey: true }],
-    ])('marks it on %s and lets the link navigate', (_label, init) => {
+    it('leaves through leaveTour on a plain click, after the stamp is sent', () => {
       render(<SkipRail mode={{ kind: 'default', href: '/events?tier=x' }} />);
       const link = screen.getByRole('link', { name: /^skip$/i });
       const event = new MouseEvent('click', {
         bubbles: true,
         cancelable: true,
-        ...init,
       });
       link.dispatchEvent(event);
       expect(markOnboarded).toHaveBeenCalledTimes(1);
-      // A prevented click would mean the component itself held the
-      // navigation.
-      expect(event.defaultPrevented).toBe(false);
+      // The component holds the navigation so the unload waits for the send.
+      expect(event.defaultPrevented).toBe(true);
+      expect(leaveTour).toHaveBeenCalledWith(
+        new URL('/events?tier=x', window.location.origin).href,
+        sent,
+      );
     });
+
+    it.each([
+      ['meta', { metaKey: true }],
+      ['ctrl', { ctrlKey: true }],
+      ['shift', { shiftKey: true }],
+    ])(
+      'marks it on a %s-click and lets the browser open the new tab',
+      (_label, init) => {
+        render(<SkipRail mode={{ kind: 'default', href: '/events' }} />);
+        const link = screen.getByRole('link', { name: /^skip$/i });
+        const event = new MouseEvent('click', {
+          bubbles: true,
+          cancelable: true,
+          ...init,
+        });
+        link.dispatchEvent(event);
+        expect(markOnboarded).toHaveBeenCalledTimes(1);
+        expect(event.defaultPrevented).toBe(false);
+        expect(leaveTour).not.toHaveBeenCalled();
+      },
+    );
 
     it('marks it on a middle-click, which opens a new tab with no click event', () => {
       render(<SkipRail mode={{ kind: 'default', href: '/events' }} />);
