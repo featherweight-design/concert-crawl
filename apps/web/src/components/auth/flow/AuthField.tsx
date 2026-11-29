@@ -37,6 +37,13 @@ interface AuthFieldProps extends Omit<ComponentProps<'input'>, 'size'> {
   labelAside?: ReactNode;
   /** Sits inside the shell, after the input (the Show toggle). */
   trailing?: ReactNode;
+  /**
+   * Draws under the field in place of the error and hint lines (the strength
+   * panel, which shows the error itself). `describedBy` then names its ids.
+   * `null` draws nothing there.
+   */
+  note?: ReactNode;
+  describedBy?: string | undefined;
 }
 
 /**
@@ -50,6 +57,8 @@ export function AuthField({
   error,
   labelAside,
   trailing,
+  note,
+  describedBy,
   id,
   className,
   disabled,
@@ -76,15 +85,25 @@ export function AuthField({
           id={inputId}
           disabled={disabled}
           aria-invalid={invalid || undefined}
-          aria-describedby={error || hint ? noteId : undefined}
+          aria-describedby={
+            note !== undefined
+              ? describedBy
+              : error || hint
+                ? noteId
+                : undefined
+          }
           className="h-full min-w-0 flex-1 border-0 bg-transparent p-0 text-base text-fg caret-signal outline-none placeholder:text-fg-subtle"
         />
         {trailing}
       </div>
-      <div className={error ? 'mt-[7px]' : undefined} aria-live="polite">
-        {error ? <AuthErrorLine id={noteId}>{error}</AuthErrorLine> : null}
-      </div>
-      {!error && hint ? (
+      {note !== undefined ? (
+        note
+      ) : (
+        <div className={error ? 'mt-[7px]' : undefined} aria-live="polite">
+          {error ? <AuthErrorLine id={noteId}>{error}</AuthErrorLine> : null}
+        </div>
+      )}
+      {note === undefined && !error && hint ? (
         <p
           id={noteId}
           className="mt-[7px] mb-0 text-[13px] leading-[1.45] text-fg-muted"

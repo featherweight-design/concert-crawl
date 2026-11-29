@@ -15,9 +15,52 @@ import {
 } from './AuthButtons';
 import { AuthBanner, StepTrail } from './AuthNotices';
 import { LegalSheet } from './LegalSheet';
+import { StrengthPanel } from './StrengthPanel';
 import { AUTH_FLOW_COPY } from './definitions/copy';
+import type { Strength, StrengthReading } from '@/lib/auth/password';
 
 const COPY = AUTH_FLOW_COPY;
+
+function reading(
+  strength: Strength,
+  length: boolean,
+  numberOrSymbol: boolean,
+  common: boolean,
+): StrengthReading {
+  return {
+    strength,
+    commonOk: common,
+    guides: { length, numberOrSymbol, common },
+  };
+}
+
+const READINGS = [
+  reading('short', false, false, false),
+  reading('weak', true, false, false),
+  reading('good', true, true, true),
+  reading('strong', true, true, true),
+];
+
+/** The strength panel at each reading, then Weak with a refusal line in its slot. */
+function StrengthGallery() {
+  return (
+    <>
+      {READINGS.map((each) => (
+        <StrengthPanel
+          key={each.strength}
+          reading={each}
+          line={undefined}
+          live=""
+        />
+      ))}
+      <StrengthPanel
+        reading={reading('weak', true, false, false)}
+        line="Pick a stronger password."
+        live=""
+      />
+    </>
+  );
+}
 
 /**
  * Every piece in every state (`09-parts`), in the one page shape. A preview
@@ -47,11 +90,8 @@ export function AuthParts() {
         error="Enter an email like you@example.com."
       />
       <AuthField label="Email" disabled defaultValue="locked@example.com" />
-      <PasswordField
-        label="Password"
-        defaultValue="hunter2hunter2"
-        hint={COPY.password.rule}
-      />
+      <PasswordField label="Password" defaultValue="hunter2hunter2" />
+      <StrengthGallery />
       <CodeBoxes value={code} onChange={setCode} />
       <CodeBoxes
         value="123456"
