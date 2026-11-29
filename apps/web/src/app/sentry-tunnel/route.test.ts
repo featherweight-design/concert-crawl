@@ -26,11 +26,15 @@ describe('sentry-tunnel route', () => {
     });
   });
 
-  // With no browser DSN the SDK falls back to the server's, and refuses
-  // every event when that is unset too.
-  it('leaves the allow-list to the SDK when no browser DSN is set', async () => {
+  // With no browser DSN the browser sends nothing: the route refuses every
+  // request rather than fall back to the server SDK's DSN.
+  it('refuses everything when no browser DSN is set', async () => {
     vi.stubEnv('NEXT_PUBLIC_SENTRY_DSN', '');
-    await import('./route');
-    expect(createRoute).toHaveBeenCalledWith({});
+    const { POST } = await import('./route');
+    expect(createRoute).not.toHaveBeenCalled();
+    const res = await POST(
+      new Request('http://localhost/sentry-tunnel', { method: 'POST' }),
+    );
+    expect(res.status).toBe(404);
   });
 });
