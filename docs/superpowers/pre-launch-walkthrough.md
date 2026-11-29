@@ -148,7 +148,7 @@ invite code; with it on, both are public.
 - [ ] `/share/:eventId/:ratio` PNG fetched directly, signed-out
 - [ ] `/crew/join/:token` signed-out → sign-up → **lands back on the crew**, not `/events`
 - [ ] Signed-out account menu, sign-in rail, anon disc
-- [ ] `/changelog` signed-out
+- [ ] `/about` signed-out
 
 ## 3. Search
 
@@ -284,7 +284,7 @@ different tier thresholds — check both.)
 
 ## 13. Release notes
 
-- [ ] `/changelog` entries render
+- [ ] `/changelog` redirects to `/about`
 - [ ] Spotlight heroes load
 - [ ] Spotlight modal
 - [ ] Feature-drop pill appears for unread, clears when read

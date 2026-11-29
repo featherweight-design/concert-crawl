@@ -5,11 +5,11 @@
   "rows": [
     {
       "id": "whats-new",
-      "label": "/changelog signed out",
+      "label": "/about signed out",
       "steps": [
         {
-          "goto": "/changelog",
-          "wait": "[data-testid=\"release-page\"]"
+          "goto": "/about",
+          "wait": "[data-testid=\"feature-card\"]"
         }
       ]
     }

@@ -4,14 +4,14 @@
   "rows": [
     {
       "id": "whats-new",
-      "label": "/changelog",
+      "label": "/about",
       "steps": [
         {
-          "goto": "/changelog",
+          "goto": "/about",
           "wait": "button[aria-label^=\"Account menu\"]:not([aria-label*=\"sign up\"]):visible"
         },
         {
-          "wait": "[data-testid=\"release-page\"]"
+          "wait": "[data-testid=\"feature-card\"]"
         }
       ]
     }

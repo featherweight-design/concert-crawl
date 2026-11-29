@@ -718,15 +718,15 @@ real reports.
 **Result:** ⬜ Pass / Fail / Blocked / N/A
 **Notes:**
 
-### FB-03 — Changelog page
+### FB-03 — Old changelog link
 
 **Precondition:** Signed in.
 **Steps:**
 
-1. Open the changelog (`/changelog`), e.g. via the release-notes pill.
+1. Open `/changelog`.
 
-**Expected:** A reverse-chronological release history loads, each entry with a
-version, date, and change bullets. Spotlight entries render their hero/steps.
+**Expected:** It redirects to `/about`, the feature cards. The version
+timeline was removed on 2026-11-29.
 **Result:** ⬜ Pass / Fail / Blocked / N/A
 **Notes:**
 
@@ -738,7 +738,7 @@ version, date, and change bullets. Spotlight entries render their hero/steps.
 1. Look for a "what's new" pill/badge.
 2. Click it.
 
-**Expected:** It links to the changelog. If no new release is pending, there may be
+**Expected:** It opens the spotlight for the latest release. If no new release is pending, there may be
 no pill — mark N/A.
 **Result:** ⬜ Pass / Fail / Blocked / N/A
 **Notes:**
