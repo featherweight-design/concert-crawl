@@ -1,6 +1,6 @@
 import type { Metadata } from 'next';
 import { notFound } from 'next/navigation';
-import { FEATURE_CARDS } from '@/lib/definitions/releases';
+import { FEATURE_CARDS } from '@/lib/definitions/about';
 import { isFeatureEnabled } from '@/lib/feature-flags';
 import { WhatsNewPage } from '@/components/consumer/whats-new/WhatsNewPage';
 

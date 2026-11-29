@@ -333,15 +333,6 @@
     border-radius: 8px;
   }
 }
-@keyframes rnPulse {
-  0%,
-  100% {
-    opacity: 1;
-  }
-  50% {
-    opacity: 0.45;
-  }
-}
 @keyframes rnSweep {
   0% {
     transform: translateX(-100%);

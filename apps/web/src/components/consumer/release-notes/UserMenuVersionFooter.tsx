@@ -1,9 +1,7 @@
 'use client';
 
 import { useRouter } from 'next/navigation';
-import { RELEASES } from '@/lib/definitions/releases';
 import { useFeatureFlag } from '@/lib/queries/use-feature-flags';
-import { useReleaseReadState } from './useReleaseReadState';
 import { CONSUMER_COPY } from '@/components/consumer/definitions/copy';
 
 const COPY = CONSUMER_COPY.releaseNotes;
@@ -22,8 +20,6 @@ export function UserMenuVersionFooter({
   endInset = 0,
 }: UserMenuVersionFooterProps) {
   const router = useRouter();
-  const latestVersion = RELEASES[0]?.version ?? '';
-  const { unread } = useReleaseReadState(latestVersion);
   const { enabled: releaseNotesEnabled } = useFeatureFlag('release-notes');
 
   // Below every hook, so a late-landing flag read cannot change the hook
@@ -55,8 +51,7 @@ export function UserMenuVersionFooter({
           height: 5,
           borderRadius: 5,
           flexShrink: 0,
-          // The version's dot is grey and still (bp-m-account_m); the live,
-          // pulsing one is the unread dot beside "About" on the right.
+          // The version's dot is grey and still (bp-m-account_m).
           background: 'var(--fg-subtle)',
         }}
       />
@@ -79,7 +74,7 @@ export function UserMenuVersionFooter({
           fontFamily: 'var(--font-mono)',
           fontSize: 9,
           fontWeight: 700,
-          color: unread ? 'var(--accent)' : 'var(--fg-subtle)',
+          color: 'var(--fg-subtle)',
           letterSpacing: '0.14em',
           textTransform: 'uppercase',
           whiteSpace: 'nowrap',
@@ -88,19 +83,7 @@ export function UserMenuVersionFooter({
           gap: 6,
         }}
       >
-        {unread && (
-          <span
-            style={{
-              width: 6,
-              height: 6,
-              borderRadius: 6,
-              background: 'var(--accent)',
-              boxShadow: '0 0 6px var(--accent)',
-              animation: 'rnPulse 1.4s ease-in-out infinite',
-            }}
-          />
-        )}
-        {unread ? COPY.versionFooter.unreadLabel : COPY.versionFooter.readLabel}
+        {COPY.versionFooter.label}
         <svg width="9" height="9" viewBox="0 0 12 12" fill="none" aria-hidden>
           <path
             d="M4 3l4 3-4 3"

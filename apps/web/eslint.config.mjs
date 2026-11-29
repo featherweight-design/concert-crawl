@@ -93,10 +93,6 @@ export default [
       // for Admin UIs only") — it has no copy-review bar to enforce.
       'src/components/admin/**',
       'src/app/(protected)/admin/**',
-      // Release-note hero illustrations are artwork, not copy. The strings in
-      // them ("ADMIT ONE", "DOORS · 8 PM") are drawn elements of a fake ticket
-      // stub, and extracting them would make the artwork harder to read.
-      'src/components/consumer/release-notes/heroes/**',
       '**/*.test.tsx',
     ],
     rules: {
