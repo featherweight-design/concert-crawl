@@ -173,7 +173,7 @@ describe('HealthTiles', () => {
     const [label] = within(tile).getAllByText(
       ADMIN_COPY.health.tiles.cost.overPill,
     );
-    expect(label.parentElement?.style.color).toBe('var(--warning)');
+    expect(label?.parentElement?.style.color).toBe('var(--warning)');
   });
 
   it('has no budget line when no budget is set (G5), and its pill points at the panel', () => {
