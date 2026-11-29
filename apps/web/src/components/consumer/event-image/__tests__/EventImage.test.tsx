@@ -222,12 +222,20 @@ describe('<EventImage />', () => {
       expect(photo(container)!.style.opacity).toBe('1');
     });
 
-    it('shows the art alone when there is no image', () => {
-      const { container, queryByTestId } = render(
-        <EventImage src={null} alt="Show A" artBehind />,
-      );
-      expect(photo(container)).toBeNull();
-      expect(queryByTestId('event-image-skeleton')).toBeNull();
+    it('shows the art alone, at hero scale, when there is no image', () => {
+      const count = (props: Partial<Parameters<typeof EventImage>[0]>) => {
+        const { container } = render(
+          <EventImage src={null} alt="Show A" artist="Show A" {...props} />,
+        );
+        const total = container.querySelectorAll('*').length;
+        cleanup();
+        return total;
+      };
+      const hero = count({ identityScale: 'hero' });
+      const tile = count({ identityScale: 'tile' });
+      expect(hero).not.toBe(tile);
+      // Even asked for the tile scale, artBehind draws the hero art.
+      expect(count({ artBehind: true, identityScale: 'tile' })).toBe(hero);
     });
 
     it('keeps the skeleton and no art layer by default', () => {
