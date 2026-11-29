@@ -1,3 +1,11 @@
+# [1.584.0](https://github.com/featherweight-design/concert-crawl/compare/v1.583.0...v1.584.0) (2026-11-29)
+
+
+### Features
+
+* **web:** desktop search palette clear beside ESC ([ca28a1e](https://github.com/featherweight-design/concert-crawl/commit/ca28a1e2b2f44bf5e6d69ffdc5c481e1abc28045))
+* **web:** generated artist art behind a no-image show card ([f0ce54d](https://github.com/featherweight-design/concert-crawl/commit/f0ce54d4c843e0146be875632ff89b8d5ef2274b))
+
 # [1.583.0](https://github.com/featherweight-design/concert-crawl/compare/v1.582.0...v1.583.0) (2026-11-29)
 
 
