@@ -8,14 +8,18 @@ const COPY = AUTH_FLOW_COPY;
 /** The red "!" disc beside an error line. */
 export function AuthErrorLine({
   id,
+  role,
   children,
 }: {
   id?: string;
+  /** `alert` for a line that mounts on its own, outside a live region (the strength panel's refusal). */
+  role?: 'alert';
   children: ReactNode;
 }) {
   return (
     <p
       id={id}
+      role={role}
       className="m-0 flex gap-[7px] text-[13px] leading-[1.45] text-danger"
     >
       <span
