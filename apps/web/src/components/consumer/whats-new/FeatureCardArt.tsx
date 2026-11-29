@@ -7,7 +7,7 @@ import { BookletStamp } from '@/components/consumer/passport/BookletStamp';
 import { TrustMark } from '@/components/consumer/PriceDisplay';
 import { VenueTile } from '@/components/consumer/venue-glyph';
 import { VENUE_SLUG_GLYPHS } from '@/components/consumer/venue-glyph/definitions/venue-glyph-keys';
-import type { FeatureCardArt as ArtKey } from '@/lib/definitions/releases';
+import type { FeatureCardArt as ArtKey } from '@/lib/definitions/about';
 
 const COPY = CONSUMER_COPY.releaseNotes.featurePage;
 

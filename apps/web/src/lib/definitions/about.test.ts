@@ -1,8 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import { KNOWN_TOP_LEVEL_SEGMENTS } from '@/proxy';
-import { FEATURE_CARDS } from './releases';
+import { FEATURE_CARDS } from './about';
 
-// B+ B21: What's new is a feature page fed from releases.ts.
+// B+ B21: the About page's feature cards.
 describe('FEATURE_CARDS', () => {
   it('runs in the board order, one card per capability', () => {
     expect(FEATURE_CARDS.map((card) => card.art)).toEqual([

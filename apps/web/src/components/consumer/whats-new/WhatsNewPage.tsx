@@ -1,16 +1,15 @@
 'use client';
 
-// The What's new feature page (B+ B21, more-r3-whatsnew and _m): the big
+// The About page (B+ B21, more-r3-whatsnew and _m): the big
 // capabilities, one card each, from `FEATURE_CARDS`.
 
 import Link from 'next/link';
-import { useEffect, useState } from 'react';
+import { useState } from 'react';
 
 import { BackChip } from '@/components/consumer/back-chip/BackChip';
 import { CONSUMER_COPY } from '@/components/consumer/definitions/copy';
 import { FeedbackModal } from '@/components/consumer/feedback/FeedbackModal';
-import { RELEASES, type FeatureCard } from '@/lib/definitions/releases';
-import { useReleaseReadState } from '@/components/consumer/release-notes/useReleaseReadState';
+import type { FeatureCard } from '@/lib/definitions/about';
 
 import { FeatureCardArt } from './FeatureCardArt';
 
@@ -64,12 +63,6 @@ function Card({ card, first }: { card: FeatureCard; first: boolean }) {
 
 export function WhatsNewPage({ cards }: { cards: FeatureCard[] }) {
   const [feedbackOpen, setFeedbackOpen] = useState(false);
-  // Opening the page from the menu footer is reading what's new: clear the
-  // footer's dot and the feature-drop pill.
-  const { markSeen } = useReleaseReadState(RELEASES[0]?.version ?? '');
-  useEffect(() => {
-    markSeen();
-  }, [markSeen]);
 
   return (
     <>

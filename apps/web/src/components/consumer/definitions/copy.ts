@@ -465,7 +465,7 @@ export const CONSUMER_COPY = {
   // Shown on the About page and in the account menu's version footer
   releaseNotes: {
     // The feature page (B+ B21, more-r3-whatsnew): the big capabilities, one
-    // card each. The cards' own words live in releases.ts.
+    // card each. The cards' own words live in lib/definitions/about.ts.
     featurePage: {
       eyebrow: 'What’s in Concert Crawl',
       titleLead: 'What you can ',
@@ -505,8 +505,7 @@ export const CONSUMER_COPY = {
 
     versionFooter: {
       ariaLabel: 'About',
-      unreadLabel: 'About',
-      readLabel: 'About',
+      label: 'About',
     },
   },
 

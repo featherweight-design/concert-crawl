@@ -2,7 +2,6 @@
 
 import { render, screen, fireEvent } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { RELEASES } from '@/lib/definitions/releases';
 import { CONSUMER_COPY } from '@/components/consumer/definitions/copy';
 import { UserMenuVersionFooter } from './UserMenuVersionFooter';
 
@@ -28,13 +27,7 @@ beforeEach(() => {
   mockFeatureFlag('release-notes', true);
 });
 
-// Read-state is driven by the newest release version (RELEASES[0]), not the
-// `build` prop. Tests use the live latest so adding new entries to releases.ts
-// doesn't break the unread/read assertions.
-const latestVersion = RELEASES[0]?.version ?? '';
-
 afterEach(() => {
-  localStorage.clear();
   vi.clearAllMocks();
 });
 
@@ -44,19 +37,10 @@ describe('UserMenuVersionFooter', () => {
     expect(screen.getByText('v0.5.0-beta')).toBeTruthy();
   });
 
-  it('keeps the label once read; only the dot goes', () => {
-    localStorage.setItem('cc.lastSeenRelease', latestVersion);
-    render(<UserMenuVersionFooter build={latestVersion} />);
+  it('labels the row', () => {
+    render(<UserMenuVersionFooter build="v0.5.0-beta" />);
     expect(
-      screen.getByText(CONSUMER_COPY.releaseNotes.versionFooter.readLabel),
-    ).toBeTruthy();
-  });
-
-  it('shows the label when unread', () => {
-    // no lastSeen in localStorage → unread
-    render(<UserMenuVersionFooter build={latestVersion} />);
-    expect(
-      screen.getByText(CONSUMER_COPY.releaseNotes.versionFooter.unreadLabel),
+      screen.getByText(CONSUMER_COPY.releaseNotes.versionFooter.label),
     ).toBeTruthy();
   });
 

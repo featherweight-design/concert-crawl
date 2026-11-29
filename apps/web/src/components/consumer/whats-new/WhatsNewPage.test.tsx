@@ -3,7 +3,7 @@
 import '@testing-library/jest-dom';
 import { render, screen, within } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
-import { FEATURE_CARDS, RELEASES } from '@/lib/definitions/releases';
+import { FEATURE_CARDS } from '@/lib/definitions/about';
 
 vi.mock('next/navigation', () => ({
   useRouter: () => ({ push: vi.fn(), back: vi.fn() }),
@@ -52,14 +52,6 @@ describe('WhatsNewPage', () => {
       (tile) => !tile.className.includes('hidden'),
     );
     expect(phoneTiles).toHaveLength(8);
-  });
-
-  it('marks the latest release seen', () => {
-    window.localStorage.removeItem('cc.lastSeenRelease');
-    render(<WhatsNewPage cards={FEATURE_CARDS} />);
-    expect(window.localStorage.getItem('cc.lastSeenRelease')).toBe(
-      RELEASES[0]?.version,
-    );
   });
 
   it('heads the page', () => {
