@@ -167,7 +167,8 @@ const COST_PILLS: Record<
     phone: copy.tiles.cost.willGoOver,
   },
   over: {
-    kind: 'danger',
+    // `01/budget-tiles`: Over budget is a warning, not a fault; Haiku never stops.
+    kind: 'warning',
     desk: copy.tiles.cost.overPill,
     phone: copy.tiles.cost.overPill,
   },
@@ -312,7 +313,10 @@ export const HealthTiles = ({
           value={formatUsd(cost.mtdUsd)}
           detail={
             cost.state === 'over' ? (
-              copy.tiles.cost.over(budget)
+              copy.tiles.cost.over(
+                formatUsd(cost.mtdUsd - (cost.budgetUsd ?? 0)),
+                budget,
+              )
             ) : cost.state === 'noBudget' ? (
               <Dual
                 desk={copy.tiles.cost.noBudget(pace)}

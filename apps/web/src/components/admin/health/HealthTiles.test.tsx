@@ -4,6 +4,7 @@ import { readFileSync } from 'node:fs';
 import path from 'node:path';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { cleanup, render, screen, within } from '@testing-library/react';
+import { ADMIN_COPY } from '@/components/admin/definitions/copy';
 import {
   HealthHeader,
   HealthTiles,
@@ -146,7 +147,6 @@ describe('HealthTiles', () => {
   it.each([
     ['under', 'Under budget', 'of $15 budget · on pace for $10.30'],
     ['willGoOver', 'Will go over', 'of $15 budget · on pace for $10.30'],
-    ['over', 'Over budget', 'Over the $15 budget. Haiku still runs.'],
   ] satisfies Array<[HealthTilesProps['cost']['state'], string, string]>)(
     'draws the %s cost state',
     (state, pill, detail) => {
@@ -157,6 +157,21 @@ describe('HealthTiles', () => {
       expect(tile).toHaveTextContent('$4.12');
     },
   );
+
+  it('draws Over budget as a warning with the amount over (01/budget-tiles)', () => {
+    render(
+      <HealthTiles
+        {...props}
+        cost={{ ...props.cost, mtdUsd: 16.2, state: 'over' }}
+      />,
+    );
+    const tile = screen.getByTestId('health-tile-cost-over');
+    expect(tile).toHaveTextContent(
+      ADMIN_COPY.health.tiles.cost.over('$1.20', '$15'),
+    );
+    const pill = within(tile).getByText(ADMIN_COPY.health.tiles.cost.overPill);
+    expect(pill.style.color).toBe('var(--warning)');
+  });
 
   it('has no budget line when no budget is set (G5), and its pill points at the panel', () => {
     render(

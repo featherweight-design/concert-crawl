@@ -110,8 +110,9 @@ export const ADMIN_COPY = {
           `of ${budget} budget · on pace for ${pace}`,
         ofBudgetPhone: (budget: string, pace: string) =>
           `of ${budget} · pace ${pace}`,
-        over: (budget: string) =>
-          `Over the ${budget} budget. Haiku still runs.`,
+        // `01/budget-tiles`: "$1.20 over the $15 budget · Haiku still on".
+        over: (overBy: string, budget: string) =>
+          `${overBy} over the ${budget} budget · Haiku still on`,
         noBudget: (pace: string) => `On pace for ${pace}`,
         noBudgetPhone: (pace: string) => `Pace ${pace}`,
         // The pill on a tile with no budget: it points at the panel.
@@ -225,7 +226,12 @@ export const ADMIN_COPY = {
       // On: stop Haiku at the budget. Off, the default: keep running and warn.
       runsOutOn:
         'Keep crawling with HTML and JSON-LD only, and tell me. Never stops a crawl.',
-      runsOutOff: 'Haiku keeps running past the budget, and I get a warning.',
+      // `01/budget-off-d`: what off does.
+      runsOutOff:
+        'Off: Haiku keeps running past the budget. You get a warning, nothing stops.',
+      // `01/budget-off-d`, the warning row once on pace to pass the budget.
+      paceWarning: (pace: string, overBy: string, budget: string) =>
+        `At ${pace} on pace, this month runs ${overBy} past the ${budget} budget. Haiku keeps running.`,
       soFar: 'This month so far',
       soFarValue: (spent: string, pace: string) =>
         `${spent} · on pace for ${pace}`,

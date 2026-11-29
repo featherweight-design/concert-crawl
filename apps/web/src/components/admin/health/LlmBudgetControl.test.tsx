@@ -9,6 +9,7 @@ import {
   waitFor,
 } from '@testing-library/react';
 import type { AdminSettings } from '@concert-crawl/types';
+import { ADMIN_COPY } from '@/components/admin/definitions/copy';
 import { budgetPatch, parseBudget } from './budget-model';
 
 const { mockPatch, mockRefresh } = vi.hoisted(() => ({
@@ -91,9 +92,7 @@ describe('<LlmBudgetControl />', () => {
     // The default: keep running and warn.
     expect(screen.getByRole('switch')).toHaveAttribute('aria-checked', 'false');
     expect(
-      screen.getByText(
-        'Haiku keeps running past the budget, and I get a warning.',
-      ),
+      screen.getByText(ADMIN_COPY.health.budget.runsOutOff),
     ).toBeInTheDocument();
     expect(screen.getByText('$4.12 · on pace for $10.40')).toBeInTheDocument();
     expect(screen.getByText('$17.85')).toBeInTheDocument();
@@ -171,9 +170,7 @@ describe('<LlmBudgetControl />', () => {
     expect(label.style.fontSize).toBe('13.5px');
     expect(label.style.fontWeight).toBe('600');
     expect(
-      screen.getByText(
-        'Haiku keeps running past the budget, and I get a warning.',
-      ).style.fontSize,
+      screen.getByText(ADMIN_COPY.health.budget.runsOutOff).style.fontSize,
     ).toBe('12px');
     const row = screen.getByRole('switch').parentElement;
     if (!(row instanceof HTMLElement)) throw new Error('no row');
@@ -281,5 +278,43 @@ describe('budgetPatch', () => {
     expect(
       budgetPatch(saved, { ...saved, llmBudgetFallbackToStructured: true }),
     ).toEqual({ llmBudgetFallbackToStructured: true });
+  });
+
+  it('warns once on pace to pass the budget, only while Haiku keeps running (01/budget-off-d)', () => {
+    render(
+      <LlmBudgetControl
+        settings={settings}
+        spentUsd={11.4}
+        paceUsd={19}
+        lastMonthUsd={null}
+      >
+        <span>LLM tile</span>
+      </LlmBudgetControl>,
+    );
+    fireEvent.click(screen.getByText('LLM tile'));
+    expect(
+      screen.getByText(
+        ADMIN_COPY.health.budget.paceWarning('$19', '$4', '$15'),
+      ),
+    ).toBeInTheDocument();
+  });
+
+  it('shows no pace warning when under pace, or when the switch is on', () => {
+    mount();
+    fireEvent.click(screen.getByText('LLM tile'));
+    expect(screen.queryByRole('status')).toBeNull();
+    cleanup();
+    render(
+      <LlmBudgetControl
+        settings={{ ...settings, llmBudgetFallbackToStructured: true }}
+        spentUsd={11.4}
+        paceUsd={19}
+        lastMonthUsd={null}
+      >
+        <span>LLM tile</span>
+      </LlmBudgetControl>,
+    );
+    fireEvent.click(screen.getByText('LLM tile'));
+    expect(screen.queryByRole('status')).toBeNull();
   });
 });
