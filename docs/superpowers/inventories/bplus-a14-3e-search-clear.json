@@ -1,0 +1,28 @@
+{
+  "feature": "B+ addendum 14 · 3e search clear",
+  "note": "Plan: docs/superpowers/plans/2026-11-29-bplus-addendum-14.md (PR 2 of 7). Boards: addendum-14/screens/05-search-clear (search-clear-m, search-clear-d). One row: /events with the palette open and a query typed, where desktop draws a 22px clear left of ESC and the phone sheet keeps its 24px clear. Behaviour (one press clears, focus stays) is the probe's job: apps/e2e/probes/search-palette-clear-desktop.mjs.",
+  "rows": [
+    {
+      "id": "palette-typed",
+      "label": "/events: palette typed, clear shown",
+      "steps": [
+        {
+          "goto": "/events",
+          "wait": "button[aria-label^=\"Account menu\"]:not([aria-label*=\"sign up\"]):visible"
+        },
+        {
+          "wait": "[data-testid=\"event-row\"]"
+        },
+        {
+          "click": "header button[aria-label=\"Search\"]:visible",
+          "wait": "input[placeholder=\"Search artists or venues…\"]"
+        },
+        {
+          "fill": "input[placeholder=\"Search artists or venues…\"]",
+          "text": "clip",
+          "settle": 600
+        }
+      ]
+    }
+  ]
+}
