@@ -1,3 +1,17 @@
+# [1.586.0](https://github.com/featherweight-design/concert-crawl/compare/v1.585.0...v1.586.0) (2026-11-29)
+
+
+### Bug Fixes
+
+* **web:** delete the feature-drop pill, spotlight modal and release timeline ([4264f5b](https://github.com/featherweight-design/concert-crawl/commit/4264f5b5d80ea93f2db9c483acf6dda7da5ab215))
+* **web:** drop the spotlight dots' orphaned focus ring; flag copy moves to A2b ([3e91782](https://github.com/featherweight-design/concert-crawl/commit/3e9178273c99c1b30fb475fe26d87c51011090cc))
+
+
+### Features
+
+* **admin:** budget off state, pace warning and over tile as drawn ([11ef773](https://github.com/featherweight-design/concert-crawl/commit/11ef773ebfa32a36f6053acf281305d0b1aca75c))
+* **admin:** yellow dot on the pace warning row ([e54f13a](https://github.com/featherweight-design/concert-crawl/commit/e54f13aa20bac9285c7de285b86bf3e7eebe1bf8))
+
 # [1.585.0](https://github.com/featherweight-design/concert-crawl/compare/v1.584.0...v1.585.0) (2026-11-29)
 
 
