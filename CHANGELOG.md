@@ -1,3 +1,14 @@
+## [1.581.1](https://github.com/featherweight-design/concert-crawl/compare/v1.581.0...v1.581.1) (2026-11-29)
+
+
+### Bug Fixes
+
+* **auth:** hold the email path while a Google press waits on its redirect ([63bc286](https://github.com/featherweight-design/concert-crawl/commit/63bc2865497d463b5bc5bdcc00e5360a7a805c7a))
+* **auth:** keep the Google label at rest while the email path is in flight ([ff24bb6](https://github.com/featherweight-design/concert-crawl/commit/ff24bb6fcd8d39b14f88d9851d8a1a585b35c40d))
+* **onboarding:** leave the tour with a full page load ([2307a7c](https://github.com/featherweight-design/concert-crawl/commit/2307a7c14bdf42deef1837555777766ae80b1121))
+* **onboarding:** one leave per press during the stamp wait ([8e59ca4](https://github.com/featherweight-design/concert-crawl/commit/8e59ca4f2bbd8c5c708399790caf41a15ef20b79))
+* **onboarding:** send the done stamp before the full-load leave ([dd06eaf](https://github.com/featherweight-design/concert-crawl/commit/dd06eaf101f6152c5771fc424f94b3b33aa74cca))
+
 # [1.581.0](https://github.com/featherweight-design/concert-crawl/compare/v1.580.2...v1.581.0) (2026-11-28)
 
 
