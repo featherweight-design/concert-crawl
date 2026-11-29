@@ -310,6 +310,9 @@ export const LlmBudgetControl = ({
         <p
           role="status"
           style={{
+            display: 'flex',
+            alignItems: 'flex-start',
+            gap: 10,
             margin: '4px 0 12px',
             padding: '10px 12px',
             fontSize: 13,
@@ -322,6 +325,17 @@ export const LlmBudgetControl = ({
             borderRadius: 10,
           }}
         >
+          <span
+            aria-hidden="true"
+            style={{
+              flex: 'none',
+              width: 8,
+              height: 8,
+              marginTop: 6,
+              borderRadius: '50%',
+              background: 'var(--warning)',
+            }}
+          />
           {copy.paceWarning(
             formatUsd(paceUsd),
             formatUsd(paceUsd - budgetUsd),
