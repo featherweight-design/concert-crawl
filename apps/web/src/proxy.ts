@@ -241,8 +241,13 @@ export const KNOWN_TOP_LEVEL_SEGMENTS = new Set([
   'onboarding',
   'passport',
   'probe-throw',
+  // The Sentry tunnel (SENTRY_TUNNEL_ROUTE). `config.matcher` excludes it, so this entry is unreachable, like `sw.js`.
+  'relay',
   'robots.txt',
   'search',
+  // The tunnel's handler (app/sentry-tunnel). Events reach it by the `relay` rewrite, which the proxy never sees;
+  // a direct request comes through here like any other route.
+  'sentry-tunnel',
   'share',
   'sign-in',
   'sign-up',
@@ -415,9 +420,11 @@ export default function proxy(req: NextRequest, event: NextFetchEvent) {
   return inviteShortLinkRedirect(req) ?? clerk(req, event);
 }
 
+// `relay(?:/|$)` is the Sentry tunnel (SENTRY_TUNNEL_ROUTE): its events reach the rewrite without meeting Clerk or the
+// auth gate. The matcher must be a literal, so the path is spelled out; proxy.test.ts checks it against the constant.
 export const config = {
   matcher: [
-    '/((?!_next|[^?]*\\.(?:html?|css|js(?!on)|jpe?g|webp|png|gif|svg|ttf|woff2?|ico|csv|docx?|xlsx?|zip|webmanifest)).*)',
+    '/((?!_next|relay(?:/|$)|[^?]*\\.(?:html?|css|js(?!on)|jpe?g|webp|png|gif|svg|ttf|woff2?|ico|csv|docx?|xlsx?|zip|webmanifest)).*)',
     '/(api|trpc)(.*)',
   ],
 };

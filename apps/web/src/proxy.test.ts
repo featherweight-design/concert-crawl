@@ -2,7 +2,9 @@ import { readdirSync } from 'node:fs';
 import { join } from 'node:path';
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 import { NextRequest, type NextResponse } from 'next/server';
-import { KNOWN_TOP_LEVEL_SEGMENTS } from './proxy';
+import { unstable_doesMiddlewareMatch } from 'next/experimental/testing/server';
+import { SENTRY_TUNNEL_ROUTE } from '@/lib/sentry-tunnel';
+import { config, KNOWN_TOP_LEVEL_SEGMENTS } from './proxy';
 
 // The launch gate defaults to closed (#794), but every suite below this line
 // describes the launched shape. Beta-mode behaviour has its own suite at the
@@ -1111,6 +1113,29 @@ describe('proxy — the known-segment list tracks the filesystem', () => {
       ).toBeDefined();
       expect(KNOWN_TOP_LEVEL_SEGMENTS.has(served!)).toBe(true);
     }
+  });
+});
+
+describe('proxy — the Sentry tunnel never meets the auth gate', () => {
+  const runs = (path: string) =>
+    unstable_doesMiddlewareMatch({ config, url: `http://localhost${path}` });
+
+  it('keeps the tunnel out of the matcher, query and trailing slash included', () => {
+    expect(runs(`${SENTRY_TUNNEL_ROUTE}?o=123&p=456`)).toBe(false);
+    expect(runs(`${SENTRY_TUNNEL_ROUTE}/?o=123&p=456`)).toBe(false);
+  });
+
+  it('still runs the proxy for a look-alike path and its neighbours', () => {
+    expect(runs(`${SENTRY_TUNNEL_ROUTE}x`)).toBe(true);
+    expect(runs(`${SENTRY_TUNNEL_ROUTE}-feed`)).toBe(true);
+    expect(runs('/me')).toBe(true);
+    expect(runs('/admin')).toBe(true);
+  });
+
+  it('lists the tunnel among the known segments', () => {
+    expect(KNOWN_TOP_LEVEL_SEGMENTS.has(SENTRY_TUNNEL_ROUTE.slice(1))).toBe(
+      true,
+    );
   });
 });
 
