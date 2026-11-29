@@ -29,7 +29,7 @@ describe('sentry-tunnel route', () => {
   // With no browser DSN the browser sends nothing: the route refuses every
   // request rather than fall back to the server SDK's DSN.
   it('refuses everything when no browser DSN is set', async () => {
-    vi.stubEnv('NEXT_PUBLIC_SENTRY_DSN', '');
+    vi.stubEnv('NEXT_PUBLIC_SENTRY_DSN', '  ');
     const { POST } = await import('./route');
     expect(createRoute).not.toHaveBeenCalled();
     const res = await POST(
