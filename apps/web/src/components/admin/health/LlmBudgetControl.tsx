@@ -129,6 +129,9 @@ export const LlmBudgetControl = ({
   const [warnAt, setWarnAt] = useState(saved.llmBudgetWarnAtPercent);
   const [fallback, setFallback] = useState(saved.llmBudgetFallbackToStructured);
   const [touched, setTouched] = useState(false);
+  // On pace to pass the saved budget while the switch lets Haiku keep running.
+  const budgetUsd = saved.llmMonthlyBudgetUsd;
+  const warnOfPace = !fallback && budgetUsd !== null && paceUsd > budgetUsd;
 
   // `save` swallows the failure into `failed`, so the persist wrapper says
   // whether this attempt landed.
@@ -302,6 +305,30 @@ export const LlmBudgetControl = ({
           />
         </button>
       </div>
+
+      {warnOfPace && budgetUsd !== null && (
+        <p
+          role="status"
+          style={{
+            margin: '4px 0 12px',
+            padding: '10px 12px',
+            fontSize: 13,
+            lineHeight: 1.45,
+            color: 'var(--fg)',
+            background:
+              'color-mix(in srgb, var(--warning) 10%, var(--bg-elevated))',
+            border:
+              '1px solid color-mix(in srgb, var(--warning) 45%, transparent)',
+            borderRadius: 10,
+          }}
+        >
+          {copy.paceWarning(
+            formatUsd(paceUsd),
+            formatUsd(paceUsd - budgetUsd),
+            formatUsd(budgetUsd),
+          )}
+        </p>
+      )}
 
       <dl style={{ margin: 0 }}>
         <div
