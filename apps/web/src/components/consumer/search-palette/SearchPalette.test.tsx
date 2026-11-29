@@ -258,6 +258,16 @@ describe('SearchPalette', () => {
     expect(document.activeElement).toBe(document.querySelector('input'));
   });
 
+  it('clears the query and keeps focus in the field on the phone sheet', () => {
+    stubMatchMedia(true);
+    render(<SearchPalette open={true} onClose={onClose} />);
+    const clear = screen.getByRole('button', { name: 'Clear' });
+    clear.focus();
+    fireEvent.click(clear);
+    expect(mockHookState.clearQuery).toHaveBeenCalledTimes(1);
+    expect(document.activeElement).toBe(document.querySelector('input'));
+  });
+
   it('leaves Enter to a focused control inside the panel', () => {
     // The phone field keeps its clear button, so that is the control to focus.
     stubMatchMedia(true);
