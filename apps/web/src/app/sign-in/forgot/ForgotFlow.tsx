@@ -244,7 +244,15 @@ export function ForgotFlow({ returnTo }: { returnTo: string }) {
           <NewPasswordField
             label={COPY.forgot.newLabel}
             value={password}
-            onChange={(evt) => setPassword(evt.target.value)}
+            onChange={(evt) => {
+              setPassword(evt.target.value);
+              // The next keystroke clears a refusal of the password, and the meter returns (The 99, row 50).
+              setLine((was) =>
+                was === 'tooShort' || was === 'weak' || was === 'breached'
+                  ? null
+                  : was,
+              );
+            }}
             autoComplete="new-password"
             disabled={busy}
             inputs={[email]}

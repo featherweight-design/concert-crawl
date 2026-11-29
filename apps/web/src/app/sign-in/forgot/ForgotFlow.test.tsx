@@ -239,15 +239,22 @@ describe('ForgotFlow, reset', () => {
       COPY.forgot.breached,
     ],
     [['form_password_length_too_short'], COPY.forgot.tooShort],
-  ])('reads %s under the password and keeps the code', async (codes, text) => {
-    await toReset();
-    mocks.signIn.resetPasswordEmailCode.submitPassword.mockResolvedValue({
-      error: clerkError(422, ...codes),
-    });
-    await save();
-    expect(screen.getByText(text)).toBeInTheDocument();
-    expect(screen.getByLabelText('6-digit code')).toHaveValue('123456');
-  });
+  ])(
+    'reads %s under the password, keeps the code, and clears it on the next keystroke',
+    async (codes, text) => {
+      await toReset();
+      mocks.signIn.resetPasswordEmailCode.submitPassword.mockResolvedValue({
+        error: clerkError(422, ...codes),
+      });
+      await save();
+      expect(screen.getByText(text)).toBeInTheDocument();
+      expect(screen.getByLabelText('6-digit code')).toHaveValue('123456');
+      fireEvent.change(screen.getByLabelText(COPY.forgot.newLabel), {
+        target: { value: 'A-much-better-passphrase-42' },
+      });
+      expect(screen.queryByText(text)).toBeNull();
+    },
+  );
 
   it.each([
     [

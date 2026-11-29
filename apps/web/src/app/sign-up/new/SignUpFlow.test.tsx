@@ -293,7 +293,7 @@ describe('SignUpFlow, the press', () => {
     [['form_password_not_strong_enough'], COPY.errors.weak],
     [['form_password_length_too_short'], COPY.errors.tooShort],
   ])(
-    'reads %j under the password, keeping both fields',
+    'reads %j under the password, keeping both fields, and clears it on the next keystroke',
     async (codes, text) => {
       renderFlow();
       fill();
@@ -306,6 +306,10 @@ describe('SignUpFlow, the press', () => {
       expect(screen.getByLabelText(COPY.form.passwordLabel)).toHaveValue(
         'Quartz-Ember-42!',
       );
+      fireEvent.change(screen.getByLabelText(COPY.form.passwordLabel), {
+        target: { value: 'Quartz-Ember-42!x' },
+      });
+      expect(screen.queryByText(text)).toBeNull();
     },
   );
 
