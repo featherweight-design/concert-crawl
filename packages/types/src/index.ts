@@ -2204,7 +2204,24 @@ export interface AdminEmailDelivery {
   // unexpected status shows up instead of vanishing from the totals.
   other: number;
   hours: number;
+  // The Health EMAIL tile (`03/g4-email-tile`), read from the newest 20 sends
+  // in the last 48 hours. `state` is Failing when the newest 3 all failed,
+  // Quiet when none went out in 48 hours (not a fault), Bouncing when 20% or
+  // more of the newest 20 bounced, otherwise Sending. A bounce is a send
+  // `suppressed` or in any status the log does not know: bounces are recorded
+  // nowhere, so this is a proxy.
+  state: AdminEmailHealthState;
+  recentBounced: number;
+  recentTotal: number;
+  // The newest failed send at any age, or null. In-flight claims are left out.
+  lastFailedAt: string | null;
+  // Sends and bounces since midnight Mountain.
+  sentToday: number;
+  bouncedToday: number;
 }
+
+export type AdminEmailHealthState =
+  'sending' | 'bouncing' | 'failing' | 'quiet';
 
 /**
  * One email in Operations › Emails (GET /admin/notifications/test-email/options).

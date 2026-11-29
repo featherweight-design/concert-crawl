@@ -4,10 +4,12 @@ import { Inbox } from 'lucide-react';
 import type { AdminEmailDelivery, AdminSettings } from '@concert-crawl/types';
 import { ADMIN_COPY } from '@/components/admin/definitions/copy';
 import { SectionHead, StatusBadge } from '@/components/admin/primitives';
+import type { StatusKind } from '@/components/admin/primitives/utils';
 import { LlmBudgetControl } from './LlmBudgetControl';
 import {
   crawlTileState,
   formatMonth,
+  formatMtDate,
   formatMtTime,
   formatUsd,
   type CostTileState,
@@ -175,7 +177,7 @@ const COST_PILLS: Record<
 
 export interface HealthTilesProps {
   crawl: CrawlSummary;
-  artists: { matched: number; soon: number | null; toCheck: number };
+  artists: { matched: number; noMatch: number; soon: number | null };
   cost: {
     month: number;
     mtdUsd: number;
@@ -193,6 +195,57 @@ export interface HealthTilesProps {
   newInNeedsYou?: number;
 }
 
+/**
+ * The EMAIL tile (`03/g4-email-tile`): state word, pill and detail line per
+ * state. Bouncing reads suppressed plus other sends (see the API's
+ * `email-health.ts`); the board's reason under a failure is not stored.
+ */
+const emailTile = (
+  delivery: AdminEmailDelivery,
+): { value: string; pill: string; kind: StatusKind; detail: string } => {
+  const tile = copy.tiles.email;
+  switch (delivery.state) {
+    case 'sending':
+      return {
+        value: tile.sending,
+        pill: tile.pillUp,
+        kind: 'success',
+        detail: tile.sendingDetail(
+          delivery.lastSentAt ? formatMtTime(delivery.lastSentAt) : '',
+          delivery.bouncedToday,
+        ),
+      };
+    case 'bouncing':
+      return {
+        value: tile.bouncing,
+        pill: tile.pillCheck,
+        kind: 'warning',
+        detail: tile.bouncingDetail(
+          delivery.recentBounced,
+          delivery.recentTotal,
+        ),
+      };
+    case 'failing':
+      return {
+        value: tile.failing,
+        pill: tile.pillDown,
+        kind: 'danger',
+        detail: tile.failingDetail(
+          delivery.lastFailedAt ? formatMtTime(delivery.lastFailedAt) : null,
+        ),
+      };
+    case 'quiet':
+      return {
+        value: tile.quiet,
+        pill: tile.pillIdle,
+        kind: 'neutral',
+        detail: tile.quietDetail(
+          delivery.lastSentAt ? formatMtDate(delivery.lastSentAt) : null,
+        ),
+      };
+  }
+};
+
 export const HealthTiles = ({
   crawl,
   artists,
@@ -209,15 +262,7 @@ export const HealthTiles = ({
   const pace = formatUsd(cost.paceUsd);
   const budget = cost.budgetUsd === null ? '' : formatUsd(cost.budgetUsd);
   const costPill = cost.state === 'noBudget' ? null : COST_PILLS[cost.state];
-  const siteDetail = [
-    copy.tiles.site.emails(delivery.hours),
-    delivery.failed > 0 ? copy.tiles.site.failed(delivery.failed) : null,
-    delivery.lastSentAt
-      ? copy.tiles.site.lastSent(formatMtTime(delivery.lastSentAt))
-      : null,
-  ]
-    .filter(Boolean)
-    .join(' · ');
+  const email = emailTile(delivery);
 
   return (
     <div className="health-tiles" data-testid="health-tiles">
@@ -281,19 +326,20 @@ export const HealthTiles = ({
         label={copy.tiles.artists.label}
         value={count(artists.matched)}
         detail={
-          artists.soon === null ? (
+          <>
             <Dual
-              desk={copy.tiles.artists.toCheck(artists.toCheck)}
-              phone={copy.tiles.artists.toCheckPhone(artists.toCheck)}
+              desk={copy.tiles.artists.matched(count(artists.noMatch))}
+              phone={copy.tiles.artists.matchedPhone(count(artists.noMatch))}
             />
-          ) : (
-            <Dual
-              desk={copy.tiles.artists.soon(artists.soon)}
-              phone={copy.tiles.artists.soonPhone(artists.soon)}
-            />
-          )
+            {artists.soon !== null && (
+              <Dual
+                desk={copy.tiles.artists.soon(count(artists.soon))}
+                phone={copy.tiles.artists.soonPhone(count(artists.soon))}
+              />
+            )}
+          </>
         }
-        // GAP G3: every drawn Artists pill is a Spotify sync state, ruled out.
+        // `03/g3-artists`: counts only, no pill (there is no sync state).
       />
       <LlmBudgetControl
         settings={settings}
@@ -340,16 +386,15 @@ export const HealthTiles = ({
         />
       </LlmBudgetControl>
       <Tile
-        testId="health-tile-site"
-        label={
-          <Dual
-            desk={copy.tiles.site.label}
-            phone={copy.tiles.site.labelPhone}
-          />
+        testId={`health-tile-email-${delivery.state}`}
+        label={copy.tiles.email.label}
+        value={email.value}
+        detail={email.detail}
+        pill={
+          <StatusBadge kind={email.kind} dot size="tile">
+            {email.pill}
+          </StatusBadge>
         }
-        value={copy.tiles.site.value(delivery.sent)}
-        detail={siteDetail}
-        // GAP G4: no email-only state is drawn, so the tile has no pill.
       />
     </div>
   );

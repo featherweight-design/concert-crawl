@@ -38,8 +38,8 @@ const counted = (
 const detailFor = (key: NavKey, data: AdminMoreDetails): string => {
   switch (key) {
     case 'health':
-      // "N site checks failing" needs the site-check source 1c is waiting on;
-      // until then the row reads its description, as #178 draws for zero.
+      // The row reads its description; no failing count is drawn for Health
+      // (`03/g4-email-tile` retitles it "Venues, cost, email").
       return details.health;
     case 'artists':
       return counted(

@@ -1,72 +1,72 @@
 import type { AdminEmailDelivery } from '@concert-crawl/types';
 import { ADMIN_COPY } from '@/components/admin/definitions/copy';
-import { Panel, StatusBadge } from '@/components/admin/primitives';
-import type { StatusKind } from '@/components/admin/primitives/utils';
-import { formatMtTime } from './health-model';
+import { Panel } from '@/components/admin/primitives';
+import { formatMtDateTime, formatMtTime } from './health-model';
 
-const copy = ADMIN_COPY.health.site;
+const copy = ADMIN_COPY.health.email;
 
-/**
- * The Emails pill (`33/emails-states`): Sending (success), N failed (danger),
- * Quiet (neutral). Failures win over Quiet. N is failed sends in the window.
- */
-export const emailState = (
-  delivery: AdminEmailDelivery,
-): { label: string; kind: StatusKind } =>
-  delivery.failed > 0
-    ? { label: copy.failed(delivery.failed), kind: 'danger' }
-    : delivery.sent > 0
-      ? { label: copy.sending, kind: 'success' }
-      : { label: copy.quiet, kind: 'neutral' };
+const rowStyle = {
+  display: 'flex',
+  alignItems: 'center',
+  justifyContent: 'space-between',
+  gap: 10,
+  padding: '10px 0',
+} as const;
 
 /**
- * The line under Emails (`33/emails-states`). With failures it says how many
- * of how many: failed sends out of every send tried (sent or failed) in the
- * window. Bounces are recorded nowhere, so it never claims them.
- */
-export const emailLine = (delivery: AdminEmailDelivery): string =>
-  delivery.failed > 0
-    ? copy.failedOf(
-        delivery.failed,
-        delivery.sent + delivery.failed,
-        delivery.hours,
-      )
-    : delivery.lastSentAt === null
-      ? copy.noneSent(delivery.hours)
-      : copy.lastSent(formatMtTime(delivery.lastSentAt));
-
-/**
- * The site (`03/health-desktop`, right column). The board also lists the
- * production smoke, the staging e2e and the Sentry error count. Hugh ruled the
- * site is email delivery only (2026-11-12), so this card shows the one row:
- * emails, drawn as the board's Emails row.
+ * The Email panel (`03/g4-email-tile`): four rows with a rule between. The
+ * board's reason under Last failure is not stored, so that row is the time
+ * alone. Desktop only, as the board draws it; the phone has the tile.
  */
 export const SiteCard = ({ delivery }: { delivery: AdminEmailDelivery }) => {
-  const state = emailState(delivery);
+  const rows = [
+    {
+      key: 'last-sent',
+      label: copy.lastSent,
+      value:
+        delivery.lastSentAt === null
+          ? copy.never
+          : formatMtTime(delivery.lastSentAt),
+    },
+    {
+      key: 'sent-today',
+      label: copy.sentToday,
+      value: `${delivery.sentToday}`,
+    },
+    {
+      key: 'bounced-today',
+      label: copy.bouncedToday,
+      value: `${delivery.bouncedToday}`,
+    },
+    {
+      key: 'last-failure',
+      label: copy.lastFailure,
+      value:
+        delivery.lastFailedAt === null
+          ? copy.none
+          : formatMtDateTime(delivery.lastFailedAt),
+    },
+  ];
   return (
-    <div data-testid="site-card" className="health-desk">
+    <div data-testid="email-card" className="health-desk">
       <Panel title={copy.title} padding="6px 18px 8px">
-        <div
-          data-testid="site-card-emails"
-          style={{
-            display: 'flex',
-            alignItems: 'center',
-            gap: 10,
-            padding: '8px 0',
-          }}
-        >
-          <div style={{ flex: 1, minWidth: 0 }}>
-            <div style={{ fontSize: 13, fontWeight: 600, color: 'var(--fg)' }}>
-              {copy.emails}
-            </div>
-            <div style={{ fontSize: 12, color: 'var(--fg-muted)' }}>
-              {emailLine(delivery)}
-            </div>
+        {rows.map((row, index) => (
+          <div
+            key={row.key}
+            data-testid={`email-card-${row.key}`}
+            style={{
+              ...rowStyle,
+              borderTop: index === 0 ? undefined : '1px solid var(--border)',
+            }}
+          >
+            <span style={{ fontSize: 13, color: 'var(--fg-muted)' }}>
+              {row.label}
+            </span>
+            <span style={{ fontSize: 13, fontWeight: 600, color: 'var(--fg)' }}>
+              {row.value}
+            </span>
           </div>
-          <StatusBadge kind={state.kind} dot size="tile">
-            {state.label}
-          </StatusBadge>
-        </div>
+        ))}
       </Panel>
     </div>
   );

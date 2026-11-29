@@ -296,26 +296,18 @@ describe('artistsTile', () => {
     no_match: 177,
   };
 
-  it('reads To check and its soon chip from the counts', () => {
+  it('reads matched, no match and the soon count from the counts', () => {
     expect(artistsTile({ ...base, to_check: 23, to_check_soon: 9 })).toEqual({
       matched: 1842,
+      noMatch: 177,
       soon: 9,
-      toCheck: 23,
     });
   });
 
-  it('drops the soon line when nothing unsure has a show soon', () => {
-    expect(artistsTile({ ...base, to_check: 23, to_check_soon: 0 })).toEqual({
-      matched: 1842,
-      soon: null,
-      toCheck: 23,
-    });
-  });
-
-  it('never sums unmatched and ambiguous into To check', () => {
+  it('drops the soon count when nothing unsure has a show soon', () => {
     expect(
-      artistsTile({ ...base, to_check: 0, to_check_soon: 0 }).toCheck,
-    ).toBe(0);
+      artistsTile({ ...base, to_check: 23, to_check_soon: 0 }).soon,
+    ).toBeNull();
   });
 });
 
