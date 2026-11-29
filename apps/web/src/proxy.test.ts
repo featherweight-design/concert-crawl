@@ -1155,6 +1155,17 @@ describe('proxy — the invite-code screen after launch', () => {
     );
   });
 
+  it('keeps a chosen tier and leaves the invite code behind', async () => {
+    const { middlewareHandler } = await import('./proxy');
+    const result = await middlewareHandler(
+      makeAuth(null),
+      makeReq('/auth/code?code=BETA-AB12-CD34&change=1&tier=premium'),
+    );
+    expect(redirectLocation(result)).toBe(
+      'http://localhost/sign-up?tier=premium',
+    );
+  });
+
   it('drops an unsafe return path on the way', async () => {
     const { middlewareHandler } = await import('./proxy');
     const result = await middlewareHandler(

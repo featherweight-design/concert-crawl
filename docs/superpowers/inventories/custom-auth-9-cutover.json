@@ -1,0 +1,48 @@
+{
+  "feature": "Custom auth PR 9 · the cutover: the custom flows on /sign-in and /sign-up, the old /new paths redirect, the invite-code screen keeps its place in the beta funnel",
+  "note": "Signed out. The screens are the same components as PRs 3 to 8, moved; this sheet proves each lands on its new path and the old paths follow. /sign-up without a redeemed invite code is sent to /auth/code before launch, which is the expected first row of the beta funnel. The /auth/code redirect to /sign-up after launch is covered by proxy.test.ts, since the local env does not flip public browse.",
+  "signedOut": true,
+  "widths": [
+    { "label": "phone-320", "width": 320, "height": 740, "touch": true },
+    { "label": "phone", "width": 390, "height": 844, "touch": true },
+    { "label": "desktop", "width": 1300, "height": 900 }
+  ],
+  "rows": [
+    {
+      "id": "sign-in",
+      "label": "/sign-in: the custom sign-in",
+      "steps": [
+        { "goto": "/sign-in", "wait": "input[type='email']", "settle": 1500 }
+      ]
+    },
+    {
+      "id": "sign-in-new-redirect",
+      "label": "/sign-in/new: redirects to /sign-in",
+      "steps": [
+        {
+          "goto": "/sign-in/new",
+          "expectRedirect": true,
+          "wait": "input[type='email']",
+          "settle": 1500
+        }
+      ]
+    },
+    {
+      "id": "auth-code",
+      "label": "/auth/code: the invite-code screen (beta)",
+      "steps": [{ "goto": "/auth/code", "wait": "input", "settle": 1500 }]
+    },
+    {
+      "id": "sign-up-gated",
+      "label": "/sign-up without an invite: sent to /auth/code (beta)",
+      "steps": [
+        {
+          "goto": "/sign-up",
+          "expectRedirect": true,
+          "wait": "input",
+          "settle": 1500
+        }
+      ]
+    }
+  ]
+}
