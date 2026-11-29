@@ -624,6 +624,21 @@ describe('SignUpFlow, Google', () => {
     expect(screen.queryByRole('button', { name: FLOW.google.busy })).toBeNull();
   });
 
+  it('sends no email sign-up while a Google press waits on its redirect', async () => {
+    renderFlow();
+    fill();
+    tick();
+    fireEvent.click(google());
+    await act(async () => {});
+    // Clerk is idle again, but the browser has not left for Google yet.
+    await press();
+    expect(mocks.signUp.password).not.toHaveBeenCalled();
+    // Busy holds its own press without `disabled`, so focus stays on it.
+    expect(
+      screen.getByRole('button', { name: FLOW.google.busy }),
+    ).toHaveAttribute('aria-busy', 'true');
+  });
+
   it('says so, and frees the button, when Clerk will not start Google', async () => {
     mocks.signUp.sso.mockResolvedValue({ error: clerkError(400, 'x') });
     renderFlow();

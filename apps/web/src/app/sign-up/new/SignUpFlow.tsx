@@ -195,7 +195,8 @@ export function SignUpFlow({
 
   async function onSubmit(evt: FormEvent) {
     evt.preventDefault();
-    if (locked || !online) return;
+    // A Google press waiting on its redirect holds the email path too.
+    if (locked || googleBusy || !online) return;
     if (!requireConsent()) return;
     const address = email.trim();
     if (!isEmailShape(address)) {
