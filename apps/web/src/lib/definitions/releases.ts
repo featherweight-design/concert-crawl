@@ -56,21 +56,6 @@ export interface Release {
 // resale marking (B+ addendum 10) sit behind the same gate and join that entry.
 export const RELEASES: Release[] = [
   {
-    version: 'v0.80.0-beta',
-    date: 'Nov 28, 2026',
-    headline: null,
-    items: [
-      {
-        kind: 'changed',
-        text: 'Sign-up and sign-in have new screens that remember the show or artist you came from.',
-      },
-      {
-        kind: 'added',
-        text: 'Picking a password shows how strong it is as you type.',
-      },
-    ],
-  },
-  {
     version: 'v0.79.0-beta',
     date: 'Nov 23, 2026',
     headline: null,
