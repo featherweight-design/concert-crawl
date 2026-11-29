@@ -33,12 +33,13 @@ export const isBounced = (status: string): boolean =>
 
 /**
  * The EMAIL tile's state from the newest sends, newest first and already
- * limited to the last 48 hours with in-flight claims left out. Failing beats
+ * with in-flight claims left out, plus the newest sent at any age. Failing beats
  * Quiet beats Bouncing beats Sending: three failures in a row are a fault
  * even when little else went out, and a quiet inbox has nothing to bounce.
  */
 export const deriveEmailHealth = (
   recent: EmailHealthRow[],
+  lastSentAt: Date | null,
   nowMs: number,
 ): EmailHealth => {
   const rows = recent.slice(0, EMAIL_HEALTH_RECENT_LIMIT);
@@ -47,11 +48,10 @@ export const deriveEmailHealth = (
   const failing =
     rows.length >= EMAIL_FAILING_STREAK &&
     rows.slice(0, EMAIL_FAILING_STREAK).every((row) => row.status === 'failed');
-  const quiet = !rows.some(
-    (row) =>
-      row.status === 'sent' &&
-      nowMs - row.createdAt.getTime() <= EMAIL_QUIET_AFTER_MS,
-  );
+  // Read from the newest sent at any age, not from the 20 rows: a burst of
+  // bounces must not push a send from hours ago out of view.
+  const quiet =
+    lastSentAt === null || nowMs - lastSentAt.getTime() > EMAIL_QUIET_AFTER_MS;
   const state: AdminEmailHealthState = failing
     ? 'failing'
     : quiet
