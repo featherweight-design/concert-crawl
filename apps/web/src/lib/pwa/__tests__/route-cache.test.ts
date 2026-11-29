@@ -75,11 +75,13 @@ describe('isPublicCacheableDocument', () => {
       expect(isPublicCacheableDocument(page('/legal/terms'), launched)).toBe(
         true,
       );
-      expect(isPublicCacheableDocument(page('/changelog'), launched)).toBe(
-        true,
-      );
+      expect(isPublicCacheableDocument(page('/about'), launched)).toBe(true);
+      // Gone: next.config redirects both to /about.
       expect(isPublicCacheableDocument(page('/whats-new'), launched)).toBe(
-        true,
+        false,
+      );
+      expect(isPublicCacheableDocument(page('/changelog'), launched)).toBe(
+        false,
       );
     }
   });

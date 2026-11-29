@@ -1,8 +1,7 @@
 'use client';
 
 // The What's new feature page (B+ B21, more-r3-whatsnew and _m): the big
-// capabilities, one card each, from `FEATURE_CARDS`. The version timeline stays
-// at /changelog, linked from here.
+// capabilities, one card each, from `FEATURE_CARDS`.
 
 import Link from 'next/link';
 import { useEffect, useState } from 'react';
@@ -66,7 +65,7 @@ function Card({ card, first }: { card: FeatureCard; first: boolean }) {
 export function WhatsNewPage({ cards }: { cards: FeatureCard[] }) {
   const [feedbackOpen, setFeedbackOpen] = useState(false);
   // Opening the page from the menu footer is reading what's new: clear the
-  // footer's dot and the feature-drop pill, as the changelog does.
+  // footer's dot and the feature-drop pill.
   const { markSeen } = useReleaseReadState(RELEASES[0]?.version ?? '');
   useEffect(() => {
     markSeen();
@@ -121,15 +120,6 @@ export function WhatsNewPage({ cards }: { cards: FeatureCard[] }) {
             <Card key={card.rank} card={card} first={index === 0} />
           ))}
         </div>
-
-        <p className="mt-8 text-center">
-          <Link
-            href="/changelog"
-            className="font-mono text-[11px] font-bold uppercase tracking-[0.14em] text-fg-muted"
-          >
-            {COPY.changelogLink} →
-          </Link>
-        </p>
       </main>
       <FeedbackModal
         open={feedbackOpen}

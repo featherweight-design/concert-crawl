@@ -43,12 +43,16 @@ describe('next.config Sentry options', () => {
 
 describe('next.config redirects', () => {
   // The cutover moved the custom screens to the stock paths; a link to the
-  // old /new path must still land on the form.
-  it('sends the pre-cutover /new auth paths to their new homes', async () => {
+  // old /new path must still land on the form. The feature cards moved to
+  // /about and the version timeline is gone, so an old link to either lands
+  // there. All temporary, so a target can still change.
+  it('sends the retired paths to their new homes', async () => {
     const { default: config } = await import('./next.config');
     expect(await config.redirects?.()).toEqual([
       { source: '/sign-in/new', destination: '/sign-in', permanent: false },
       { source: '/sign-up/new', destination: '/sign-up', permanent: false },
+      { source: '/whats-new', destination: '/about', permanent: false },
+      { source: '/changelog', destination: '/about', permanent: false },
     ]);
   });
 });

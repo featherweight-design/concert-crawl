@@ -29,8 +29,7 @@ export function FeatureDropPillGate() {
     !releaseNotesEnabled ||
     !isLoaded ||
     !isSignedIn ||
-    pathname === '/changelog' ||
-    pathname === '/whats-new' ||
+    pathname === '/about' ||
     pathname.startsWith('/admin');
 
   const handleOpen = useCallback(() => setModalOpen(true), []);

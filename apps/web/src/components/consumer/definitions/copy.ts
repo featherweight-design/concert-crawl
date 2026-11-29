@@ -462,8 +462,9 @@ export const CONSUMER_COPY = {
   },
 
   // ── Release notes ───────────────────────────────────────────────
-  // Shown in the release notes page, feature drop pill, and spotlight modal — the changelog and feature announcement flow
+  // Shown in the feature page, feature drop pill, and spotlight modal
   releaseNotes: {
+    // Dead since /changelog redirects to /about; removed with ReleasePage.
     page: {
       eyebrow: 'Transmission log',
       heading: 'What we shipped.',
@@ -482,7 +483,6 @@ export const CONSUMER_COPY = {
       sub: 'The big stuff, one card each.',
       feedbackLead: 'Spotted a bug or got an idea?',
       feedbackCta: 'Send us a note.',
-      changelogLink: 'See every update',
       backAria: 'Back',
       // Board sample for the Prices card art; not a real price.
       priceSample: '$44',
@@ -513,6 +513,7 @@ export const CONSUMER_COPY = {
       ],
     },
 
+    // Dead with `page` above; removed with ReleaseEntry.
     entry: {
       liveBadge: 'Live',
       spotlightEyebrow: 'Feature drop · announcement',
@@ -539,9 +540,9 @@ export const CONSUMER_COPY = {
     },
 
     versionFooter: {
-      ariaLabel: 'What’s new',
-      unreadLabel: 'What’s new',
-      readLabel: 'What’s new',
+      ariaLabel: 'About',
+      unreadLabel: 'About',
+      readLabel: 'About',
     },
 
     featureDropPill: {

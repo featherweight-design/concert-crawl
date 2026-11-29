@@ -3,6 +3,7 @@
 import { render, screen, fireEvent } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { RELEASES } from '@/lib/definitions/releases';
+import { CONSUMER_COPY } from '@/components/consumer/definitions/copy';
 import { UserMenuVersionFooter } from './UserMenuVersionFooter';
 
 const mockPush = vi.fn();
@@ -43,22 +44,26 @@ describe('UserMenuVersionFooter', () => {
     expect(screen.getByText('v0.5.0-beta')).toBeTruthy();
   });
 
-  it('keeps the What’s new text once read; only the dot goes', () => {
+  it('keeps the label once read; only the dot goes', () => {
     localStorage.setItem('cc.lastSeenRelease', latestVersion);
     render(<UserMenuVersionFooter build={latestVersion} />);
-    expect(screen.getByText('What’s new')).toBeTruthy();
+    expect(
+      screen.getByText(CONSUMER_COPY.releaseNotes.versionFooter.readLabel),
+    ).toBeTruthy();
   });
 
-  it("shows What's new when unread", () => {
+  it('shows the label when unread', () => {
     // no lastSeen in localStorage → unread
     render(<UserMenuVersionFooter build={latestVersion} />);
-    expect(screen.getByText('What’s new')).toBeTruthy();
+    expect(
+      screen.getByText(CONSUMER_COPY.releaseNotes.versionFooter.unreadLabel),
+    ).toBeTruthy();
   });
 
-  it('navigates to the feature page, /whats-new, when clicked', () => {
+  it('navigates to the feature page, /about, when clicked', () => {
     render(<UserMenuVersionFooter build="v0.5.0-beta" />);
     fireEvent.click(screen.getByRole('button'));
-    expect(mockPush).toHaveBeenCalledWith('/whats-new');
+    expect(mockPush).toHaveBeenCalledWith('/about');
   });
 
   it('renders nothing when the release-notes flag is off', () => {

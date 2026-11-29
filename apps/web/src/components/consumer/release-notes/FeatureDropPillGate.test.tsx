@@ -105,10 +105,8 @@ describe('FeatureDropPillGate — signed-out gating (#794)', () => {
     expect(queryByTestId('feature-pill')).toBeTruthy();
   });
 
-  it('still hides on /changelog and admin routes', () => {
-    pathname = '/changelog';
-    expect(render(<FeatureDropPillGate />).container.innerHTML).toBe('');
-    pathname = '/whats-new';
+  it('still hides on /about and admin routes', () => {
+    pathname = '/about';
     expect(render(<FeatureDropPillGate />).container.innerHTML).toBe('');
     pathname = '/admin/venues';
     expect(render(<FeatureDropPillGate />).container.innerHTML).toBe('');

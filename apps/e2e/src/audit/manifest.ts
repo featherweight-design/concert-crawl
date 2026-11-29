@@ -157,12 +157,6 @@ const manifest: AuditManifest = validateManifest([
     auth: 'user',
   },
   {
-    id: 'changelog',
-    path: '/changelog',
-    tags: ['consumer'],
-    auth: 'user',
-  },
-  {
     id: 'venues-index',
     path: '/venues',
     tags: ['consumer'],
