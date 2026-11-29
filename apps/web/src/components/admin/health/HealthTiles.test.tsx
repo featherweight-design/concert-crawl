@@ -169,8 +169,11 @@ describe('HealthTiles', () => {
     expect(tile).toHaveTextContent(
       ADMIN_COPY.health.tiles.cost.over('$1.20', '$15'),
     );
-    const pill = within(tile).getByText(ADMIN_COPY.health.tiles.cost.overPill);
-    expect(pill.style.color).toBe('var(--warning)');
+    // The pill text renders twice (desk and phone spans); the badge is their parent.
+    const [label] = within(tile).getAllByText(
+      ADMIN_COPY.health.tiles.cost.overPill,
+    );
+    expect(label.parentElement?.style.color).toBe('var(--warning)');
   });
 
   it('has no budget line when no budget is set (G5), and its pill points at the panel', () => {
