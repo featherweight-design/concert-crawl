@@ -17,8 +17,10 @@ Design's answers to the eight Add a venue pieces the boards never drew, so the h
 
 ## Decisions only Hugh can make
 
-- **Item 1** makes the palette follow the setting, so there is nothing new to pick. If you'd rather an admin picks a palette separately from the backdrop, say so and it becomes a second chip row.
-- **Item 8** also moves the *page* radio to the Source tab's words ("Read the venue's calendar page", "HTML first, then JSON-LD, then Haiku if needed…"), because it is the same component. Say if Add a venue should keep its own page wording.
+None left. Hugh ruled both on 2026-11-29:
+
+- **Item 1:** the palette follows the backdrop. There is no separate palette pick.
+- **Item 8:** the calendar page option takes the Source tab's wording too ("Read the venue's calendar page", "HTML first, then JSON-LD, then Haiku if needed. Works for most venues.").
 
 ## 1. Custom-icon hero
 
