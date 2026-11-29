@@ -1,6 +1,6 @@
 'use client';
 
-import type { MouseEvent } from 'react';
+import { useRef, type MouseEvent } from 'react';
 import { leaveTour } from './lib/leave-tour';
 import { useMarkOnboarded } from './lib/use-mark-onboarded';
 import { ONBOARDING_COPY } from './definitions/copy';
@@ -81,6 +81,8 @@ const LOUD_LINK: React.CSSProperties = {
  */
 export const SkipRail = ({ mode }: { mode: SkipMode }) => {
   const markOnboarded = useMarkOnboarded();
+  // Set on the first plain press: a second one during the stamp wait sends nothing.
+  const leaving = useRef(false);
   // Skipping counts as done, exactly like finishing. A plain anchor, never
   // `next/link`: the client router can replay a bounce back to the tour from
   // memory, so a plain press leaves through `leaveTour`, a full load once the
@@ -103,6 +105,8 @@ export const SkipRail = ({ mode }: { mode: SkipMode }) => {
       return;
     }
     event.preventDefault();
+    if (leaving.current) return;
+    leaving.current = true;
     void leaveTour(event.currentTarget.href, mark());
   };
   const markOnly = (): void => {

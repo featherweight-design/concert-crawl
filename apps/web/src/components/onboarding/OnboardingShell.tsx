@@ -203,6 +203,8 @@ export function OnboardingShell({
 }: OnboardingShellProps = {}) {
   const [index, setIndex] = useState(0);
   const markOnboarded = useMarkOnboarded();
+  // Set on the first leave: a second press during the stamp wait sends nothing.
+  const leaving = useRef(false);
   const mobileScrollRef = useRef<HTMLDivElement>(null);
   const total = FLOW.length;
   const isFirst = index === 0;
@@ -441,6 +443,8 @@ export function OnboardingShell({
 
   function goNext() {
     if (isLast) {
+      if (leaving.current) return;
+      leaving.current = true;
       // The step mirror dies here too. The artists commit clears it BEFORE
       // advancing, so the effect above immediately stores the `done` index —
       // leaving it behind reopens the tour on its own send-off screen for
