@@ -9,8 +9,8 @@ export const metadata: Metadata = {
   description: 'The big stuff, one card each.',
 };
 
-export default async function WhatsNewRoute() {
-  // Same switch as the changelog it sits beside: `release-notes` defaults on.
+export default async function AboutRoute() {
+  // `release-notes` defaults on, so a failed flag read leaves the page up.
   if (!(await isFeatureEnabled('release-notes'))) notFound();
 
   return <WhatsNewPage cards={FEATURE_CARDS} />;

@@ -54,7 +54,7 @@ describe('WhatsNewPage', () => {
     expect(phoneTiles).toHaveLength(8);
   });
 
-  it('marks the latest release seen, as the changelog does', () => {
+  it('marks the latest release seen', () => {
     window.localStorage.removeItem('cc.lastSeenRelease');
     render(<WhatsNewPage cards={FEATURE_CARDS} />);
     expect(window.localStorage.getItem('cc.lastSeenRelease')).toBe(
@@ -62,13 +62,10 @@ describe('WhatsNewPage', () => {
     );
   });
 
-  it('heads the page and links on to the full changelog', () => {
+  it('heads the page', () => {
     render(<WhatsNewPage cards={FEATURE_CARDS} />);
     expect(screen.getByRole('heading', { level: 1 }).textContent).toBe(
       'What you can do here.',
     );
-    expect(
-      screen.getByRole('link', { name: /See every update/ }),
-    ).toHaveAttribute('href', '/changelog');
   });
 });

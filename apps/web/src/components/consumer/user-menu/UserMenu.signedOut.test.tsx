@@ -273,9 +273,9 @@ describe('account menu — signed out (#794)', () => {
     openDesktopMenu();
     expect(screen.queryByRole('dialog')).not.toBeNull();
 
-    // The version footer pushes to /whats-new, which shares this layout, so
-    // the menu would otherwise stay open covering the destination page.
-    mockPathname = '/whats-new';
+    // The version footer pushes to /about, which shares this layout, so the
+    // menu would otherwise stay open covering the destination page.
+    mockPathname = '/about';
     act(() => {
       rerender(
         <Providers>

@@ -2489,6 +2489,7 @@ export const ADMIN_COPY = {
           ['passport', 'Passport'],
           ['me', 'Account'],
           ['search', 'Search'],
+          ['about', 'About'],
           ['whats-new', 'What’s new'],
           ['changelog', 'What’s new'],
         ] as ReadonlyArray<readonly [string, string]>,

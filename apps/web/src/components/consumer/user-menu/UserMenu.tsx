@@ -301,7 +301,7 @@ export function AccountMenuProvider({
   );
 
   // Rows that navigate within the same layout (the version footer's push to
-  // /whats-new) would otherwise leave the menu open on top of the destination.
+  // /about) would otherwise leave the menu open on top of the destination.
   // No focus restore: the trigger the menu came from may not exist on the new
   // page, and stealing focus back from a fresh page is worse than leaving it.
   useEffect(() => {
@@ -1089,7 +1089,7 @@ function MenuBody({
         }
       />
 
-      {/* Status footer: routes to the /whats-new feature page, shows unread dot */}
+      {/* Status footer: routes to the /about feature page, shows unread dot */}
       <UserMenuVersionFooter build={buildLabel} />
     </>
   );

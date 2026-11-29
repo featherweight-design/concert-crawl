@@ -88,12 +88,11 @@ const isAlwaysPublic = createRouteMatcher([
   // inherit this.
   '/robots.txt',
   '/sitemap.xml',
-  // "What's new" is reachable from the signed-out account menu and renders a
-  // static release list with no user data — gating it sent that menu row to
-  // sign-up.
-  '/changelog(.*)',
-  // The feature page the same menu row opens: static cards from releases.ts.
-  '/whats-new',
+  // "About" is reachable from the signed-out account menu and renders static
+  // feature cards with no user data; gating it sent that menu row to sign-up.
+  // The old /whats-new and /changelog paths are next.config redirects, which
+  // run before this middleware.
+  '/about',
   // Serwist precaches the offline fallback with a plain navigation fetch that
   // carries no session. Gating it redirects that fetch, so the fallback never
   // lands in the cache and an offline navigation dies with ERR_FAILED instead
@@ -219,14 +218,13 @@ export const isOnboardingExempt = (req: NextRequest): boolean =>
  */
 export const KNOWN_TOP_LEVEL_SEGMENTS = new Set([
   '~offline',
+  'about',
   'admin',
   'api',
   'apple-icon',
   'artists',
   'auth',
   'bot',
-  'changelog',
-  'whats-new',
   'crew',
   'crews',
   'e',

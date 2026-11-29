@@ -27,14 +27,14 @@ export function UserMenuVersionFooter({
   const { enabled: releaseNotesEnabled } = useFeatureFlag('release-notes');
 
   // Below every hook, so a late-landing flag read cannot change the hook
-  // count. The footer's only action is a push to /whats-new, which the same
+  // count. The footer's only action is a push to /about, which the same
   // flag 404s.
   if (!releaseNotesEnabled) return null;
 
   return (
     <button
       type="button"
-      onClick={() => void router.push('/whats-new')}
+      onClick={() => void router.push('/about')}
       aria-label={COPY.versionFooter.ariaLabel}
       style={{
         all: 'unset',
@@ -56,7 +56,7 @@ export function UserMenuVersionFooter({
           borderRadius: 5,
           flexShrink: 0,
           // The version's dot is grey and still (bp-m-account_m); the live,
-          // pulsing one is the unread dot beside "What's new" on the right.
+          // pulsing one is the unread dot beside "About" on the right.
           background: 'var(--fg-subtle)',
         }}
       />

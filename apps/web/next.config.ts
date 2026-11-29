@@ -38,10 +38,17 @@ const config: NextConfig = {
   // stock paths at the cutover (PR 9), so old links and bookmarks follow them.
   // The query string carries over, `redirect_url` included. Temporary, so a
   // rollback of the cutover is not fighting a browser's cached 308.
+  //
+  // The feature cards moved from /whats-new to /about, and the version
+  // timeline at /changelog is gone (Hugh, 2026-11-29); old links to either
+  // land on /about. Temporary, so a browser never caches a target that may
+  // still change.
   async redirects() {
     return [
       { source: '/sign-in/new', destination: '/sign-in', permanent: false },
       { source: '/sign-up/new', destination: '/sign-up', permanent: false },
+      { source: '/whats-new', destination: '/about', permanent: false },
+      { source: '/changelog', destination: '/about', permanent: false },
     ];
   },
   env: {

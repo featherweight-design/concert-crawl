@@ -172,24 +172,21 @@ describe('proxy — auth gate (#841)', () => {
     expect(auth.protect).not.toHaveBeenCalled();
   });
 
-  // Not merely public-once-launched: the account menu offers "What's new" to
+  // Not merely public-once-launched: the account menu offers "About" to
   // signed-out visitors in both launch modes, and the page has no user data.
-  it.each(['/changelog', '/whats-new'])(
-    'lets a signed-out visitor read %s before launch',
-    async (path) => {
-      vi.stubEnv('NEXT_PUBLIC_PUBLIC_BROWSE', 'false');
-      const { middlewareHandler } = await import('./proxy');
+  it('lets a signed-out visitor read /about before launch', async () => {
+    vi.stubEnv('NEXT_PUBLIC_PUBLIC_BROWSE', 'false');
+    const { middlewareHandler } = await import('./proxy');
 
-      const auth = makeAuth(null);
-      const result = await middlewareHandler(
-        auth,
-        new NextRequest(`http://localhost${path}`),
-      );
+    const auth = makeAuth(null);
+    const result = await middlewareHandler(
+      auth,
+      new NextRequest('http://localhost/about'),
+    );
 
-      expect(result).toBeUndefined();
-      expect(auth.protect).not.toHaveBeenCalled();
-    },
-  );
+    expect(result).toBeUndefined();
+    expect(auth.protect).not.toHaveBeenCalled();
+  });
 
   // Our own user agent advertises /bot on every crawl request, so it has to
   // resolve for a venue sysadmin with no account, in either launch mode.
@@ -231,18 +228,15 @@ describe('proxy — auth gate (#841)', () => {
     expect(auth.protect).not.toHaveBeenCalled();
   });
 
-  // The #794 negative case for /whats-new: it is an exact path, so a page
+  // The #794 negative case for /about: it is an exact path, so a page
   // beneath it is a known segment that stays behind sign-in.
-  it('does not make a path under /whats-new public', async () => {
+  it('does not make a path under /about public', async () => {
     vi.stubEnv('NEXT_PUBLIC_PUBLIC_BROWSE', 'false');
     const { middlewareHandler } = await import('./proxy');
 
     const auth = makeAuth(null);
     await expect(
-      middlewareHandler(
-        auth,
-        new NextRequest('http://localhost/whats-new/secret'),
-      ),
+      middlewareHandler(auth, new NextRequest('http://localhost/about/secret')),
     ).rejects.toThrow('Unauthorized');
 
     expect(auth.protect).toHaveBeenCalled();

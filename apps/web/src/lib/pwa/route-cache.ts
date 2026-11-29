@@ -65,8 +65,7 @@ export const isApiOrigin = (
 const ALWAYS_CACHEABLE_PAGES: readonly RegExp[] = [
   /^\/$/,
   /^\/legal(\/.*)?$/,
-  /^\/changelog(\/.*)?$/,
-  /^\/whats-new$/,
+  /^\/about$/,
 ];
 
 const CACHEABLE_PAGES_ONCE_LAUNCHED: readonly RegExp[] = [
