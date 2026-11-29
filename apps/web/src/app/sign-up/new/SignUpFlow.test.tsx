@@ -613,6 +613,17 @@ describe('SignUpFlow, Google', () => {
     expect(google()).not.toHaveAttribute('aria-busy');
   });
 
+  it('keeps its own label at rest while the email path is in flight', () => {
+    // Clerk's fetchStatus covers the email submit and its bot check too: the
+    // button locks, but only its own press may say "Opening Google…".
+    mocks.fetchStatus = 'fetching';
+    renderFlow();
+    const button = google();
+    expect(button).toBeDisabled();
+    expect(button).not.toHaveAttribute('aria-busy');
+    expect(screen.queryByRole('button', { name: FLOW.google.busy })).toBeNull();
+  });
+
   it('says so, and frees the button, when Clerk will not start Google', async () => {
     mocks.signUp.sso.mockResolvedValue({ error: clerkError(400, 'x') });
     renderFlow();
