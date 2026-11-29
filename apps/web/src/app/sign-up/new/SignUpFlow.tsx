@@ -10,11 +10,9 @@ import {
   type FormEvent,
   type ReactNode,
 } from 'react';
-import {
-  AuthErrorLine,
-  AuthField,
-  PasswordField,
-} from '@/components/auth/flow/AuthField';
+import { AuthErrorLine, AuthField } from '@/components/auth/flow/AuthField';
+import { NewPasswordField } from '@/components/auth/flow/NewPasswordField';
+import { MIN_PASSWORD, passwordLength } from '@/lib/auth/password';
 import { AuthHeading, AuthPage } from '@/components/auth/flow/AuthPage';
 import {
   GoogleButton,
@@ -55,7 +53,6 @@ const FLOW = AUTH_FLOW_COPY;
 type Doc = 'terms' | 'privacy' | 'beta';
 type PasswordLine = 'tooShort' | 'weak' | 'breached' | null;
 
-const MIN_PASSWORD = 8;
 const WAIT_SECONDS = 60;
 
 const isEmailShape = (value: string): boolean =>
@@ -204,7 +201,7 @@ export function SignUpFlow({
       emailRef.current?.focus();
       return;
     }
-    if (password.length < MIN_PASSWORD) {
+    if (passwordLength(password) < MIN_PASSWORD) {
       setPasswordLine('tooShort');
       passwordRef.current?.focus();
       return;
@@ -517,14 +514,15 @@ export function SignUpFlow({
           disabled={locked || finished}
           error={emailInvalid ? COPY.form.emailInvalid : undefined}
         />
-        <PasswordField
+        <NewPasswordField
           ref={passwordRef}
           label={COPY.form.passwordLabel}
           value={password}
           onChange={(evt) => setPassword(evt.target.value)}
           autoComplete="new-password"
           disabled={locked || finished}
-          hint={FLOW.password.rule}
+          inputs={[email]}
+          making={locked || finished}
           error={passwordError}
         />
         <ConsentCheck

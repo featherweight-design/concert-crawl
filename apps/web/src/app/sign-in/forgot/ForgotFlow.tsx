@@ -4,11 +4,9 @@ import { useClerk, useSignIn } from '@clerk/nextjs';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { useRef, useState, type FormEvent } from 'react';
-import {
-  AuthErrorLine,
-  AuthField,
-  PasswordField,
-} from '@/components/auth/flow/AuthField';
+import { AuthErrorLine, AuthField } from '@/components/auth/flow/AuthField';
+import { NewPasswordField } from '@/components/auth/flow/NewPasswordField';
+import { MIN_PASSWORD, passwordLength } from '@/lib/auth/password';
 import { AuthHeading, AuthPage } from '@/components/auth/flow/AuthPage';
 import { LinkButton, PrimaryButton } from '@/components/auth/flow/AuthButtons';
 import { CodeBoxes } from '@/components/auth/flow/CodeBoxes';
@@ -34,7 +32,6 @@ type Line =
   | 'failed'
   | null;
 
-const MIN_PASSWORD = 8;
 /** How long the "changed" screen shows before the return path. */
 const DONE_MS = 1000;
 
@@ -157,7 +154,7 @@ export function ForgotFlow({ returnTo }: { returnTo: string }) {
   async function onSave(evt: FormEvent) {
     evt.preventDefault();
     if (busy || code.length < 6) return;
-    if (password.length < MIN_PASSWORD) {
+    if (passwordLength(password) < MIN_PASSWORD) {
       setLine('tooShort');
       return;
     }
@@ -244,13 +241,14 @@ export function ForgotFlow({ returnTo }: { returnTo: string }) {
             error={codeError}
             disabled={busy}
           />
-          <PasswordField
+          <NewPasswordField
             label={COPY.forgot.newLabel}
             value={password}
             onChange={(evt) => setPassword(evt.target.value)}
             autoComplete="new-password"
             disabled={busy}
-            hint={COPY.forgot.rule}
+            inputs={[email]}
+            making={busy}
             error={passwordError}
           />
           <div aria-live="polite">

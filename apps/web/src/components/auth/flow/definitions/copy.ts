@@ -3,6 +3,8 @@
  * `design/design_handoff_custom_auth/COPY.md`. Per-screen strings join the
  * route that draws them. All DRAFT until `copy-review`.
  */
+import { MIN_PASSWORD } from '@/lib/auth/password';
+
 export const AUTH_FLOW_COPY = {
   back: 'Back',
   logoLabel: 'Concert Crawl',
@@ -28,7 +30,31 @@ export const AUTH_FLOW_COPY = {
     // The button's accessible name: the visible word, in context.
     showLabel: 'Show password',
     hideLabel: 'Hide password',
-    rule: 'At least 8 characters.',
+  },
+  // Live password strength (custom-auth addendum 1), copied from The 99
+  // (Hugh, 2026-11-28: match The 99). The panel under a new password on
+  // sign-up and the reset step.
+  strength: {
+    /** The three guides, shown from the empty field. Ticks are guidance only: the meter and Clerk still judge. */
+    guides: {
+      length: `${MIN_PASSWORD} or more characters`,
+      mix: 'A number or symbol',
+      common: 'Not a common word, name or date',
+    },
+    /** The meter's word, once there are 8 characters. */
+    word: { weak: 'Weak', good: 'Good', strong: 'Strong' },
+    /** Under the guides only when all three are ticked and it is still weak. */
+    stillWeak:
+      'Still easy to guess. Try a longer one, or a few words together.',
+    /** The met mark's glyph; drawn, never read. */
+    tick: '✓',
+    /** Screen readers: read after each guide, since the round mark is drawn and not read. */
+    guideDone: ', done',
+    guideNotYet: ', not yet',
+    /** Screen readers: one polite line when the word or the count changes, once typing pauses. */
+    announce: (word: string, met: number) => `${word}. ${met} of 3 done.`,
+    /** The same line under 8 characters, where the meter has no word. */
+    announceShort: (met: number) => `${met} of 3 done.`,
   },
   code: {
     label: '6-digit code',

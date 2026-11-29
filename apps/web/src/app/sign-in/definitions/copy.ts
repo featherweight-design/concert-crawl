@@ -79,7 +79,6 @@ export const SIGN_IN_COPY = {
     codeBody: (email: string) =>
       `If ${email} has an account, we sent it a 6-digit code. Enter it, then choose a new password.`,
     newLabel: 'New password',
-    rule: 'At least 8 characters.',
     save: 'Save and sign in',
     busy: 'Saving…',
     sending: 'Sending…',
