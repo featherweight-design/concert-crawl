@@ -1,6 +1,6 @@
 'use client';
 
-import { useCallback, useState } from 'react';
+import { useCallback, useState, type CSSProperties } from 'react';
 import Image from 'next/image';
 import { cn } from '@/lib/utils';
 import { IdentityArt } from '../identity-art/IdentityArt';
@@ -22,7 +22,21 @@ interface EventImageProps {
   className?: string;
   fill?: boolean;
   sizes?: string;
+  /**
+   * B+ addendum 14, 3d: draw the headliner's generated art behind the image
+   * and fade the image in over it, instead of the loading skeleton. A card
+   * with no image shows the art at hero scale. The show cards on the invite
+   * landing use it; list rows keep the skeleton.
+   */
+  artBehind?: boolean;
 }
+
+// The image fades in over the art. Reduced motion is the blanket guard in
+// `globals.css`, which cuts the transition.
+const fadeStyle = (loaded: boolean): CSSProperties => ({
+  opacity: loaded ? 1 : 0,
+  transition: 'opacity var(--motion-base) var(--motion-ease)',
+});
 
 export function EventImage({
   src,
@@ -33,6 +47,7 @@ export function EventImage({
   className,
   fill = false,
   sizes,
+  artBehind = false,
 }: EventImageProps) {
   const sources = [src, artistPhotoUrl].filter(
     (url): url is string => typeof url === 'string' && url.length > 0,
@@ -100,7 +115,7 @@ export function EventImage({
       <IdentityArt
         name={artist ?? alt}
         kind="artist"
-        scale={identityScale}
+        scale={artBehind ? 'hero' : identityScale}
         aria-label={alt}
         {...(className !== undefined && { className })}
       />
@@ -109,6 +124,20 @@ export function EventImage({
 
   return (
     <div className={cn('relative overflow-hidden', className)}>
+      {artBehind && (
+        <span
+          data-testid="event-image-art"
+          className="pointer-events-none absolute inset-0"
+          aria-hidden
+        >
+          <IdentityArt
+            name={artist ?? alt}
+            kind="artist"
+            scale="hero"
+            className="h-full w-full"
+          />
+        </span>
+      )}
       {fill ? (
         <Image
           key={active}
@@ -117,6 +146,7 @@ export function EventImage({
           fill
           sizes={sizes ?? '(max-width: 768px) 100vw, 50vw'}
           className="object-cover"
+          style={artBehind ? fadeStyle(loaded) : undefined}
           loading="lazy"
           ref={catchCompleted}
           onLoad={onLoad}
@@ -129,13 +159,14 @@ export function EventImage({
           src={active}
           alt={alt}
           className="h-full w-full object-cover"
+          style={artBehind ? fadeStyle(loaded) : undefined}
           loading="lazy"
           ref={catchCompleted}
           onLoad={onLoad}
           onError={onError}
         />
       )}
-      {!loaded && (
+      {!loaded && !artBehind && (
         <span
           data-testid="event-image-skeleton"
           className="pointer-events-none absolute inset-0"

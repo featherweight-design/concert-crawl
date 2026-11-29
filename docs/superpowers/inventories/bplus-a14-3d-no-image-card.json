@@ -1,0 +1,18 @@
+{
+  "feature": "B+ addendum 14, 3d \u00b7 the no-image show card on the invite landing fan (generated art behind the photo)",
+  "note": "Board: design/design_handoff_bplus_redesign/addendum-14/boards (no-image show card). The fan card draws the headliner's generated art behind the photo and fades the photo in over it. The no-image state (a venue image that fails or is absent) is shot by a one-off script that aborts image requests, since a sheet cannot set that up; the fade and the art layer are proven by apps/e2e/probes/invite-fan-art-behind.mjs. Run signed out.",
+  "signedOut": true,
+  "rows": [
+    {
+      "id": "landing",
+      "label": "/: invite landing",
+      "view": "apps/web/src/app/_components/invite-landing/InviteLanding.tsx",
+      "steps": [
+        {
+          "goto": "/",
+          "wait": "input[autocapitalize=\"characters\"]"
+        }
+      ]
+    }
+  ]
+}

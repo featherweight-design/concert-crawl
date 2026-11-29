@@ -207,4 +207,35 @@ describe('<EventImage />', () => {
       }
     });
   });
+  // B+ addendum 14, 3d: the generated art sits behind the image and the image
+  // fades in over it, in place of the loading skeleton.
+  describe('with artBehind', () => {
+    it('draws the art, no skeleton, and fades the photo in on load', () => {
+      const { container, queryByTestId } = render(
+        <EventImage src="https://example.test/a.jpg" alt="Show A" artBehind />,
+      );
+      expect(queryByTestId('event-image-art')).not.toBeNull();
+      expect(queryByTestId('event-image-skeleton')).toBeNull();
+      const img = photo(container)!;
+      expect(img.style.opacity).toBe('0');
+      fireEvent.load(img);
+      expect(photo(container)!.style.opacity).toBe('1');
+    });
+
+    it('shows the art alone when there is no image', () => {
+      const { container, queryByTestId } = render(
+        <EventImage src={null} alt="Show A" artBehind />,
+      );
+      expect(photo(container)).toBeNull();
+      expect(queryByTestId('event-image-skeleton')).toBeNull();
+    });
+
+    it('keeps the skeleton and no art layer by default', () => {
+      const { queryByTestId } = render(
+        <EventImage src="https://example.test/a.jpg" alt="Show A" />,
+      );
+      expect(queryByTestId('event-image-skeleton')).not.toBeNull();
+      expect(queryByTestId('event-image-art')).toBeNull();
+    });
+  });
 });
