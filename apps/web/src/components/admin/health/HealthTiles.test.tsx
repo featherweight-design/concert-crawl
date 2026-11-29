@@ -196,7 +196,9 @@ describe('HealthTiles', () => {
       />,
     );
     const tile = screen.getByTestId('health-tile-cost-noBudget');
-    expect(tile).toHaveTextContent('On pace for $10.30');
+    expect(tile).toHaveTextContent(
+      ADMIN_COPY.health.tiles.cost.noBudget('$10.30'),
+    );
     expect(tile).not.toHaveTextContent('of $');
     expect(
       within(tile).getByText(ADMIN_COPY.health.tiles.cost.setBudget),
