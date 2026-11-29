@@ -78,7 +78,6 @@ function FanCard({ show, slot }: { show: InviteShow; slot: Slot }) {
         borderRadius: 16,
         overflow: 'hidden',
         boxShadow: `${edgeShadow}, ${glow}`,
-        background: 'var(--surface-1)',
       }}
     >
       <EventImage
@@ -86,7 +85,7 @@ function FanCard({ show, slot }: { show: InviteShow; slot: Slot }) {
         artistPhotoUrl={show.artistPhotoUrl}
         alt={show.artist}
         artist={show.artist}
-        identityScale="tile"
+        artBehind
         // Never `fill`: that switches EventImage to next/image, and
         // next.config allows no remote hosts, so a venue image from any CDN
         // (Ticketmaster's, for one) crashed the whole landing. The plain
