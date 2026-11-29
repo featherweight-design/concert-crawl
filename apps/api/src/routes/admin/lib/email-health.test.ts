@@ -9,6 +9,9 @@ const row = (status: string, hoursAgo: number) => ({
   createdAt: new Date(NOW - hoursAgo * HOUR_MS),
 });
 
+const newest = (rows: Array<{ status: string; createdAt: Date }>) =>
+  rows.find((entry) => entry.status === 'sent')?.createdAt ?? null;
+
 describe('isBounced', () => {
   it('counts suppressed and unknown statuses, not sent or failed', () => {
     expect(isBounced('suppressed')).toBe(true);
@@ -20,7 +23,7 @@ describe('isBounced', () => {
 
 describe('deriveEmailHealth', () => {
   it('is Quiet with no sends at all', () => {
-    expect(deriveEmailHealth([], NOW)).toEqual({
+    expect(deriveEmailHealth([], null, NOW)).toEqual({
       state: 'quiet',
       recentBounced: 0,
       recentTotal: 0,
@@ -28,22 +31,25 @@ describe('deriveEmailHealth', () => {
   });
 
   it('is Quiet when the newest sent is older than 48 hours', () => {
-    expect(deriveEmailHealth([row('sent', 49)], NOW).state).toBe('quiet');
+    expect(
+      deriveEmailHealth([row('sent', 49)], row('sent', 49).createdAt, NOW)
+        .state,
+    ).toBe('quiet');
   });
 
   it('is Failing when the newest three failed, newest first', () => {
     const rows = [row('failed', 1), row('failed', 2), row('failed', 3)];
-    expect(deriveEmailHealth(rows, NOW).state).toBe('failing');
+    expect(deriveEmailHealth(rows, newest(rows), NOW).state).toBe('failing');
   });
 
   it('is not Failing when a sent sits among the newest three', () => {
     const rows = [row('failed', 1), row('sent', 2), row('failed', 3)];
-    expect(deriveEmailHealth(rows, NOW).state).toBe('sending');
+    expect(deriveEmailHealth(rows, newest(rows), NOW).state).toBe('sending');
   });
 
   it('is not Failing with fewer than three sends', () => {
     const rows = [row('failed', 1), row('failed', 2)];
-    expect(deriveEmailHealth(rows, NOW).state).toBe('quiet');
+    expect(deriveEmailHealth(rows, newest(rows), NOW).state).toBe('quiet');
   });
 
   it('is Bouncing at exactly 20% and Sending just under it', () => {
@@ -57,7 +63,7 @@ describe('deriveEmailHealth', () => {
       row('suppressed', 19),
       row('suppressed', 20),
     ];
-    expect(deriveEmailHealth(bouncing, NOW)).toMatchObject({
+    expect(deriveEmailHealth(bouncing, newest(bouncing), NOW)).toMatchObject({
       state: 'bouncing',
       recentBounced: 4,
       recentTotal: 20,
@@ -69,7 +75,18 @@ describe('deriveEmailHealth', () => {
       row('sent', 19),
       row('suppressed', 20),
     ];
-    expect(deriveEmailHealth(sending, NOW).state).toBe('sending');
+    expect(deriveEmailHealth(sending, newest(sending), NOW).state).toBe(
+      'sending',
+    );
+  });
+
+  it('is not Quiet when a burst of bounces hides an older send', () => {
+    const rows = Array.from({ length: 20 }, (_, index) =>
+      row('suppressed', index / 10),
+    );
+    expect(deriveEmailHealth(rows, row('sent', 10).createdAt, NOW).state).toBe(
+      'bouncing',
+    );
   });
 
   it('reads only the newest 20 rows', () => {
@@ -77,6 +94,6 @@ describe('deriveEmailHealth', () => {
       ...Array.from({ length: 20 }, (_, index) => row('sent', index + 1)),
       row('suppressed', 21),
     ];
-    expect(deriveEmailHealth(rows, NOW).recentTotal).toBe(20);
+    expect(deriveEmailHealth(rows, newest(rows), NOW).recentTotal).toBe(20);
   });
 });

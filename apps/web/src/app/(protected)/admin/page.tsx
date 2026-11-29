@@ -49,7 +49,7 @@ import {
  * Couldn't load. The Needs you count only degrades its own part. The old
  * "Needs attention" triage block is not drawn by either board, so it is not
  * rendered here: Needs you and the venue grid carry that information.
- * 1c-3 adds the budget panel, Done for you, Artist sync and The site panels.
+ * 1c-3 adds the budget panel, Done for you, Artists and Email panels.
  */
 export default async function AdminHealthPage() {
   await requireAdminUser();

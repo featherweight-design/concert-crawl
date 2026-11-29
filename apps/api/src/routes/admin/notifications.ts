@@ -129,7 +129,7 @@ notificationsAdminRouter.get(
       byStatus.find((row) => row.status === status)?.total ?? 0;
     const lastSentAt = lastSent[0]?.at ?? null;
     const lastFailedAt = lastFailed[0]?.at ?? null;
-    const health = deriveEmailHealth(recent, now);
+    const health = deriveEmailHealth(recent, lastSentAt, now);
 
     const data: AdminEmailDelivery = {
       lastSentAt: lastSentAt === null ? null : lastSentAt.toISOString(),

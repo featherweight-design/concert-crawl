@@ -2191,7 +2191,7 @@ export type LlmBudgetWarnAtPercent =
   (typeof LLM_BUDGET_WARN_AT_PERCENTS)[number];
 
 // What `GET /v1/admin/notifications/delivery` returns for the Health page's
-// "The site" tile: transactional email outcomes from `email_send_log` in the
+// "Email" tile: transactional email outcomes from `email_send_log` in the
 // last `hours` hours. `lastSentAt` is the newest sent row at any age, or null
 // when nothing has ever been sent. `failed` leaves out sends still waiting on
 // Resend (claimed moments ago, not yet answered).
