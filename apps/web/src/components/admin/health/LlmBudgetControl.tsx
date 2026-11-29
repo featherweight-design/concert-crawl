@@ -131,6 +131,8 @@ export const LlmBudgetControl = ({
   const [touched, setTouched] = useState(false);
   // On pace to pass the saved budget while the switch lets Haiku keep running.
   const budgetUsd = saved.llmMonthlyBudgetUsd;
+  // `03/g5-no-budget`: Warn me at and If it runs out wait for a saved number.
+  const waiting = budgetUsd === null;
   const warnOfPace = !fallback && budgetUsd !== null && paceUsd > budgetUsd;
 
   // `save` swallows the failure into `failed`, so the persist wrapper says
@@ -192,6 +194,7 @@ export const LlmBudgetControl = ({
           value={amount}
           aria-invalid={touched && invalid}
           aria-describedby="llm-budget-amount-note"
+          placeholder={copy.amountPlaceholder}
           onChange={(event) => setAmount(event.target.value)}
           style={{
             width: '100%',
@@ -220,27 +223,42 @@ export const LlmBudgetControl = ({
         </p>
       </div>
 
-      <div role="group" aria-labelledby="llm-budget-warn">
-        <span id="llm-budget-warn" style={labelStyle}>
-          {copy.warnLabel}
-        </span>
-        <div style={{ display: 'flex', gap: 8 }}>
-          {LLM_BUDGET_WARN_AT_PERCENTS.map((percent) => {
-            const on = warnAt === percent;
-            return (
-              <button
-                key={percent}
-                type="button"
-                aria-pressed={on}
-                onClick={() => setWarnAt(percent)}
-                style={on ? warnPillOnStyle : warnPillOffStyle}
-              >
-                {copy.warnOption(percent)}
-              </button>
-            );
-          })}
+      {waiting ? (
+        <div
+          style={{
+            display: 'flex',
+            justifyContent: 'space-between',
+            gap: 12,
+            fontSize: 13.5,
+            color: 'var(--fg-subtle)',
+          }}
+        >
+          <span>{copy.warnLabel}</span>
+          <span>{copy.warnWaitingValue([...LLM_BUDGET_WARN_AT_PERCENTS])}</span>
         </div>
-      </div>
+      ) : (
+        <div role="group" aria-labelledby="llm-budget-warn">
+          <span id="llm-budget-warn" style={labelStyle}>
+            {copy.warnLabel}
+          </span>
+          <div style={{ display: 'flex', gap: 8 }}>
+            {LLM_BUDGET_WARN_AT_PERCENTS.map((percent) => {
+              const on = warnAt === percent;
+              return (
+                <button
+                  key={percent}
+                  type="button"
+                  aria-pressed={on}
+                  onClick={() => setWarnAt(percent)}
+                  style={on ? warnPillOnStyle : warnPillOffStyle}
+                >
+                  {copy.warnOption(percent)}
+                </button>
+              );
+            })}
+          </div>
+        </div>
+      )}
 
       <div
         style={{
@@ -266,7 +284,11 @@ export const LlmBudgetControl = ({
               marginTop: 2,
             }}
           >
-            {fallback ? copy.runsOutOn : copy.runsOutOff}
+            {waiting
+              ? copy.warnWaiting
+              : fallback
+                ? copy.runsOutOn
+                : copy.runsOutOff}
           </div>
         </div>
         <button
@@ -274,13 +296,15 @@ export const LlmBudgetControl = ({
           role="switch"
           aria-checked={fallback}
           aria-labelledby="llm-budget-runs-out"
+          disabled={waiting}
           onClick={() => setFallback(!fallback)}
           style={{
             flex: 'none',
+            opacity: waiting ? 0.45 : 1,
             position: 'relative',
             width: 40,
             height: 24,
-            cursor: 'pointer',
+            cursor: waiting ? 'default' : 'pointer',
             borderRadius: 999,
             border: 'none',
             padding: 0,

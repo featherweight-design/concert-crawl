@@ -153,7 +153,7 @@ export const CostByDay = ({
       >
         {/* GAP G10: no per-day top-venue source, so the board's second
             sentence ("Nov 7 was …") is left out. */}
-        {copy.footnote}
+        {budgetUsd === null ? copy.noBudgetLine : copy.footnote}
       </p>
     </Panel>
   );

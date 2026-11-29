@@ -1,5 +1,6 @@
 import {
   scheduledCrawlAt,
+  type CrawlPauseReason,
   type CrawlRun,
   type DailyCost,
   type Venue,
@@ -26,7 +27,12 @@ export interface HealthStatusRow {
   name: string;
   lastRun: Pick<
     CrawlRun,
-    'status' | 'reason' | 'createdAt' | 'eventsFound' | 'eventsInserted'
+    | 'status'
+    | 'reason'
+    | 'createdAt'
+    | 'eventsFound'
+    | 'eventsInserted'
+    | 'httpStatusCode'
   > | null;
 }
 
@@ -38,7 +44,11 @@ export type GridVenue = Pick<
   | 'blockedAt'
   | 'consecutiveFailures'
   | 'robotsTxtAllowed'
+  | 'robotsTxtCheckedAt'
   | 'wentLiveAt'
+  | 'crawlPauseReason'
+  | 'crawlPauseNote'
+  | 'crawlResumeOn'
 >;
 
 interface MtParts {
@@ -133,6 +143,13 @@ const runLastNight = (row: HealthStatusRow, window: Window) =>
     ? row.lastRun
     : null;
 
+const hiddenIds = (venues: GridVenue[]): Set<string> =>
+  new Set(
+    venues
+      .filter((venue) => deriveVenueStatusChips(venue).onSite === 'hidden')
+      .map((venue) => venue.id),
+  );
+
 export interface CrawlSummary {
   ok: number;
   total: number;
@@ -145,6 +162,7 @@ export interface CrawlSummary {
 export const summarizeCrawl = (
   rows: HealthStatusRow[],
   window: Window,
+  venues: GridVenue[] = [],
 ): CrawlSummary => {
   const summary: CrawlSummary = {
     ok: 0,
@@ -154,7 +172,11 @@ export const summarizeCrawl = (
     shows: 0,
     added: 0,
   };
+  // `03/g6-venue-groups`: a hidden venue isn't crawled, so it never counts
+  // toward the night's total or its failures.
+  const hidden = hiddenIds(venues);
   for (const row of rows) {
+    if (hidden.has(row.id)) continue;
     const run = runLastNight(row, window);
     if (!run) continue;
     summary.total += 1;
@@ -225,14 +247,14 @@ export const newFailuresInNeedsYou = (
 ): number => failed.filter((cell) => venueIds.has(cell.id)).length;
 
 /**
- * The grid's Failed and Paused venues that are in Needs you (failing or
+ * The grid's Failed, Blocked and Paused venues that are in Needs you (failing or
  * blocked), worst group first: the footer's "Only {name} is in Needs you."
  */
 export const gridVenuesInNeedsYou = (
   groups: Record<GridGroup, GridCell[]>,
   venueIds: ReadonlySet<string>,
 ): string[] =>
-  [...groups.failed, ...groups.paused]
+  [...groups.failed, ...groups.blocked, ...groups.paused]
     .filter((cell) => venueIds.has(cell.id))
     .map((cell) => cell.name);
 
@@ -348,19 +370,39 @@ export const artistsTile = (counts: ArtistCounts) => ({
   soon: counts.to_check_soon > 0 ? counts.to_check_soon : null,
 });
 
-export type GridGroup = 'failed' | 'paused' | 'quiet' | 'ok';
-export const GRID_GROUPS: GridGroup[] = ['failed', 'paused', 'quiet', 'ok'];
+export type GridGroup =
+  'failed' | 'blocked' | 'paused' | 'robots' | 'quiet' | 'ok' | 'hidden';
+/** The groups drawn as sections; Hidden is the one collapsed row after them. */
+export const GRID_GROUPS: Exclude<GridGroup, 'hidden'>[] = [
+  'failed',
+  'blocked',
+  'paused',
+  'robots',
+  'quiet',
+  'ok',
+];
 
 export interface GridCell {
   id: string;
   name: string;
   failures: number;
   autoPaused: boolean;
+  /** Blocked: the status the site answered (403 or 429), when the run kept it. */
+  blockStatus: number | null;
+  blockedAt: string | null;
+  pausedAt: string | null;
+  pauseReason: CrawlPauseReason | null;
+  pauseNote: string | null;
+  resumeOn: string | null;
+  robotsCheckedAt: string | null;
 }
 
 /**
- * Last night's venues, worst group first and by name within a group. A failed
- * run outranks a pause, so the venue its 3rd failure just paused reads Failed.
+ * Last night's venues, worst group first and by name within a group: Failed,
+ * Blocked, Paused, Robots.txt says no, Quiet on purpose, OK (`03/g6`). A failed
+ * run outranks a pause or a block, so the venue its 3rd failure just paused
+ * reads Failed and the tile's "N failed" matches the group. Hidden venues are
+ * not crawled: they sit apart as one collapsed row and never count as failing.
  * Quiet on purpose is "Page unchanged" only (gap G7).
  */
 export const groupVenues = (
@@ -370,9 +412,12 @@ export const groupVenues = (
 ): Record<GridGroup, GridCell[]> => {
   const groups: Record<GridGroup, GridCell[]> = {
     failed: [],
+    blocked: [],
     paused: [],
+    robots: [],
     quiet: [],
     ok: [],
+    hidden: [],
   };
   const venuesById = new Map(venues.map((venue) => [venue.id, venue]));
   for (const row of rows) {
@@ -390,24 +435,31 @@ export const groupVenues = (
           ? Math.max(1, venue.consecutiveFailures)
           : venue.consecutiveFailures,
       autoPaused: crawling === 'auto_paused',
+      blockStatus:
+        row.lastRun?.httpStatusCode === 403 ||
+        row.lastRun?.httpStatusCode === 429
+          ? row.lastRun.httpStatusCode
+          : null,
+      blockedAt: venue.blockedAt,
+      pausedAt: venue.crawlPausedAt,
+      pauseReason: venue.crawlPauseReason ?? null,
+      pauseNote: venue.crawlPauseNote ?? null,
+      resumeOn: venue.crawlResumeOn ?? null,
+      robotsCheckedAt: venue.robotsTxtCheckedAt,
     };
-    // Every failure the Crawl tile counts is listed, a blocked venue's
-    // included, so the tile's "N failed" and the Failed group agree.
+    if (onSite === 'hidden') {
+      groups.hidden.push(cell);
+      continue;
+    }
+    // A draft isn't crawled and has no drawn group, so it stays off the grid.
+    if (onSite !== 'live') continue;
     if (run?.status === 'failed') {
       groups.failed.push(cell);
-      continue;
-    }
-    // GAP G6: hidden, blocked and robots.txt venues have no drawn group, so
-    // otherwise they stay off the grid until Design draws one. A draft isn't
-    // crawled, so it stays off too.
-    if (
-      onSite !== 'live' ||
-      crawling === 'blocked' ||
-      crawling === 'robots_disallowed'
-    ) {
-      continue;
-    }
-    if (crawling === 'paused' || crawling === 'auto_paused') {
+    } else if (crawling === 'blocked') {
+      groups.blocked.push(cell);
+    } else if (crawling === 'robots_disallowed') {
+      groups.robots.push(cell);
+    } else if (crawling === 'paused' || crawling === 'auto_paused') {
       groups.paused.push(cell);
     } else if (!run) {
       // No run last night and not paused is "Didn't run", which waits on 1d.
@@ -415,8 +467,8 @@ export const groupVenues = (
     } else if (run.reason === 'page_unchanged') groups.quiet.push(cell);
     else groups.ok.push(cell);
   }
-  for (const key of GRID_GROUPS) {
-    groups[key].sort((left, right) => left.name.localeCompare(right.name));
+  for (const cells of Object.values(groups)) {
+    cells.sort((left, right) => left.name.localeCompare(right.name));
   }
   return groups;
 };

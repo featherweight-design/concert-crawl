@@ -72,12 +72,22 @@ describe('Needs you lines', () => {
     name: id[0]?.toUpperCase() + id.slice(1),
     failures: 1,
     autoPaused: false,
+    blockStatus: null,
+    blockedAt: null,
+    pausedAt: null,
+    pauseReason: null,
+    pauseNote: null,
+    resumeOn: null,
+    robotsCheckedAt: null,
   });
   const groups = {
     failed: [cellOf('junkyard'), cellOf('ogden')],
+    blocked: [cellOf('globe')],
     paused: [cellOf('levitt')],
+    robots: [],
     quiet: [cellOf('summit')],
     ok: [cellOf('bluebird')],
+    hidden: [],
   };
 
   it('counts only last night’s failures with an open Needs you item', () => {
@@ -98,13 +108,19 @@ describe('Needs you lines', () => {
     expect(gridVenuesInNeedsYou(groups, ids)).toEqual(['Ogden']);
   });
 
-  it('names the Failed and Paused venues in Needs you, worst first', () => {
+  it('names the Failed, Blocked and Paused venues in Needs you, worst first', () => {
     expect(
       gridVenuesInNeedsYou(
         groups,
         new Set(['levitt', 'ogden', 'summit', 'bluebird']),
       ),
     ).toEqual(['Ogden', 'Levitt']);
+  });
+
+  it('names a blocked venue in Needs you between Failed and Paused', () => {
+    expect(
+      gridVenuesInNeedsYou(groups, new Set(['levitt', 'globe', 'junkyard'])),
+    ).toEqual(['Junkyard', 'Globe', 'Levitt']);
   });
 });
 
@@ -213,7 +229,14 @@ const run = (
   status: 'success' | 'failed' | 'skipped' | 'in_progress',
   createdAt = '2026-11-12T10:41:00Z',
   reason: 'page_unchanged' | null = null,
-) => ({ status, reason, createdAt, eventsFound: 10, eventsInserted: 2 });
+) => ({
+  status,
+  reason,
+  createdAt,
+  eventsFound: 10,
+  eventsInserted: 2,
+  httpStatusCode: null,
+});
 const row = (
   id: string,
   lastRun: HealthStatusRow['lastRun'],
@@ -241,6 +264,28 @@ describe('summarizeCrawl and crawlTileState', () => {
       added: 6,
     });
     expect(crawlTileState(summary)).toBe('failed');
+  });
+
+  it('leaves a hidden venue out of the total and the failures (G6)', () => {
+    const hidden: GridVenue = {
+      id: 'h',
+      active: false,
+      crawlPausedAt: null,
+      blockedAt: null,
+      consecutiveFailures: 0,
+      robotsTxtAllowed: true,
+      robotsTxtCheckedAt: null,
+      wentLiveAt: '2026-06-01T00:00:00Z',
+      crawlPauseReason: null,
+      crawlPauseNote: null,
+      crawlResumeOn: null,
+    };
+    const summary = summarizeCrawl(
+      [row('h', run('failed')), row('a', run('success'))],
+      lastNight,
+      [hidden],
+    );
+    expect(summary).toMatchObject({ total: 1, ok: 1, failed: 0 });
   });
 
   it('is On time with no failures, and noRuns with no runs', () => {
@@ -319,6 +364,11 @@ describe('groupVenues', () => {
     blockedAt: null,
     consecutiveFailures: 0,
     robotsTxtAllowed: true,
+    robotsTxtCheckedAt: null,
+    wentLiveAt: '2026-06-01T00:00:00Z',
+    crawlPauseReason: null,
+    crawlPauseNote: null,
+    crawlResumeOn: null,
     ...patch,
   });
 
@@ -333,6 +383,7 @@ describe('groupVenues', () => {
         row('Hidden', run('success')),
         row('Draft', run('success')),
         row('Blocked', run('failed')),
+        row('Globe Hall', run('skipped', undefined, null)),
         row('Robots', run('success')),
         row('Never', null),
         row('Stale', run('success', '2026-11-01T10:00:00Z')),
@@ -349,6 +400,7 @@ describe('groupVenues', () => {
         venue('Hidden', { active: false }),
         venue('Draft', { active: false, wentLiveAt: null }),
         venue('Blocked', { blockedAt: '2026-11-12T10:00:00Z' }),
+        venue('Globe Hall', { blockedAt: '2026-11-10T10:00:00Z' }),
         venue('Robots', { robotsTxtAllowed: false }),
         venue('Never'),
         venue('Stale'),
@@ -357,14 +409,53 @@ describe('groupVenues', () => {
     );
     const names = (key: keyof typeof groups) =>
       groups[key].map((cell) => cell.name);
-    // Blocked has no group of its own, but its failed run still lists it, so
-    // the Failed group agrees with the Crawl tile's count.
+    // A failed run outranks a block, so the Failed group agrees with the Crawl
+    // tile's count; a block with no failed run last night is Blocked.
     expect(names('failed')).toEqual(['Blocked', 'Junkyard']);
+    expect(names('blocked')).toEqual(['Globe Hall']);
+    expect(names('robots')).toEqual(['Robots']);
+    expect(names('hidden')).toEqual(['Hidden']);
     expect(groups.failed[0]).toMatchObject({ failures: 1 });
     expect(groups.failed[1]).toMatchObject({ failures: 3, autoPaused: true });
     expect(names('paused')).toEqual(['Levitt']);
     expect(names('quiet')).toEqual(['Ball Arena']);
     expect(names('ok')).toEqual(['Alpha', 'Zed']);
+  });
+
+  it('carries a paused venue’s stored reason, note and resume date', () => {
+    const groups = groupVenues(
+      [row('Levitt', null), row('Fiddler', null)],
+      [
+        venue('Levitt', {
+          crawlPausedAt: '2026-11-18T10:00:00Z',
+          crawlPauseReason: 'waiting_on_permission',
+        }),
+        venue('Fiddler', {
+          crawlPausedAt: '2026-11-01T10:00:00Z',
+          crawlPauseReason: 'other',
+          crawlPauseNote: 'Off-season',
+          crawlResumeOn: '2027-04-01',
+        }),
+      ],
+      lastNight,
+    );
+    expect(groups.paused).toMatchObject([
+      { name: 'Fiddler', pauseReason: 'other', resumeOn: '2027-04-01' },
+      { name: 'Levitt', pauseReason: 'waiting_on_permission' },
+    ]);
+  });
+
+  it('keeps the status a block answered, for a 403 or 429 only', () => {
+    const blocked = (code: number | null) =>
+      groupVenues(
+        [row('Globe', { ...run('skipped'), httpStatusCode: code })],
+        [venue('Globe', { blockedAt: '2026-11-10T10:00:00Z' })],
+        lastNight,
+      ).blocked[0]?.blockStatus;
+    expect(blocked(403)).toBe(403);
+    expect(blocked(429)).toBe(429);
+    expect(blocked(500)).toBeNull();
+    expect(blocked(null)).toBeNull();
   });
 });
 

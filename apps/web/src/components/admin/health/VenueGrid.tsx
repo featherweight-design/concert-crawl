@@ -4,15 +4,24 @@ import { ChevronRight } from 'lucide-react';
 import { ADMIN_COPY } from '@/components/admin/definitions/copy';
 import { venueTabHref } from '@/lib/admin/venue-tabs';
 import { Panel } from '@/components/admin/primitives';
-import { GRID_GROUPS, type GridCell, type GridGroup } from './health-model';
+import {
+  GRID_GROUPS,
+  formatMtDate,
+  type GridCell,
+  type GridGroup,
+} from './health-model';
+import { HiddenRow } from './HiddenRow';
 
 const copy = ADMIN_COPY.health.grid;
 
 const TONES: Record<GridGroup, string> = {
   failed: 'var(--danger)',
+  blocked: 'var(--danger)',
   paused: 'var(--warning)',
+  robots: 'var(--warning)',
   quiet: 'var(--fg-subtle)',
   ok: 'var(--success)',
+  hidden: 'var(--fg-subtle)',
 };
 
 const Dot = ({ group }: { group: GridGroup }) => (
@@ -34,17 +43,51 @@ const ellipsis: CSSProperties = {
   textOverflow: 'ellipsis',
 };
 
-// GAP G6: no paused reason is stored before 3c, so a pause reads bare "Paused".
-const cellLine = (group: GridGroup, cell: GridCell): string =>
-  group === 'failed'
-    ? copy.failure(cell.failures, cell.autoPaused)
-    : group === 'paused'
-      ? copy.paused
-      : copy.pageUnchanged;
+/** A paused venue's stored reason, with the resume date when one is set. */
+const pausedLine = (cell: GridCell): string => {
+  const reason =
+    cell.pauseReason === 'other'
+      ? cell.pauseNote
+      : cell.pauseReason === null
+        ? null
+        : copy.pauseReasons[cell.pauseReason];
+  if (!reason) return copy.pausedNoReason;
+  // The resume date is a Mountain Time calendar date; noon UTC is that day.
+  if (cell.resumeOn) {
+    return copy.pausedLine(
+      reason,
+      formatMtDate(`${cell.resumeOn}T12:00:00Z`),
+      true,
+    );
+  }
+  return cell.pausedAt
+    ? copy.pausedLine(reason, formatMtDate(cell.pausedAt), false)
+    : reason;
+};
+
+const cellLine = (group: GridGroup, cell: GridCell): string => {
+  switch (group) {
+    case 'failed':
+      return copy.failure(cell.failures, cell.autoPaused);
+    case 'blocked':
+      return copy.blockedLine(
+        cell.blockStatus,
+        cell.blockedAt ? formatMtDate(cell.blockedAt) : null,
+      );
+    case 'paused':
+      return pausedLine(cell);
+    case 'robots':
+      return copy.robotsLine(
+        cell.robotsCheckedAt ? formatMtDate(cell.robotsCheckedAt) : null,
+      );
+    default:
+      return copy.pageUnchanged;
+  }
+};
 
 /** Every cell opens its venue's page on the Runs tab (`03/health-desktop`). */
 const Cell = ({ group, cell }: { group: GridGroup; cell: GridCell }) =>
-  group === 'ok' ? (
+  group === 'ok' || group === 'hidden' ? (
     <Link
       href={venueTabHref(cell.id, 'runs')}
       style={{
@@ -104,6 +147,7 @@ export const VenueGrid = ({
   inNeedsYou?: string[];
 }) => {
   const shown = GRID_GROUPS.filter((key) => groups[key].length > 0);
+  const hidden = groups.hidden;
   return (
     <div data-testid="venue-grid">
       <Panel
@@ -138,7 +182,7 @@ export const VenueGrid = ({
         }
       >
         <div style={{ display: 'flex', flexDirection: 'column', gap: 14 }}>
-          {shown.length === 0 && (
+          {shown.length === 0 && hidden.length === 0 && (
             <p style={{ margin: 0, fontSize: 13, color: 'var(--fg-muted)' }}>
               {copy.empty}
             </p>
@@ -164,7 +208,7 @@ export const VenueGrid = ({
                     fontSize: 9.5,
                     letterSpacing: '0.14em',
                     textTransform: 'uppercase',
-                    color: key === 'quiet' ? 'var(--fg-subtle)' : TONES[key],
+                    color: TONES[key],
                   }}
                 >
                   {copy.groups[key]}
@@ -180,6 +224,13 @@ export const VenueGrid = ({
               </div>
             </section>
           ))}
+          {hidden.length > 0 && (
+            <HiddenRow count={hidden.length}>
+              {hidden.map((cell) => (
+                <Cell key={cell.id} group="hidden" cell={cell} />
+              ))}
+            </HiddenRow>
+          )}
           {shown.length > 0 && (
             <p
               className="health-desk"

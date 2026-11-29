@@ -188,7 +188,7 @@ describe('HealthTiles', () => {
     expect(label?.parentElement?.style.color).toBe('var(--warning)');
   });
 
-  it('has no budget line when no budget is set (G5), and its pill points at the panel', () => {
+  it('has no budget line when no budget is set (G5), and the tile links to the panel', () => {
     render(
       <HealthTiles
         {...props}
@@ -198,7 +198,9 @@ describe('HealthTiles', () => {
     const tile = screen.getByTestId('health-tile-cost-noBudget');
     expect(tile).toHaveTextContent('On pace for $10.30');
     expect(tile).not.toHaveTextContent('of $');
-    expect(within(tile).getByText('Set a budget')).toBeInTheDocument();
+    expect(
+      within(tile).getByText(ADMIN_COPY.health.tiles.cost.setBudget),
+    ).toBeInTheDocument();
   });
 
   it('makes the cost tile the way into the budget panel', () => {

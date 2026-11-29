@@ -381,10 +381,17 @@ export const HealthTiles = ({
                 <Dual desk={costPill.desk} phone={costPill.phone} />
               </StatusBadge>
             ) : (
-              // No budget: the pill points at the panel that sets one.
-              <StatusBadge kind="neutral" size="tile">
+              // `03/g5-no-budget`: no pill, a link into the panel. The tile is
+              // already the panel's trigger, so this is the same click.
+              <span
+                style={{
+                  fontSize: 12.5,
+                  fontWeight: 600,
+                  color: 'var(--signal)',
+                }}
+              >
                 {copy.tiles.cost.setBudget}
-              </StatusBadge>
+              </span>
             )
           }
         />

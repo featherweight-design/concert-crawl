@@ -113,10 +113,10 @@ export const ADMIN_COPY = {
         // `01/budget-tiles`: "$1.20 over the $15 budget · Haiku still on".
         over: (overBy: string, budget: string) =>
           `${overBy} over the ${budget} budget · Haiku still on`,
-        noBudget: (pace: string) => `On pace for ${pace}`,
-        noBudgetPhone: (pace: string) => `Pace ${pace}`,
-        // The pill on a tile with no budget: it points at the panel.
-        setBudget: 'Set a budget',
+        // `03/g5-no-budget`: spend and pace, no pill, a link into the panel.
+        noBudget: (pace: string) => `No budget set · on pace for ${pace}`,
+        noBudgetPhone: (pace: string) => `No budget · pace ${pace}`,
+        setBudget: 'Set a budget ›',
         under: 'Under budget',
         underPhone: 'Under',
         willGoOver: 'Will go over',
@@ -152,14 +152,34 @@ export const ADMIN_COPY = {
       crawlRuns: 'Crawl runs',
       groups: {
         failed: 'Failed',
+        blocked: 'Blocked',
         paused: 'Paused',
+        robots: 'Robots.txt says no',
         quiet: 'Quiet on purpose',
         ok: 'OK',
       },
       failure: (count: number, autoPaused: boolean) =>
         `${ordinal(count)} failure${autoPaused ? ' · auto-paused' : ''}`,
-      paused: 'Paused',
+      // `03/g6-venue-groups`: a paused venue reads its stored reason.
+      pausedNoReason: 'Paused · no reason given',
+      pauseReasons: {
+        waiting_on_permission: 'Asked the venue',
+        site_broken_or_moved: 'Site broken or moved',
+      },
+      pausedLine: (reason: string, when: string, resumes: boolean) =>
+        resumes ? `${reason} · back ${when}` : `${reason} · ${when}`,
+      blockedLine: (status: number | null, when: string | null) =>
+        [status === null ? 'Blocked' : `Answered ${status}`, when]
+          .filter(Boolean)
+          .join(' · '),
+      robotsLine: (checked: string | null) =>
+        checked === null ? 'Disallows us' : `Disallows us · checked ${checked}`,
       pageUnchanged: 'Page unchanged',
+      hiddenLabel: 'Hidden',
+      hiddenSummary: (count: number) =>
+        count === 1 ? '1 venue you took down' : `${count} venues you took down`,
+      hiddenShow: 'show ›',
+      hiddenHide: 'hide ›',
       footer: 'Worst first. Every venue opens its own page on the Runs tab.',
       // The board draws one venue ("Only Junkyard is in Needs you."); two and
       // more are copy-review's. None drops the sentence.
@@ -176,6 +196,8 @@ export const ADMIN_COPY = {
       perDay: (amount: string) => `${amount} a day`,
       dailyBudget: (amount: string) => `Daily budget ${amount}`,
       footnote: 'Haiku only runs when HTML and JSON-LD fail.',
+      // `03/g5-no-budget`: replaces the footnote while no budget is set.
+      noBudgetLine: 'No budget line until a budget is set.',
       chartLabel: (month: string, total: string) =>
         `LLM cost by day in ${month}: ${total} so far`,
       day: (date: string, amount: string) => `${date}: ${amount}`,
@@ -233,6 +255,10 @@ export const ADMIN_COPY = {
       body: 'Haiku runs only when HTML and JSON-LD find nothing. This sets what Health compares against.',
       amountLabel: 'Budget per month',
       amountHint: 'Leave empty for no budget.',
+      amountPlaceholder: 'No budget',
+      // `03/g5-no-budget`: both stay as drawn, disabled, until a number is saved.
+      warnWaiting: 'These wait for a budget.',
+      warnWaitingValue: (percents: number[]) => `${percents.join(' · ')}%`,
       amountInvalid: (max: string) =>
         `Enter an amount above $0 and up to ${max}, or leave it empty.`,
       warnLabel: 'Warn me at',
