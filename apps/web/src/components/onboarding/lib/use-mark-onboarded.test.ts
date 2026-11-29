@@ -55,9 +55,28 @@ describe('useMarkOnboarded', () => {
     const error = vi.spyOn(console, 'error').mockImplementation(() => {});
     post.mockRejectedValueOnce(new Error('502'));
     const { result } = renderHook(() => useMarkOnboarded());
-    expect(() => result.current()).not.toThrow();
+    await expect(result.current()).resolves.toBeUndefined();
     await waitFor(() => expect(error).toHaveBeenCalled());
     expect(document.cookie).toContain('cc_onboarded=user_new');
+    error.mockRestore();
+  });
+
+  it('settles once the stamp request is issued, not on its answer', async () => {
+    // Leaving is a full page load that waits on this promise: a request not
+    // yet issued when the page unloads is lost, keepalive or not.
+    post.mockImplementationOnce(() => new Promise(() => {}));
+    const { result } = renderHook(() => useMarkOnboarded());
+    await result.current();
+    expect(post).toHaveBeenCalledTimes(1);
+  });
+
+  it('settles, never rejects, when the token cannot be read', async () => {
+    const error = vi.spyOn(console, 'error').mockImplementation(() => {});
+    auth.getToken.mockRejectedValueOnce(new Error('offline'));
+    const { result } = renderHook(() => useMarkOnboarded());
+    await expect(result.current()).resolves.toBeUndefined();
+    expect(post).not.toHaveBeenCalled();
+    expect(error).toHaveBeenCalled();
     error.mockRestore();
   });
 
