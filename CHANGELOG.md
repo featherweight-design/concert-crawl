@@ -1,3 +1,17 @@
+# [1.585.0](https://github.com/featherweight-design/concert-crawl/compare/v1.584.0...v1.585.0) (2026-11-29)
+
+
+### Bug Fixes
+
+* **admin:** quiet email state reads the newest send at any age ([eed8855](https://github.com/featherweight-design/concert-crawl/commit/eed88558f9ba8ebaf37c4860771e2af46ac17e4d))
+* **e2e:** delete the spotlight probe that entered through /changelog ([13b95ca](https://github.com/featherweight-design/concert-crawl/commit/13b95ca86019d3679da468fcdf3f1a6b2b7580fb))
+* **web:** move the feature page to /about, drop the /changelog route ([dc6493a](https://github.com/featherweight-design/concert-crawl/commit/dc6493a5c3c6b9a3960f733323dec08666e135f4))
+
+
+### Features
+
+* **admin:** health artists tile and email tile states ([3e56b9f](https://github.com/featherweight-design/concert-crawl/commit/3e56b9f990fdc6ec807f6df82e95f4a5d6834566))
+
 # [1.584.0](https://github.com/featherweight-design/concert-crawl/compare/v1.583.0...v1.584.0) (2026-11-29)
 
 
