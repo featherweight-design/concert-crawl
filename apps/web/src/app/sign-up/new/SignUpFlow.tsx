@@ -518,7 +518,11 @@ export function SignUpFlow({
           ref={passwordRef}
           label={COPY.form.passwordLabel}
           value={password}
-          onChange={(evt) => setPassword(evt.target.value)}
+          onChange={(evt) => {
+            setPassword(evt.target.value);
+            // The next keystroke clears a refusal, and the meter returns (The 99, row 50).
+            setPasswordLine(null);
+          }}
           autoComplete="new-password"
           disabled={locked || finished}
           inputs={[email]}
