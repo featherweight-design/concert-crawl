@@ -40,20 +40,20 @@ shows" are both violations.
 
 - `apps/web/**/definitions/copy.ts` (21 files)
 - `apps/api/src/emails/templates/*.ts`
-- `apps/web/src/lib/definitions/releases.ts`
+- `apps/web/src/lib/definitions/about.ts` (the About cards)
 - `packages/push/src/definitions/copy.ts`
 - `packages/crawler-core/src/lib/artist-fanout/definitions/copy.ts`
 
-Channels in play: in-app, email, push, release notes. All of rule 2's caps apply.
+Channels in play: in-app, email, push. All of rule 2's caps apply.
 
 ## Rule 4 calibration
 
-17 email templates and 63 `releases.ts` entries currently carry em-dashes, so the rule is
-load-bearing rather than theoretical. Historical `releases.ts` entries are a frozen record.
+17 email templates currently carry em-dashes, so the rule is load-bearing rather than
+theoretical.
 
 ## Frozen areas — flag drift, never edit
 
-- Already-merged `releases.ts` entries (a historical record).
+None. The release-notes record (`releases.ts`) was retired on 2026-11-29.
 
 ## Adjacency note — email templates
 

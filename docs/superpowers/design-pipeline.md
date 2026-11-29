@@ -79,7 +79,6 @@ Both tracks converge on the same plan-PR-and-review step. Track 2 designs go thr
 - **Plan PR review exit criteria:** the merge bar lives in the fwd `pr-review` skill (`~/.claude/fwd/skills/pr-review/SKILL.md`). A plan PR is a doc PR: no review round; the author reads their own diff, fixes it, and merges on green CI.
 - **Plan PRs live in `docs/superpowers/plans/`.** Keep after the feature ships — they make valuable session-start context.
 - **Traceability chain:** design ticket → design handoff folder → plan PR → implementation PR(s). All cross-linked in PR bodies and GH issue references.
-- **Update the changelog on user-facing PRs** — per `feedback_release_notes_on_major_pr.md`, any PR shipping a meaningful user-facing feature must add an entry to `apps/web/src/lib/definitions/releases.ts` on the same branch.
 
 ---
 
@@ -239,7 +238,6 @@ No solution language. No "decisions needed" section.>
 | Hugh + me workshop         | Implementation plan                                                                        | `docs/superpowers/plans/<feature>.md` (plan PR)                     |
 | Hugh + me review           | Review of the plan PR diff                                                                 | GitHub PR                                                           |
 | Eng builds                 | Implementation PR(s)                                                                       | GitHub PR — references plan PR                                      |
-| Eng adds                   | Changelog entry                                                                            | `apps/web/src/lib/definitions/releases.ts` (same branch as impl PR) |
 
 ---
 
@@ -277,7 +275,6 @@ These are Claude memory notes (not in-repo) living at `~/.claude/projects/.../me
 - `feedback_design_readiness_review.md` — when the audit is required
 - `feedback_design_handoff_style.md` — handoff prompt principles
 - `feedback_design_session_voice.md` — communication style for design-track sessions
-- `feedback_release_notes_on_major_pr.md` — changelog rule
 - `feedback_mobile_desktop_parity.md` — parity is non-negotiable
 - `feedback_api_contract_before_ui.md` — state reachability gate
 - `~/.claude/CLAUDE.md` + the fwd `pr-review` skill (canonical) — review and merge bar
