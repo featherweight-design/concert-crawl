@@ -1139,6 +1139,42 @@ describe('proxy — the Sentry tunnel never meets the auth gate', () => {
   });
 });
 
+describe('proxy — the invite-code screen after launch', () => {
+  // Once launched no code is needed, so every way into the code screen goes on
+  // to sign-up; before launch it stays step one of the beta funnel.
+  it('sends a signed-out visitor on to sign-up once launched, keeping a safe return path', async () => {
+    const { middlewareHandler } = await import('./proxy');
+    const result = await middlewareHandler(
+      makeAuth(null),
+      makeReq(
+        '/auth/code?code=BETA-AB12-CD34&redirect_url=%2Fcrew%2Fjoin%2Fabc',
+      ),
+    );
+    expect(redirectLocation(result)).toBe(
+      'http://localhost/sign-up?redirect_url=%2Fcrew%2Fjoin%2Fabc',
+    );
+  });
+
+  it('drops an unsafe return path on the way', async () => {
+    const { middlewareHandler } = await import('./proxy');
+    const result = await middlewareHandler(
+      makeAuth(null),
+      makeReq('/auth/code?redirect_url=https%3A%2F%2Fevil.example'),
+    );
+    expect(redirectLocation(result)).not.toContain('evil.example');
+  });
+
+  it('keeps the code screen before launch', async () => {
+    vi.stubEnv('NEXT_PUBLIC_PUBLIC_BROWSE', 'false');
+    const { middlewareHandler } = await import('./proxy');
+    const result = await middlewareHandler(
+      makeAuth(null),
+      makeReq('/auth/code?code=BETA-AB12-CD34'),
+    );
+    expect(result).toBeUndefined();
+  });
+});
+
 describe('proxy — invite short link', () => {
   const location = async (path: string) => {
     const { inviteShortLinkRedirect } = await import('./proxy');

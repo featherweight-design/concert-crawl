@@ -34,6 +34,16 @@ const config: NextConfig = {
     // each) in one server action; Next's default body limit is 1 MB.
     serverActions: { bodySizeLimit: '4mb' },
   },
+  // The custom auth screens moved from /sign-in/new and /sign-up/new to the
+  // stock paths at the cutover (PR 9), so old links and bookmarks follow them.
+  // The query string carries over, `redirect_url` included. Temporary, so a
+  // rollback of the cutover is not fighting a browser's cached 308.
+  async redirects() {
+    return [
+      { source: '/sign-in/new', destination: '/sign-in', permanent: false },
+      { source: '/sign-up/new', destination: '/sign-up', permanent: false },
+    ];
+  },
   env: {
     // Exact Clerk script versions, so the browser skips two uncacheable
     // redirects per page load. See src/lib/clerk-scripts.ts.
