@@ -29,8 +29,7 @@ export const FEATURE_FLAGS: Record<FeatureFlagKey, FeatureFlagDefinition> = {
   'release-notes': {
     key: 'release-notes',
     label: 'Release notes',
-    description:
-      'The About page, the version footer, and the feature-drop pill.',
+    description: 'The About page and the version footer.',
     entitlement: null,
     defaultEnabled: true,
   },
