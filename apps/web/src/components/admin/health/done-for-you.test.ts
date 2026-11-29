@@ -106,9 +106,9 @@ describe('artistSyncRows', () => {
       }).map((row) => [row.key, row.count]),
     ).toEqual([
       ['matched', 1842],
+      ['none', 177],
       ['soon', 9],
       ['later', 14],
-      ['none', 177],
     ]);
   });
 });
