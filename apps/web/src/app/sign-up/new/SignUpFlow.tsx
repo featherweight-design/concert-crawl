@@ -575,7 +575,7 @@ export function SignUpFlow({
         <>
           <OrDivider />
           <GoogleButton
-            busy={googleBusy || fetchStatus === 'fetching'}
+            busy={googleBusy}
             disabled={locked}
             onClick={onGoogle}
           />
