@@ -462,18 +462,8 @@ export const CONSUMER_COPY = {
   },
 
   // ── Release notes ───────────────────────────────────────────────
-  // Shown in the feature page, feature drop pill, and spotlight modal
+  // Shown on the About page and in the account menu's version footer
   releaseNotes: {
-    // Dead since /changelog redirects to /about; removed with ReleasePage.
-    page: {
-      eyebrow: 'Transmission log',
-      heading: 'What we shipped.',
-      description: "Everything we've shipped. Spotted a bug or got an idea?",
-      feedbackCta: 'Send us a note',
-      featuresLink: 'What you can do here',
-      endOfLog: '— end of log —',
-    },
-
     // The feature page (B+ B21, more-r3-whatsnew): the big capabilities, one
     // card each. The cards' own words live in releases.ts.
     featurePage: {
@@ -513,126 +503,10 @@ export const CONSUMER_COPY = {
       ],
     },
 
-    // Dead with `page` above; removed with ReleaseEntry.
-    entry: {
-      liveBadge: 'Live',
-      spotlightEyebrow: 'Feature drop · announcement',
-      spotlightCta: 'See the announcement',
-    },
-
-    modal: {
-      featureDropPrefix: 'Feature drop · ',
-      newFeaturePrefix: 'New · ',
-      // Names for the spotlight hero keys. A hero with no name here keeps the
-      // "Feature drop · <version>" eyebrow.
-      heroFeatureNames: new Map([
-        ['spotify', 'Spotify'],
-        ['price', 'Submitted prices'],
-      ]),
-      walkthroughLabel: 'How it works',
-      stepSeparator: ' / ',
-      stepIndicatorAriaLabel: (stepNumber: number) =>
-        `Go to step ${stepNumber}`,
-      founderEyebrowFallback: 'Behind the build',
-      founderSignFallback: '— Hugh',
-      dismissCta: 'Maybe later',
-      fallbackCta: 'Got it',
-    },
-
     versionFooter: {
       ariaLabel: 'About',
       unreadLabel: 'About',
       readLabel: 'About',
-    },
-
-    featureDropPill: {
-      eyebrow: 'Feature drop',
-      dismissAriaLabel: 'Dismiss',
-    },
-
-    heroes: {
-      watchers: {
-        watchingNow: 'watching now',
-        eyebrow: 'Aggregate · no names',
-      },
-      history: {
-        nightsKept: 'Nights kept',
-        eyebrow: 'Every night, every year',
-      },
-      prices: {
-        faceValue: 'Face value',
-        verified: 'Verified',
-        reportsLabel: 'reports · last 7 days',
-        eyebrow: 'Crowd-sourced · verified',
-      },
-      calendar: {
-        syncEyebrow: 'Sync your shows',
-      },
-      shareable: {
-        eyebrow: 'Take it with you',
-      },
-      spotify: {
-        artistsImported: 'Artists imported',
-        eyebrow: 'Library, on stage',
-      },
-      following: {
-        followingChip: 'Following',
-        newShowAnnounced: '★ New show announced',
-        eyebrow: "Following · we'll ping you",
-      },
-      priceDrop: {
-        watchingTrend: 'Watching 14 d · lowest yet',
-        eyebrow: 'Watch · alert · save',
-      },
-      setlist: {
-        likelyLabel: 'Likely · last 7',
-        setlistHeading: 'SETLIST · TONIGHT',
-        tapToSeeMore: 'tap to see full list',
-        eyebrow: "What they're playing",
-      },
-      firstTimer: {
-        leftChipLabels: ['ALL AGES', 'DOORS 7PM', 'NO RE-ENTRY'],
-        rightChipLabels: ['CASH BAR', '2 DRINKS MIN', 'CASH TIPS'],
-        eyebrow: "First time? · here's the sitch",
-      },
-      lastTime: {
-        eyebrow: 'Last time in town',
-      },
-      supportAct: {
-        headlinerRole: 'HEADLINER · 9:00 PM',
-        openerRole: '★ OPENING · 8:00 PM',
-        newToYouSuffix: 'new to you',
-        eyebrow: "Don't miss the opener",
-      },
-      venuePassport: {
-        nightsStamped: 'Nights stamped',
-        stampLedger: 'Stamp ledger',
-        stampedBadge: 'STAMPED',
-        eyebrow: 'The venues you collect',
-      },
-      passport: {
-        passportEyebrow: 'Showtime · every night kept',
-      },
-      compact: {
-        prices: {
-          eyebrow: 'Crowd-sourced',
-          verifiedLabel: 'Verified',
-          faceValue: 'Face value',
-        },
-        history: { eyebrow: 'Concerts', nightsKept: 'Nights kept' },
-        calendar: { eyebrow: 'Jun 2026' },
-        shareable: { eyebrow: 'Share card' },
-        watchers: { eyebrow: 'Watching now' },
-        spotify: { eyebrow: 'Spotify sync', artistsLabel: 'Artists' },
-        following: { eyebrow: 'Following' },
-        priceDrop: { eyebrow: 'Price drop' },
-        setlist: { eyebrow: 'Setlist' },
-        firstTimer: { eyebrow: 'First-Timer' },
-        lastTime: { eyebrow: 'Last time' },
-        supportAct: { eyebrow: 'Opening for', openerLabel: '★ Opener' },
-        passport: { eyebrow: 'Passport' },
-        venuePassport: { eyebrow: 'Venue passport' },
-      },
     },
   },
 
