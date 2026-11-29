@@ -207,4 +207,43 @@ describe('<EventImage />', () => {
       }
     });
   });
+  // B+ addendum 14, 3d: the generated art sits behind the image and the image
+  // fades in over it, in place of the loading skeleton.
+  describe('with artBehind', () => {
+    it('draws the art, no skeleton, and fades the photo in on load', () => {
+      const { container, queryByTestId } = render(
+        <EventImage src="https://example.test/a.jpg" alt="Show A" artBehind />,
+      );
+      expect(queryByTestId('event-image-art')).not.toBeNull();
+      expect(queryByTestId('event-image-skeleton')).toBeNull();
+      const img = photo(container)!;
+      expect(img.style.opacity).toBe('0');
+      fireEvent.load(img);
+      expect(photo(container)!.style.opacity).toBe('1');
+    });
+
+    it('shows the art alone, at hero scale, when there is no image', () => {
+      const count = (props: Partial<Parameters<typeof EventImage>[0]>) => {
+        const { container } = render(
+          <EventImage src={null} alt="Show A" artist="Show A" {...props} />,
+        );
+        const total = container.querySelectorAll('*').length;
+        cleanup();
+        return total;
+      };
+      const hero = count({ identityScale: 'hero' });
+      const tile = count({ identityScale: 'tile' });
+      expect(hero).not.toBe(tile);
+      // Even asked for the tile scale, artBehind draws the hero art.
+      expect(count({ artBehind: true, identityScale: 'tile' })).toBe(hero);
+    });
+
+    it('keeps the skeleton and no art layer by default', () => {
+      const { queryByTestId } = render(
+        <EventImage src="https://example.test/a.jpg" alt="Show A" />,
+      );
+      expect(queryByTestId('event-image-skeleton')).not.toBeNull();
+      expect(queryByTestId('event-image-art')).toBeNull();
+    });
+  });
 });

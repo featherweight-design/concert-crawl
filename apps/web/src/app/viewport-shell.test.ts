@@ -56,8 +56,9 @@ describe('mobile viewport shell', () => {
     'legal/terms/page.tsx',
     'legal/privacy/page.tsx',
     'legal/beta/page.tsx',
-    'sign-in/[[...sign-in]]/page.tsx',
-    'sign-up/[[...sign-up]]/page.tsx',
+    // The custom sign-in and sign-up flows size through the shared flow sheet.
+    '../components/auth/flow/auth-flow.css',
+    'sign-in/tasks/[[...task]]/page.tsx',
     'bot/page.tsx',
     '(protected)/(main)/events/[id]/submissions/[submissionId]/dispute/page.tsx',
     '(protected)/admin/layout.tsx',

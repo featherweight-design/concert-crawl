@@ -1,7 +1,7 @@
 // @vitest-environment node
 //
 // Ported from The 99 (`the-99` origin/main, 2026-11-28; Hugh ruling: match The 99). Q1, K5, READINESS and the frame names
-// are The 99's handoff: Q1 is sign-up (`/sign-up/new` here) and K5 choosing a new password (the reset step of
+// are The 99's handoff: Q1 is sign-up (`/sign-up` here) and K5 choosing a new password (the reset step of
 // `/sign-in/forgot` here). "Player" is The 99's word for the person signing up.
 //
 // The third guide's own checks, against zxcvbn's date and recent-year rules (which they mirror) and the common-password rule.

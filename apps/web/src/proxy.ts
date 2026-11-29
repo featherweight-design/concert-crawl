@@ -361,6 +361,25 @@ export const middlewareHandler = async (
     return;
   }
 
+  // Once launched an account costs no invite code, so the code screen has
+  // nothing to ask: every way in (`/i/<code>`, the landing's code field, a
+  // bookmark) goes on to sign-up. Everything sign-up reads (the return path,
+  // a chosen tier) rides along, with the return path made safe; only the
+  // code screen's own `code` and `change` stay behind. Before launch the
+  // screen stays step one of the beta funnel, and sign-up's own gate still
+  // sends a visitor without a redeemed code back to it, so this cannot loop.
+  if (launched && req.nextUrl.pathname === '/auth/code') {
+    const signUpUrl = new URL('/sign-up', req.url);
+    for (const [key, value] of req.nextUrl.searchParams) {
+      if (key === 'code' || key === 'change') continue;
+      signUpUrl.searchParams.append(
+        key,
+        key === 'redirect_url' ? sanitizeReturnPath(value) : value,
+      );
+    }
+    return NextResponse.redirect(signUpUrl);
+  }
+
   // Returning users: redeemed code but never completed sign-up.
   // invite_verified cookie is set but no Clerk session → back to sign-up,
   // which is where a redeemed code leads now; the tour comes after it.

@@ -376,28 +376,36 @@ export function SearchPalette({ open, onClose }: SearchPaletteProps) {
     />
   );
 
-  const clear = query ? (
-    <button
-      type="button"
-      onClick={search.clearQuery}
-      aria-label={copy.paletteClearAriaLabel}
-      style={{
-        all: 'unset',
-        cursor: 'pointer',
-        width: 24,
-        height: 24,
-        borderRadius: 12,
-        display: 'flex',
-        alignItems: 'center',
-        justifyContent: 'center',
-        background: 'var(--surface-2)',
-        color: 'var(--fg-muted)',
-        flexShrink: 0,
-      }}
-    >
-      <X size={12} strokeWidth={1.75} />
-    </button>
-  ) : null;
+  // The phone field draws a 24px clear, the desktop header a 22px one left of
+  // ESC (addendum 14, 3e). Either keeps focus in the field: the button unmounts
+  // once the query is empty, so focus is handed back before it goes.
+  const clearButton = (size: number) =>
+    query ? (
+      <button
+        type="button"
+        onClick={() => {
+          search.clearQuery();
+          inputRef.current?.focus();
+        }}
+        aria-label={copy.paletteClearAriaLabel}
+        style={{
+          all: 'unset',
+          cursor: 'pointer',
+          width: size,
+          height: size,
+          borderRadius: size / 2,
+          display: 'flex',
+          alignItems: 'center',
+          justifyContent: 'center',
+          background: 'var(--surface-2)',
+          color: 'var(--fg-muted)',
+          flexShrink: 0,
+        }}
+      >
+        <X size={12} strokeWidth={1.75} />
+      </button>
+    ) : null;
+  const clear = clearButton(24);
 
   const listBody = (
     <ListboxRowsContext.Provider value>
@@ -597,7 +605,8 @@ export function SearchPalette({ open, onClose }: SearchPaletteProps) {
             <Search size={19} strokeWidth={1.75} />
           </span>
           {input}
-          {/* The typed board draws only ESC here: Escape clears and closes. */}
+          {/* Typed: a 22px clear left of ESC. Tab order: field, clear, rows. */}
+          {clearButton(22)}
           <kbd style={kbdStyle}>{copy.paletteEscHint}</kbd>
         </div>
 

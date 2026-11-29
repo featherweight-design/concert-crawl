@@ -1,7 +1,7 @@
 // @vitest-environment node
 //
 // Ported from The 99 (`the-99` origin/main, 2026-11-28; Hugh ruling: match The 99). Q1, K5, READINESS and the frame names
-// are The 99's handoff: Q1 is sign-up (`/sign-up/new` here) and K5 choosing a new password (the reset step of
+// are The 99's handoff: Q1 is sign-up (`/sign-up` here) and K5 choosing a new password (the reset step of
 // `/sign-in/forgot` here). "Player" is The 99's word for the person signing up.
 //
 // Errs weak (READINESS clarification 2): when the estimator cannot be built, the reading is the not-loaded one. Length and
