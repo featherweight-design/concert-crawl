@@ -140,7 +140,7 @@ describe('SsoCallback', () => {
     await settle();
     expect(mocks.signIn.finalize).not.toHaveBeenCalled();
     expect(mocks.replace).toHaveBeenCalledWith(
-      '/sign-in/new?google=failed&redirect_url=%2Fevents',
+      '/sign-in?google=failed&redirect_url=%2Fevents',
     );
     expect(mocks.captureException).toHaveBeenCalledWith(
       expect.objectContaining({ message: 'sso-callback-captcha' }),
@@ -155,7 +155,7 @@ describe('SsoCallback', () => {
     renderCallback('/events');
     await settle();
     expect(mocks.replace).toHaveBeenCalledWith(
-      '/sign-in/new?google=failed&redirect_url=%2Fevents',
+      '/sign-in?google=failed&redirect_url=%2Fevents',
     );
     expect(mocks.captureException).toHaveBeenCalledWith(
       expect.objectContaining({ message: 'sso-callback-captcha' }),
@@ -305,7 +305,7 @@ describe('SsoCallback', () => {
     renderCallback();
     await settle();
     expect(mocks.replace).toHaveBeenCalledWith(
-      '/sign-in/new?google=failed&redirect_url=%2Fevents',
+      '/sign-in?google=failed&redirect_url=%2Fevents',
     );
     expect(mocks.captureException).toHaveBeenCalledWith(
       expect.objectContaining({ message: 'sso-callback-captcha' }),
