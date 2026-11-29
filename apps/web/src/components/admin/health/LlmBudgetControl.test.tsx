@@ -317,4 +317,13 @@ describe('budgetPatch', () => {
     fireEvent.click(screen.getByText('LLM tile'));
     expect(screen.queryByRole('status')).toBeNull();
   });
+
+  it('waits for a budget: static Warn row, disabled switch (G5)', () => {
+    mount({ llmMonthlyBudgetUsd: null });
+    open();
+    expect(
+      screen.getByText(ADMIN_COPY.health.budget.warnWaiting),
+    ).toBeInTheDocument();
+    expect(screen.getByRole('switch')).toBeDisabled();
+  });
 });

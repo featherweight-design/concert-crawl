@@ -127,7 +127,7 @@ export default async function AdminHealthPage() {
     <div style={{ display: 'flex', flexDirection: 'column', gap: 16 }}>
       <HealthHeader needsYou={needsYou} href={navItem('needs-you').href} />
       <HealthTiles
-        crawl={summarizeCrawl(status, lastNight)}
+        crawl={summarizeCrawl(status, lastNight, venues)}
         artists={artistsTile(artists)}
         cost={{
           month: month.month,

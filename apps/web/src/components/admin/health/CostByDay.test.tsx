@@ -2,6 +2,7 @@
 import '@testing-library/jest-dom';
 import { afterEach, describe, expect, it } from 'vitest';
 import { cleanup, render, screen } from '@testing-library/react';
+import { ADMIN_COPY } from '@/components/admin/definitions/copy';
 import { CostByDay } from './CostByDay';
 
 afterEach(cleanup);
@@ -41,5 +42,8 @@ describe('CostByDay', () => {
     );
     expect(container.querySelector('line')).toBeNull();
     expect(screen.queryByText(/Daily budget/)).not.toBeInTheDocument();
+    expect(
+      screen.getByText(ADMIN_COPY.health.cost.noBudgetLine),
+    ).toBeInTheDocument();
   });
 });
