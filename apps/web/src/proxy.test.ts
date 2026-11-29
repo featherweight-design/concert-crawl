@@ -1172,7 +1172,9 @@ describe('proxy — the invite-code screen after launch', () => {
       makeAuth(null),
       makeReq('/auth/code?redirect_url=https%3A%2F%2Fevil.example'),
     );
-    expect(redirectLocation(result)).not.toContain('evil.example');
+    expect(redirectLocation(result)).toBe(
+      'http://localhost/sign-up?redirect_url=%2Fevents',
+    );
   });
 
   it('keeps the code screen before launch', async () => {
