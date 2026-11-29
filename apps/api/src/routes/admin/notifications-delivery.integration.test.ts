@@ -41,6 +41,12 @@ const deliverySchema = z.object({
     suppressed: z.number(),
     other: z.number(),
     hours: z.number(),
+    state: z.enum(['sending', 'bouncing', 'failing', 'quiet']),
+    recentBounced: z.number(),
+    recentTotal: z.number(),
+    lastFailedAt: z.string().nullable(),
+    sentToday: z.number(),
+    bouncedToday: z.number(),
   }),
 });
 
@@ -98,7 +104,50 @@ describe('GET /v1/admin/notifications/delivery', () => {
       suppressed: 0,
       other: 0,
       hours: 24,
+      state: 'quiet',
+      recentBounced: 0,
+      recentTotal: 0,
+      lastFailedAt: null,
+      sentToday: 0,
+      bouncedToday: 0,
     });
+  });
+
+  it('reads Failing when the newest three sends all failed', async () => {
+    setAuth('admin');
+    await logSend('sent', 5);
+    await logSend('failed', 3);
+    await logSend('failed', 2);
+    const newest = await logSend('failed', 1);
+
+    const data = deliverySchema.parse(await (await get()).json()).data;
+    expect(data.state).toBe('failing');
+    expect(data.lastFailedAt).toBe(newest.toISOString());
+  });
+
+  it('reads Bouncing when 20% of the newest sends were suppressed or unknown', async () => {
+    setAuth('admin');
+    for (let hour = 1; hour <= 8; hour += 1) await logSend('sent', hour);
+    await logSend('suppressed', 9);
+    await logSend('queued', 10);
+
+    const data = deliverySchema.parse(await (await get()).json()).data;
+    expect(data).toMatchObject({
+      state: 'bouncing',
+      recentBounced: 2,
+      recentTotal: 10,
+    });
+  });
+
+  it('reads Quiet with nothing sent in 48 hours, and Sending with a clean log', async () => {
+    setAuth('admin');
+    await logSend('sent', 60);
+    const quiet = deliverySchema.parse(await (await get()).json()).data;
+    expect(quiet.state).toBe('quiet');
+
+    await logSend('sent', 1);
+    const sending = deliverySchema.parse(await (await get()).json()).data;
+    expect(sending.state).toBe('sending');
   });
 
   it('leaves a failed claim still inside the grace period out of failed', async () => {

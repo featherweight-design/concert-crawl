@@ -161,7 +161,7 @@ export default async function AdminHealthPage() {
             }
           />
         </div>
-        {/* Artist sync and The site: desktop only (gap G12). */}
+        {/* Artists and Email panels: desktop only (gap G12). */}
         <div
           className="health-desk"
           style={{ display: 'flex', flexDirection: 'column', gap: 14 }}

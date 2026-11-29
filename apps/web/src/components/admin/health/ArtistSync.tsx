@@ -6,17 +6,10 @@ import { artistSyncRows, type ArtistCounts } from './health-model';
 
 const copy = ADMIN_COPY.health.artistSync;
 
-const TONES = {
-  matched: 'var(--success)',
-  soon: 'var(--warning)',
-  later: 'var(--fg-subtle)',
-  none: 'var(--fg-subtle)',
-} as const;
-
 /**
- * Artist sync (`03/health-desktop`, right column): where every artist stands,
- * in the four buckets the board draws. Desktop only (gap G12); the phone board
- * folds it into the Artists tile.
+ * The Artists panel (`03/g3-artists`): counts only, each row with its
+ * definition under it. Desktop only (gap G12); the phone board folds it into
+ * the Artists tile.
  */
 export const ArtistSync = ({
   counts,
@@ -61,26 +54,34 @@ export const ArtistSync = ({
                 display: 'flex',
                 alignItems: 'center',
                 gap: 12,
-                padding: '10px 0',
+                padding: '12px 0',
+                borderTop: '1px solid var(--border)',
               }}
             >
-              <span
-                aria-hidden="true"
-                style={{
-                  width: 7,
-                  height: 7,
-                  borderRadius: '50%',
-                  flex: 'none',
-                  background: TONES[row.key],
-                }}
-              />
-              <span style={{ flex: 1, fontSize: 14, color: 'var(--fg-muted)' }}>
-                {row.label}
+              <span style={{ flex: 1, minWidth: 0 }}>
+                <span
+                  style={{
+                    display: 'block',
+                    fontSize: 14,
+                    fontWeight: 600,
+                    color: 'var(--fg)',
+                  }}
+                >
+                  {row.label}
+                </span>
+                <span
+                  style={{
+                    display: 'block',
+                    fontSize: 12.5,
+                    color: 'var(--fg-muted)',
+                  }}
+                >
+                  {row.hint}
+                </span>
               </span>
               <span
                 style={{
                   fontSize: 14,
-                  fontWeight: 600,
                   color: 'var(--fg)',
                   fontVariantNumeric: 'tabular-nums',
                 }}
@@ -90,16 +91,6 @@ export const ArtistSync = ({
             </li>
           ))}
         </ul>
-        <p
-          style={{
-            margin: '8px 0 0',
-            fontSize: 12.5,
-            lineHeight: 1.45,
-            color: 'var(--fg-muted)',
-          }}
-        >
-          {copy.footnote}
-        </p>
       </Panel>
     </div>
   );

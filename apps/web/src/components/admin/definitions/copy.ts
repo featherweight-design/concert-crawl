@@ -94,14 +94,14 @@ export const ADMIN_COPY = {
         onTime: 'On time',
         failedPill: (count: number) => `${count} failed`,
       },
+      // `03/g3-artists`: counts only, no pill. Desktop "Matched · 177 no match
+      // · 9 unsure have shows soon."; phone "177 no match · 9 unsure".
       artists: {
         label: 'Artists',
-        soon: (count: number) =>
-          `Matched to a photo and genre. ${count} unsure have shows soon.`,
-        soonPhone: (count: number) => `${count} unsure, soon`,
-        toCheck: (count: number) =>
-          `Matched to a photo and genre. ${count} to check.`,
-        toCheckPhone: (count: number) => `${count} to check`,
+        matched: (noMatch: string) => `Matched · ${noMatch} no match`,
+        matchedPhone: (noMatch: string) => `${noMatch} no match`,
+        soon: (count: string) => ` · ${count} unsure have shows soon`,
+        soonPhone: (count: string) => ` · ${count} unsure`,
       },
       cost: {
         label: (month: string) => `LLM cost · ${month}`,
@@ -121,13 +121,29 @@ export const ADMIN_COPY = {
         willGoOver: 'Will go over',
         overPill: 'Over budget',
       },
-      site: {
-        label: 'The site',
-        labelPhone: 'Site',
-        value: (sent: number) => `${sent} sent`,
-        emails: (hours: number) => `Emails, last ${hours} h`,
-        failed: (count: number) => `${count} failed`,
-        lastSent: (time: string) => `last sent ${time}`,
+      // `03/g4-email-tile`: the value is the state word, the pill its status.
+      email: {
+        label: 'Email',
+        sending: 'Sending',
+        bouncing: 'Bouncing',
+        failing: 'Failing',
+        quiet: 'Quiet',
+        pillUp: 'Up',
+        pillCheck: 'Check',
+        pillDown: 'Down',
+        pillIdle: 'Idle',
+        sendingDetail: (time: string, bouncedToday: number) =>
+          `Last sent ${time} · ${bouncedToday === 0 ? 'none' : bouncedToday} bounced today`,
+        bouncingDetail: (bounced: number, total: number) =>
+          `${bounced} of the last ${total} bounced`,
+        failingDetail: (time: string | null) =>
+          time === null
+            ? 'The last 3 sends failed'
+            : `The last 3 sends failed · ${time}`,
+        quietDetail: (since: string | null) =>
+          since === null
+            ? 'Nothing to send yet'
+            : `Nothing to send since ${since}`,
       },
     },
     grid: {
@@ -182,33 +198,32 @@ export const ADMIN_COPY = {
       matched: (count: number, atLeast: boolean) =>
         `Matched ${count}${atLeast ? '+' : ''} ${count === 1 && !atLeast ? 'artist' : 'artists'} to a photo and genre`,
     },
+    // `03/g3-artists`: the panel is called Artists. Rows in the board's order,
+    // each with the definition under it; no dots, no footnote.
     artistSync: {
-      title: 'Artist sync',
+      title: 'Artists',
       artists: 'Artists',
       matched: 'Matched',
-      unsureSoon: 'Unsure, show in 60 days',
-      unsureLater: 'Unsure, later or no show',
+      matchedHint: 'Photo and genre found, or you picked one',
       noMatch: 'No match',
-      footnote:
-        'Unsure artists with a show in the next 60 days are in Needs you. The rest wait on Artists.',
+      noMatchHint: 'Nothing found, or marked Not an artist',
+      unsureSoon: 'Unsure, show in 60 days',
+      unsureSoonHint: 'In Needs you',
+      unsureLater: 'Unsure, later or no show',
+      unsureLaterHint: 'Wait on Artists',
     },
-    site: {
-      title: 'The site',
-      emails: 'Emails',
-      // `03/health-desktop`: "Resend · last sent 8:02 AM"; `33/emails-states`
-      // draws the quiet line "Resend · nothing sent in 24 h".
-      lastSent: (time: string) => `Resend · last sent ${time}`,
-      noneSent: (hours: number) => `Resend · nothing sent in ${hours} h`,
-      // `33/emails-states` draws "2 of 41 bounced or failed since 8:02 AM".
-      // Bounces are recorded nowhere: the count is sends Resend refused
-      // (email_send_log 'failed'), out of every send tried in the window.
-      // "in H h" instead of "since <time>" (copy-review): the window the
-      // Quiet line and the tile use.
-      failedOf: (failed: number, tried: number, hours: number) =>
-        `Resend · ${failed} of ${tried} failed in ${hours} h`,
-      sending: 'Sending',
-      failed: (count: number) => `${count} failed`,
-      quiet: 'Quiet',
+    // `03/g4-email-tile`: the Email panel. Bounced is suppressed plus other
+    // sends: bounces are recorded nowhere (no webhook, no column). The board
+    // also draws a reason under Last failure ("Resend said 429, retried");
+    // no reason is stored, so the row shows the time only.
+    email: {
+      title: 'Email',
+      lastSent: 'Last sent',
+      sentToday: 'Sent today',
+      bouncedToday: 'Bounced today',
+      lastFailure: 'Last failure',
+      never: 'Never',
+      none: 'None',
     },
     // The LLM budget panel (`03/llm-budget-panel`), opened from the cost tile.
     budget: {
@@ -3202,7 +3217,7 @@ export const ADMIN_COPY = {
     more: {
       title: 'More',
       details: {
-        health: 'Venues, cost, site checks',
+        health: 'Venues, cost, email',
         artists: (count: number) =>
           `${count} ${count === 1 ? 'artist' : 'artists'} to check`,
         prices: (count: number) => `${count} missing a price`,

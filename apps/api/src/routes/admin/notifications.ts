@@ -2,7 +2,7 @@ import { Hono } from 'hono';
 import { zValidator } from '@hono/zod-validator';
 import { validationHook } from '../../lib/validator.js';
 import { z } from 'zod';
-import { and, count, eq, gte, lte, max, ne, or } from 'drizzle-orm';
+import { and, count, desc, eq, gte, lte, max, ne, or, sql } from 'drizzle-orm';
 import { db, emailSendLog } from '@concert-crawl/db';
 import type {
   AdminEmailDelivery,
@@ -23,6 +23,12 @@ import {
   type TestEmailKey,
 } from '../../emails/test-fixtures.js';
 import { maskEmail } from '../../lib/mask-email.js';
+import {
+  EMAIL_HEALTH_RECENT_LIMIT,
+  EMAIL_QUIET_AFTER_MS,
+  deriveEmailHealth,
+  isBounced,
+} from './lib/email-health.js';
 import type { AdminVariables } from './index.js';
 
 // TEST_EMAIL_KEYS (readonly TestEmailKey[]) is the single source of truth for
@@ -57,8 +63,10 @@ const KNOWN_DELIVERY_STATUSES = new Set(['sent', 'failed', 'suppressed']);
 export const notificationsAdminRouter = new Hono<AdminVariables>();
 
 // GET /v1/admin/notifications/delivery?hours=24 — transactional email outcomes
-// for the Health page's "The site" tile. Counts come from email_send_log by
-// status inside the window; lastSentAt is the newest 'sent' row at any age.
+// for the Health page's EMAIL tile and panel. Counts come from email_send_log
+// by status inside the window; lastSentAt is the newest 'sent' row at any age.
+// `state` and the recent counts read the newest 20 sends of the last 48 hours
+// (see lib/email-health.ts); the today figures count since midnight Mountain.
 // A row's created_at is when the send was claimed (it is written 'failed'
 // first and flipped to 'sent' on success), so it trails the real send by the
 // length of the Resend call, and a 'failed' row younger than
@@ -73,31 +81,55 @@ notificationsAdminRouter.get(
     const since = new Date(now - hours * 3_600_000);
     const inFlightSince = new Date(now - IN_FLIGHT_SEND_GRACE_MS);
 
-    const [byStatus, lastSent] = await Promise.all([
+    // Not a possible in-flight claim: not (failed and younger than the grace
+    // period).
+    const settled = or(
+      ne(emailSendLog.status, 'failed'),
+      lte(emailSendLog.createdAt, inFlightSince),
+    );
+    // Midnight Mountain, as an instant (the same shape the LLM budget uses).
+    const dayStart = sql`(date_trunc('day', now() AT TIME ZONE 'America/Denver') AT TIME ZONE 'America/Denver')`;
+
+    const [byStatus, lastSent, lastFailed, recent, today] = await Promise.all([
       db
         .select({ status: emailSendLog.status, total: count() })
         .from(emailSendLog)
-        .where(
-          and(
-            gte(emailSendLog.createdAt, since),
-            // Not a possible in-flight claim: not (failed and younger
-            // than the grace period).
-            or(
-              ne(emailSendLog.status, 'failed'),
-              lte(emailSendLog.createdAt, inFlightSince),
-            ),
-          ),
-        )
+        .where(and(gte(emailSendLog.createdAt, since), settled))
         .groupBy(emailSendLog.status),
       db
         .select({ at: max(emailSendLog.createdAt) })
         .from(emailSendLog)
         .where(eq(emailSendLog.status, 'sent')),
+      db
+        .select({ at: max(emailSendLog.createdAt) })
+        .from(emailSendLog)
+        .where(and(eq(emailSendLog.status, 'failed'), settled)),
+      db
+        .select({
+          status: emailSendLog.status,
+          createdAt: emailSendLog.createdAt,
+        })
+        .from(emailSendLog)
+        .where(
+          and(
+            gte(emailSendLog.createdAt, new Date(now - EMAIL_QUIET_AFTER_MS)),
+            settled,
+          ),
+        )
+        .orderBy(desc(emailSendLog.createdAt))
+        .limit(EMAIL_HEALTH_RECENT_LIMIT),
+      db
+        .select({ status: emailSendLog.status, total: count() })
+        .from(emailSendLog)
+        .where(and(gte(emailSendLog.createdAt, dayStart), settled))
+        .groupBy(emailSendLog.status),
     ]);
 
     const totalFor = (status: string): number =>
       byStatus.find((row) => row.status === status)?.total ?? 0;
     const lastSentAt = lastSent[0]?.at ?? null;
+    const lastFailedAt = lastFailed[0]?.at ?? null;
+    const health = deriveEmailHealth(recent, now);
 
     const data: AdminEmailDelivery = {
       lastSentAt: lastSentAt === null ? null : lastSentAt.toISOString(),
@@ -108,6 +140,12 @@ notificationsAdminRouter.get(
         .filter((row) => !KNOWN_DELIVERY_STATUSES.has(row.status))
         .reduce((sum, row) => sum + row.total, 0),
       hours,
+      ...health,
+      lastFailedAt: lastFailedAt === null ? null : lastFailedAt.toISOString(),
+      sentToday: today.find((row) => row.status === 'sent')?.total ?? 0,
+      bouncedToday: today
+        .filter((row) => isBounced(row.status))
+        .reduce((sum, row) => sum + row.total, 0),
     };
     return ctx.json({ success: true, data });
   },

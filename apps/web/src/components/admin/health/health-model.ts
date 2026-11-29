@@ -308,35 +308,44 @@ export interface ArtistCounts {
 }
 
 /** Artist sync's four rows, in the board's order. */
-export const artistSyncRows = (counts: ArtistCounts) =>
-  [
+export const artistSyncRows = (counts: ArtistCounts) => {
+  const copy = ADMIN_COPY.health.artistSync;
+  return [
     {
       key: 'matched',
-      label: ADMIN_COPY.health.artistSync.matched,
+      label: copy.matched,
+      hint: copy.matchedHint,
       count: counts.matched + counts.auto_matched,
     },
     {
+      key: 'none',
+      label: copy.noMatch,
+      hint: copy.noMatchHint,
+      count: counts.no_match,
+    },
+    {
       key: 'soon',
-      label: ADMIN_COPY.health.artistSync.unsureSoon,
+      label: copy.unsureSoon,
+      hint: copy.unsureSoonHint,
       count: counts.to_check_soon,
     },
     {
       key: 'later',
-      label: ADMIN_COPY.health.artistSync.unsureLater,
+      label: copy.unsureLater,
+      hint: copy.unsureLaterHint,
       count: counts.to_check_later + counts.to_check_none,
     },
-    {
-      key: 'none',
-      label: ADMIN_COPY.health.artistSync.noMatch,
-      count: counts.no_match,
-    },
   ] as const;
+};
 
+/**
+ * The Artists tile (`03/g3-artists`): counts only. `soon` is null with no
+ * unsure artist showing within 60 days, and the line then drops that clause.
+ */
 export const artistsTile = (counts: ArtistCounts) => ({
   matched: counts.matched + counts.auto_matched,
-  // With nothing unsure and soon, the tile reads the plain To check line.
+  noMatch: counts.no_match,
   soon: counts.to_check_soon > 0 ? counts.to_check_soon : null,
-  toCheck: counts.to_check,
 });
 
 export type GridGroup = 'failed' | 'paused' | 'quiet' | 'ok';
@@ -428,6 +437,18 @@ export const formatMtTime = (iso: string): string =>
     hour: 'numeric',
     minute: '2-digit',
   }).format(new Date(iso));
+
+/** "Nov 19" in Mountain Time. */
+export const formatMtDate = (iso: string): string =>
+  new Intl.DateTimeFormat('en-US', {
+    timeZone: MT,
+    month: 'short',
+    day: 'numeric',
+  }).format(new Date(iso));
+
+/** "Nov 19, 2:10 PM" in Mountain Time. */
+export const formatMtDateTime = (iso: string): string =>
+  `${formatMtDate(iso)}, ${formatMtTime(iso)}`;
 
 /** "Nov" for a 1-based month. */
 export const formatMonth = (month: number): string =>

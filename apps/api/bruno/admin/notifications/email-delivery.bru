@@ -21,4 +21,6 @@ auth:bearer {
 assert {
   res.status: eq 200
   res.body.success: eq true
+  res.body.data.state: isString
+  res.body.data.sentToday: isNumber
 }

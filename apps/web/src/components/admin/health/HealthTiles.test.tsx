@@ -4,6 +4,7 @@ import { readFileSync } from 'node:fs';
 import path from 'node:path';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { cleanup, render, screen, within } from '@testing-library/react';
+import { ADMIN_COPY } from '@/components/admin/definitions/copy';
 import {
   HealthHeader,
   HealthTiles,
@@ -57,7 +58,7 @@ const props: HealthTilesProps = {
     shows: 1204,
     added: 38,
   },
-  artists: { matched: 1842, soon: 9, toCheck: 23 },
+  artists: { matched: 1842, noMatch: 177, soon: 9 },
   cost: {
     month: 11,
     mtdUsd: 4.12,
@@ -81,6 +82,12 @@ const props: HealthTilesProps = {
     suppressed: 0,
     other: 0,
     hours: 24,
+    state: 'sending',
+    recentBounced: 0,
+    recentTotal: 12,
+    lastFailedAt: null,
+    sentToday: 12,
+    bouncedToday: 0,
   },
 };
 
@@ -91,8 +98,12 @@ describe('HealthTiles', () => {
     expect(crawl).toHaveTextContent('20 of 21');
     expect(crawl).toHaveTextContent('Finished 3:41 AM · 1,204 shows, 38 new');
     expect(within(crawl).getByText('On time')).toBeInTheDocument();
-    expect(screen.getByTestId('health-tile-artists')).toHaveTextContent(
-      'Matched to a photo and genre. 9 unsure have shows soon.',
+    const artists = screen.getByTestId('health-tile-artists');
+    expect(artists).toHaveTextContent(
+      ADMIN_COPY.health.tiles.artists.matched('177'),
+    );
+    expect(artists).toHaveTextContent(
+      ADMIN_COPY.health.tiles.artists.soon('9'),
     );
   });
 
@@ -180,13 +191,47 @@ describe('HealthTiles', () => {
     );
   });
 
-  it('shows email delivery on the site tile, with no pill (G4)', () => {
-    render(<HealthTiles {...props} />);
-    const tile = screen.getByTestId('health-tile-site');
-    expect(tile).toHaveTextContent('12 sent');
-    expect(tile).toHaveTextContent(
-      'Emails, last 24 h · 1 failed · last sent 8:02 AM',
+  it.each([
+    [
+      { state: 'sending', bouncedToday: 0 },
+      'Sending',
+      'Up',
+      'Last sent 8:02 AM · none bounced today',
+    ],
+    [
+      { state: 'sending', bouncedToday: 2 },
+      'Sending',
+      'Up',
+      'Last sent 8:02 AM · 2 bounced today',
+    ],
+    [
+      { state: 'bouncing', recentBounced: 4, recentTotal: 20 },
+      'Bouncing',
+      'Check',
+      '4 of the last 20 bounced',
+    ],
+    [
+      { state: 'failing', lastFailedAt: '2026-11-12T16:14:00Z' },
+      'Failing',
+      'Down',
+      'The last 3 sends failed · 9:14 AM',
+    ],
+    [
+      { state: 'quiet', lastSentAt: '2026-11-21T15:02:00Z' },
+      'Quiet',
+      'Idle',
+      'Nothing to send since Nov 21',
+    ],
+  ] satisfies Array<
+    [Partial<HealthTilesProps['delivery']>, string, string, string]
+  >)('draws the email tile for %o', (delivery, value, pill, detail) => {
+    render(
+      <HealthTiles {...props} delivery={{ ...props.delivery, ...delivery }} />,
     );
+    const tile = screen.getByTestId(`health-tile-email-${delivery.state}`);
+    expect(tile).toHaveTextContent(value);
+    expect(within(tile).getByText(pill)).toBeInTheDocument();
+    expect(tile).toHaveTextContent(detail);
   });
 });
 
