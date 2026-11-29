@@ -1,3 +1,21 @@
+# [1.582.0](https://github.com/featherweight-design/concert-crawl/compare/v1.581.1...v1.582.0) (2026-11-29)
+
+
+### Bug Fixes
+
+* **auth:** error line takes an undefined id ([e507897](https://github.com/featherweight-design/concert-crawl/commit/e5078975198101824e5c64b082e55dfae774b9c6))
+* **auth:** next keystroke clears a password refusal ([b1f7550](https://github.com/featherweight-design/concert-crawl/commit/b1f75506f6f136eb26c77c65948f8ec1bfb59f00))
+* **auth:** parts gallery strength panels drop their ids ([69039db](https://github.com/featherweight-design/concert-crawl/commit/69039db9f9a3b8ac50450ada5015e36650d46750))
+* **auth:** strength refusal mounts as an alert; strength probe and sheet ([6e339cf](https://github.com/featherweight-design/concert-crawl/commit/6e339cf7fac18f9a9c8b63f73c9968a7b3366937))
+* **web:** refuse tunnel events when no browser dsn is set ([0333909](https://github.com/featherweight-design/concert-crawl/commit/033390912178381bca353c17924ab44606778cbb))
+* **web:** trim the tunnel dsn and correct its header comment ([2cbf638](https://github.com/featherweight-design/concert-crawl/commit/2cbf638a53ee0bd4500c331076d8fb9c38254d48))
+
+
+### Features
+
+* **auth:** live password strength meter on sign-up and reset ([f0c37e5](https://github.com/featherweight-design/concert-crawl/commit/f0c37e5d87c5f37b7d3a507baf5af91af87b5545))
+* **web:** tunnel browser sentry events through /relay ([a6b4b4d](https://github.com/featherweight-design/concert-crawl/commit/a6b4b4d179863805bca6dec1cf7467451bf15b41))
+
 ## [1.581.1](https://github.com/featherweight-design/concert-crawl/compare/v1.581.0...v1.581.1) (2026-11-29)
 
 
