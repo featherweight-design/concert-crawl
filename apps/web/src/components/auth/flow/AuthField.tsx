@@ -11,7 +11,7 @@ export function AuthErrorLine({
   role,
   children,
 }: {
-  id?: string;
+  id?: string | undefined;
   /** `alert` for a line that mounts on its own, outside a live region (the strength panel's refusal). */
   role?: 'alert';
   children: ReactNode;
