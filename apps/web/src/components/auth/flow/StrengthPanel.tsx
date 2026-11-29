@@ -91,11 +91,14 @@ export function StrengthPanel({
           {word}
         </span>
       </div>
-      <div className={line ? 'mt-[8px]' : undefined} aria-live="polite">
-        {line ? (
-          <AuthErrorLine id={STRENGTH_LINE_ID}>{line}</AuthErrorLine>
-        ) : null}
-      </div>
+      {/* The refusal mounts as an alert, as The 99's does (row 17); the polite line below holds its tongue meanwhile. */}
+      {line ? (
+        <div className="mt-[8px]">
+          <AuthErrorLine id={STRENGTH_LINE_ID} role="alert">
+            {line}
+          </AuthErrorLine>
+        </div>
+      ) : null}
       {/* `role="list"`: Safari drops a list's semantics once its bullets are styled away. */}
       <ul
         id={STRENGTH_ID}

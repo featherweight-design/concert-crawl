@@ -17,6 +17,7 @@ import { AuthBanner, StepTrail } from './AuthNotices';
 import { LegalSheet } from './LegalSheet';
 import { StrengthPanel } from './StrengthPanel';
 import { AUTH_FLOW_COPY } from './definitions/copy';
+import { SIGN_UP_COPY } from '@/app/sign-up/definitions/copy';
 import type { Strength, StrengthReading } from '@/lib/auth/password';
 
 const COPY = AUTH_FLOW_COPY;
@@ -55,7 +56,7 @@ function StrengthGallery() {
       ))}
       <StrengthPanel
         reading={reading('weak', true, false, false)}
-        line="Pick a stronger password."
+        line={SIGN_UP_COPY.errors.weak}
         live=""
       />
     </>

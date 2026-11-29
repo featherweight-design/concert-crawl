@@ -138,8 +138,8 @@ describe('StrengthPanel', () => {
       expect(panel.word).toBe('');
       const line = document.getElementById(STRENGTH_LINE_ID);
       expect(line?.textContent).toContain(want);
-      // Announced: the slot is a polite live region.
-      expect(line?.parentElement?.getAttribute('aria-live')).toBe('polite');
+      // Announced: the line mounts as an alert, as The 99's does.
+      expect(line?.getAttribute('role')).toBe('alert');
       // The line sits between the meter and the guides.
       expect(line?.parentElement?.nextElementSibling?.id).toBe(STRENGTH_ID);
       expect(panel.met).toEqual([

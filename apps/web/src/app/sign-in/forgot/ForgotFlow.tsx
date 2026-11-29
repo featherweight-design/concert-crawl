@@ -248,7 +248,6 @@ export function ForgotFlow({ returnTo }: { returnTo: string }) {
             autoComplete="new-password"
             disabled={busy}
             inputs={[email]}
-            making={busy}
             error={passwordError}
           />
           <div aria-live="polite">

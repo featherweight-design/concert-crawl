@@ -1,0 +1,85 @@
+{
+  "feature": "Live password strength meter (meter PR 2): the panel under the new password, on the reset step and the parts gallery",
+  "note": "Matches The 99's password-strength design table (Hugh ruling 2026-11-28: match The 99). Signed out, local dev server on Clerk's DEVELOPMENT instance only. /sign-up/new hosts the same NewPasswordField but stays invite gated until the cutover, so the reset step (/sign-in/forgot) is the routed host here, reached by one 'Send code' for a +clerk_test address, which Clerk never mails. Save is never pressed. The parts page (/sign-in/parts) is development-only and draws every panel state.",
+  "signedOut": true,
+  "widths": [
+    { "label": "phone-320", "width": 320, "height": 740, "touch": true },
+    { "label": "phone", "width": 390, "height": 844, "touch": true },
+    { "label": "desktop", "width": 1300, "height": 900 }
+  ],
+  "rows": [
+    {
+      "id": "parts-strength",
+      "label": "/sign-in/parts: every strength state",
+      "fullPage": true,
+      "steps": [
+        {
+          "goto": "/sign-in/parts",
+          "wait": "h1:has-text('Every piece, every state')",
+          "settle": 1500
+        }
+      ]
+    },
+    {
+      "id": "reset-empty",
+      "label": "/sign-in/forgot reset step: empty field, three open guides",
+      "steps": [
+        {
+          "goto": "/sign-in/forgot",
+          "wait": "input[type='email']",
+          "settle": 1000
+        },
+        {
+          "fill": "input[type='email']",
+          "text": "strength-probe+clerk_test@example.com"
+        },
+        { "click": "button[type='submit']" },
+        { "wait": "input[autocomplete='new-password']", "settle": 1000 }
+      ]
+    },
+    {
+      "id": "reset-weak",
+      "label": "/sign-in/forgot reset step: a common word reads Weak",
+      "steps": [
+        {
+          "goto": "/sign-in/forgot",
+          "wait": "input[type='email']",
+          "settle": 1000
+        },
+        {
+          "fill": "input[type='email']",
+          "text": "strength-probe+clerk_test@example.com"
+        },
+        { "click": "button[type='submit']" },
+        { "wait": "input[autocomplete='new-password']", "settle": 500 },
+        { "fill": "input[autocomplete='new-password']", "text": "password" },
+        { "wait": "[data-strength='weak']", "settle": 1500 }
+      ]
+    },
+    {
+      "id": "reset-strong",
+      "label": "/sign-in/forgot reset step: a passphrase reads Strong",
+      "steps": [
+        {
+          "goto": "/sign-in/forgot",
+          "wait": "input[type='email']",
+          "settle": 1000
+        },
+        {
+          "fill": "input[type='email']",
+          "text": "strength-probe+clerk_test@example.com"
+        },
+        { "click": "button[type='submit']" },
+        { "wait": "input[autocomplete='new-password']", "settle": 500 },
+        {
+          "fill": "input[autocomplete='new-password']",
+          "text": "copper fox casts ninety"
+        },
+        {
+          "wait": "[data-strength='strong'], [data-strength='good']",
+          "settle": 1500
+        }
+      ]
+    }
+  ]
+}
