@@ -56,12 +56,15 @@ export function StrengthPanel({
   reading,
   line,
   live,
+  ids = true,
 }: {
   reading: StrengthReading;
   /** The field's error line (too short, too weak or breached). Any line is a verdict on the password. */
   line: string | undefined;
   /** The polite screen-reader line (`usePasswordStrength`). */
   live: string;
+  /** False drops the ids the field's `aria-describedby` names, for a gallery that draws several panels on one page. */
+  ids?: boolean;
 }) {
   // A verdict on the password empties the meter, so it never sits at Good next to a refusal.
   const strength: Strength = line ? 'short' : reading.strength;
@@ -94,14 +97,14 @@ export function StrengthPanel({
       {/* The refusal mounts as an alert, as The 99's does (row 17); the polite line below holds its tongue meanwhile. */}
       {line ? (
         <div className="mt-[8px]">
-          <AuthErrorLine id={STRENGTH_LINE_ID} role="alert">
+          <AuthErrorLine id={ids ? STRENGTH_LINE_ID : undefined} role="alert">
             {line}
           </AuthErrorLine>
         </div>
       ) : null}
       {/* `role="list"`: Safari drops a list's semantics once its bullets are styled away. */}
       <ul
-        id={STRENGTH_ID}
+        id={ids ? STRENGTH_ID : undefined}
         role="list"
         className="m-0 mt-[8px] flex list-none flex-col gap-[6px] p-0"
       >

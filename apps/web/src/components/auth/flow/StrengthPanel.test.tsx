@@ -177,6 +177,17 @@ describe('StrengthPanel', () => {
     expect(live?.className).toContain('sr-only');
   });
 
+  it('drops its ids in a gallery, so several panels on one page never share one', () => {
+    const { container } = render(
+      <>
+        <StrengthPanel reading={unscored('')} line="x" live="" ids={false} />
+        <StrengthPanel reading={unscored('')} line="x" live="" ids={false} />
+      </>,
+    );
+    expect(container.querySelector(`#${STRENGTH_ID}`)).toBeNull();
+    expect(container.querySelector(`#${STRENGTH_LINE_ID}`)).toBeNull();
+  });
+
   it('names the line first while it shows, then the guides', () => {
     expect(strengthDescribedBy(undefined)).toBe(STRENGTH_ID);
     expect(strengthDescribedBy('x')).toBe(`${STRENGTH_LINE_ID} ${STRENGTH_ID}`);

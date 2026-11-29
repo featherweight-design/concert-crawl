@@ -52,12 +52,14 @@ function StrengthGallery() {
           reading={each}
           line={undefined}
           live=""
+          ids={false}
         />
       ))}
       <StrengthPanel
         reading={reading('weak', true, false, false)}
         line={SIGN_UP_COPY.errors.weak}
         live=""
+        ids={false}
       />
     </>
   );
