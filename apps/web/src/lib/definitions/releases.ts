@@ -62,7 +62,7 @@ export const RELEASES: Release[] = [
     items: [
       {
         kind: 'changed',
-        text: 'New sign-up and sign-in screens, with Google on both.',
+        text: 'Sign-up and sign-in have new screens that remember the show or artist you came from.',
       },
       {
         kind: 'added',
