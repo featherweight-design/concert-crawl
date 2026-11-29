@@ -5,6 +5,7 @@
 // plan gate, which is what makes a flagged-off premium route answer 404
 // rather than a 401 or a 403 that would confirm the feature exists.
 import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { FEATURE_FLAGS } from '@concert-crawl/entitlements';
 
 // Hoisted auth state so the Clerk mock can swap callers between tests.
 // Leaving it null is what
@@ -121,8 +122,10 @@ describe('GET /v1/flags', () => {
   it('withholds the registry labels and descriptions', async () => {
     const res = await app.request('/v1/flags');
     const text = await res.text();
-    expect(text).not.toContain('Release notes');
-    expect(text).not.toContain('Browse crew lens');
+    for (const flag of Object.values(FEATURE_FLAGS)) {
+      expect(text).not.toContain(flag.label);
+      expect(text).not.toContain(flag.description);
+    }
   });
 
   it('sets a cache header matching the loader TTL', async () => {

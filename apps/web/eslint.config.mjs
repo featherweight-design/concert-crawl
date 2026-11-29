@@ -148,7 +148,8 @@ export default [
   // gets there. Admin copy is out of scope for the same reason it is out of
   // scope above — it has no copy-review bar.
   {
-    files: ['src/**/definitions/copy.ts'],
+    // The About cards' words live in about.ts, outside copy.ts.
+    files: ['src/**/definitions/copy.ts', 'src/lib/definitions/about.ts'],
     ignores: ['src/components/admin/**', 'src/app/(protected)/admin/**'],
     rules: {
       'no-restricted-syntax': [
