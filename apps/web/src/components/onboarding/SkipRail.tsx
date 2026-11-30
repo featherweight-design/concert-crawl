@@ -86,9 +86,10 @@ export const SkipRail = ({ mode }: { mode: SkipMode }) => {
   // Skipping counts as done, exactly like finishing. A plain anchor, never
   // `next/link`: the client router can replay a bounce back to the tour from
   // memory, so a plain press leaves through `leaveTour`, a full load once the
-  // done-stamp is sent. A modified or middle click opens a new tab and leaves
+  // done-stamp answers. A modified or middle click opens a new tab and leaves
   // this page alive, so it keeps the browser's own handling and is only marked
-  // (onAuxClick covers the middle button, which fires no click).
+  // (onAuxClick covers the middle button, which fires no click); that tab can
+  // load before the stamp answers and show the tour once more.
   const mark = (): Promise<void> => {
     dropPickMirrors();
     return markOnboarded();

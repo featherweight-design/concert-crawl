@@ -15,23 +15,24 @@
  * cookie. Leaving the tour happens once per account, so the reload costs
  * nothing anyone notices.
  *
- * `sent` is the done-stamp from `useMarkOnboarded`: it settles once the stamp
- * request is on the wire. The unload waits for it, because a request not yet
- * issued when the page goes is lost, but never longer than `SEND_WAIT_MS`: a
- * slow token must not hold the person on the tour, and the cookie already lets
- * this device through.
+ * `stamped` is the done-stamp from `useMarkOnboarded`: it settles on the
+ * stamp's answer, and the cookie is written only once that answer is OK. The
+ * unload waits for it, but never longer than `STAMP_WAIT_MS`: a slow write must
+ * not hold the person on the tour. Past the bound the page goes anyway; the
+ * request is keepalive, so the stamp still lands, and until the token carries
+ * it the proxy may show the tour once more.
  */
-export const SEND_WAIT_MS = 1000;
+export const STAMP_WAIT_MS = 4000;
 
 export const leaveTour = async (
   href: string,
-  sent: Promise<void> = Promise.resolve(),
+  stamped: Promise<void> = Promise.resolve(),
 ): Promise<void> => {
   let timer: ReturnType<typeof setTimeout> | undefined;
   await Promise.race([
-    sent,
+    stamped,
     new Promise<void>((resolve) => {
-      timer = setTimeout(resolve, SEND_WAIT_MS);
+      timer = setTimeout(resolve, STAMP_WAIT_MS);
     }),
   ]);
   clearTimeout(timer);

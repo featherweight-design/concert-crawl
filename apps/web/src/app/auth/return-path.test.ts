@@ -4,7 +4,7 @@
 // code screen, and Clerk's own screens sit between that and the finished
 // account. A query param cannot cross them; a second signed cookie can. This
 // suite walks the two halves that carry it — the code action writes the
-// cookie, and the /auth/complete Route Handler spends it — so the four edits
+// cookie, and the /auth/complete Server Action spends it — so the four edits
 // are not plumbing nobody exercises. The middleware's first hop has its own
 // suite in src/proxy.test.ts.
 import { existsSync } from 'node:fs';
@@ -13,20 +13,21 @@ import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 
 vi.mock('server-only', () => ({}));
 
-const { cookieStore, redirectCalls, authState, requestHeaders } = vi.hoisted(
-  () => {
+const { cookieStore, deletePaths, redirectCalls, authState, requestHeaders } =
+  vi.hoisted(() => {
     const cookies = new Map<string, string>();
+    const deletes = new Map<string, string | undefined>();
     const redirects: string[] = [];
     const auth: { userId: string | null } = { userId: 'user_new_arrival' };
     const incoming = new Map<string, string>();
     return {
       cookieStore: cookies,
+      deletePaths: deletes,
       redirectCalls: redirects,
       authState: auth,
       requestHeaders: incoming,
     };
-  },
-);
+  });
 
 vi.mock('next/headers', () => ({
   headers: async () => ({
@@ -40,7 +41,14 @@ vi.mock('next/headers', () => ({
     set: (name: string, value: string) => {
       cookieStore.set(name, value);
     },
-    delete: (name: string) => {
+    // Records the path each clear names: a clear on another path than the
+    // cookie's own leaves the browser's copy in place.
+    delete: (target: string | { name: string; path?: string }) => {
+      const name = typeof target === 'string' ? target : target.name;
+      deletePaths.set(
+        name,
+        typeof target === 'string' ? undefined : target.path,
+      );
       cookieStore.delete(name);
     },
   }),
@@ -63,8 +71,8 @@ vi.mock('@clerk/nextjs/server', () => ({
 }));
 
 import { validateAndSetInviteCode } from './code/actions';
-import { NextRequest } from 'next/server';
-import { GET } from './complete/route';
+import { completeSignup } from './complete/actions';
+import CompletePage from './complete/page';
 import {
   INVITE_COOKIE_NAME,
   RETURN_PATH_COOKIE_NAME,
@@ -75,43 +83,24 @@ const SECRET = 'test-secret-32-bytes-minimum-len';
 const CODE = 'BETA-AB12-CD34';
 const CREW_LINK = '/crew/join/abc123XYZ_-0';
 
-/** The raw response, for the cases that read its headers directly. */
-const completeResponse = (
-  searchParams: Record<string, string> = {},
-): Promise<Response> => {
-  const url = new URL('https://concertcrawl.test/auth/complete');
-  for (const [key, value] of Object.entries(searchParams)) {
-    url.searchParams.set(key, value);
-  }
-  const cookie = [...cookieStore.entries()]
-    .map(([name, value]) => `${name}=${value}`)
-    .join('; ');
-  return GET(new NextRequest(url, { headers: cookie ? { cookie } : {} }));
-};
-
 /**
- * Walks /auth/complete the way a browser would: sends the jar, applies the
- * response's cookie clears back to it, and returns where it was sent. The
- * clears are read off `Set-Cookie`, not off a mocked store, because the bug
- * this guards (CONCERT-CRAWL-WEB-E) was a clear Next refused to make.
+ * Runs the /auth/complete hand-off the way its page does, with the page's
+ * `?return=` param, and returns where it was sent. Every clear it made must
+ * name the cookie's own path, or the browser keeps the original.
  */
 const completePage = async (
   searchParams: Record<string, string> = {},
 ): Promise<string> => {
-  const response = await completeResponse(searchParams);
-  expect(response.status).toBe(307);
-  // It spends cookies, so a cache must never replay it.
-  expect(response.headers.get('cache-control')).toBe('no-store');
-  for (const header of response.headers.getSetCookie()) {
-    const [pair] = header.split(';');
-    const name = pair?.split('=')[0];
-    if (name && /Max-Age=0|Expires=Thu, 01 Jan 1970/i.test(header)) {
-      expect(header).toMatch(/Path=\//);
-      cookieStore.delete(name);
-    }
-  }
-  // Relative, as next/navigation emits it: the host never comes from the request.
-  const location = response.headers.get('location') ?? '';
+  const before = redirectCalls.length;
+  // Only this hand-off's clears: the code action clears by name alone.
+  deletePaths.clear();
+  await expect(completeSignup(searchParams.return ?? null)).rejects.toThrow(
+    /NEXT_REDIRECT/,
+  );
+  for (const path of deletePaths.values()) expect(path).toBe('/');
+  const location = redirectCalls[before];
+  if (!location) throw new Error('expected a redirect');
+  // Relative: the host never comes from the request.
   expect(location.startsWith('/')).toBe(true);
   const parsed = new URL(location, 'https://placeholder.invalid');
   return `${parsed.pathname}${parsed.search}`;
@@ -136,6 +125,7 @@ const runToRedirect = async (work: () => Promise<unknown>): Promise<string> => {
 
 beforeEach(() => {
   cookieStore.clear();
+  deletePaths.clear();
   requestHeaders.clear();
   redirectCalls.length = 0;
   authState.userId = 'user_new_arrival';
@@ -359,29 +349,26 @@ describe('the beta funnel carries a crew link across Clerk', () => {
 // threw ("Cookies can only be modified in a Server Action or Route Handler")
 // after the code had already been redeemed, so every invited sign-up ended on
 // the error screen and a retry met a spent code.
-describe('/auth/complete clears its cookies on the redirect itself', () => {
-  it('is a Route Handler, not a page that cannot modify cookies', () => {
+describe('/auth/complete clears its cookies in a Server Action', () => {
+  it('redeems in a Server Action, which may modify cookies', () => {
     expect(
       existsSync(
-        fileURLToPath(new URL('./complete/page.tsx', import.meta.url)),
+        fileURLToPath(new URL('./complete/route.ts', import.meta.url)),
       ),
     ).toBe(false);
-    expect(typeof GET).toBe('function');
+    expect(typeof completeSignup).toBe('function');
   });
 
-  it('sends both clears as Set-Cookie on the redirect after a redeem', async () => {
+  it('clears both cookies on their own path after a redeem', async () => {
     cookieStore.set(INVITE_COOKIE_NAME, signInviteCookie(CODE, SECRET));
     cookieStore.set(
       RETURN_PATH_COOKIE_NAME,
       signInviteCookie(CREW_LINK, SECRET),
     );
 
-    const response = await completeResponse();
+    await completePage();
 
-    const cleared = response.headers
-      .getSetCookie()
-      .map((header) => header.split('=')[0]);
-    expect(cleared).toEqual(
+    expect([...deletePaths.keys()]).toEqual(
       expect.arrayContaining([INVITE_COOKIE_NAME, RETURN_PATH_COOKIE_NAME]),
     );
   });
@@ -423,6 +410,31 @@ describe('/auth/complete clears its cookies on the redirect itself', () => {
     expect(landing).toBe('/sign-in');
     expect(cookieStore.has(INVITE_COOKIE_NAME)).toBe(true);
     expect(vi.mocked(fetch)).not.toHaveBeenCalled();
+  });
+});
+
+// Lane 9d finding 7: /auth/complete was a GET Route Handler that redeemed the
+// invite, so a link prefetch, a preview unfurl or a scanner that fetched the
+// URL spent the visitor's code before they got there. A GET of the page now
+// only renders; the redeem waits for the page's script to call the action.
+describe('/auth/complete has no GET side effect', () => {
+  it('renders without redeeming, redirecting or touching cookies', async () => {
+    cookieStore.set(INVITE_COOKIE_NAME, signInviteCookie(CODE, SECRET));
+    cookieStore.set(
+      RETURN_PATH_COOKIE_NAME,
+      signInviteCookie(CREW_LINK, SECRET),
+    );
+
+    const page = await CompletePage({
+      searchParams: Promise.resolve({ return: '/e/abc' }),
+    });
+
+    expect(page).toBeTruthy();
+    expect(vi.mocked(fetch)).not.toHaveBeenCalled();
+    expect(redirectCalls).toEqual([]);
+    expect(deletePaths.size).toBe(0);
+    expect(cookieStore.has(INVITE_COOKIE_NAME)).toBe(true);
+    expect(cookieStore.has(RETURN_PATH_COOKIE_NAME)).toBe(true);
   });
 });
 
