@@ -1,3 +1,16 @@
+# [1.602.0](https://github.com/featherweight-design/concert-crawl/compare/v1.601.0...v1.602.0) (2026-11-30)
+
+
+### Bug Fixes
+
+* **emails:** wrap long invite codes, ignore a malformed EMAIL_REPLY_TO ([922f5eb](https://github.com/featherweight-design/concert-crawl/commit/922f5ebdab738023543e8a3d646989f6406a0c0c))
+
+
+### Features
+
+* **emails:** branded invite email from the v2 handoff ([05fa42d](https://github.com/featherweight-design/concert-crawl/commit/05fa42d141b1cd7a84bf9a3ce54f51959bd6778b))
+* **emails:** fill the invite's venue count from the live total at send time ([f5fe88d](https://github.com/featherweight-design/concert-crawl/commit/f5fe88d8bf32f908c377d00aaab2cddd01917909))
+
 # [1.601.0](https://github.com/featherweight-design/concert-crawl/compare/v1.600.0...v1.601.0) (2026-11-30)
 
 
