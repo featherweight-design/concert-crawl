@@ -82,8 +82,12 @@ describe('<PassportCard /> the booklet card', () => {
         show(3, { venueSlug: 'ogden-theatre', genre: 'jazz' }),
       ],
     });
-    expect(screen.getByText('3')).toBeTruthy();
-    expect(screen.getByText('2')).toBeTruthy();
+    // A digit in an artist's arc letters is also a lone "3": read each stat
+    // as the value above its own label.
+    const valueOf = (label: string) =>
+      screen.getByText(label).previousElementSibling?.textContent;
+    expect(valueOf(PASSPORT_COPY.statNights)).toBe('3');
+    expect(valueOf(PASSPORT_COPY.statVenues)).toBe('2');
     expect(screen.getByText('punk')).toBeTruthy();
   });
 
@@ -124,7 +128,10 @@ describe('<PassportCard /> the booklet card', () => {
         ],
       });
       const stamp = container.querySelector('[data-passport-share-stamp]');
-      expect(stamp?.querySelectorAll('circle')).toHaveLength(2);
+      // The two rings, plus any circles in the venue's glyph.
+      expect(stamp?.querySelectorAll('circle').length).toBeGreaterThanOrEqual(
+        2,
+      );
       expect(stamp?.querySelector('svg')?.getAttribute('viewBox')).toBe(
         '0 0 124 124',
       );
