@@ -19,8 +19,8 @@ Boards are in `boards/` (HTML) and `screens/` (2x JPG), listed in `manifest.json
 
 ## Decisions only Hugh can make
 
-- **Row or footer.** Drawn as recommended: a full row (items 1 to 4). **Option B** (`04-option-b/*`) keeps About in the footer's right slot, restyled exactly as What's new was (pink label, pulsing dot while new). Cheaper, but it stays 9px at the very bottom, which is the problem today.
-- **Footer tap target.** Drawn as static. Alternative: leave the footer as a second way into `/about`.
+- **Row or footer. Ruled (Hugh, 2026-11-30): a row in App, as drawn.** Option B (`04-option-b/*`) is kept for the record only.
+- **Footer tap target. Ruled with it: static.** The footer is no longer a way into `/about`.
 
 ## Phone and keyboard
 
@@ -29,4 +29,4 @@ Boards are in `boards/` (HTML) and `screens/` (2x JPG), listed in `manifest.json
 
 ## READINESS
 
-**Verdict: READY** once Hugh picks row or footer. One new row on an existing component, one localStorage key, one footer simplification. No API change; copy goes through copy-review.
+**Verdict: READY.** One new row on an existing component, one localStorage key, one footer simplification. No API change; copy goes through copy-review.
