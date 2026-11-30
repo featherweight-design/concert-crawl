@@ -1,0 +1,62 @@
+import type { Context, MiddlewareHandler } from 'hono';
+import { clientIp, rateLimitKeyForIp } from '../lib/client-ip.js';
+import { checkRateLimit } from '../lib/rate-limit.js';
+import { isOwnServerRead } from '../lib/service-key.js';
+
+/**
+ * Per-IP limits on the public read routes, which anyone can call without an
+ * account. Generous on purpose: they stop a script from hammering the
+ * database, not a person browsing. A search runs fuzzy matching over every
+ * artist and event, so it gets the tighter budget; a list or filter read is
+ * indexed and cheap.
+ *
+ * - `search`: 120 a minute. The search field debounces at 300ms and fires two
+ *   reads a pause, so a person typing steadily stays well under it.
+ * - `list`: 600 a minute, ten a second.
+ */
+export const PUBLIC_READ_LIMITS = {
+  search: { max: 120, windowMs: 60 * 1000 },
+  list: { max: 600, windowMs: 60 * 1000 },
+} as const;
+
+export type PublicReadTier = keyof typeof PUBLIC_READ_LIMITS;
+
+export const RATE_LIMITED_ERROR = 'Rate limit exceeded. Try again later.';
+
+/**
+ * Limits a public read per visitor IP (IPv6 by its /64). The web project's own
+ * server is exempt: its reads are shared by every visitor through the catalog
+ * cache, and all of them reach the API from Vercel's addresses, so one bucket
+ * would let a crawl of the site 429 every page. The anonymous ones are bounded by
+ * the catalog cache instead: one API read serves every visitor until it
+ * revalidates. A browser calling the API directly is limited here.
+ *
+ * Fails open: these routes read the same database straight after, so a store
+ * outage has already taken them, and a limiter error must not take the rest.
+ */
+export const publicReadLimit =
+  (
+    tier: PublicReadTier | ((ctx: Context) => PublicReadTier),
+  ): MiddlewareHandler =>
+  async (ctx, next) => {
+    if (isOwnServerRead(ctx)) {
+      await next();
+      return;
+    }
+    const resolved = typeof tier === 'function' ? tier(ctx) : tier;
+    const { max, windowMs } = PUBLIC_READ_LIMITS[resolved];
+    const { allowed, retryAfterMs } = await checkRateLimit(
+      `public-read:${resolved}:${rateLimitKeyForIp(clientIp(ctx))}`,
+      max,
+      windowMs,
+      { onStoreError: 'allow' },
+    );
+    if (!allowed) {
+      ctx.header(
+        'Retry-After',
+        String(Math.max(1, Math.ceil(retryAfterMs / 1000))),
+      );
+      return ctx.json({ success: false, error: RATE_LIMITED_ERROR }, 429);
+    }
+    await next();
+  };

@@ -90,6 +90,14 @@ import {
   eventFilterShape,
 } from '../lib/event-filters.js';
 import { servableArtistPhotoUrl } from '../lib/artist-photo.js';
+import { publicReadLimit } from '../middleware/public-read-limit.js';
+import {
+  isStatementTimeout,
+  SEARCH_STATEMENT_TIMEOUT_MS,
+  SEARCH_TIMED_OUT_ERROR,
+  withStatementTimeout,
+} from '../lib/statement-timeout.js';
+import type { QueryExecutor } from '../lib/statement-timeout.js';
 
 // The schema's keys are pinned to EVENTS_QUERY_KEYS by `satisfies`, so a key
 // added on one side without the other fails to compile.
@@ -148,6 +156,8 @@ export const eventsRouter = new Hono();
 // straight through and skip every per-user query.
 eventsRouter.get(
   '/',
+  // A text search takes the tighter search budget; a filter read the list one.
+  publicReadLimit((ctx) => (ctx.req.query('search') ? 'search' : 'list')),
   clerkAuth,
   zValidator('query', listEventsSchema, validationHook),
   async (ctx) => {
@@ -234,69 +244,89 @@ eventsRouter.get(
 
     // The count and the page do not depend on each other, so they run together:
     // one round trip of latency instead of two (perf audit rec 6).
-    const countQuery = db
-      .select({ total: count() })
-      .from(events)
-      .innerJoin(
-        venues,
-        and(eq(events.venueId, venues.id), eq(venues.active, true)),
-      )
-      .where(where);
+    // Built against an executor so a text search can run inside a statement
+    // timeout (its ILIKE scans are the one unbounded cost here) and a filter
+    // read keeps its plain round trip.
+    const loadPage = (exec: QueryExecutor) => {
+      const countQuery = exec
+        .select({ total: count() })
+        .from(events)
+        .innerJoin(
+          venues,
+          and(eq(events.venueId, venues.id), eq(venues.active, true)),
+        )
+        .where(where);
 
-    const rowsQuery = db
-      .select({
-        id: events.id,
-        isSoldOut: isSoldOutForFansSql(),
-        venueId: events.venueId,
-        title: events.title,
-        artist: displayHeadliner(),
-        supportingArtists: events.supportingArtists,
-        tourName: events.tourName,
-        date: events.date,
-        doorsTime: events.doorsTime,
-        showTime: events.showTime,
-        ticketUrl: events.ticketUrl,
-        ticketLinks: events.ticketLinks,
-        eventUrl: events.eventUrl,
-        ticketPriceMin: events.ticketPriceMin,
-        ticketPriceMax: events.ticketPriceMax,
-        priceSource: events.priceSource,
-        description: events.description,
-        imageUrl: events.imageUrl,
-        genre: events.genre,
-        status: events.status,
-        confidenceScore: events.confidenceScore,
-        verified: events.verified,
-        sourceUrl: events.sourceUrl,
-        createdAt: events.createdAt,
-        updatedAt: events.updatedAt,
-        artistPhotoUrl: servableArtistPhotoUrl(),
-        venue: {
-          id: venues.id,
-          name: venues.name,
-          slug: venues.slug,
-          city: venues.city,
-          timezone: venues.timezone,
-          websiteUrl: venues.websiteUrl,
-        },
-      })
-      .from(events)
-      .innerJoin(
-        venues,
-        and(eq(events.venueId, venues.id), eq(venues.active, true)),
-      )
-      // Headliner portrait. There is no event_artists table and no foreign
-      // key: `artists` is a projection keyed on canonicalName, which carries a
-      // unique index. That index is what keeps this join cardinality-preserving
-      // — drop it and every event row with a duplicated canonical name fans out
-      // silently, past the pagination count that does not join here.
-      .leftJoin(artists, eq(portraitCanonicalName(), artists.canonicalName))
-      .where(where)
-      .orderBy(asc(events.date), asc(events.showTime))
-      .limit(limit)
-      .offset(offset);
+      const rowsQuery = exec
+        .select({
+          id: events.id,
+          isSoldOut: isSoldOutForFansSql(),
+          venueId: events.venueId,
+          title: events.title,
+          artist: displayHeadliner(),
+          supportingArtists: events.supportingArtists,
+          tourName: events.tourName,
+          date: events.date,
+          doorsTime: events.doorsTime,
+          showTime: events.showTime,
+          ticketUrl: events.ticketUrl,
+          ticketLinks: events.ticketLinks,
+          eventUrl: events.eventUrl,
+          ticketPriceMin: events.ticketPriceMin,
+          ticketPriceMax: events.ticketPriceMax,
+          priceSource: events.priceSource,
+          description: events.description,
+          imageUrl: events.imageUrl,
+          genre: events.genre,
+          status: events.status,
+          confidenceScore: events.confidenceScore,
+          verified: events.verified,
+          sourceUrl: events.sourceUrl,
+          createdAt: events.createdAt,
+          updatedAt: events.updatedAt,
+          artistPhotoUrl: servableArtistPhotoUrl(),
+          venue: {
+            id: venues.id,
+            name: venues.name,
+            slug: venues.slug,
+            city: venues.city,
+            timezone: venues.timezone,
+            websiteUrl: venues.websiteUrl,
+          },
+        })
+        .from(events)
+        .innerJoin(
+          venues,
+          and(eq(events.venueId, venues.id), eq(venues.active, true)),
+        )
+        // Headliner portrait. There is no event_artists table and no foreign
+        // key: `artists` is a projection keyed on canonicalName, which carries a
+        // unique index. That index is what keeps this join cardinality-preserving
+        // — drop it and every event row with a duplicated canonical name fans out
+        // silently, past the pagination count that does not join here.
+        .leftJoin(artists, eq(portraitCanonicalName(), artists.canonicalName))
+        .where(where)
+        .orderBy(asc(events.date), asc(events.showTime))
+        .limit(limit)
+        .offset(offset);
 
-    const [countResult, rows] = await Promise.all([countQuery, rowsQuery]);
+      return Promise.all([countQuery, rowsQuery]);
+    };
+
+    let page: Awaited<ReturnType<typeof loadPage>>;
+    try {
+      page = search
+        ? await withStatementTimeout(SEARCH_STATEMENT_TIMEOUT_MS, loadPage)
+        : await loadPage(db);
+    } catch (err) {
+      if (!isStatementTimeout(err)) throw err;
+      apiLogger.warn(
+        { searchLength: search?.length },
+        'GET /v1/events: search cancelled by its statement timeout',
+      );
+      return ctx.json({ success: false, error: SEARCH_TIMED_OUT_ERROR }, 503);
+    }
+    const [countResult, rows] = page;
     const total = countResult[0]?.total ?? 0;
 
     // Batch-fetch corroborated submission vendor for community-priced events so the
@@ -387,7 +417,7 @@ eventsRouter.get(
 // Row-shape parsing + the drop-signal (apiLogger.warn + Sentry.captureMessage
 // tagged `genres_parse_drop`) live in lib/parse-genre-rows so the drop-path
 // is unit-testable without mocking the ORM (#1108).
-eventsRouter.get('/genres', async (ctx) => {
+eventsRouter.get('/genres', publicReadLimit('list'), async (ctx) => {
   const rows = await db.execute(
     sql`SELECT DISTINCT unnest(genre) AS genre FROM ${events} WHERE status = 'upcoming' AND first_missing_at IS NULL AND genre IS NOT NULL`,
   );
@@ -402,7 +432,7 @@ eventsRouter.get('/genres', async (ctx) => {
 // Registered AFTER /genres and BEFORE /:id so the `/:id` param route does not
 // swallow the literal `/availability` path. Projection-only GROUP BY date query
 // backed by events_date_status_idx (date, status).
-eventsRouter.get('/availability', async (ctx) => {
+eventsRouter.get('/availability', publicReadLimit('list'), async (ctx) => {
   const parsed = availabilitySchema.safeParse({
     from: ctx.req.query('from'),
     to: ctx.req.query('to'),
