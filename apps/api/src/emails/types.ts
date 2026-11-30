@@ -4,6 +4,7 @@
 // vars shapes derived from the #783 design brief's variable lists.
 
 import type { EmailTemplateKey } from '@concert-crawl/db';
+import type { GenreBucket } from '@concert-crawl/types';
 
 export interface RenderedEmail {
   subject: string;
@@ -27,6 +28,8 @@ export type LiveEmailTemplateKey = Extract<EmailTemplateKey, 'spotify_digest'>;
 // fallback copy.
 export interface EmailTemplateVars {
   spotify_digest: {
+    // The window as the kicker prints it ('Nov 16–22').
+    weekLabel: string;
     // All of the week's matched shows — the template features the first 5 and
     // collapses the rest into "+N more this week". Empty = zero-week variant.
     shows: DigestEmailShow[];
@@ -45,7 +48,18 @@ export interface DigestEmailShow {
   artist: string;
   tourName: string | null;
   venue: string;
+  // 'Tue, Nov 17'
   dateLabel: string;
+  // '8 PM' / '7:30 PM'; null when the venue lists no time.
+  timeLabel: string | null;
   priceLabel: string | null;
   url: string;
+  // Photo for the row; null renders a genre tile with the artist's initial.
+  imageUrl: string | null;
+  // Colors the row's edge, ring and tile; null reads as a neutral.
+  genreBucket: GenreBucket | null;
+  // The recipient is Watching this show.
+  watching: boolean;
+  // A fan-reported, promoted sold-out (isSoldOutForFansSql).
+  soldOut: boolean;
 }
