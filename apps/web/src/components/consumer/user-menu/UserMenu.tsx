@@ -911,11 +911,9 @@ function MenuBody({
   dragZone,
 }: MenuBodyProps) {
   // The About row shares the page's gate: the same flag 404s /about.
-  // Held while the flags load, so a flag-off build never flashes a row that
-  // leads to a 404.
-  const { enabled: flagOn, isLoading: flagLoading } =
-    useFeatureFlag('release-notes');
-  const aboutEnabled = flagOn && !flagLoading;
+  // Plan decision 6: the registry default (on) paints until the read lands,
+  // as the footer link did; a flag-off build may show the row for a moment.
+  const { enabled: aboutEnabled } = useFeatureFlag('release-notes');
 
   if (!isSignedIn) {
     return (
