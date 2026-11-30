@@ -45,6 +45,14 @@ const deliverySchema = z.object({
     recentBounced: z.number(),
     recentTotal: z.number(),
     lastFailedAt: z.string().nullable(),
+    lastFailureReason: z.string().nullable(),
+    recentSends: z.array(
+      z.object({
+        status: z.string(),
+        createdAt: z.string(),
+        errorReason: z.string().nullable(),
+      }),
+    ),
     sentToday: z.number(),
     bouncedToday: z.number(),
   }),
@@ -65,6 +73,7 @@ async function logSendAt(
   status: string,
   msAgo: number,
   resendId: string | null = null,
+  errorReason: string | null = null,
 ): Promise<Date> {
   nonce += 1;
   const createdAt = new Date(Date.now() - msAgo);
@@ -74,6 +83,7 @@ async function logSendAt(
     dedupeKey: `delivery_${nonce}`,
     status,
     resendId,
+    errorReason,
     createdAt,
   });
   return createdAt;
@@ -108,6 +118,8 @@ describe('GET /v1/admin/notifications/delivery', () => {
       recentBounced: 0,
       recentTotal: 0,
       lastFailedAt: null,
+      lastFailureReason: null,
+      recentSends: [],
       sentToday: 0,
       bouncedToday: 0,
     });
@@ -123,6 +135,53 @@ describe('GET /v1/admin/notifications/delivery', () => {
     const data = deliverySchema.parse(await (await get()).json()).data;
     expect(data.state).toBe('failing');
     expect(data.lastFailedAt).toBe(newest.toISOString());
+  });
+
+  // Call 21: the EMAIL tile's "Last failure" says why, and the recent rows
+  // carry each failed send's reason.
+  it('returns the newest failure reason and the recent sends, newest first', async () => {
+    setAuth('admin');
+    const older = await logSendAt(
+      'failed',
+      5 * HOUR_MS,
+      null,
+      'Resend said 500 (application_error)',
+    );
+    const newest = await logSendAt(
+      'failed',
+      2 * HOUR_MS,
+      null,
+      'Resend said 429 (rate_limit_exceeded)',
+    );
+    const sent = await logSendAt('sent', HOUR_MS, 're_ok');
+    // Failed before reasons were recorded: a null reason, not an error.
+    const unexplained = await logSendAt('failed', 3 * HOUR_MS);
+    // In flight, so neither the newest failure nor a recent send yet.
+    await logSendAt('failed', 30_000, null, 'Resend said 503 (internal)');
+
+    const data = deliverySchema.parse(await (await get()).json()).data;
+    expect(data.lastFailedAt).toBe(newest.toISOString());
+    expect(data.lastFailureReason).toBe(
+      'Resend said 429 (rate_limit_exceeded)',
+    );
+    expect(data.recentSends).toEqual([
+      { status: 'sent', createdAt: sent.toISOString(), errorReason: null },
+      {
+        status: 'failed',
+        createdAt: newest.toISOString(),
+        errorReason: 'Resend said 429 (rate_limit_exceeded)',
+      },
+      {
+        status: 'failed',
+        createdAt: unexplained.toISOString(),
+        errorReason: null,
+      },
+      {
+        status: 'failed',
+        createdAt: older.toISOString(),
+        errorReason: 'Resend said 500 (application_error)',
+      },
+    ]);
   });
 
   it('reads Bouncing when 20% of the newest sends were suppressed or unknown', async () => {

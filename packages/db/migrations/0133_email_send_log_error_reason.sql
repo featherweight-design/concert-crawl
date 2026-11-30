@@ -1,0 +1,13 @@
+-- Admin redesign addendum 5, Health EMAIL tile (Call 21): "Last failure" shows
+-- why the newest failed send failed ("Resend said 429").
+--
+-- The send path writes the reason onto the row it claimed when the send fails.
+-- No backfill: older failed rows keep a null reason, which the read model
+-- returns as null.
+--
+-- Expand-only: one nullable column, no default, so no table rewrite and no
+-- existing row or reader changes.
+--
+-- Down:
+--   ALTER TABLE "email_send_log" DROP COLUMN IF EXISTS "error_reason";
+ALTER TABLE "email_send_log" ADD COLUMN IF NOT EXISTS "error_reason" text;

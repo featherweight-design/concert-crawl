@@ -55,6 +55,8 @@ describe('<SiteCard />', () => {
     recentBounced: 0,
     recentTotal: 12,
     lastFailedAt: '2026-11-19T21:10:00.000Z',
+    lastFailureReason: null,
+    recentSends: [],
     sentToday: 38,
     bouncedToday: 0,
   } as const;

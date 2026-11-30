@@ -79,8 +79,12 @@ vi.mock('@concert-crawl/db', async (importOriginal) => {
 // whole graph (Sentry, Clerk, resend, the built db package) 19 times — ~2.6s on
 // the first test alone, which crossed the 5s limit under full-suite load and
 // timed the file out.
-const { sendAdminAlertEmail, sendInviteCodeEmail, sendTransactionalEmail } =
-  await import('./email.js');
+const {
+  resendFailureReason,
+  sendAdminAlertEmail,
+  sendInviteCodeEmail,
+  sendTransactionalEmail,
+} = await import('./email.js');
 
 describe('sendInviteCodeEmail', () => {
   const originalEnv = process.env;
@@ -402,21 +406,35 @@ describe('sendTransactionalEmail', () => {
   });
 
   it('leaves the row failed and does not throw when Resend throws', async () => {
-    mockSend.mockRejectedValueOnce(new Error('network down'));
+    mockSend.mockRejectedValueOnce(new TypeError('network down'));
 
     await expect(sendTransactionalEmail(sendParams)).resolves.toBe('failed');
-    expect(mockUpdateSet).not.toHaveBeenCalled();
+    // Only the reason is written: the row is never flipped to sent, and the
+    // thrown message (which can carry anything) is not stored.
+    expect(mockUpdateSet).toHaveBeenCalledOnce();
+    expect(mockUpdateSet.mock.calls[0]![0]).toEqual({
+      errorReason: 'Send threw (TypeError)',
+    });
   });
 
   it('leaves the row failed when Resend returns a structured error', async () => {
     mockSend.mockResolvedValueOnce({
       data: null,
-      error: { message: 'invalid sender', name: 'validation_error' },
+      error: {
+        message: 'invalid sender primary@example.com',
+        name: 'rate_limit_exceeded',
+        statusCode: 429,
+      },
     });
 
     await expect(sendTransactionalEmail(sendParams)).resolves.toBe('failed');
 
-    expect(mockUpdateSet).not.toHaveBeenCalled();
+    // The reason names Resend's status and error, never its message, which
+    // can quote the recipient back.
+    expect(mockUpdateSet).toHaveBeenCalledOnce();
+    expect(mockUpdateSet.mock.calls[0]![0]).toEqual({
+      errorReason: 'Resend said 429 (rate_limit_exceeded)',
+    });
     // Only mail Resend accepted spends the day's cap.
     expect(mockRelease).toHaveBeenCalledOnce();
   });
@@ -457,6 +475,48 @@ describe('sendTransactionalEmail', () => {
 
     await expect(sendTransactionalEmail(sendParams)).resolves.toBe('failed');
     expect(mockSend).not.toHaveBeenCalled();
+    expect(mockUpdateSet.mock.calls).toEqual([
+      [{ errorReason: 'No email address on the account' }],
+    ]);
+  });
+
+  it.each([
+    ['RESEND_API_KEY', 'Resend API key not set'],
+    ['CLERK_SECRET_KEY', 'Clerk secret key not set'],
+  ])(
+    'records why when %s is unset, after claiming the row',
+    async (envName, reason) => {
+      delete process.env[envName];
+
+      await expect(sendTransactionalEmail(sendParams)).resolves.toBe('failed');
+      expect(mockSend).not.toHaveBeenCalled();
+      expect(mockUpdateSet.mock.calls).toEqual([[{ errorReason: reason }]]);
+    },
+  );
+
+  it('still says failed when recording the reason itself fails', async () => {
+    mockSend.mockRejectedValueOnce(new Error('network down'));
+    mockUpdateWhere.mockRejectedValueOnce(new Error('db down'));
+
+    await expect(sendTransactionalEmail(sendParams)).resolves.toBe('failed');
+    expect(mockRelease).toHaveBeenCalledOnce();
+  });
+
+  it('writes no reason when the send fails before a row is claimed', async () => {
+    mockSelectLimit.mockRejectedValueOnce(new Error('db down'));
+
+    await expect(sendTransactionalEmail(sendParams)).resolves.toBe('failed');
     expect(mockUpdateSet).not.toHaveBeenCalled();
+  });
+});
+
+describe('resendFailureReason', () => {
+  it('says which status Resend answered, or that it gave none', () => {
+    expect(
+      resendFailureReason({ name: 'rate_limit_exceeded', statusCode: 429 }),
+    ).toBe('Resend said 429 (rate_limit_exceeded)');
+    expect(
+      resendFailureReason({ name: 'application_error', statusCode: null }),
+    ).toBe('Resend refused (application_error)');
   });
 });

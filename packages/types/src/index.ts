@@ -2215,9 +2215,21 @@ export interface AdminEmailDelivery {
   recentTotal: number;
   // The newest failed send at any age, or null. In-flight claims are left out.
   lastFailedAt: string | null;
+  // Why that send failed ("Resend said 429 (rate_limit_exceeded)"), or null
+  // when there is none or it failed before reasons were recorded.
+  lastFailureReason: string | null;
+  // The newest 20 sends of the last 48 hours that `state` reads, newest
+  // first. `errorReason` is set only on a failed send that recorded one.
+  recentSends: readonly AdminEmailRecentSend[];
   // Sends and bounces since midnight Mountain.
   sentToday: number;
   bouncedToday: number;
+}
+
+export interface AdminEmailRecentSend {
+  status: string;
+  createdAt: string;
+  errorReason: string | null;
 }
 
 export type AdminEmailHealthState =

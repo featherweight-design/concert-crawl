@@ -252,6 +252,10 @@ export const emailSendLog = pgTable(
     resendId: text('resend_id'),
     // 'sent' / 'failed' / 'suppressed' (kill switch).
     status: text('status').notNull(),
+    // Why a 'failed' send failed ("Resend said 429 (rate_limit_exceeded)"),
+    // read by the admin Health EMAIL tile. Null on every other row, and on
+    // failed rows written before the column existed (0133).
+    errorReason: text('error_reason'),
     createdAt: timestamp('created_at', { withTimezone: true })
       .notNull()
       .defaultNow(),

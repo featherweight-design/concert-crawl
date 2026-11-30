@@ -66,7 +66,8 @@ export const notificationsAdminRouter = new Hono<AdminVariables>();
 // for the Health page's EMAIL tile and panel. Counts come from email_send_log
 // by status inside the window; lastSentAt is the newest 'sent' row at any age.
 // `state` and the recent counts read the newest 20 sends of the last 48 hours
-// (see lib/email-health.ts); the today figures count since midnight Mountain.
+// (see lib/email-health.ts), and come back as `recentSends` with each failed
+// send's reason; the today figures count since midnight Mountain.
 // A row's created_at is when the send was claimed (it is written 'failed'
 // first and flipped to 'sent' on success), so it trails the real send by the
 // length of the Resend call, and a 'failed' row younger than
@@ -101,13 +102,19 @@ notificationsAdminRouter.get(
         .from(emailSendLog)
         .where(eq(emailSendLog.status, 'sent')),
       db
-        .select({ at: max(emailSendLog.createdAt) })
+        .select({
+          at: emailSendLog.createdAt,
+          errorReason: emailSendLog.errorReason,
+        })
         .from(emailSendLog)
-        .where(and(eq(emailSendLog.status, 'failed'), settled)),
+        .where(and(eq(emailSendLog.status, 'failed'), settled))
+        .orderBy(desc(emailSendLog.createdAt))
+        .limit(1),
       db
         .select({
           status: emailSendLog.status,
           createdAt: emailSendLog.createdAt,
+          errorReason: emailSendLog.errorReason,
         })
         .from(emailSendLog)
         .where(
@@ -129,6 +136,7 @@ notificationsAdminRouter.get(
       byStatus.find((row) => row.status === status)?.total ?? 0;
     const lastSentAt = lastSent[0]?.at ?? null;
     const lastFailedAt = lastFailed[0]?.at ?? null;
+    const lastFailureReason = lastFailed[0]?.errorReason ?? null;
     const health = deriveEmailHealth(recent, lastSentAt, now);
 
     const data: AdminEmailDelivery = {
@@ -142,6 +150,12 @@ notificationsAdminRouter.get(
       hours,
       ...health,
       lastFailedAt: lastFailedAt === null ? null : lastFailedAt.toISOString(),
+      lastFailureReason,
+      recentSends: recent.map((row) => ({
+        status: row.status,
+        createdAt: row.createdAt.toISOString(),
+        errorReason: row.errorReason,
+      })),
       sentToday: today.find((row) => row.status === 'sent')?.total ?? 0,
       bouncedToday: today
         .filter((row) => isBounced(row.status))

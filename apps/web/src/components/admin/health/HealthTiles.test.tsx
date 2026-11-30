@@ -86,6 +86,8 @@ const props: HealthTilesProps = {
     recentBounced: 0,
     recentTotal: 12,
     lastFailedAt: null,
+    lastFailureReason: null,
+    recentSends: [],
     sentToday: 12,
     bouncedToday: 0,
   },
