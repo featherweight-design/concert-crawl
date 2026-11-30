@@ -44,9 +44,13 @@ export default async function ({ goto, page, press, check }) {
   check(vibe.scroll <= vibe.client, 'the full Vibe list does not scroll', JSON.stringify(vibe));
   check((await nested()).length === 0, 'Vibe list has no nested scroller', `${await nested()}`);
 
-  await page.getByRole('button', { name: 'Back' }).first().click();
+  await page
+    .getByTestId('phone-filter-sheet')
+    .getByRole('button', { name: 'Back' })
+    .click();
   await page.getByTestId('filter-sheet-all-where').waitFor();
   await press(page.getByTestId('filter-sheet-all-where'));
+  await page.getByTestId('venue-option').first().waitFor();
   await page.waitForTimeout(500);
   check((await nested()).length === 0, 'Where list has no nested scroller', `${await nested()}`);
 }
