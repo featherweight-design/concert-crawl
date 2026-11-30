@@ -20,8 +20,15 @@ afterEach(() => {
 
 // The suite calls `middlewareHandler` directly, so this stub only has to let
 // the module's default export construct without a real Clerk runtime.
+// A spy so the proxy-wiring test can read the options the module passed in.
+const { clerkMiddlewareSpy } = vi.hoisted(() => ({
+  clerkMiddlewareSpy: vi.fn(
+    <Handler>(handler: Handler, _options?: unknown): Handler => handler,
+  ),
+}));
+
 vi.mock('@clerk/nextjs/server', () => ({
-  clerkMiddleware: <Handler>(handler: Handler): Handler => handler,
+  clerkMiddleware: clerkMiddlewareSpy,
   createRouteMatcher: (patterns: string[]) => (req: NextRequest) =>
     patterns.some((pattern) => {
       // A pattern without a trailing (.*) glob is an exact path in
@@ -1171,6 +1178,27 @@ describe('proxy — the Clerk proxy path reaches the middleware', () => {
 
   it('still skips an ordinary script file', () => {
     expect(runs('/scripts/app.js')).toBe(false);
+  });
+
+  // The env is read when the module loads, so each case re-imports it.
+  const optionsOnImport = async (proxyUrl: string) => {
+    vi.stubEnv('NEXT_PUBLIC_CLERK_PROXY_URL', proxyUrl);
+    vi.resetModules();
+    clerkMiddlewareSpy.mockClear();
+    await import('./proxy');
+    return clerkMiddlewareSpy.mock.lastCall?.[1];
+  };
+
+  it('hands Clerk the forwarding option when the proxy URL is set', async () => {
+    expect(
+      await optionsOnImport(`https://concertcrawl.app${CLERK_PROXY_PATH}`),
+    ).toEqual({
+      frontendApiProxy: { enabled: true, path: CLERK_PROXY_PATH },
+    });
+  });
+
+  it('hands Clerk no proxy option when the URL is unset', async () => {
+    expect(await optionsOnImport('')).toEqual({});
   });
 });
 

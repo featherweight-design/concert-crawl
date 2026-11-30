@@ -26,8 +26,33 @@ export function isClerkProxyPath(pathname: string): boolean {
 /**
  * The `clerkMiddleware` options for the proxy: forwarding on when the proxy URL is set, nothing
  * otherwise, so an unset variable leaves Clerk exactly as it was.
+ *
+ * The middleware only ever forwards `CLERK_PROXY_PATH`, while the SDK sends the browser wherever
+ * the URL points. A URL that is relative, or ends in another path, would send Clerk's requests to
+ * a path nothing forwards, so it turns forwarding off and says why in the server log rather than
+ * half-enabling the proxy.
  */
 export function clerkProxyOptions(proxyUrl: string | undefined) {
   if (!proxyUrl) return {};
+  if (!isUsableProxyUrl(proxyUrl)) {
+    console.error(
+      `NEXT_PUBLIC_CLERK_PROXY_URL must be an absolute https URL ending in ${CLERK_PROXY_PATH}; the Clerk proxy is off.`,
+    );
+    return {};
+  }
   return { frontendApiProxy: { enabled: true, path: CLERK_PROXY_PATH } };
+}
+
+function isUsableProxyUrl(proxyUrl: string): boolean {
+  let url: URL;
+  try {
+    url = new URL(proxyUrl);
+  } catch {
+    return false;
+  }
+  const isLocal = url.hostname === 'localhost';
+  if (url.protocol !== 'https:' && !(isLocal && url.protocol === 'http:')) {
+    return false;
+  }
+  return url.pathname.replace(/\/$/, '') === CLERK_PROXY_PATH;
 }

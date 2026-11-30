@@ -1,14 +1,41 @@
-import { describe, it, expect } from 'vitest';
+import { describe, it, expect, vi, afterEach } from 'vitest';
 import {
   CLERK_PROXY_PATH,
   clerkProxyOptions,
   isClerkProxyPath,
 } from './clerk-proxy';
 
+afterEach(() => {
+  vi.restoreAllMocks();
+});
+
 describe('clerkProxyOptions', () => {
   it('leaves Clerk untouched when the proxy URL is unset or empty', () => {
     expect(clerkProxyOptions(undefined)).toEqual({});
     expect(clerkProxyOptions('')).toEqual({});
+  });
+
+  it('turns forwarding off, and logs why, for a URL the middleware would not serve', () => {
+    const log = vi.spyOn(console, 'error').mockImplementation(() => {});
+    for (const bad of [
+      CLERK_PROXY_PATH,
+      'https://staging.concertcrawl.app/clerk',
+      'http://staging.concertcrawl.app/__clerk',
+      'not a url',
+    ]) {
+      expect(clerkProxyOptions(bad)).toEqual({});
+    }
+    expect(log).toHaveBeenCalledTimes(4);
+  });
+
+  it('accepts a trailing slash and a local http URL', () => {
+    const on = { frontendApiProxy: { enabled: true, path: CLERK_PROXY_PATH } };
+    expect(
+      clerkProxyOptions(`https://concertcrawl.app${CLERK_PROXY_PATH}/`),
+    ).toEqual(on);
+    expect(
+      clerkProxyOptions(`http://localhost:3000${CLERK_PROXY_PATH}`),
+    ).toEqual(on);
   });
 
   it('turns forwarding on at the proxy path when the URL is set', () => {

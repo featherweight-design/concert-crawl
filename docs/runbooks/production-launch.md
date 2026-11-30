@@ -614,7 +614,7 @@ Vercel's bulk `.env` import marks **all** values as **Sensitive** by default. Se
 - `VERCEL_PROJECT_PRODUCTION_URL` ends in `.vercel.app`
 - Neither `NEXT_PUBLIC_CLERK_PROXY_URL` nor `NEXT_PUBLIC_CLERK_DOMAIN` is set
 
-Without a matching app-side rewrite to forward `/__clerk/*` to Clerk's CDN, all script loads 404. Set `NEXT_PUBLIC_CLERK_DOMAIN=concertcrawl.app` (per Step 6 table) to short-circuit the auto-proxy.
+That auto-proxy points at `/__clerk` without our forwarding switched on, so every script load 404s. Set `NEXT_PUBLIC_CLERK_DOMAIN=concertcrawl.app` (per Step 6 table) to short-circuit it. The deliberate proxy below is different: it sets `NEXT_PUBLIC_CLERK_PROXY_URL`, which also turns on the middleware that serves `/__clerk`.
 
 ### Clerk Frontend API proxy (`/__clerk`)
 
@@ -622,12 +622,12 @@ Brave Shields blocks `clerk.<domain>` (it uncloaks the CNAME to Clerk), so Clerk
 
 It is off until both halves are set, per environment, in this order:
 
-1. **Web env.** On the environment's Vercel web project, set `NEXT_PUBLIC_CLERK_PROXY_URL=https://<host>/__clerk` (Sensitive OFF) and redeploy: `NEXT_PUBLIC_*` is inlined at build time. Leave `NEXT_PUBLIC_CLERK_DOMAIN` as it is; the proxy URL takes precedence over it.
+1. **Web env.** On the environment's Vercel web project, set `NEXT_PUBLIC_CLERK_PROXY_URL=https://<host>/__clerk` (Sensitive OFF) and redeploy: `NEXT_PUBLIC_*` is inlined at build time. Leave `NEXT_PUBLIC_CLERK_DOMAIN` as it is: in `@clerk/nextjs` 7.10 a proxy URL takes precedence over the domain for both the script host and Frontend API calls. A value that is not an absolute https URL ending in `/__clerk` leaves forwarding off and logs an error in the middleware.
 2. **Check the proxy answers.** `curl -sI https://<host>/__clerk/v1/environment` returns 200 from Clerk, not the app's 404 page.
-3. **Clerk instance.** Dashboard → Configure → Domains → Frontend API → Set proxy configuration, enter the same URL, and let Clerk validate it. Clerk only issues cookies and handshakes for the proxy once this is set.
+3. **Clerk instance, straight after step 2.** Dashboard → Configure → Domains → Frontend API → Set proxy configuration, enter the same URL, and let Clerk validate it. Clerk only issues cookies and handshakes for the proxy once this is set, so between the redeploy in step 1 and this step sign-in may fail for every browser. Do steps 1 to 3 back to back, on staging first, and record there how long the gap actually breaks sign-in before doing prod.
 4. **Walk it.** Sign in with Brave Shields on (Aggressive). Script and API requests go to `/__clerk/...` on our host; nothing goes to `clerk.<domain>`.
 
-Rollback: clear the Clerk instance's proxy URL first, then unset `NEXT_PUBLIC_CLERK_PROXY_URL` and redeploy. `clerk.<domain>` keeps working throughout, so either order recovers sign-in for every browser except Brave.
+Rollback: undo in reverse order (clear the Clerk instance's proxy URL, then unset `NEXT_PUBLIC_CLERK_PROXY_URL` and redeploy), and expect the same gap in between. Whether sign-in through `clerk.<domain>` keeps working while the instance has a proxy URL set is not yet established: the staging rollout must test it before prod relies on it.
 
 The WAF rule below does not match `/__clerk`. A new firewall rule must not either.
 
