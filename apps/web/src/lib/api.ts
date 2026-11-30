@@ -137,8 +137,8 @@ async function request<T>(
  * A read with NO identity: no `Authorization`, and no `x-service-key` either
  * (the key vouches for this server, so an answer fetched with it could differ
  * from an anonymous visitor's). It does carry `catalogReadKeyHeaders`, which
- * only exempts it from the API's per-IP limits. The only way into the shared catalog cache
- * (lib/catalog-cache.ts), which is why it lives beside `request()` and not
+ * only exempts it from the API's per-IP limits. It is the only way into the
+ * shared catalog cache (lib/catalog-cache.ts), which is why it lives beside `request()` and not
  * behind an option on it: a flag could be passed true by mistake, a separate
  * function cannot.
  */

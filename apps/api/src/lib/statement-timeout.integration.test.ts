@@ -2,6 +2,7 @@ import { db } from '@concert-crawl/db';
 import { sql } from 'drizzle-orm';
 import { describe, expect, it } from 'vitest';
 import {
+  bothOrTimeout,
   isStatementTimeout,
   withStatementTimeout,
 } from './statement-timeout.js';
@@ -56,5 +57,29 @@ describe('withStatementTimeout', () => {
     );
     expect(err).not.toBeNull();
     expect(isStatementTimeout(err)).toBe(false);
+  });
+});
+
+describe('bothOrTimeout', () => {
+  it('throws the cancel, not the 25P02 its sibling query hits on the aborted transaction', async () => {
+    const err = await withStatementTimeout(50, (tx) =>
+      bothOrTimeout(
+        tx.execute(sql`select pg_sleep(1)`),
+        tx.execute(sql`select 1`),
+      ),
+    ).then(
+      () => null,
+      (caught: unknown) => caught,
+    );
+    expect(err).not.toBeNull();
+    expect(isStatementTimeout(err)).toBe(true);
+  });
+
+  it('returns both results in order when both succeed', async () => {
+    const [first, second] = await bothOrTimeout(
+      Promise.resolve('count'),
+      Promise.resolve('rows'),
+    );
+    expect([first, second]).toEqual(['count', 'rows']);
   });
 });

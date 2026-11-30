@@ -44,5 +44,32 @@ export function isStatementTimeout(err: unknown): boolean {
   return describeDbError(err).code === PG_QUERY_CANCELED;
 }
 
+/**
+ * Awaits two queries and returns both results. Settled rather than
+ * Promise.all: in a transaction the two share one connection, so a cancelled
+ * statement aborts the transaction and the other query then fails with 25P02.
+ * When either failure is the cancel, that is what's thrown, so the caller
+ * still reads it as a timeout.
+ */
+export async function bothOrTimeout<A, B>(
+  first: PromiseLike<A>,
+  second: PromiseLike<B>,
+): Promise<readonly [A, B]> {
+  const [firstSettled, secondSettled] = await Promise.allSettled([
+    first,
+    second,
+  ]);
+  if (
+    firstSettled.status === 'fulfilled' &&
+    secondSettled.status === 'fulfilled'
+  ) {
+    return [firstSettled.value, secondSettled.value] as const;
+  }
+  const reasons = [firstSettled, secondSettled].flatMap((result) =>
+    result.status === 'rejected' ? [result.reason] : [],
+  );
+  throw reasons.find(isStatementTimeout) ?? reasons[0];
+}
+
 export const SEARCH_TIMED_OUT_ERROR =
   'Search took too long. Try a more specific search.';
