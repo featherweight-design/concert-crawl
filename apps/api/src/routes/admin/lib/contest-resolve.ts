@@ -7,10 +7,11 @@ import {
   type ContestRole,
 } from '../../../lib/contest-notifications.js';
 import {
-  detectTierPriceDrop,
+  detectPriceDrop,
   fanoutPriceDrop,
   lockEventForPriceWrite,
   readEventPriceRows,
+  readSubmissionRowIds,
   readTouchedPriceRows,
   type PriceDrop,
 } from '../../../lib/price-drop.js';
@@ -246,15 +247,16 @@ export const resolveContest = async (
           })
           .where(eq(events.id, parent.eventId));
         eventPriceUpdated = true;
-        // A drop compares the tier with itself (see lib/price-drop.ts): the
+        // A drop is the displayed price falling (see lib/price-drop.ts): the
         // challenger replaces the parent in the parent's tier. Like the
         // projection, it stays off for an event a non-community source owns.
-        pricedrop = detectTierPriceDrop({
+        pricedrop = detectPriceDrop({
           eventId: parent.eventId,
-          tier: parent.tier,
           snapshot: priceRowsBefore,
           after: await readEventPriceRows(tx, parent.eventId),
           touchedIds,
+          submissionIds: await readSubmissionRowIds(tx, challenger.id),
+          scalarBefore: eventRow.ticketPriceMin,
         });
       }
     } else {

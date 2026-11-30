@@ -2,10 +2,11 @@ import { and, eq, sql } from 'drizzle-orm';
 import { db, events, priceSubmissions } from '@concert-crawl/db';
 import { awardPriceCred } from '../../../lib/award-price-cred.js';
 import {
-  detectTierPriceDrop,
+  detectPriceDrop,
   fanoutPriceDrop,
   lockEventForPriceWrite,
   readEventPriceRows,
+  readSubmissionRowIds,
   readTouchedPriceRows,
   type PriceDrop,
 } from '../../../lib/price-drop.js';
@@ -153,7 +154,7 @@ export const setSubmissionStatus = async (
       // #1107: two admins approving prices for one event serialize here, so
       // one drop notifies once. Lock order: submission row first (FOR UPDATE
       // above), then cred, then the event, as in every price writer.
-      await lockEventForPriceWrite(tx, existing.eventId);
+      const eventRow = await lockEventForPriceWrite(tx, existing.eventId);
 
       // Propagate the approved community price to the event
       await tx
@@ -165,13 +166,15 @@ export const setSubmissionStatus = async (
         })
         .where(eq(events.id, existing.eventId));
 
-      // A drop compares the tier with itself (see lib/price-drop.ts).
-      pricedropForFanout = detectTierPriceDrop({
+      // A drop is the displayed price falling, never one submission's
+      // tiers against each other (see lib/price-drop.ts).
+      pricedropForFanout = detectPriceDrop({
         eventId: existing.eventId,
-        tier: existing.tier,
         snapshot: priceRowsBefore,
         after: await readEventPriceRows(tx, existing.eventId),
         touchedIds: [id],
+        submissionIds: await readSubmissionRowIds(tx, id),
+        scalarBefore: eventRow?.ticketPriceMin ?? null,
       });
     }
 

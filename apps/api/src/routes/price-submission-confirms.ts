@@ -22,10 +22,11 @@ import {
   settleCheckOnCounterPromotion,
 } from '../lib/price-check.js';
 import {
-  detectTierPriceDrop,
+  detectPriceDrop,
   fanoutPriceDrop,
   lockEventForPriceWrite,
   readEventPriceRows,
+  readSubmissionRowIds,
   readTouchedPriceRows,
   type PriceDrop,
 } from '../lib/price-drop.js';
@@ -245,7 +246,7 @@ priceSubmissionConfirmsRouter.post(
           // the event lock below.
           await settleCheckOnCounterPromotion(tx, submission);
 
-          await lockEventForPriceWrite(tx, eventId);
+          const lockedEvent = await lockEventForPriceWrite(tx, eventId);
 
           await tx
             .update(events)
@@ -257,14 +258,16 @@ priceSubmissionConfirmsRouter.post(
             })
             .where(eq(events.id, eventId));
 
-          // A drop compares the tier with itself (see lib/price-drop.ts). A
-          // promoted update replaces its parent, so both rows changed.
-          drop = detectTierPriceDrop({
+          // A drop is the displayed price falling, never one submission's
+          // tiers against each other (see lib/price-drop.ts). A promoted
+          // update replaces its parent, so both rows changed.
+          drop = detectPriceDrop({
             eventId,
-            tier: submission.tier,
             snapshot: priceRowsBefore,
             after: await readEventPriceRows(tx, eventId),
             touchedIds,
+            submissionIds: await readSubmissionRowIds(tx, submissionId),
+            scalarBefore: lockedEvent?.ticketPriceMin ?? null,
           });
 
           // The promotion is the system's act, so it is audited as one. Only
