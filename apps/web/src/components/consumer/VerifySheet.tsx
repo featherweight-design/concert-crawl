@@ -48,7 +48,7 @@ export function VerifySheet({
       {/* Sheet */}
       <div className="fixed bottom-0 left-0 right-0 z-50 max-h-[82vh] flex flex-col rounded-t-[20px] sheet-edge [--sheet-bg:var(--bg)] overflow-hidden">
         {/* Header */}
-        <div className="px-5 pb-3 border-b border-border">
+        <div className="px-5 pt-5 pb-3 border-b border-border">
           <p className="text-xs font-mono text-fg-muted uppercase tracking-wider">
             {artistName}
           </p>
