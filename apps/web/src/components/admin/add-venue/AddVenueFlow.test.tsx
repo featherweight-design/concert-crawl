@@ -8,6 +8,7 @@ import {
   screen,
   waitFor,
 } from '@testing-library/react';
+import { GUIDE_CHIP_ORDER } from '@concert-crawl/types';
 import { ADMIN_COPY } from '@/components/admin/definitions/copy';
 
 type Outcome = {
@@ -28,6 +29,8 @@ vi.mock('@/lib/actions/venues', () => ({
   testCrawlVenue: () => mockTestCrawl(),
   readTestCrawl: () => mockReadTest(),
   goLiveVenue: (id: string) => mockGoLive(id),
+  draftVenueGuide: () => mockDraftGuide(),
+  saveVenueGuide: (id: string, body: unknown) => mockSaveGuide(id, body),
   draftVenueGlyphs: () => mockDraftGlyphs(),
   saveVenueIcon: (id: string, payload: unknown) => mockSaveIcon(id, payload),
 }));
@@ -38,6 +41,8 @@ const mockSaveIcon = vi.fn();
 const mockTestCrawl = vi.fn();
 const mockReadTest = vi.fn();
 const mockGoLive = vi.fn();
+const mockDraftGuide = vi.fn();
+const mockSaveGuide = vi.fn();
 
 const mockReplace = vi.fn();
 const mockPush = vi.fn();
@@ -313,21 +318,26 @@ describe('AddVenueFlow', () => {
     expect(mockPush).not.toHaveBeenCalled();
   });
 
-  it('draws Guide as not open yet, and Source, Icon and Review as open', () => {
+  it('draws every step as open', () => {
     render(<AddVenueFlow draft={null} />);
     fireEvent.click(screen.getByTestId('add-venue-from-scratch'));
     expect(
       screen.getByTestId('add-venue-step-source').getAttribute('aria-disabled'),
     ).toBeNull();
-    expect(
-      screen.getByTestId('add-venue-step-icon').getAttribute('aria-disabled'),
-    ).toBeNull();
-    expect(
-      screen.getByTestId('add-venue-step-guide').getAttribute('aria-disabled'),
-    ).toBe('true');
+    for (const step of ['icon', 'guide']) {
+      expect(
+        screen
+          .getByTestId(`add-venue-step-${step}`)
+          .getAttribute('aria-disabled'),
+      ).toBeNull();
+    }
   });
 
   describe('Review and Go live', () => {
+    beforeEach(() => {
+      // The guide drafts on open; a draft that never lands leaves Skip as the way on.
+      mockDraftGuide.mockReturnValue(new Promise(() => {}));
+    });
     const FOUND = {
       status: 'found',
       found: 14,
@@ -359,6 +369,7 @@ describe('AddVenueFlow', () => {
       fireEvent.click(next);
       expect(screen.getByTestId('add-venue-icon')).toBeTruthy();
       fireEvent.click(screen.getByTestId('add-venue-skip'));
+      fireEvent.click(screen.getByTestId('add-venue-skip'));
       expect(screen.getByText(COPY.review.title)).toBeTruthy();
       expect(screen.getByTestId('add-venue-continue').textContent).toBe(
         COPY.review.goLive,
@@ -369,9 +380,11 @@ describe('AddVenueFlow', () => {
       vi.useRealTimers();
     });
 
-    it('Back from Review returns to Icon, and Back from Icon to Source', async () => {
+    it('saves what the guide holds on Continue, and nothing on Skip', async () => {
       mockTestCrawl.mockResolvedValue({ ok: true, triggerId: 't-1' });
       mockReadTest.mockResolvedValue({ status: 'done', testResult: FOUND });
+      mockDraftGuide.mockResolvedValue({ ok: false });
+      mockSaveGuide.mockResolvedValue({ success: true });
       resumeOnSource();
       const next = screen.getByTestId('add-venue-continue');
       await waitFor(() => expect(next.hasAttribute('disabled')).toBe(false), {
@@ -379,6 +392,102 @@ describe('AddVenueFlow', () => {
       });
       fireEvent.click(next);
       fireEvent.click(screen.getByTestId('add-venue-skip'));
+      await waitFor(() =>
+        expect(screen.getByTestId('add-venue-guide-failed')).toBeTruthy(),
+      );
+      fireEvent.click(screen.getByText(COPY.guide.writeMyself));
+      fireEvent.change(screen.getByTestId('add-venue-guide-field-parking'), {
+        target: { value: 'Garage on 20th' },
+      });
+      fireEvent.click(screen.getByTestId('add-venue-continue'));
+      await waitFor(() =>
+        expect(screen.getByText(COPY.review.title)).toBeTruthy(),
+      );
+      expect(mockSaveGuide).toHaveBeenCalledWith('v-9', {
+        insiderTip: null,
+        chips: [
+          { chipType: 'parking', body: 'Garage on 20th', isPlaceholder: false },
+        ],
+      });
+      expect(mockSaveGuide).toHaveBeenCalledTimes(1);
+    });
+
+    it('shows Nothing to draft from until the admin chooses to write', async () => {
+      mockTestCrawl.mockResolvedValue({ ok: true, triggerId: 't-1' });
+      mockReadTest.mockResolvedValue({ status: 'done', testResult: FOUND });
+      mockDraftGuide.mockResolvedValue({
+        ok: true,
+        data: {
+          sources: [{ url: 'https://venue.example/faq', status: 'notFound' }],
+          sections: GUIDE_CHIP_ORDER.map((chipType) => ({
+            chipType,
+            state: 'blank' as const,
+            body: '',
+            sourceUrl: null,
+            note: null,
+          })),
+          costUsd: null,
+        },
+      });
+      resumeOnSource();
+      const next = screen.getByTestId('add-venue-continue');
+      await waitFor(() => expect(next.hasAttribute('disabled')).toBe(false), {
+        timeout: 5000,
+      });
+      fireEvent.click(next);
+      fireEvent.click(screen.getByTestId('add-venue-skip'));
+      await waitFor(() =>
+        expect(screen.getByTestId('add-venue-guide-nothing')).toBeTruthy(),
+      );
+      fireEvent.click(screen.getByText(COPY.guide.writeMyself));
+      expect(
+        screen.getByTestId('add-venue-guide-field-accessibility'),
+      ).toBeTruthy();
+    });
+
+    it('stays on the guide with its words when the save fails', async () => {
+      mockTestCrawl.mockResolvedValue({ ok: true, triggerId: 't-1' });
+      mockReadTest.mockResolvedValue({ status: 'done', testResult: FOUND });
+      mockDraftGuide.mockResolvedValue({ ok: false });
+      mockSaveGuide.mockResolvedValue({ success: false });
+      resumeOnSource();
+      const next = screen.getByTestId('add-venue-continue');
+      await waitFor(() => expect(next.hasAttribute('disabled')).toBe(false), {
+        timeout: 5000,
+      });
+      fireEvent.click(next);
+      fireEvent.click(screen.getByTestId('add-venue-skip'));
+      await waitFor(() =>
+        expect(screen.getByTestId('add-venue-guide-failed')).toBeTruthy(),
+      );
+      fireEvent.click(screen.getByText(COPY.guide.writeMyself));
+      fireEvent.change(screen.getByTestId('add-venue-guide-field-parking'), {
+        target: { value: 'Garage on 20th' },
+      });
+      fireEvent.click(screen.getByTestId('add-venue-continue'));
+      await waitFor(() =>
+        expect(screen.getByText(COPY.guide.saveFailed)).toBeTruthy(),
+      );
+      expect(
+        screen.getByTestId<HTMLTextAreaElement>('add-venue-guide-field-parking')
+          .value,
+      ).toBe('Garage on 20th');
+    });
+
+    it('Back from Review returns to Guide, then Icon, then Source', async () => {
+      mockTestCrawl.mockResolvedValue({ ok: true, triggerId: 't-1' });
+      mockReadTest.mockResolvedValue({ status: 'done', testResult: FOUND });
+      resumeOnSource();
+      const toIcon = screen.getByTestId('add-venue-continue');
+      await waitFor(() => expect(toIcon.hasAttribute('disabled')).toBe(false), {
+        timeout: 5000,
+      });
+      fireEvent.click(toIcon);
+      expect(screen.getByTestId('add-venue-icon')).toBeTruthy();
+      fireEvent.click(screen.getByTestId('add-venue-skip'));
+      fireEvent.click(screen.getByTestId('add-venue-skip'));
+      fireEvent.click(screen.getByTestId('add-venue-back'));
+      expect(screen.queryByTestId('add-venue-icon')).toBeNull();
       fireEvent.click(screen.getByTestId('add-venue-back'));
       expect(screen.getByTestId('add-venue-icon')).toBeTruthy();
       fireEvent.click(screen.getByTestId('add-venue-back'));
@@ -401,6 +510,7 @@ describe('AddVenueFlow', () => {
         timeout: 5000,
       });
       fireEvent.click(next);
+      fireEvent.click(screen.getByTestId('add-venue-skip'));
       fireEvent.click(screen.getByTestId('add-venue-skip'));
       fireEvent.click(screen.getByTestId('add-venue-continue'));
       await waitFor(() =>
@@ -432,6 +542,7 @@ describe('AddVenueFlow', () => {
         timeout: 5000,
       });
       fireEvent.click(next);
+      fireEvent.click(screen.getByTestId('add-venue-skip'));
       fireEvent.click(screen.getByTestId('add-venue-skip'));
       fireEvent.click(screen.getByTestId('add-venue-continue'));
       await waitFor(() =>
