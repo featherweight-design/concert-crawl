@@ -234,6 +234,17 @@ Admin items 7 to 10 and 29 of [`../design_handoff_bplus_redesign/addendum-2/`](.
 
 Where addendum 2 differs from a board here, addendum 2 wins.
 
+## Addendum 9 (2026-11-30)
+
+[`addendum-9/`](addendum-9/README.md) draws Mark cancelled with no refund field (Hugh, 2026-11-30, option (a)) and supersedes these older sources. They stay in place as reference and are not edited:
+
+- `QUESTIONS-2026-11-12.md`: the two refund-info rows for mark-cancelled (the "[Hugh product]" item and the table row at the end).
+- Base `manifest.json`: the `06` mark-cancelled boards (the "Refund info (optional)" field).
+- `../design_handoff_bplus_redesign/` `08/more-st-ev_canc_*`: the fan cancelled variants that show "Check with the venue about refunds."
+- Admin addendum 2, `13-cancelled-variants`.
+
+Not the same handoff: [`../design_handoff_bplus_redesign/addendum-9/`](../design_handoff_bplus_redesign/addendum-9/README.md) is B+ addendum 9 (text-field sizes, rule 14 above). Both are called "addendum-9" by folder name.
+
 ## Engineering needs to build
 
 Each section's canvas card lists these. This is the full list in one place. None is a design task, and some need a schema change. Every migration is expand/contract.
