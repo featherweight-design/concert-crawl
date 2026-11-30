@@ -161,7 +161,8 @@ describe('GET /v1/email/unsubscribe — integration', () => {
   it('renders the HTML error shell when the DB update throws', async () => {
     await seedConnection('user_unsub_db');
     const token = buildUnsubscribeToken('user_unsub_db', 'digest');
-    const updateSpy = vi.spyOn(db, 'update').mockImplementationOnce(() => {
+    // The digest writes run in a transaction, so failing it is the DB down.
+    const txSpy = vi.spyOn(db, 'transaction').mockImplementationOnce(() => {
       throw new Error('db down');
     });
     try {
@@ -171,8 +172,35 @@ describe('GET /v1/email/unsubscribe — integration', () => {
       expect(res.status).toBe(500);
       expect(res.headers.get('content-type')).toContain('text/html');
       expect(await res.text()).toContain(UNSUBSCRIBE_COPY.downTitle);
+      expect(await getDigestEnabled('user_unsub_db')).toBe(true);
     } finally {
-      updateSpy.mockRestore();
+      txSpy.mockRestore();
+    }
+  });
+
+  it('rolls back the legacy column when the preferences write fails', async () => {
+    await seedConnection('user_unsub_atomic');
+    const token = buildUnsubscribeToken('user_unsub_atomic', 'digest');
+    const realTransaction = db.transaction.bind(db);
+    const txSpy = vi
+      .spyOn(db, 'transaction')
+      .mockImplementationOnce((run, config) =>
+        realTransaction(async (tx) => {
+          vi.spyOn(tx, 'insert').mockImplementationOnce(() => {
+            throw new Error('insert failed');
+          });
+          return run(tx);
+        }, config),
+      );
+    try {
+      const res = await app.request(
+        `/v1/email/unsubscribe?uid=user_unsub_atomic&family=digest&token=${token}`,
+      );
+      expect(res.status).toBe(500);
+      // The update ran first inside the transaction and was rolled back.
+      expect(await getDigestEnabled('user_unsub_atomic')).toBe(true);
+    } finally {
+      txSpy.mockRestore();
     }
   });
 
@@ -286,6 +314,46 @@ describe('POST /v1/email/unsubscribe (one-click) — integration', () => {
   it('rejects missing params with 400', async () => {
     const res = await postOneClick('family=digest');
     expect(res.status).toBe(400);
+  });
+
+  it('turns product emails off for the product family', async () => {
+    const token = buildUnsubscribeToken('user_oneclick_p', 'product');
+    const res = await postOneClick(
+      `uid=user_oneclick_p&family=product&token=${token}`,
+    );
+    expect(res.status).toBe(200);
+    const rows = await testDb
+      .select()
+      .from(userNotificationPreferences)
+      .where(eq(userNotificationPreferences.userId, 'user_oneclick_p'));
+    expect(rows[0]?.productEmailsEnabled).toBe(false);
+  });
+
+  it("rejects one user's token replayed against another uid", async () => {
+    await seedConnection('user_oneclick_b');
+    const token = buildUnsubscribeToken('user_oneclick_a', 'digest');
+    const res = await postOneClick(
+      `uid=user_oneclick_b&family=digest&token=${token}`,
+    );
+    expect(res.status).toBe(400);
+    expect(await getDigestEnabled('user_oneclick_b')).toBe(true);
+  });
+
+  it('returns 500 with an empty body when the DB write fails', async () => {
+    await seedConnection('user_oneclick_db');
+    const token = buildUnsubscribeToken('user_oneclick_db', 'digest');
+    const txSpy = vi.spyOn(db, 'transaction').mockImplementationOnce(() => {
+      throw new Error('db down');
+    });
+    try {
+      const res = await postOneClick(
+        `uid=user_oneclick_db&family=digest&token=${token}`,
+      );
+      expect(res.status).toBe(500);
+      expect(await res.text()).toBe('');
+    } finally {
+      txSpy.mockRestore();
+    }
   });
 
   it('returns 503 when EMAIL_UNSUBSCRIBE_SECRET is not configured', async () => {
