@@ -1727,11 +1727,23 @@ export const ADMIN_COPY = {
         'The first-timer guide stayed a draft: Accessibility isn’t written. Add it on the venue page to publish.',
       guideFailed:
         'The first-timer guide didn’t publish. Publish it from the venue page.',
+      // The link after a draft or failed guide line (`03/gone-guide-draft-d`).
+      guideOpen: 'Open the guide ›',
       open: 'Open the venue page',
       fan: 'See it as a fan',
       another: 'Add another',
-      waiting:
-        'Waiting on the venue page: Icon, First-timer guide, Tickets, About.',
+      // The Waiting on line agrees with the guide line: a published guide
+      // leaves it, a draft names why, a failed publish says so.
+      waiting: (guide: 'published' | 'draft' | 'failed' | null) =>
+        `Waiting on the venue page: Icon, ${
+          guide === 'published'
+            ? ''
+            : guide === 'draft'
+              ? 'First-timer guide (Accessibility), '
+              : guide === 'failed'
+                ? 'First-timer guide (not published), '
+                : 'First-timer guide, '
+        }Tickets, About.`,
     },
     basics: {
       title: 'The basics',
