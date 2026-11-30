@@ -17,7 +17,7 @@ export type SetSubmissionStatusResult =
   | {
       ok: true;
       updated: typeof priceSubmissions.$inferSelect;
-      // #1107: on a promote-to-corroborated that lowers a tier's price
+      // #1107: on a promote-to-corroborated that lowers the displayed price
       // (lib/price-drop.ts), carry the pre/post prices out of the
       // transaction so the fan-out runs AFTER commit — the fan-out writes
       // its own bell rows outside the tx boundary and shouldn't block the
@@ -51,7 +51,6 @@ export const setSubmissionStatus = async (
         userId: priceSubmissions.userId,
         status: priceSubmissions.status,
         eventId: priceSubmissions.eventId,
-        tier: priceSubmissions.tier,
         priceMin: priceSubmissions.priceMin,
         priceMax: priceSubmissions.priceMax,
         disputedSubmissionId: priceSubmissions.disputedSubmissionId,
