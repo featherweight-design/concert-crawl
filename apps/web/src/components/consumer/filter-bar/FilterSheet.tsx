@@ -4,6 +4,7 @@ import { useRef } from 'react';
 import { MAX_LIST_PARAM_VALUES } from '@concert-crawl/types';
 import { createPortal } from 'react-dom';
 import { useModalDialog } from '@/lib/hooks/useModalDialog';
+import { SheetGrabber } from '@/components/ui/sheet-grabber';
 import { useOnPhone, useSheetDrag } from '@/lib/hooks/useSheetDrag';
 import type { FilterOption } from './filter-defs';
 import { CONSUMER_COPY } from '@/components/consumer/definitions/copy';
@@ -91,12 +92,8 @@ export function FilterSheet({
         onTransitionEnd={drag.onSheetTransitionEnd}
       >
         {/* The handle and the title are the drag-down grab zone. */}
-        <div
-          {...drag.zoneProps}
-          className="flex justify-center"
-          style={{ ...drag.zoneProps.style, padding: '8px 0 4px' }}
-        >
-          <div className="h-1 w-9 rounded-full bg-border-strong" />
+        <div {...drag.zoneProps} style={drag.zoneProps.style}>
+          <SheetGrabber dragging={drag.dragging} />
         </div>
 
         <div

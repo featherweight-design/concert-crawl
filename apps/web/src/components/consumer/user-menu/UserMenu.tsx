@@ -56,6 +56,7 @@ import { GetInCard } from './GetInCard';
 import { AccountMenuContext, useAccountMenu } from './account-menu-context';
 import type { AccountMenuState } from './account-menu-context';
 import { useFocusTrap } from '@/lib/hooks/useFocusTrap';
+import { SheetGrabber } from '@/components/ui/sheet-grabber';
 import { useSheetDrag } from '@/lib/hooks/useSheetDrag';
 import { useBodyScrollLock } from '@/lib/hooks/useBodyScrollLock';
 import {
@@ -1200,20 +1201,9 @@ function UserMenuSheet(props: MenuBodyProps) {
         {...drag.zoneProps}
         style={{
           ...drag.zoneProps.style,
-          height: 18,
-          display: 'flex',
-          alignItems: 'center',
-          justifyContent: 'center',
         }}
       >
-        <div
-          style={{
-            width: 36,
-            height: 4,
-            borderRadius: 2,
-            background: 'var(--border-strong)',
-          }}
-        />
+        <SheetGrabber dragging={drag.dragging} />
       </div>
       {/* The menu body scrolls inside the sheet's own max height (above). */}
       <div style={{ overflowY: 'auto', minHeight: 0, flex: '1 1 auto' }}>

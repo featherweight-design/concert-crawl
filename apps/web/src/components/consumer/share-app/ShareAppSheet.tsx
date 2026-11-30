@@ -225,12 +225,6 @@ export const ShareAppSheet = ({
         inset="tight"
         raised
       >
-        {/* Grabber: decorative, phone only. The sheet closes by its X, Escape,
-          the backdrop or a drag, all of which BottomSheet owns. */}
-        <div
-          aria-hidden="true"
-          className="absolute left-1/2 top-2 h-1 w-10 -translate-x-1/2 rounded-sm bg-border-strong lg:hidden"
-        />
         {/* BottomSheet's own close sits first in the row above; the eyebrow is
           pulled up into that row, and ignores the pointer so the close and the
           drag zone beneath it still work. */}

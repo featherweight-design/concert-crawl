@@ -19,6 +19,7 @@ import {
 import { CONSUMER_COPY } from '@/components/consumer/definitions/copy';
 import { useFocusTrap } from '@/lib/hooks/useFocusTrap';
 import { useBodyScrollLock } from '@/lib/hooks/useBodyScrollLock';
+import { SheetGrabber } from '@/components/ui/sheet-grabber';
 import { useSheetDrag } from '@/lib/hooks/useSheetDrag';
 import {
   addMonths,
@@ -410,16 +411,7 @@ export const JumpPicker = ({
           zone (a no-op from sm up, where this is a popover). */}
       <div {...drag.zoneProps}>
         {/* drag handle: the phone sheet's affordance */}
-        <div
-          aria-hidden="true"
-          className="mx-auto mb-2 lg:hidden"
-          style={{
-            width: 40,
-            height: 4,
-            borderRadius: 4,
-            background: 'var(--border-strong)',
-          }}
-        />
+        <SheetGrabber dragging={drag.dragging} className="lg:hidden" />
 
         {/* title + close */}
         <div className="flex items-center justify-between gap-2">

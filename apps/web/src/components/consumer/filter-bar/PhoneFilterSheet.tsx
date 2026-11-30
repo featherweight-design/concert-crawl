@@ -28,6 +28,7 @@ import { GenreDot } from '@/components/consumer/GenreDot';
 import { VenueTile } from '@/components/consumer/venue-glyph';
 import { genreColor } from '@/lib/genre-color';
 import { useModalDialog } from '@/lib/hooks/useModalDialog';
+import { SheetGrabber } from '@/components/ui/sheet-grabber';
 import { useSheetDrag } from '@/lib/hooks/useSheetDrag';
 import {
   ScrollFade,
@@ -668,8 +669,8 @@ export function PhoneFilterSheet({
         onTransitionEnd={drag.onSheetTransitionEnd}
       >
         {/* The handle and the header are the drag-down grab zone. */}
-        <div {...zone} className="flex shrink-0 justify-center pt-[7px]">
-          <div className="h-1 w-10 rounded-full bg-border-strong" />
+        <div {...zone}>
+          <SheetGrabber dragging={drag.dragging} />
         </div>
 
         {view === 'main' ? (

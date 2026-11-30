@@ -3,6 +3,7 @@
 import { useEffect, useId, useLayoutEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { OVERLAY_COPY } from '@/components/ui/cc-overlay/definitions/copy';
+import { SheetGrabber } from '@/components/ui/sheet-grabber';
 import { useSheetDrag } from '@/lib/hooks/useSheetDrag';
 import { useBodyScrollLock } from '@/lib/hooks/useBodyScrollLock';
 import {
@@ -50,8 +51,6 @@ interface BottomSheetProps {
    * (the Add sheet, `04/add-*`). From `lg` up it is the same capped dialog.
    */
   pinned?: boolean;
-  /** Draws the 40x4 drag handle above the top row (phone only). */
-  handle?: boolean;
   /**
    * A mono eyebrow on the left of the top row, opposite the close, so the two
    * share one row (the Add sheet's CONCERTS and Done).
@@ -138,7 +137,6 @@ export const BottomSheet = ({
   inset = 'default',
   raised = false,
   pinned = false,
-  handle = false,
   eyebrow,
   eyebrowTone = 'signal',
   shareFrame = false,
@@ -298,20 +296,13 @@ export const BottomSheet = ({
             backdrop can be a sliver, so the sheet carries its own close. It
             mirrors the 30px bordered close in ModalShell headers, inside a 44px
             hit area pulled into the padding so the visible box sits in the
-            corner. First in DOM order, so it is also where focus lands. The row
-            is the drag-down grab zone: no handle is drawn for this sheet, so
-            nothing new is visible. */}
-        {handle && (
-          <div
-            className="flex shrink-0 justify-center pt-[11px] lg:hidden"
-            {...drag.zoneProps}
-          >
-            <span
-              aria-hidden="true"
-              className="h-1 w-10 rounded-full bg-border-strong"
-            />
-          </div>
-        )}
+            corner. First in DOM order, so it is also where focus lands. The
+            grabber strip and this row are the drag-down grab zone; every
+            BottomSheet drags, so every one draws the shared grabber (phone
+            only). */}
+        <div className="lg:hidden" {...drag.zoneProps}>
+          <SheetGrabber dragging={drag.dragging} />
+        </div>
         <div
           className={`flex shrink-0 ${
             eyebrow === undefined

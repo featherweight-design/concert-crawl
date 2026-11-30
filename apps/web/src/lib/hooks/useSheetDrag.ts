@@ -76,6 +76,8 @@ interface SheetDrag {
      */
     style: CSSProperties;
   };
+  /** True while a finger is dragging the sheet (the grabber firms up). */
+  dragging: boolean;
   /** Merge into the sheet's style: it follows the finger, then settles back. */
   sheetStyle: CSSProperties | undefined;
   /** Put on the sheet: ends the settle-back once its own transition is over. */
@@ -210,6 +212,7 @@ export function useSheetDrag(
       onPointerCancel,
       style: onPhone ? { touchAction: 'none' } : {},
     },
+    dragging: phase === 'dragging',
     sheetStyle:
       phase === 'idle'
         ? undefined

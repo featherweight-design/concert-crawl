@@ -323,12 +323,6 @@ export const ShareSheet = ({
         </>
       }
     >
-      {/* Grabber: decorative, phone only. The sheet closes by its ×, Escape,
-          the backdrop or a drag, all of which BottomSheet owns. */}
-      <div
-        aria-hidden="true"
-        className="absolute left-1/2 top-[11px] h-1 w-10 -translate-x-1/2 rounded-full bg-border-strong lg:hidden"
-      />
       <div className="flex flex-col" data-testid="share-sheet">
         {/* Live preview — the same route the destinations hand out, so what is
             previewed is byte-for-byte what gets shared. */}
