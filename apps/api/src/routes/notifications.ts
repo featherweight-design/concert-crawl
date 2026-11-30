@@ -11,7 +11,8 @@
 // the panel"), not partial updates of a resource representation, and #737
 // scopes them as POST. Do not harmonize them to PATCH.
 import { Hono } from 'hono';
-import { clerkMiddleware, getAuth } from '@hono/clerk-auth';
+import { getAuth } from '@hono/clerk-auth';
+import { clerkAuth } from '../middleware/auth.js';
 import { zValidator } from '@hono/zod-validator';
 import { validationHook } from '../lib/validator.js';
 import {
@@ -39,7 +40,7 @@ import { idSchema } from '../lib/id-schema.js';
 
 export const notificationsRouter = new Hono();
 
-notificationsRouter.use('*', clerkMiddleware());
+notificationsRouter.use('*', clerkAuth);
 
 const listQuerySchema = z.object({
   limit: z.coerce

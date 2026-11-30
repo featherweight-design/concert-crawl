@@ -1,7 +1,8 @@
 import { Hono } from 'hono';
 import { zValidator } from '@hono/zod-validator';
 import { z } from 'zod';
-import { clerkMiddleware, getAuth } from '@hono/clerk-auth';
+import { getAuth } from '@hono/clerk-auth';
+import { clerkAuth } from '../middleware/auth.js';
 import {
   artists,
   db,
@@ -49,7 +50,7 @@ export const venuesPublicRouter = new Hono();
 // Clerk is mounted so `getAuth(ctx)` can resolve a session when one is present.
 // It never rejects — these routes stay public, and an anonymous reader gets
 // `viewerHasAttended: null` rather than a 401. Same shape as artists-public.ts.
-venuesPublicRouter.use('*', clerkMiddleware());
+venuesPublicRouter.use('*', clerkAuth);
 
 // GET /v1/venues — list active venues with upcoming event counts (public)
 venuesPublicRouter.get('/', async (ctx) => {

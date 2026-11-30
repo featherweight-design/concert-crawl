@@ -1,7 +1,8 @@
 // apps/api/src/routes/watching.ts
 import { Hono } from 'hono';
 import { listedOrDelisted } from '@concert-crawl/db/upcoming-events';
-import { clerkMiddleware, getAuth } from '@hono/clerk-auth';
+import { getAuth } from '@hono/clerk-auth';
+import { clerkAuth } from '../middleware/auth.js';
 import { eq, and, gte, asc, isNull, notExists, or } from 'drizzle-orm';
 import {
   db,
@@ -36,7 +37,7 @@ import { servableArtistPhotoUrl } from '../lib/artist-photo.js';
 // auth is the only requirement.
 export const watchingRouter = new Hono();
 
-watchingRouter.use('*', clerkMiddleware());
+watchingRouter.use('*', clerkAuth);
 
 // GET /v1/watching — return user's watched upcoming shows
 watchingRouter.get('/', async (ctx) => {

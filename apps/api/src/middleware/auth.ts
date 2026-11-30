@@ -6,9 +6,10 @@ const verifyClerk = clerkMiddleware();
 
 // clerkAuth: verifies the JWT from `Authorization: Bearer <token>` and sets
 // `clerkAuth` on the context. Once per request: several routers share a mount
-// (four at /v1/me, two at /v1/users) and each declares its own auth, so a later
-// one finds the context already set and skips the second verify (lane 9d
-// finding 5). Hono's own clerkMiddleware has no such check.
+// (/v1/me, /v1/users, /v1/artists, /v1/events) and each declares its own auth,
+// so a later one finds the context already set and skips the second verify
+// (lane 9d finding 5). Hono's own clerkMiddleware has no such check, so every
+// route uses this one, never clerkMiddleware() directly.
 export const clerkAuth: MiddlewareHandler = async (ctx, next) => {
   if (ctx.get('clerkAuth')) {
     await next();

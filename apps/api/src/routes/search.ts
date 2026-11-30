@@ -1,5 +1,6 @@
 import { Hono } from 'hono';
-import { clerkMiddleware, getAuth } from '@hono/clerk-auth';
+import { getAuth } from '@hono/clerk-auth';
+import { clerkAuth } from '../middleware/auth.js';
 import { z } from 'zod';
 import {
   db,
@@ -309,11 +310,11 @@ const searchMbArtists = async (
 };
 
 // GET /v1/search/artists?q= — artists with their own page, no auth required.
-// clerkMiddleware() verifies any bearer JWT locally (no network/DB cost) so a
+// clerkAuth verifies any bearer JWT locally (no network/DB cost) so a
 // signed-in caller gets `following` stamped on each row; anonymous requests
 // pass straight through, skip the follow query, and read `following: false`.
 // The route stays PUBLIC — never mount requireAuth here.
-searchRouter.get('/artists', clerkMiddleware(), async (ctx) => {
+searchRouter.get('/artists', clerkAuth, async (ctx) => {
   const parsed = artistSearchQuerySchema.safeParse(ctx.req.query('q'));
   if (!parsed.success) {
     return ctx.json({ success: false, error: 'Invalid search query' }, 400);

@@ -1,6 +1,7 @@
 import { Hono } from 'hono';
 import type { Context } from 'hono';
-import { clerkMiddleware, getAuth } from '@hono/clerk-auth';
+import { getAuth } from '@hono/clerk-auth';
+import { clerkAuth } from '../middleware/auth.js';
 import { zValidator } from '@hono/zod-validator';
 import { validationHook } from '../lib/validator.js';
 import { containsPattern } from '../lib/escape-like.js';
@@ -142,12 +143,12 @@ function dayCountBetween(from: string, to: string): number {
 export const eventsRouter = new Hono();
 
 // GET /v1/events — public event listing with filters and pagination.
-// clerkMiddleware() verifies any bearer JWT locally (no network/DB cost) so
+// clerkAuth verifies any bearer JWT locally (no network/DB cost) so
 // signed-in requests can opt into the following scope; anonymous requests pass
 // straight through and skip every per-user query.
 eventsRouter.get(
   '/',
-  clerkMiddleware(),
+  clerkAuth,
   zValidator('query', listEventsSchema, validationHook),
   async (ctx) => {
     const {
@@ -470,7 +471,7 @@ function markViewerScoped(ctx: Context, isAuthed: boolean): void {
 }
 
 // GET /v1/events/:id — single event with venue and watching count
-eventsRouter.get('/:id', clerkMiddleware(), async (ctx) => {
+eventsRouter.get('/:id', clerkAuth, async (ctx) => {
   const rawId = ctx.req.param('id');
   const parsed = idSchema.safeParse(rawId);
   if (!parsed.success)
@@ -1193,7 +1194,7 @@ eventsRouter.get('/:id', clerkMiddleware(), async (ctx) => {
 // Returns up to 3 events excluding the source event, ordered by date asc.
 // Optional auth, matching the sibling '/:id' handler: signed-out callers get the
 // same panel, minus the per-row watch state.
-eventsRouter.get('/:id/related', clerkMiddleware(), async (ctx) => {
+eventsRouter.get('/:id/related', clerkAuth, async (ctx) => {
   const rawId = ctx.req.param('id');
   const parsed = idSchema.safeParse(rawId);
   if (!parsed.success)
@@ -1326,7 +1327,7 @@ eventsRouter.get('/:id/related', clerkMiddleware(), async (ctx) => {
 // returns 401 without one, so the surface renders nothing (#794 owns relaxing
 // this). The response is viewer-specific — the caller is excluded from their own
 // roster — so it must never land in a shared cache.
-eventsRouter.get('/:id/watchers', clerkMiddleware(), async (ctx) => {
+eventsRouter.get('/:id/watchers', clerkAuth, async (ctx) => {
   const parsed = idSchema.safeParse(ctx.req.param('id'));
   if (!parsed.success)
     return ctx.json({ success: false, error: 'Event not found' }, 404);
@@ -1360,7 +1361,7 @@ eventsRouter.get('/:id/watchers', clerkMiddleware(), async (ctx) => {
 });
 
 // POST /v1/events/:id/watch — opt in to watching
-eventsRouter.post('/:id/watch', clerkMiddleware(), async (ctx) => {
+eventsRouter.post('/:id/watch', clerkAuth, async (ctx) => {
   const authInfo = getAuth(ctx);
   if (!authInfo?.userId)
     return ctx.json({ success: false, error: 'Unauthorized' }, 401);
@@ -1408,7 +1409,7 @@ eventsRouter.post('/:id/watch', clerkMiddleware(), async (ctx) => {
 });
 
 // DELETE /v1/events/:id/watch — opt out of watching
-eventsRouter.delete('/:id/watch', clerkMiddleware(), async (ctx) => {
+eventsRouter.delete('/:id/watch', clerkAuth, async (ctx) => {
   const authInfo = getAuth(ctx);
   if (!authInfo?.userId)
     return ctx.json({ success: false, error: 'Unauthorized' }, 401);

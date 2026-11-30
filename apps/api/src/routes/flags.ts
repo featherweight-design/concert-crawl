@@ -1,4 +1,5 @@
-import { clerkMiddleware, getAuth } from '@hono/clerk-auth';
+import { getAuth } from '@hono/clerk-auth';
+import { clerkAuth } from '../middleware/auth.js';
 import { Hono } from 'hono';
 
 import {
@@ -12,7 +13,7 @@ export const flagsRouter = new Hono();
 // Verifies a bearer token if there is one, and never rejects: a missing or bad
 // token is just a signed-out visitor. Without it `getAuth` has nothing to read
 // and every caller would get the signed-out map.
-flagsRouter.use('*', clerkMiddleware());
+flagsRouter.use('*', clerkAuth);
 
 // Open to logged-out visitors on purpose: their surfaces need an answer too,
 // and the keys are in the client bundle regardless. The answer depends on who
