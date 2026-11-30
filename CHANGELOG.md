@@ -1,3 +1,17 @@
+# [1.588.0](https://github.com/featherweight-design/concert-crawl/compare/v1.587.0...v1.588.0) (2026-11-30)
+
+
+### Bug Fixes
+
+* **admin:** code-review findings on the health grid ([acacf7b](https://github.com/featherweight-design/concert-crawl/commit/acacf7b6ee482e2d64fd7a5481243fd40cdc2da7))
+* **deps:** override handlebars, fast-uri, js-yaml and brace-expansion past their advisories ([3d0795e](https://github.com/featherweight-design/concert-crawl/commit/3d0795e0aa4fb67304c43c1bb840937fd1bc7ef7))
+
+
+### Features
+
+* **admin:** blocked line reads the block, hidden row per addendum 7 (items 1-3) ([a680731](https://github.com/featherweight-design/concert-crawl/commit/a6807314dd2e15d86606a3470198acece9b3b304))
+* **admin:** health no-budget state and venue groups (g5, g6) ([8df1df9](https://github.com/featherweight-design/concert-crawl/commit/8df1df9d529e3c4878fbf40e6e17047c698872ce))
+
 # [1.587.0](https://github.com/featherweight-design/concert-crawl/compare/v1.586.2...v1.587.0) (2026-11-30)
 
 
