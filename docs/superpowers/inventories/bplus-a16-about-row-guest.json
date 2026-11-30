@@ -1,6 +1,6 @@
 {
   "feature": "B+ addendum 16: About in the guest account menu",
-  "note": "Board: design/design_handoff_bplus_redesign/addendum-16/02-signed-out. Signed out, fresh context, so the pill shows. Guests land on / (/events signs in first).",
+  "note": "Board: design/design_handoff_bplus_redesign/addendum-16/02-signed-out. Signed out, fresh context, so the pill shows. Guests open it on /about (/ is the landing page, /events signs in first). The settle waits out dev-server hydration before the press.",
   "signedOut": true,
   "widths": [
     {
@@ -24,11 +24,12 @@
   "rows": [
     {
       "id": "guest-menu-about-new",
-      "label": "Guest account menu: About row with New, between How it works and Terms; static footer",
+      "label": "Guest account menu: About row between How it works and Terms, seen on /about so no pill; static footer",
       "steps": [
         {
-          "goto": "/",
-          "wait": "button[aria-label^=\"Account menu\"]:visible"
+          "goto": "/about",
+          "wait": "button[aria-label^=\"Account menu\"]:visible",
+          "settle": 8000
         },
         {
           "click": "button[aria-label^=\"Account menu\"]:visible",
