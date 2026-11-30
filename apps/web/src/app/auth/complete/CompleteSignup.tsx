@@ -11,8 +11,11 @@ import { completeSignup } from './actions';
  * script sends: a prefetch of the URL in the visitor's own browser (a Link
  * prefetch, a speculation rule) loads the page and spends nothing. The action
  * ends in a redirect, which Next follows. Until then, and if the action
- * throws, the visitor sees the auth loading state, whose own timeout offers a
- * full reload that runs the hand-off again.
+ * throws, the visitor sees the auth loading state. Its own timeout swaps in the
+ * sign-in "unavailable" screen, worded for a blocked auth script rather than a
+ * failed hand-off, whose reload runs the hand-off again. A second run (that
+ * reload, or a second tab) is harmless: the redeem answers 409 and the
+ * destination is the same.
  */
 export const CompleteSignup = ({ returnTo }: { returnTo: string | null }) => {
   // React runs effects twice in development; the hand-off must go once.

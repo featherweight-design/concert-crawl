@@ -16,11 +16,11 @@
  * nothing anyone notices.
  *
  * `stamped` is the done-stamp from `useMarkOnboarded`: it settles on the
- * stamp's answer, and the cookie is written only once that answer is OK. The
- * unload waits for it, but never longer than `STAMP_WAIT_MS`: a slow write must
- * not hold the person on the tour. Past the bound the page goes anyway; the
- * request is keepalive, so the stamp still lands, and until the token carries
- * it the proxy may show the tour once more.
+ * stamp's answer, and the cookie is made long-lived only once that answer is
+ * OK. The unload waits for it, but never longer than `STAMP_WAIT_MS`: a slow
+ * write must not hold the person on the tour. Past the bound the page goes
+ * anyway, through on the session cookie the hook set at once; the request is
+ * keepalive, so the stamp still lands.
  */
 export const STAMP_WAIT_MS = 4000;
 

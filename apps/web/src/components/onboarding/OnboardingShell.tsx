@@ -440,9 +440,9 @@ export function OnboardingShell({
       // anyone who comes back from the account menu in the same session.
       clearPicks(SEARCH_PICKS_KEY);
       clearPicks(STEP_INDEX_KEY);
-      // Marked done before leaving (the cookie once the stamp is confirmed),
-      // so the proxy lets the visitor through on the very next request. A full
-      // load, never `router.push`, once the stamp answers: see `leaveTour`.
+      // Marked done before leaving (the session cookie at once), so the proxy
+      // lets the visitor through on the very next request. A full load, never
+      // `router.push`, once the stamp answers: see `leaveTour`.
       void leaveTour(finishHref, markOnboarded());
       return;
     }

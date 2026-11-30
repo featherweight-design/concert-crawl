@@ -88,8 +88,8 @@ export const SkipRail = ({ mode }: { mode: SkipMode }) => {
   // memory, so a plain press leaves through `leaveTour`, a full load once the
   // done-stamp answers. A modified or middle click opens a new tab and leaves
   // this page alive, so it keeps the browser's own handling and is only marked
-  // (onAuxClick covers the middle button, which fires no click); that tab can
-  // load before the stamp answers and show the tour once more.
+  // (onAuxClick covers the middle button, which fires no click). The session
+  // cookie is set at once, so that tab gets through before the stamp answers.
   const mark = (): Promise<void> => {
     dropPickMirrors();
     return markOnboarded();
