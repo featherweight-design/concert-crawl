@@ -11,11 +11,10 @@ import { createHmac, timingSafeEqual } from 'node:crypto';
 
 // Families with a signed one-click unsubscribe.
 //
-// 'billing' is deliberately absent. Receipts, dunning, card-expiring, and
-// cancellation notices are transactional messages about an existing payment
-// relationship: CAN-SPAM exempts them, and suppressing a dunning notice would
-// cause the silent involuntary churn it was written to prevent. A user who
-// wants no billing mail cancels the subscription, which stops it at source.
+// 'billing' is deliberately absent. Receipts, dunning and cancellation notices
+// are transactional mail about a payment relationship: CAN-SPAM exempts them,
+// so they carry no unsubscribe. Nothing has sent them since going free
+// (2026-11-10); if billing mail ever returns, it stays out for that reason.
 //
 // 'product' covered win-back, gifting-ending-notice and welcome-gifted. Those
 // templates were retired 2026-11-10 (go-free) and nothing sends the family any
