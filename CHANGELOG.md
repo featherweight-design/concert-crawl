@@ -1,3 +1,11 @@
+## [1.604.1](https://github.com/featherweight-design/concert-crawl/compare/v1.604.0...v1.604.1) (2026-11-30)
+
+
+### Bug Fixes
+
+* **ci:** name the vercel message on a real cancel, pin the skipped-deadline case ([efedde1](https://github.com/featherweight-design/concert-crawl/commit/efedde14b3f3d68c315a0af2736ca8199c3b78e5))
+* **ci:** staging wait reads a Vercel ignored-build skip as benign, not cancelled ([4ccb4cd](https://github.com/featherweight-design/concert-crawl/commit/4ccb4cd1fb58cf75305287895129515e1c58d266))
+
 # [1.604.0](https://github.com/featherweight-design/concert-crawl/compare/v1.603.0...v1.604.0) (2026-11-30)
 
 
