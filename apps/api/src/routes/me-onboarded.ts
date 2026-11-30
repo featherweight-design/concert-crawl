@@ -37,6 +37,11 @@ meOnboardedRouter.post(
     if (!userId) {
       return ctx.json({ success: false, error: 'Unauthorized' }, 401);
     }
+    const secretKey = process.env['CLERK_SECRET_KEY'];
+    if (!secretKey) {
+      apiLogger.error({ userId }, 'me-onboarded: CLERK_SECRET_KEY not set');
+      return ctx.json({ success: false, error: 'Not configured' }, 503);
+    }
     const { allowed, retryAfterMs } = await checkRateLimit(
       `me-onboarded:${userId}`,
       RATE_LIMIT.limit,
@@ -46,16 +51,14 @@ meOnboardedRouter.post(
       { onStoreError: 'allow', userId },
     );
     if (!allowed) {
-      ctx.header('Retry-After', String(Math.ceil(retryAfterMs / 1000)));
+      ctx.header(
+        'Retry-After',
+        String(Math.max(1, Math.ceil(retryAfterMs / 1000))),
+      );
       return ctx.json(
         { success: false, error: 'Rate limit exceeded. Try again later.' },
         429,
       );
-    }
-    const secretKey = process.env['CLERK_SECRET_KEY'];
-    if (!secretKey) {
-      apiLogger.error({ userId }, 'me-onboarded: CLERK_SECRET_KEY not set');
-      return ctx.json({ success: false, error: 'Not configured' }, 503);
     }
     try {
       const clerkClient = createClerkClient({ secretKey });

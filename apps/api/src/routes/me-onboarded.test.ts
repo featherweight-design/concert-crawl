@@ -7,10 +7,14 @@ const state = vi.hoisted(() => ({
   getUserFails: false,
   updateUserMetadata: vi.fn(),
   rateLimit: { allowed: true, retryAfterMs: 0 },
+  rateLimitCalls: [] as unknown[][],
 }));
 
 vi.mock('../lib/rate-limit.js', () => ({
-  checkRateLimit: () => Promise.resolve(state.rateLimit),
+  checkRateLimit: (...args: unknown[]) => {
+    state.rateLimitCalls.push(args);
+    return Promise.resolve(state.rateLimit);
+  },
 }));
 
 vi.mock('@hono/clerk-auth', () => ({
@@ -48,6 +52,7 @@ beforeEach(() => {
   state.publicMetadata = { role: 'user', plan: 'premium_gifted' };
   state.getUserFails = false;
   state.rateLimit = { allowed: true, retryAfterMs: 0 };
+  state.rateLimitCalls = [];
   state.updateUserMetadata.mockReset().mockResolvedValue({});
 });
 
@@ -90,6 +95,18 @@ describe('POST /v1/me/onboarded', () => {
     const res = await post({ onboardedAt: '2020-01-01T00:00:00.000Z' });
     expect(res.status).toBe(400);
     expect(state.updateUserMetadata).not.toHaveBeenCalled();
+  });
+
+  it('limits per user, ten in ten minutes, and lets a store error through', async () => {
+    await post();
+    expect(state.rateLimitCalls).toEqual([
+      [
+        'me-onboarded:user_1',
+        10,
+        600_000,
+        { onStoreError: 'allow', userId: 'user_1' },
+      ],
+    ]);
   });
 
   it('is 429 with Retry-After past the limit, before any Clerk call', async () => {
