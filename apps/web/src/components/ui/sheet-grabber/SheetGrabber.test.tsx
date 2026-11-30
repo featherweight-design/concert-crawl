@@ -1,3 +1,5 @@
+// @vitest-environment jsdom
+
 import { readdirSync, readFileSync, statSync } from 'node:fs';
 import { join, resolve } from 'node:path';
 import { render } from '@testing-library/react';
@@ -51,7 +53,8 @@ describe('SheetGrabber', () => {
   // Import-equality (addendum 14, 3c): a sheet that drags shows the grabber.
   it('is rendered by every file that uses useSheetDrag', () => {
     const draggers = sourceFiles(SRC).filter((path) => {
-      if (path.endsWith('useSheetDrag.ts')) return false;
+      // The hook itself, and the grabber's own doc comment naming it.
+      if (/(useSheetDrag|SheetGrabber)\.tsx?$/.test(path)) return false;
       return /\buseSheetDrag\(/.test(readFileSync(path, 'utf8'));
     });
     expect(draggers.length).toBeGreaterThanOrEqual(7);
