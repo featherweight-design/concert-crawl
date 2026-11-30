@@ -1,0 +1,23 @@
+{
+  "feature": "Browse · the custom drag-down loader is removed (Hugh's bug report, 2026-11-30)",
+  "note": "Nothing new is drawn: the pull gesture and its pink-wave zone are gone, so Browse opens straight on its page content at every width and the Load more button is the way to more shows. The probe apps/e2e/probes/browse-no-pull-loader.mjs proves the gesture itself (no zone, no cancelled touchmove); this sheet shows the page top is unchanged and carries no empty loader slot. The seeded list is under one page, so Load more is not drawn here.",
+  "widths": [
+    { "label": "phone-320", "width": 320, "height": 700, "touch": true },
+    { "label": "phone", "width": 390, "height": 844, "touch": true },
+    { "label": "sm", "width": 640, "height": 800 },
+    { "label": "desktop", "width": 1300, "height": 900 }
+  ],
+  "rows": [
+    {
+      "id": "browse-top",
+      "label": "Browse, top of the page",
+      "steps": [
+        {
+          "goto": "/events",
+          "wait": "[data-testid=\"event-row\"] >> nth=0",
+          "settle": 1500
+        }
+      ]
+    }
+  ]
+}
