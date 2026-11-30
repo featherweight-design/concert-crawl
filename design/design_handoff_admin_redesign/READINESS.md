@@ -240,3 +240,17 @@ None needs a Design round. Each item below is settled from a drawn pattern or by
 | **6** Fan side | Hugh: Send feedback | **Unblocked** (account menu; edge tab removed at launch). |
 
 Still open: A5 (the seller list, Hugh) and the three addendum proposals (Hugh). None of them blocks a whole PR.
+
+## Addendum 8 audit (2026-11-30): the same-night warning on Add a show
+
+**Verdict: 🟡 Yellow.** No Design gap. Build plan: `docs/superpowers/plans/2026-11-30-admin-addendum-8.md`.
+
+**Supersedes.** Addendum 8 wins over B+ addendum 5's `04/add-show-errors-d` and admin addendum 3's `11/add-a-show-lineup-d` on this card, as its README says. Addendum 3 stays the base shell (the form, its fields and the side panel); only the warning card, the primary's label and the 409 line change.
+
+**Decided (drawn on Design's recommendations).** The primary reads Add anyway while the card shows. Open it drops the draft. A hidden show still warns; a cancelled one never does.
+
+**Eng-side clarifications (Yellow).**
+- The duplicates read needs the first headliner (falling back to the title) and a total count for "See all N". API change, risky route, PR 1.
+- "See all N on Events" needs Events to filter by venue and night. It filters by venue only today, so that link is held for the orchestrator's ruling (recommendation in the plan); the rest ships without it.
+- The toast count is the card's total plus one at save time.
+- All wording is draft and goes through `copy-review`.
