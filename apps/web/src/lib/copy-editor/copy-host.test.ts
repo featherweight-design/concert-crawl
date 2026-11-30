@@ -12,7 +12,7 @@ const SOURCE = `export const DEMO_COPY = {
   list: ['one', 'two'],
   fn: (n: number) => \`\${n} shows\`,
 };
-export const NOT_COPY = { title: 'Leave me' };
+export const OTHER_STUFF = { title: 'Leave me' };
 `;
 
 let dir = '';
@@ -23,6 +23,7 @@ beforeEach(() => {
   dir = mkdtempSync(join(tmpdir(), 'copy-host-'));
   mkdirSync(join(dir, 'src/area/definitions'), { recursive: true });
   writeFileSync(join(dir, 'src/area/definitions/copy.ts'), SOURCE);
+  writeFileSync(join(dir, '.prettierrc'), '{"singleQuote": true}');
   process.chdir(dir);
 });
 afterEach(() => {
@@ -39,7 +40,7 @@ const rowFor = async (suffix: string) => {
 describe('listStrings', () => {
   it('lists only exported *_COPY objects and marks functions read-only', async () => {
     const rows = await listStrings();
-    expect(rows.some((row) => row.key.includes('NOT_COPY'))).toBe(false);
+    expect(rows.some((row) => row.key.includes('OTHER_STUFF'))).toBe(false);
     expect((await rowFor('DEMO_COPY.fn')).readOnly).toBe(true);
     expect((await rowFor('DEMO_COPY.title')).readOnly).toBe(false);
   });
@@ -90,11 +91,12 @@ describe('applyEdits', () => {
     ]);
     expect(result).toEqual({ files: 1, edits: 3 });
     const out = readFileSync(join(dir, 'src/area/definitions/copy.ts'), 'utf8');
-    expect(out).toContain("title: 'Don\\'t miss it'");
+    // Prettier picks the quote with fewer escapes, so an apostrophe moves to double quotes.
+    expect(out).toContain('title: "Don\'t miss it"');
     expect(out).toContain('Over there');
     expect(out).toContain("'deux'");
     expect(out).toContain("'one'");
-    expect(out).toContain("NOT_COPY = { title: 'Leave me' }");
+    expect(out).toContain("OTHER_STUFF = { title: 'Leave me' }");
   });
 
   it('refuses a stale edit, a read-only row and an unknown key', async () => {
