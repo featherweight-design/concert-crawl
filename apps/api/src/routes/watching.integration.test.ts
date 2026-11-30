@@ -199,6 +199,24 @@ describe('GET /v1/watching', () => {
     expect(body.data[0]?.venueSlug).toBe('red-rocks');
   });
 
+  it('leaves out a watched show at a venue that is not active', async () => {
+    setAuth('user_gone');
+    const kept = await seedVenue({ name: 'Open Hall', slug: 'open-hall' });
+    const gone = await seedVenue({
+      name: 'Closed Hall',
+      slug: 'closed-hall',
+      active: false,
+    });
+    const shown = await seedEvent(kept.id, { date: '2099-07-15' });
+    const hidden = await seedEvent(gone.id, { date: '2099-07-16' });
+    await seedUserEvent('user_gone', shown.id, { status: 'watching' });
+    await seedUserEvent('user_gone', hidden.id, { status: 'watching' });
+
+    const res = await app.request('/v1/watching');
+    const body = (await res.json()) as { data: { eventId: string }[] };
+    expect(body.data.map((row) => row.eventId)).toEqual([shown.id]);
+  });
+
   // watchStatus is the price's state; the show's lifecycle is eventStatus.
   it('reads a cancelled show as live, not sold out', async () => {
     setAuth('user_cancelled');
@@ -580,6 +598,42 @@ describe('PUT /v1/watching/:eventId', () => {
     expect(body.success).toBe(true);
     expect(body.data.watching).toBe(true);
     expect(body.data.savedPrice).toBe(75);
+  });
+
+  it('404s a new watch on a show at a venue that is not active', async () => {
+    setAuth('user_toggle_gone');
+    const venue = await seedVenue({
+      name: 'Closed Hall',
+      slug: 'closed-hall',
+      active: false,
+    });
+    const event = await seedEvent(venue.id, { date: '2099-08-01' });
+
+    const res = await app.request(`/v1/watching/${event.id}`, {
+      method: 'PUT',
+    });
+    expect(res.status).toBe(404);
+    const rows = await testDb
+      .select()
+      .from(userEvents)
+      .where(eq(userEvents.eventId, event.id));
+    expect(rows).toHaveLength(0);
+  });
+
+  it('still lets a person drop a watch left at a venue that went away', async () => {
+    setAuth('user_toggle_drop');
+    const venue = await seedVenue({
+      name: 'Closed Hall',
+      slug: 'closed-hall',
+      active: false,
+    });
+    const event = await seedEvent(venue.id, { date: '2099-08-01' });
+    await seedUserEvent('user_toggle_drop', event.id, { status: 'watching' });
+
+    const res = await app.request(`/v1/watching/${event.id}`, {
+      method: 'PUT',
+    });
+    expect((await readToggle(res)).data.watching).toBe(false);
   });
 
   it('toggles off an already-watched event and returns watching=false', async () => {

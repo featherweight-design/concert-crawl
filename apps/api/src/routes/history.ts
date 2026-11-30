@@ -47,6 +47,7 @@ import {
 } from '../lib/price-aggregation/index.js';
 import { parsePrice } from '../lib/price.js';
 import { MT_TIME_ZONE } from '../lib/time.js';
+import { venueShowsVisible } from '../lib/venue-visibility.js';
 import { servableArtistPhotoUrl } from '../lib/artist-photo.js';
 
 const dateLabelFormatter = new Intl.DateTimeFormat('en-US', {
@@ -129,6 +130,7 @@ const loadAttendance = async (userId: string): Promise<Attendance> => {
         eq(userEvents.userId, userId),
         isNotNull(userEvents.attendingAt),
         eq(events.hiddenFromConsumer, false),
+        venueShowsVisible(todayMt()),
         // #1212: event_status has no terminal value, so a past date plus
         // not-cancelled is the definition of "this show happened". Postponed
         // rows stay in — the surviving date row is the one that matters.

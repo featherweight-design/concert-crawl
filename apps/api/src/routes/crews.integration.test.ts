@@ -478,6 +478,69 @@ describe('/v1/crews', () => {
       });
     });
 
+    it('leaves out a show at an inactive venue, in the lists and the card count', async () => {
+      const venue = await seedVenue({
+        name: 'Closed Hall',
+        slug: 'closed-hall',
+        active: false,
+      });
+      const event = await seedEvent(venue.id, { date: dayOffset(5) });
+      for (const userId of [KEEPER, MATE]) {
+        await seedUserEvent(userId, event.id, {
+          status: null,
+          attendingAt: new Date(),
+        });
+      }
+      const crewId = await seedCrew([KEEPER, MATE]);
+      setAuth();
+
+      const detail = (await (
+        await app.request(`/v1/crews/${crewId}`)
+      ).json()) as DetailBody;
+      expect(detail.data.upcoming).toEqual([]);
+      const shows = (await (
+        await app.request(`/v1/crews/${crewId}/shows`)
+      ).json()) as ShowsBody;
+      expect(shows.data.shows).toEqual([]);
+      const list = (await (await app.request('/v1/crews')).json()) as ListBody;
+      expect(
+        list.data.crews.find((crew) => crew.id === crewId)?.upcomingCount,
+      ).toBe(0);
+    });
+
+    it('keeps a past night at an inactive venue but drops one at a removed venue', async () => {
+      const seedNight = async (
+        slug: string,
+        overrides: Parameters<typeof seedVenue>[0],
+      ): Promise<string> => {
+        const venue = await seedVenue({
+          name: `Venue ${slug}`,
+          slug,
+          ...overrides,
+        });
+        const event = await seedEvent(venue.id, { date: dayOffset(-5) });
+        for (const userId of [KEEPER, MATE]) {
+          await seedUserEvent(userId, event.id, {
+            status: null,
+            attendingAt: new Date(),
+          });
+        }
+        return event.id;
+      };
+      const inactive = await seedNight('inactive-night', { active: false });
+      await seedNight('removed-night', {
+        active: false,
+        removedAt: new Date(),
+      });
+      const crewId = await seedCrew([KEEPER, MATE]);
+      setAuth();
+
+      const body = (await (
+        await app.request(`/v1/crews/${crewId}`)
+      ).json()) as DetailBody;
+      expect(body.data.nights.map((show) => show.eventId)).toEqual([inactive]);
+    });
+
     it('drops a past show with exactly one attendee from both lists', async () => {
       await seedShow(dayOffset(-5), [KEEPER], 'solo-past');
       const crewId = await seedCrew([KEEPER, MATE]);

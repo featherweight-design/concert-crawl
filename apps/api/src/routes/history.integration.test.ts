@@ -247,6 +247,38 @@ describe('GET /v1/history', () => {
     expect(body.data.past).toHaveLength(1);
   });
 
+  it('drops an upcoming show at an inactive venue, and a past one only at a removed venue', async () => {
+    setAuth();
+    await seedSupporter();
+    const open = await seedVenue({ slug: 'open-hall' });
+    const inactive = await seedVenue({ slug: 'inactive-hall', active: false });
+    const removed = await seedVenue({
+      slug: 'removed-hall',
+      active: false,
+      removedAt: new Date(),
+    });
+    const attend = async (venueId: string, date: string): Promise<string> => {
+      const event = await seedEvent(venueId, { date });
+      await seedUserEvent(USER_ID, event.id, { attendingAt: ATTENDED });
+      return event.id;
+    };
+    const upcomingOpen = await attend(open.id, '2099-01-01');
+    await attend(inactive.id, '2099-01-02');
+    await attend(removed.id, '2099-01-03');
+    const pastOpen = await attend(open.id, '2026-06-01');
+    // Deactivation alone keeps a past night: it is the person's own record.
+    const pastInactive = await attend(inactive.id, '2026-06-02');
+    await attend(removed.id, '2026-06-03');
+
+    const body = await getHistory();
+    expect(body.data.upcoming.map((row) => row.eventId)).toEqual([
+      upcomingOpen,
+    ]);
+    expect(body.data.past.map((row) => row.eventId).sort()).toEqual(
+      [pastOpen, pastInactive].sort(),
+    );
+  });
+
   it('puts a future attended show in upcoming, not past (#1357)', async () => {
     setAuth();
     await seedSupporter();
