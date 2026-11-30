@@ -1760,6 +1760,7 @@ export const ADMIN_COPY = {
       test: {
         title: 'Test crawl',
         idle: 'Enter the calendar page link, then test it.',
+        idleFeed: 'Pick a seller and enter the venue ID, then test it.',
         running: 'Running',
         runningTitle: (venue: string) => `Testing ${venue}…`,
         runningSub: 'The real crawler, at the real pace. About 10 seconds.',
@@ -1786,6 +1787,17 @@ export const ADMIN_COPY = {
         timedOut: 'The test is taking longer than usual. Test again.',
       },
       via: { html: 'HTML', jsonLd: 'JSON-LD', haiku: 'Haiku' },
+      // A feed test reads the seller's own data, so it names the seller.
+      viaFeed: (seller: string) => `the ${seller} feed`,
+      feedNone: {
+        badge: 'Test found no shows',
+        sub: (seller: string, ms: number | undefined) =>
+          ms === undefined
+            ? seller
+            : `${seller} · ${Math.max(1, Math.round(ms / 1000))} s`,
+        body: (seller: string, id: string) =>
+          `${seller} has no calendar for venue ID ${id}. Check the ID in the widget, or read the calendar page instead.`,
+      },
       robots: {
         badge: 'Stopped',
         title: 'robots.txt asks us not to read this page',

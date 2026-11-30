@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import type { TestCrawlResult } from '@concert-crawl/types';
 import { ApiError } from '@/lib/api';
 import {
+  feedSellerOfStrategy,
   pendingTriggerOf,
   testRefusalOf,
   testStateOf,
@@ -74,5 +75,15 @@ describe('testStateOf', () => {
 
   it('calls a trigger with no result failed', () => {
     expect(testStateOf(null).kind).toBe('failed');
+  });
+});
+
+describe('feedSellerOfStrategy', () => {
+  it('names the seller of a platform strategy and nothing else', () => {
+    expect(feedSellerOfStrategy('platform:venuepilot')).toBe('venuepilot');
+    expect(feedSellerOfStrategy('platform:aeg')).toBe('aeg');
+    expect(feedSellerOfStrategy('platform:detail-page')).toBeNull();
+    expect(feedSellerOfStrategy('jsonld')).toBeNull();
+    expect(feedSellerOfStrategy(null)).toBeNull();
   });
 });
