@@ -1,3 +1,17 @@
+# [1.601.0](https://github.com/featherweight-design/concert-crawl/compare/v1.600.0...v1.601.0) (2026-11-30)
+
+
+### Bug Fixes
+
+* **web:** offline shortcuts price from the tier headline only ([71fa467](https://github.com/featherweight-design/concert-crawl/commit/71fa46749acb61b1e5fe05d4edfd4393036a1b1e))
+* **web:** passport card review fixes ([676a90e](https://github.com/featherweight-design/concert-crawl/commit/676a90eab4dd127e0a85612bd317a0e6620462da))
+
+
+### Features
+
+* **admin:** gone-live guide line gets a status mark, a link and an agreeing Waiting on ([9888775](https://github.com/featherweight-design/concert-crawl/commit/9888775ca7cd67f45243e3c3cfc6d9245ca6dcc9))
+* **web:** redraw the passport share image as the booklet card ([6f3fe5c](https://github.com/featherweight-design/concert-crawl/commit/6f3fe5c012d53a5b41342c2e9188761611717878))
+
 # [1.600.0](https://github.com/featherweight-design/concert-crawl/compare/v1.599.0...v1.600.0) (2026-11-30)
 
 
