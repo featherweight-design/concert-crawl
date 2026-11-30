@@ -301,6 +301,10 @@ describe('runSpotifyWeekly — digest phase (§8.1 phase 1)', () => {
       canonicalArtist: 'geese',
       date: '2026-07-23',
       showTime: '20:00:00',
+      // Not https, so the row falls back to the genre tile; the lead bucketed
+      // genre (indie) colours it, skipping the unbucketed one before it.
+      imageUrl: 'http://images.example/geese.jpg',
+      genre: ['not-a-genre', 'indie'],
     });
     await testDb.insert(userEvents).values({
       userId: USER,
@@ -319,6 +323,8 @@ describe('runSpotifyWeekly — digest phase (§8.1 phase 1)', () => {
     // Watching only on the show this user watches; the other row is a tile.
     expect(html.match(/>Watching</g)).toHaveLength(1);
     expect(html).toContain('role="img" aria-label="Geese"');
+    expect(html).not.toContain('http://images.example/geese.jpg');
+    expect(html).toContain('cc-gi-indie');
   });
 
   it('counts a failed send as digestFailures, not digestSent', async () => {

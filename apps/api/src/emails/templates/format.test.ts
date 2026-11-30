@@ -25,6 +25,7 @@ describe('formatShowTime', () => {
     expect(formatShowTime(null)).toBeNull();
     expect(formatShowTime('soon')).toBeNull();
     expect(formatShowTime('25:00:00')).toBeNull();
+    expect(formatShowTime('12:99:00')).toBeNull();
   });
 });
 

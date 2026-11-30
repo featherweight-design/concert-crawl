@@ -55,8 +55,8 @@ export const escapeHtml = (value: string): string =>
     .replaceAll("'", '&#39;');
 
 // ── shell copy ───────────────────────────────────────────────
-// DRAFT strings from COPY.md (`shell.*`, `dg.off`, `inv.footer`); the copy
-// pass happens after this PR.
+// Strings from COPY.md (`shell.*`, `dg.off`, `inv.footer`), copy-reviewed in
+// emails PR 1a.
 export const SHELL_COPY = {
   settings: 'Email settings',
   digestOff: 'Turn off the weekly digest',

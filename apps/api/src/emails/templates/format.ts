@@ -46,7 +46,7 @@ export const formatShowTime = (hms: string | null): string | null => {
   if (match === null) return null;
   const hour = Number(match[1]);
   const minute = match[2];
-  if (hour > 23) return null;
+  if (hour > 23 || Number(minute) > 59) return null;
   const suffix = hour >= 12 ? 'PM' : 'AM';
   const hour12 = hour % 12 === 0 ? 12 : hour % 12;
   return minute === '00'
