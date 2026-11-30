@@ -1,7 +1,8 @@
 // apps/api/src/routes/me-push.ts
 // Web push (#971): subscribe / unsubscribe / preferences endpoints.
 import { Hono } from 'hono';
-import { clerkMiddleware, getAuth } from '@hono/clerk-auth';
+import { getAuth } from '@hono/clerk-auth';
+import { clerkAuth } from '../middleware/auth.js';
 import { zValidator } from '@hono/zod-validator';
 import { validationHook } from '../lib/validator.js';
 import { and, eq, sql } from 'drizzle-orm';
@@ -16,7 +17,7 @@ import { idSchema } from '../lib/id-schema.js';
 
 export const mePushRouter = new Hono();
 
-mePushRouter.use('*', clerkMiddleware());
+mePushRouter.use('*', clerkAuth);
 
 const subscribeSchema = z.object({
   endpoint: z.string().url(),

@@ -2,8 +2,20 @@ import { clerkMiddleware, getAuth } from '@hono/clerk-auth';
 import type { Context, MiddlewareHandler, Next } from 'hono';
 import { hasServiceKey } from '../lib/service-key.js';
 
-// Initialize Clerk middleware — verifies JWT from Authorization: Bearer <token>
-export const clerkAuth = clerkMiddleware();
+const verifyClerk = clerkMiddleware();
+
+// clerkAuth: verifies the JWT from `Authorization: Bearer <token>` and sets
+// `clerkAuth` on the context. Once per request: several routers share a mount
+// (four at /v1/me, two at /v1/users) and each declares its own auth, so a later
+// one finds the context already set and skips the second verify (lane 9d
+// finding 5). Hono's own clerkMiddleware has no such check.
+export const clerkAuth: MiddlewareHandler = async (ctx, next) => {
+  if (ctx.get('clerkAuth')) {
+    await next();
+    return;
+  }
+  await verifyClerk(ctx, next);
+};
 
 // serviceOrClerkAuth — allows requests that carry a valid INTERNAL_API_SECRET
 // service key header (Next.js SSR calling public endpoints) without requiring a

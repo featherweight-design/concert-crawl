@@ -1,5 +1,5 @@
 import { Hono } from 'hono';
-import { clerkMiddleware, getAuth } from '@hono/clerk-auth';
+import { getAuth } from '@hono/clerk-auth';
 import { zValidator } from '@hono/zod-validator';
 import { z } from 'zod';
 import { and, asc, desc, eq, inArray, isNull, like, ne, or } from 'drizzle-orm';
@@ -19,7 +19,7 @@ import type {
   FollowedArtist,
 } from '@concert-crawl/types';
 import { loadNextShowByCanonical } from '../lib/artist-follows.js';
-import { requireSignedIn } from '../middleware/auth.js';
+import { clerkAuth, requireSignedIn } from '../middleware/auth.js';
 import { checkRateLimit } from '../lib/rate-limit.js';
 import { servableArtistPhotoUrl } from '../lib/artist-photo.js';
 
@@ -37,7 +37,7 @@ import { servableArtistPhotoUrl } from '../lib/artist-photo.js';
  */
 export const artistFollowsRouter = new Hono();
 
-artistFollowsRouter.use('*', clerkMiddleware());
+artistFollowsRouter.use('*', clerkAuth);
 
 const slugParamSchema = z.object({
   slug: z
@@ -411,7 +411,7 @@ artistFollowsRouter.delete(
  */
 export const meArtistFollowsRouter = new Hono();
 
-meArtistFollowsRouter.use('*', clerkMiddleware());
+meArtistFollowsRouter.use('*', clerkAuth);
 
 /**
  * GET /v1/me/artist-follows — the viewer's follows, newest first, each with

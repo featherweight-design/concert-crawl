@@ -197,6 +197,8 @@ describe('SkipRail — three weights, one position (#794)', () => {
       expect(markOnboarded).toHaveBeenCalledTimes(1);
     });
 
+    // Lane 9d finding 1: `auxclick` fires for the right button too, which
+    // opens a context menu and leaves the tour, on both links.
     it('does not mark it on a right-click', () => {
       render(<SkipRail mode={{ kind: 'default', href: '/events' }} />);
       fireEvent(
@@ -204,6 +206,23 @@ describe('SkipRail — three weights, one position (#794)', () => {
         new MouseEvent('auxclick', { bubbles: true, button: 2 }),
       );
       expect(markOnboarded).not.toHaveBeenCalled();
+    });
+
+    it('does not mark it on a right-click of the mid-intent link', () => {
+      render(
+        <SkipRail
+          mode={{
+            kind: 'mid-intent',
+            href: '/events/e1',
+            destinationLabel: 'Tigers Jaw',
+          }}
+        />,
+      );
+      const link = screen.getByRole('link', { name: /tigers jaw/i });
+      fireEvent(link, new MouseEvent('auxclick', { bubbles: true, button: 2 }));
+      expect(markOnboarded).not.toHaveBeenCalled();
+      fireEvent(link, new MouseEvent('auxclick', { bubbles: true, button: 1 }));
+      expect(markOnboarded).toHaveBeenCalledTimes(1);
     });
 
     it('marks it from the menu entry and the mid-intent link too', () => {

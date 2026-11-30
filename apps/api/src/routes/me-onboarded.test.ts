@@ -4,7 +4,9 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 const state = vi.hoisted(() => ({
   userId: 'user_1' as string | null,
   publicMetadata: {} as Record<string, unknown>,
+  sessionClaims: undefined as unknown,
   getUserFails: false,
+  getUserCalls: 0,
   updateUserMetadata: vi.fn(),
   rateLimit: { allowed: true, retryAfterMs: 0 },
   rateLimitCalls: [] as unknown[][],
@@ -20,16 +22,21 @@ vi.mock('../lib/rate-limit.js', () => ({
 vi.mock('@hono/clerk-auth', () => ({
   clerkMiddleware: () => async (_ctx: unknown, next: () => Promise<void>) =>
     next(),
-  getAuth: () => (state.userId ? { userId: state.userId } : null),
+  getAuth: () =>
+    state.userId
+      ? { userId: state.userId, sessionClaims: state.sessionClaims }
+      : null,
 }));
 
 vi.mock('@clerk/backend', () => ({
   createClerkClient: () => ({
     users: {
-      getUser: () =>
-        state.getUserFails
+      getUser: () => {
+        state.getUserCalls += 1;
+        return state.getUserFails
           ? Promise.reject(new Error('clerk down'))
-          : Promise.resolve({ publicMetadata: state.publicMetadata }),
+          : Promise.resolve({ publicMetadata: state.publicMetadata });
+      },
       updateUserMetadata: state.updateUserMetadata,
     },
   }),
@@ -50,7 +57,9 @@ beforeEach(() => {
   vi.stubEnv('CLERK_SECRET_KEY', 'sk_test_x');
   state.userId = 'user_1';
   state.publicMetadata = { role: 'user', plan: 'premium_gifted' };
+  state.sessionClaims = undefined;
   state.getUserFails = false;
+  state.getUserCalls = 0;
   state.rateLimit = { allowed: true, retryAfterMs: 0 };
   state.rateLimitCalls = [];
   state.updateUserMetadata.mockReset().mockResolvedValue({});
@@ -66,6 +75,31 @@ describe('POST /v1/me/onboarded', () => {
     expect(state.updateUserMetadata).toHaveBeenCalledWith('user_1', {
       publicMetadata: { onboardedAt: json.data.onboardedAt },
     });
+  });
+
+  // Lane 9d finding 6: a token that already carries the stamp costs no Clerk
+  // call at all, and no rate-limit slot.
+  it('answers from a stamped token with no Clerk call', async () => {
+    state.sessionClaims = {
+      metadata: { onboardedAt: '2026-11-01T00:00:00.000Z' },
+    };
+    const res = await post();
+    expect(res.status).toBe(200);
+    expect(await res.json()).toEqual({
+      success: true,
+      data: { onboardedAt: '2026-11-01T00:00:00.000Z' },
+    });
+    expect(state.getUserCalls).toBe(0);
+    expect(state.updateUserMetadata).not.toHaveBeenCalled();
+    expect(state.rateLimitCalls).toHaveLength(0);
+  });
+
+  it('reads Clerk when the token carries a malformed stamp', async () => {
+    state.sessionClaims = { metadata: { onboardedAt: 'yesterday' } };
+    const res = await post();
+    expect(res.status).toBe(200);
+    expect(state.getUserCalls).toBe(1);
+    expect(state.updateUserMetadata).toHaveBeenCalledTimes(1);
   });
 
   it('keeps the first stamp on a repeat call', async () => {

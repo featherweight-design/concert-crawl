@@ -1,6 +1,7 @@
 // apps/api/src/routes/users.ts
 import { Hono } from 'hono';
-import { clerkMiddleware, getAuth } from '@hono/clerk-auth';
+import { getAuth } from '@hono/clerk-auth';
+import { clerkAuth } from '../middleware/auth.js';
 import {
   eq,
   count,
@@ -58,7 +59,7 @@ import { servableArtistPhotoUrl } from '../lib/artist-photo.js';
 
 export const usersRouter = new Hono();
 
-usersRouter.use('*', clerkMiddleware());
+usersRouter.use('*', clerkAuth);
 
 const secretKey = process.env['CLERK_SECRET_KEY'] ?? '';
 const clerkClient = createClerkClient({ secretKey });

@@ -9,7 +9,8 @@
 // muting stay open so a lapsed creator keeps every crew they already made.
 
 import { Hono } from 'hono';
-import { clerkMiddleware, getAuth } from '@hono/clerk-auth';
+import { getAuth } from '@hono/clerk-auth';
+import { clerkAuth } from '../middleware/auth.js';
 import { and, asc, desc, eq, gt, gte, inArray, isNull, sql } from 'drizzle-orm';
 import { z } from 'zod';
 import {
@@ -94,7 +95,7 @@ export const crewsRouter = new Hono();
 // the 401, and never advertises a feature customers cannot reach.
 crewsRouter.use('*', requireFlag('crews'));
 
-crewsRouter.use('*', clerkMiddleware());
+crewsRouter.use('*', clerkAuth);
 
 // GET /v1/crews — every crew the caller belongs to.
 crewsRouter.get('/', async (ctx) => {

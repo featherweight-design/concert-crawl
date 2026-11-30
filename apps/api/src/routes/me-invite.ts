@@ -7,7 +7,7 @@
 // link from its own origin). A revoked code is returned as revoked, never
 // replaced, so turning it off sticks.
 import { Hono } from 'hono';
-import { clerkMiddleware, getAuth } from '@hono/clerk-auth';
+import { getAuth } from '@hono/clerk-auth';
 import { and, count, desc, eq, isNull, or } from 'drizzle-orm';
 import { z } from 'zod';
 import {
@@ -17,7 +17,7 @@ import {
   userProfiles,
 } from '@concert-crawl/db';
 import type { MeInviteResponse } from '@concert-crawl/types';
-import { requireAuth } from '../middleware/auth.js';
+import { clerkAuth, requireAuth } from '../middleware/auth.js';
 import { checkRateLimit } from '../lib/rate-limit.js';
 import { apiLogger } from '../lib/logger.js';
 import {
@@ -59,7 +59,7 @@ export const meInviteResponseSchema = z
 
 export const meInviteRouter = new Hono();
 
-meInviteRouter.use('*', clerkMiddleware());
+meInviteRouter.use('*', clerkAuth);
 
 const findMemberCode = async (userId: string) => {
   const [row] = await db

@@ -1,5 +1,6 @@
 import { Hono } from 'hono';
-import { clerkMiddleware, getAuth } from '@hono/clerk-auth';
+import { getAuth } from '@hono/clerk-auth';
+import { clerkAuth } from '../middleware/auth.js';
 import { collectUserData } from '../lib/user-data.js';
 import { checkRateLimit } from '../lib/rate-limit.js';
 
@@ -8,7 +9,7 @@ export const usersExportRouter = new Hono();
 // The app mounts no global Clerk middleware — each authenticated router mounts
 // its own, as usersRouter does. Without this, getAuth returns null and the
 // route 401s for everyone.
-usersExportRouter.use('*', clerkMiddleware());
+usersExportRouter.use('*', clerkAuth);
 
 const EXPORT_WINDOW_MS = 60 * 60 * 1000;
 

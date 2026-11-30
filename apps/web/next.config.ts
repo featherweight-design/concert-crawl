@@ -31,8 +31,13 @@ const config: NextConfig = {
     ...(process.env['VERCEL'] ? { cpus: 2 } : {}),
     webpackMemoryOptimizations: true,
     // The Icon step posts up to three base64 reference images (about 750 KB
-    // each) in one server action; Next's default body limit is 1 MB.
-    serverActions: { bodySizeLimit: '4mb' },
+    // each) in one server action; Next's default body limit is 1 MB. The
+    // limit is global: Next has no per-action setting. So it is the smallest
+    // whole size that fits the API's own cap on that request (venue-glyph.ts,
+    // GLYPH_DRAFT_MAX_BODY_BYTES, 3,016,000 bytes; Next reads 3mb as 3 MiB),
+    // and a body the API would refuse anyway is refused here first (lane 9d
+    // finding 4; next.config.test.ts guards it).
+    serverActions: { bodySizeLimit: '3mb' },
   },
   // The custom auth screens moved from /sign-in/new and /sign-up/new to the
   // stock paths at the cutover (PR 9), so old links and bookmarks follow them.
