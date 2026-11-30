@@ -20,7 +20,7 @@ interface AvatarRingProps {
 /**
  * The B+ avatar: a gradient ring in the user's two colours around a tinted
  * disc with the initial filled by the same gradient. An anonymous profile has
- * no initial to draw, so it keeps the plain dashed placeholder.
+ * no initial to draw, so it wears a neutral ring around the dashed placeholder.
  */
 export const AvatarRing = ({
   handle,
@@ -30,13 +30,36 @@ export const AvatarRing = ({
   cutout,
   washBoth = false,
 }: AvatarRingProps) => {
+  const ring = Math.max(2, Math.round(size / 28));
+
+  // No handle: the same ring and cutout, drawn neutral (addendum 14, 3g), with
+  // the dashed placeholder inside it.
   if (!handle) {
-    return <Avatar handle={null} avatarColor={avatarColor} size={size} />;
+    return (
+      <div
+        aria-hidden="true"
+        data-avatar-ring="neutral"
+        className="flex shrink-0 items-center justify-center rounded-full"
+        style={{
+          width: size,
+          height: size,
+          padding: ring,
+          background:
+            'linear-gradient(135deg, var(--border-strong), var(--fg-muted))',
+          boxShadow: cutout ? `0 0 0 4px ${cutout}` : undefined,
+        }}
+      >
+        <Avatar
+          handle={null}
+          avatarColor={avatarColor}
+          size={size - ring * 2}
+        />
+      </div>
+    );
   }
 
   const { first, second } = avatarPair(avatarColor, avatarSecondColor);
   const fill = `linear-gradient(135deg, var(--${first}), var(--${second}))`;
-  const ring = Math.max(2, Math.round(size / 28));
 
   return (
     <div

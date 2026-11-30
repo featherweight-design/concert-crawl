@@ -1,4 +1,7 @@
+'use client';
+
 import Link from 'next/link';
+import { useUser } from '@clerk/nextjs';
 import { AvatarRing } from './AvatarRing';
 import { avatarPair } from './definitions/styles';
 import { CredChip } from './CredChip';
@@ -55,6 +58,27 @@ const ROLE_BADGE_LABEL: Record<RoleBadge, string> = {
   beta: 'Beta',
 };
 
+// The second line of a no-handle profile: the way out, in the handle's place.
+function PickHandle({ onEdit }: { onEdit: (() => void) | undefined }) {
+  const className =
+    'self-start text-[15px] font-bold focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-signal';
+  const style = { color: 'var(--price-text-signal)' };
+  return onEdit ? (
+    <button
+      type="button"
+      onClick={onEdit}
+      className={`${className} cursor-pointer`}
+      style={style}
+    >
+      {SETTINGS_COPY.pickHandleCta}
+    </button>
+  ) : (
+    <Link href="/me/edit" className={className} style={style}>
+      {SETTINGS_COPY.pickHandleCta}
+    </Link>
+  );
+}
+
 export function ProfileHero({
   handle,
   avatarColor,
@@ -68,10 +92,14 @@ export function ProfileHero({
   onEdit,
 }: ProfileHeroProps) {
   const isAnon = !handle;
+  // The viewer's own first name stands in for the missing handle (addendum 14,
+  // 3g). Read on the client from Clerk, never from the profile payload.
+  const { user } = useUser();
+  const standIn = user?.firstName?.trim() || SETTINGS_COPY.anonymousLabel;
   const isCard = layout === 'card';
   const { first, second } = avatarPair(avatarColor, avatarSecondColor);
   // One colour (second falls back to first) is a solid band, no stripes.
-  const isStriped = first !== second;
+  const isStriped = isAnon || first !== second;
   const stripes = isStriped
     ? 'repeating-linear-gradient(135deg, transparent 0 7px, color-mix(in oklch, var(--fg) 9%, transparent) 7px 8px), '
     : '';
@@ -199,7 +227,9 @@ export function ProfileHero({
         data-striped={isStriped}
         className="relative h-[70px]"
         style={{
-          backgroundImage: `${stripes}linear-gradient(90deg, color-mix(in oklch, var(--${first}) 42%, var(--bg)), color-mix(in oklch, var(--${second}) 42%, var(--bg)))`,
+          backgroundImage: isAnon
+            ? `${stripes}linear-gradient(90deg, color-mix(in oklch, var(--fg-muted) 14%, var(--bg)), color-mix(in oklch, var(--fg-muted) 14%, var(--bg)))`
+            : `${stripes}linear-gradient(90deg, color-mix(in oklch, var(--${first}) 42%, var(--bg)), color-mix(in oklch, var(--${second}) 42%, var(--bg)))`,
         }}
       >
         {onEdit ? (
@@ -241,9 +271,7 @@ export function ProfileHero({
             style={{ fontWeight: 900 }}
           >
             {isAnon ? (
-              <span className="text-fg-muted" style={{ fontWeight: 700 }}>
-                {SETTINGS_COPY.anonymousLabel}
-              </span>
+              standIn
             ) : (
               // The board draws the "@" as heavy and white as the handle.
               <>@{handle}</>
@@ -253,24 +281,15 @@ export function ProfileHero({
           {isCard && credChip}
         </div>
 
-        {isCard ? (
+        {isAnon ? (
+          <PickHandle onEdit={onEdit} />
+        ) : isCard ? (
           cityLine
         ) : (
           <div className="flex flex-wrap items-center gap-x-3 gap-y-1.5">
             {cityLine}
             {credChip}
           </div>
-        )}
-
-        {/* Anonymous inline explainer */}
-        {isAnon && (
-          <p
-            className="text-[12px] leading-relaxed text-fg-subtle"
-            style={{ letterSpacing: '-0.005em' }}
-          >
-            {SETTINGS_COPY.heroAnonLead} <em>{SETTINGS_COPY.anonymousLabel}</em>
-            . {SETTINGS_COPY.heroAnonTail}
-          </p>
         )}
       </div>
     </div>

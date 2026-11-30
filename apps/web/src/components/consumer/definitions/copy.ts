@@ -1316,8 +1316,6 @@ export const CONSUMER_COPY = {
     anonymousExplainer:
       "You're browsing as an anonymous fan. Pick a handle to get credit for the prices you submit (it applies retroactively).",
     heroCredNudge: 'Submit a price to start earning.',
-    heroAnonLead: 'Your prices show as',
-    heroAnonTail: 'Pick a handle if you want credit.',
     heroJoinedLabel: 'joined',
     heroEditButton: 'Edit',
     goingAnonymousWarning:

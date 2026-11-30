@@ -81,7 +81,23 @@ export function Avatar({
       aria-hidden="true"
       data-avatar-edge={isAnonymous ? undefined : edge}
     >
-      {letter}
+      {isAnonymous ? (
+        <svg
+          viewBox="0 0 24 24"
+          width={Math.round(size * 0.5)}
+          height={Math.round(size * 0.5)}
+          fill="none"
+          stroke="currentColor"
+          strokeWidth={1.8}
+          strokeLinecap="round"
+          data-avatar-glyph="person"
+        >
+          <circle cx="12" cy="8" r="3.5" />
+          <path d="M5 20c0-3.9 3.1-6 7-6s7 2.1 7 6" />
+        </svg>
+      ) : (
+        letter
+      )}
     </div>
   );
 }
