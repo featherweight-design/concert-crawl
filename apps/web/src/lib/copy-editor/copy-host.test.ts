@@ -61,6 +61,10 @@ describe('validate', () => {
     expect(validate(title, `${dash} Sam`)).toEqual([]);
     expect(validate(title, dash)).toEqual([]);
     expect(validate(title, `Sam ${dash} Lee`).length).toBeGreaterThan(0);
+    expect(validate(title, `${dash} Sam ${dash} Lee`).length).toBeGreaterThan(
+      0,
+    );
+    expect(validate(title, 'a\u2028b').length).toBeGreaterThan(0);
   });
 
   it('exempts admin copy from the em-dash rule', async () => {

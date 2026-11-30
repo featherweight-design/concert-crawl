@@ -21,9 +21,15 @@ const isEditor: CopyHost['isEditor'] = async () => {
 let rowsOnce: ReturnType<typeof listStrings> | undefined;
 
 const host: CopyHost = {
-  // Rows are re-read per request; the files cannot change within a deployment, so keep one
-  // parse per instance.
-  listStrings: () => (rowsOnce ??= listStrings()),
+  // The files cannot change within a deployment, so parse once per instance. A failed parse
+  // is not kept, so the next request retries.
+  listStrings: () => {
+    rowsOnce ??= listStrings().catch((err: unknown) => {
+      rowsOnce = undefined;
+      throw err;
+    });
+    return rowsOnce;
+  },
   validate,
   // The web process never writes copy files: the import workflow runs applyEdits.
   applyEdits: () =>

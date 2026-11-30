@@ -26,15 +26,16 @@ const noEmDash: Rule = (row, next) => {
   // Admin copy is exempt, as are the two forms CLAUDE.md allows: a whole-string placeholder
   // and a leading dash such as the sign-off.
   if (row.file.includes('/admin/')) return null;
-  if (next === DASH || next.startsWith(`${DASH} `)) return null;
-  return next.includes(DASH) ? 'no em-dashes in copy' : null;
+  const rest = next.startsWith(`${DASH} `) ? next.slice(2) : next;
+  if (rest === DASH) return null;
+  return rest.includes(DASH) ? 'no em-dashes in copy' : null;
 };
 
 const notEmpty: Rule = (_row, next) =>
   next.trim() === '' ? 'text cannot be empty' : null;
 
 const noControlChars: Rule = (_row, next) =>
-  /[\u0000-\u001f\u007f]/.test(next)
+  /[\u0000-\u001f\u007f\u2028\u2029]/.test(next)
     ? 'no line breaks or control characters'
     : null;
 
