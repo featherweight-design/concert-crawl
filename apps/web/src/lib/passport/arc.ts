@@ -19,11 +19,13 @@ const BASE_PERCENT = 0.075;
 const FLOOR_PERCENT = 0.055;
 
 export const fitArtistName = (artist: string): string => {
-  const upper = artist.toUpperCase();
+  // By code point, so an astral character is one letter here and in the
+  // callers' counts, and a cut never splits a surrogate pair.
+  const upper = Array.from(artist.toUpperCase());
   if (upper.length <= MAX_CHARS) {
-    return upper;
+    return upper.join('');
   }
-  const head = upper.slice(0, CUT_AT);
+  const head = upper.slice(0, CUT_AT).join('');
   const space = head.lastIndexOf(' ');
   return `${(space > 0 ? head.slice(0, space) : head).trimEnd()}…`;
 };
@@ -34,6 +36,9 @@ export const arcFontFraction = (charCount: number): number =>
     FLOOR_PERCENT,
     Math.min(BASE_PERCENT, (BASE_PERCENT * BASE_FIT_CHARS) / charCount),
   );
+
+/** The board's 1.5 tracking at its 9.3 arc size, as a fraction of the arc's size. */
+export const ARC_TRACKING = 1.5 / 9.3;
 
 /** The base size, which the booklet's 9.3 / 124 and the share stamp both use. */
 export const ARC_BASE_FRACTION = BASE_PERCENT;

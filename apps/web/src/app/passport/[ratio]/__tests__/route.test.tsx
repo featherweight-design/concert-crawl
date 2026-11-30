@@ -206,6 +206,27 @@ describe('GET /passport/[ratio]', () => {
   );
 
   it(
+    'does not keep or ETag a card whose photo did not come back',
+    async () => {
+      fetchMeMock.mockResolvedValue({
+        ...profile,
+        photoUrl: 'https://img.example.test/avatar.png',
+      });
+      const first = await call('http://localhost/passport/square', 'square');
+      expect(first.status).toBe(200);
+      expect(first.headers.get('Cache-Control')).toBe('no-store');
+      expect(first.headers.get('ETag')).toBeNull();
+
+      const fetchSpy = vi.mocked(globalThis.fetch);
+      fetchSpy.mockClear();
+      await call('http://localhost/passport/square', 'square');
+      // Rendered again rather than served from the cache.
+      expect(fetchSpy).toHaveBeenCalled();
+    },
+    RENDER_TIMEOUT_MS,
+  );
+
+  it(
     'serves a repeat request from the cache and 304s a matching ETag',
     async () => {
       const first = await call('http://localhost/passport/square', 'square');

@@ -1,5 +1,9 @@
 import { useId } from 'react';
-import { arcFontFraction, fitArtistName } from '@/lib/passport/arc';
+import {
+  ARC_TRACKING,
+  arcFontFraction,
+  fitArtistName,
+} from '@/lib/passport/arc';
 import type { HistoryShow } from '@concert-crawl/types';
 import { CONSUMER_COPY } from '@/components/consumer/definitions/copy';
 import { IdentityArt } from '@/components/consumer/identity-art/IdentityArt';
@@ -73,6 +77,7 @@ export function BookletStamp({ show, size, tilt = 0 }: BookletStampProps) {
   const date = stampDateParts(show.date);
   const topId = `bs${uid}t`;
   const artistName = fitArtistName(show.artist);
+  const arcSize = arcFontFraction(Array.from(artistName).length) * VIEWBOX;
   const scale = size / VIEWBOX;
 
   return (
@@ -151,9 +156,9 @@ export function BookletStamp({ show, size, tilt = 0 }: BookletStampProps) {
           data-booklet-artist=""
           fill="var(--stamp-text-ink)"
           fontFamily="var(--font-mono)"
-          fontSize={arcFontFraction(artistName.length) * VIEWBOX}
+          fontSize={arcSize}
           fontWeight={700}
-          letterSpacing={1.5}
+          letterSpacing={arcSize * ARC_TRACKING}
         >
           <textPath href={`#${topId}`} startOffset="50%" textAnchor="middle">
             {artistName}

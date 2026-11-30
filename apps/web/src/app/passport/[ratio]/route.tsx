@@ -20,6 +20,7 @@ import {
   matchesEtag,
   passportCacheKey,
   passportEtag,
+  forgetPassportRender,
   renderOnce,
 } from '@/lib/passport/render-cache';
 import { renderStampImages } from '@/lib/passport/stamp-images';
@@ -83,13 +84,19 @@ const PHOTO_TYPES = ['image/png', 'image/jpeg', 'image/webp'];
  */
 const photoDataUri = async (url: string): Promise<string | null> => {
   try {
+    // Only https, and no redirect: the URL is Clerk's own image host, and a
+    // redirect would send this server somewhere nobody chose.
+    if (new URL(url).protocol !== 'https:') return null;
     const response = await fetch(url, {
+      redirect: 'error',
       signal: AbortSignal.timeout(PHOTO_TIMEOUT_MS),
     });
     const type = response.headers.get('content-type')?.split(';')[0]?.trim();
     if (!response.ok || type === undefined || !PHOTO_TYPES.includes(type)) {
       return null;
     }
+    const length = Number(response.headers.get('content-length'));
+    if (Number.isFinite(length) && length > PHOTO_MAX_BYTES) return null;
     const bytes = await response.arrayBuffer();
     if (bytes.byteLength > PHOTO_MAX_BYTES) return null;
     return `data:${type};base64,${Buffer.from(bytes).toString('base64')}`;
@@ -161,6 +168,10 @@ export const GET = async (
   // The cache owns the render: fonts and satori run only on a miss, and once
   // for requests that arrive for the same card together. A failure is never
   // stored.
+  // A photo that was due but did not come back leaves the initial drawn. That
+  // card is served once, never kept or ETagged: a slow moment must not stand
+  // in for the real card.
+  let photoMissed = false;
   try {
     const png = await renderOnce(key, async () => {
       const [fonts, photo] = await Promise.all([
@@ -169,6 +180,7 @@ export const GET = async (
           ? Promise.resolve(null)
           : photoDataUri(profile.photoUrl),
       ]);
+      photoMissed = profile.photoUrl !== null && photo === null;
       const stampImages = await renderStampImages(shows, theme, fonts);
       return new ImageResponse(
         <PassportCard
@@ -185,6 +197,16 @@ export const GET = async (
         { ...PASSPORT_DIMENSIONS[ratio], fonts },
       ).arrayBuffer();
     });
+    if (photoMissed) {
+      forgetPassportRender(key);
+      return new Response(png, {
+        headers: {
+          'Cache-Control': 'no-store',
+          Vary: PASSPORT_VARY,
+          'Content-Type': 'image/png',
+        },
+      });
+    }
     return new Response(png, {
       headers: { ...headers, 'Content-Type': 'image/png' },
     });

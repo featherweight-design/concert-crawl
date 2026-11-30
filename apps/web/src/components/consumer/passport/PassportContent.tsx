@@ -2,7 +2,7 @@
 
 // The /passport route body (#85, booklet B+ B13).
 
-import { useEffect, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import type { HistoryShow } from '@concert-crawl/types';
 import { CONSUMER_COPY } from '@/components/consumer/definitions/copy';
 import { PassportActions } from '@/components/consumer/passport/PassportActions';
@@ -98,11 +98,15 @@ export const PassportContent = ({
   // populated page draws either, so an empty Passport never renders a card
   // nobody sees.
   const populated = past.length > 0;
-  const altText = passportAltText({
-    shows: toAttendedShows(past),
-    handle: identity.handle,
-    year: identity.year,
-  });
+  const altText = useMemo(
+    () =>
+      passportAltText({
+        shows: toAttendedShows(past),
+        handle: identity.handle,
+        year: identity.year,
+      }),
+    [past, identity.handle, identity.year],
+  );
   const share = usePassportShare(
     mounted && populated ? imageUrl : null,
     undefined,
