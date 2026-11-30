@@ -8,7 +8,12 @@ import { SENTRY_TUNNEL_ROUTE } from './src/lib/sentry-tunnel';
 
 const config: NextConfig = {
   reactStrictMode: true,
-  transpilePackages: ['@concert-crawl/types'],
+  transpilePackages: ['@concert-crawl/types', '@fwd-stack/copy-editor'],
+  // The copy editor's rows route reads the copy files (and parses them with typescript) at
+  // request time on staging; a serverless function only holds the files it is told about.
+  outputFileTracingIncludes: {
+    '/api/copy-editor/*': ['./src/**/definitions/copy.ts'],
+  },
   // `next build` runs its own full type-check after compiling, in the same
   // memory the webpack build still holds. The app has outgrown the 8 GB Vercel
   // Standard build machine: compile finishes (about 90 s), then "Running

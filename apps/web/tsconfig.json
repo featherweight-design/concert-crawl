@@ -16,6 +16,8 @@
     },
     "allowJs": true,
     "noEmit": true,
+    // The copy editor package ships TypeScript source that imports "./x.ts".
+    "allowImportingTsExtensions": true,
     "isolatedModules": true
   },
   "include": ["next-env.d.ts", "**/*.ts", "**/*.tsx", ".next/types/**/*.ts"],
