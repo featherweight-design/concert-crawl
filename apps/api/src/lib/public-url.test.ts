@@ -87,19 +87,32 @@ describe('assertPublicHttpUrl', () => {
   it.each([
     'http://127.0.0.1/',
     'http://169.254.169.254/latest/meta-data/',
-    'http://[::1]:3001/',
+    'http://[::1]/',
     'http://[::ffff:127.0.0.1]/',
     'http://0x7f.1/',
     'http://2130706433/',
-    'https://10.0.0.5:8443/',
+    'https://10.0.0.5/',
   ])('refuses the IP literal in %s without a lookup', async (url) => {
     expect(await reasonFor(url)).toBe('address');
     expect(mockLookup).not.toHaveBeenCalled();
   });
 
+  it.each(['https://example.com:6379/', 'http://example.com:8080/'])(
+    'refuses the non-default port in %s without a lookup',
+    async (url) => {
+      expect(await reasonFor(url)).toBe('port');
+      expect(mockLookup).not.toHaveBeenCalled();
+    },
+  );
+
+  it('allows an explicit default port', async () => {
+    mockLookup.mockResolvedValue(records('93.184.216.34'));
+    expect(await reasonFor('https://example.com:443/')).toBeNull();
+  });
+
   it('refuses a name that resolves to loopback', async () => {
     mockLookup.mockResolvedValue(records('127.0.0.1'));
-    expect(await reasonFor('http://localhost:3001/')).toBe('address');
+    expect(await reasonFor('http://localhost/')).toBe('address');
   });
 
   it('refuses a name with any private record among public ones', async () => {

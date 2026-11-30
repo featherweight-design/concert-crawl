@@ -59,7 +59,7 @@ export const LOOKUP_TIMEOUT_MS = 5_000;
 export class NonPublicUrlError extends Error {
   constructor(
     message: string,
-    readonly reason: 'scheme' | 'address' | 'unresolved',
+    readonly reason: 'scheme' | 'port' | 'address' | 'unresolved',
   ) {
     super(message);
     this.name = 'NonPublicUrlError';
@@ -67,9 +67,10 @@ export class NonPublicUrlError extends Error {
 }
 
 /**
- * Refuses `url` unless it is http(s) and every address its host resolves to
- * is public. Every address, not the first: a host with one public and one
- * private record could otherwise be fetched on the private one.
+ * Refuses `url` unless it is http(s) on the default port and every address
+ * its host resolves to is public. Every address, not the first: a host with
+ * one public and one private record could otherwise be fetched on the
+ * private one.
  *
  * It narrows, but cannot close, DNS rebinding: the fetch that follows
  * resolves the host again. Each redirect hop must be passed through here too.
@@ -85,6 +86,15 @@ export async function assertPublicHttpUrl(url: string): Promise<void> {
     throw new NonPublicUrlError(
       `Only http and https are fetched, not ${parsed.protocol}`,
       'scheme',
+    );
+  }
+
+  // A website is served on its scheme's default port. Any other port would
+  // let the check probe services on a public host.
+  if (parsed.port !== '') {
+    throw new NonPublicUrlError(
+      `Only the default port is fetched, not ${parsed.port}`,
+      'port',
     );
   }
 
