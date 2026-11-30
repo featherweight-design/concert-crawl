@@ -331,6 +331,7 @@ export const HealthTiles = ({
       />
       <TileSheet
         testId="health-tile-artists-trigger"
+        panel="artists"
         title={ADMIN_COPY.health.artistSync.title}
         sheet={<ArtistRows counts={artistCounts} />}
       >
@@ -411,6 +412,7 @@ export const HealthTiles = ({
       </LlmBudgetControl>
       <TileSheet
         testId="health-tile-email-trigger"
+        panel="email"
         title={ADMIN_COPY.health.email.title}
         sheet={<EmailRows delivery={delivery} />}
       >

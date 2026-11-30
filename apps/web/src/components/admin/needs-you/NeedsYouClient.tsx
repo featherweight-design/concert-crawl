@@ -338,7 +338,8 @@ export const NeedsYouClient = ({ item }: { item: string | null }) => {
     if (answer.slug === 'review' && row.kind === 'price-batch' && isPhone)
       return setBatchKey(row.key);
     // Email failing's answers act in the browser (the API refuses both).
-    if (answer.slug === 'email_on_health') return router.push('/admin');
+    if (answer.slug === 'email_on_health')
+      return router.push('/admin?panel=email');
     if (answer.slug === 'send_test') return void sendTest(row, answer);
     // An answer that only navigates opens the item (the API refuses it).
     if (NAVIGATION_SLUGS.has(answer.slug)) return select(row.key);
