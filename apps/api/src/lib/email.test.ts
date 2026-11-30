@@ -437,20 +437,18 @@ describe('sendTransactionalEmail', () => {
       status: 'sent',
       resendId: 're_email_1',
     });
+  });
 
-    it('takes EMAIL_REPLY_TO over support@ for the digest when set', async () => {
-      process.env.EMAIL_REPLY_TO = 'hello@concertcrawl.app';
-      await expect(sendTransactionalEmail(sendParams)).resolves.toBe('sent');
-      expect(mockSend.mock.calls[0]![0].replyTo).toBe('hello@concertcrawl.app');
-    });
+  it('takes EMAIL_REPLY_TO over support@ for the digest when set', async () => {
+    process.env.EMAIL_REPLY_TO = 'hello@concertcrawl.app';
+    await expect(sendTransactionalEmail(sendParams)).resolves.toBe('sent');
+    expect(mockSend.mock.calls[0]![0].replyTo).toBe('hello@concertcrawl.app');
+  });
 
-    it('ignores a malformed EMAIL_REPLY_TO and keeps support@ for the digest', async () => {
-      process.env.EMAIL_REPLY_TO = 'not an address';
-      await expect(sendTransactionalEmail(sendParams)).resolves.toBe('sent');
-      expect(mockSend.mock.calls[0]![0].replyTo).toBe(
-        'support@concertcrawl.app',
-      );
-    });
+  it('ignores a malformed EMAIL_REPLY_TO and keeps support@ for the digest', async () => {
+    process.env.EMAIL_REPLY_TO = 'not an address';
+    await expect(sendTransactionalEmail(sendParams)).resolves.toBe('sent');
+    expect(mockSend.mock.calls[0]![0].replyTo).toBe('support@concertcrawl.app');
   });
 
   it('falls back to the first Clerk email address when no primary is set', async () => {
