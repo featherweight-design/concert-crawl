@@ -10,8 +10,8 @@
 import type { UnsubscribeFamily } from '../lib/email-unsubscribe.js';
 import { EMAIL_FONT, EMAIL_MONO, ME } from './palette.js';
 
-// Environment-specific web origin, same convention as app.ts CORS and the
-// billing portal return_url — staging/local emails must not link prod.
+// Environment-specific web origin, same convention as app.ts CORS:
+// staging/local emails must not link prod.
 const webOrigin = (): string =>
   process.env['ALLOWED_ORIGIN'] ?? 'http://localhost:3000';
 
