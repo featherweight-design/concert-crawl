@@ -40,6 +40,8 @@ Instant restore rewinds a branch to a point in its history. It works on the root
 3. Restore. Neon keeps the pre-restore state of the branch as a new branch named `<branch>_old_<timestamp>`, so you can get back whatever the restore overwrote. Do not delete it until you are sure.
 4. Run the verification checks in section 5.
 
+To inspect a point in time without touching `production` at all, create a child branch of it at that timestamp instead and query that (the 2026-11-30 drill in section 6 shows the call). Delete the child branch when done.
+
 Warning: this overwrites production in place. The big **Restore** button at the top of Backup & Restore restores production from history (point in time) and does exactly this. It is not a safe way to look around.
 
 ---
@@ -110,6 +112,19 @@ Repeat this drill every 6 months, and after any change to the Neon setup (new pl
 - **Cleanup:** the drill branch was deleted afterwards. Production and staging were untouched.
 - **Guards:** the agent guards block `run_sql` writes on production, and the drill used reads only.
 
+### 2026-11-30
+
+- **Where:** Neon API (the MCP `call_api` tool), project `concert-crawl`, branch `staging`. Point in time, not a snapshot.
+- **Path:** a child branch of `staging` created at a past timestamp (`POST /projects/{project}/branches` with `branch.parent_id` and `branch.parent_timestamp`, plus one `read_write` endpoint at 0.25 CU with a 300-second suspend). This is the point-in-time version of section 3's inspection branch: the parent is never written. The runbook had no point-in-time path that leaves the parent alone; section 2 only covers rewinding `production` in place.
+- **Chosen time:** 22:00 UTC, about 14 minutes before the drill. Neon resolved it to 21:59:20 UTC, the last commit at or before the requested time. Staging's last writes to the tables checked were all earlier (audit log 2026-11-27, events and venues 2026-11-23), so the restored branch should equal `staging` now exactly.
+- **Timing:** create request to queryable branch, about 6 seconds (22:13:51 to 22:13:57 UTC). Key-table counts and the full per-table count comparison took about 15 seconds more. Delete at 22:14:13. About 25 seconds end to end.
+- **Checks:** read-only queries on the drill branch and on `staging`. 63 public tables on both. Key tables identical: artists 4,916, audit log 1,341, crawl runs 749, events 3,811, venues 21, with the same latest `created_at` and `updated_at`. Every base table's row count matched: one md5 over the sorted `table:count` list was identical on both branches, 3,110,135 rows in total.
+- **Differences from this runbook:**
+  - History retention on this project is 24 hours (`history_retention_seconds` 86400), so a point-in-time branch can only reach back one day, the same window as section 2.
+  - The create response from the API includes the branch's connection string with the role password. Run it where the output is not logged or shared, or use the console.
+  - The MCP `create_branch` tool has no timestamp option, so a point-in-time branch needs the raw API call or the console.
+- **Cleanup:** the drill branch was deleted right after the checks. Production was not touched and `staging` was only read.
+
 ### Next drill
 
-Due by 2027-05-24. Add a dated entry above. Time each step, including the checks, and note anything in this runbook that was wrong or missing.
+Due by 2027-05-30. Add a dated entry above. Time each step, including the checks, and note anything in this runbook that was wrong or missing.
