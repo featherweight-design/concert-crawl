@@ -1,3 +1,10 @@
+## [1.604.3](https://github.com/featherweight-design/concert-crawl/compare/v1.604.2...v1.604.3) (2026-11-30)
+
+
+### Bug Fixes
+
+* **web:** move inline ui strings into copy files ([fd1ac8b](https://github.com/featherweight-design/concert-crawl/commit/fd1ac8bc09ca7ff848c1f706e7c7cf348833ba77))
+
 ## [1.604.2](https://github.com/featherweight-design/concert-crawl/compare/v1.604.1...v1.604.2) (2026-11-30)
 
 
