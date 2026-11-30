@@ -542,6 +542,17 @@ export const USER_DATA_REGISTRY: readonly UserDataEntry[] = [
       'customer column of any kind.',
   },
   {
+    tableName: 'venue_guide_draft_progress',
+    disposition: 'none',
+    userIdColumn: null,
+    otherUserIdColumns: [],
+    exportKey: null,
+    exportColumns: null,
+    reason:
+      'Short-lived admin progress for one guide draft, keyed to a venue and a ' +
+      'client run id, swept after ten minutes. No customer column of any kind.',
+  },
+  {
     tableName: 'venue_fault_acknowledgements',
     disposition: 'none',
     userIdColumn: null,
