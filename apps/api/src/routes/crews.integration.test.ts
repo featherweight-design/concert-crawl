@@ -484,12 +484,23 @@ describe('/v1/crews', () => {
         slug: 'closed-hall',
         active: false,
       });
+      const removed = await seedVenue({
+        name: 'Removed Hall',
+        slug: 'removed-hall',
+        active: false,
+        removedAt: new Date(),
+      });
+      const open = await seedVenue({ name: 'Open Hall', slug: 'open-hall' });
       const event = await seedEvent(venue.id, { date: dayOffset(5) });
-      for (const userId of [KEEPER, MATE]) {
-        await seedUserEvent(userId, event.id, {
-          status: null,
-          attendingAt: new Date(),
-        });
+      const gone = await seedEvent(removed.id, { date: dayOffset(6) });
+      const live = await seedEvent(open.id, { date: dayOffset(7) });
+      for (const eventId of [event.id, gone.id, live.id]) {
+        for (const userId of [KEEPER, MATE]) {
+          await seedUserEvent(userId, eventId, {
+            status: null,
+            attendingAt: new Date(),
+          });
+        }
       }
       const crewId = await seedCrew([KEEPER, MATE]);
       setAuth();
@@ -497,15 +508,17 @@ describe('/v1/crews', () => {
       const detail = (await (
         await app.request(`/v1/crews/${crewId}`)
       ).json()) as DetailBody;
-      expect(detail.data.upcoming).toEqual([]);
+      expect(detail.data.upcoming.map((show) => show.eventId)).toEqual([
+        live.id,
+      ]);
       const shows = (await (
         await app.request(`/v1/crews/${crewId}/shows`)
       ).json()) as ShowsBody;
-      expect(shows.data.shows).toEqual([]);
+      expect(shows.data.shows.map((show) => show.eventId)).toEqual([live.id]);
       const list = (await (await app.request('/v1/crews')).json()) as ListBody;
       expect(
         list.data.crews.find((crew) => crew.id === crewId)?.upcomingCount,
-      ).toBe(0);
+      ).toBe(1);
     });
 
     it('keeps a past night at an inactive venue but drops one at a removed venue', async () => {
