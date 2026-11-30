@@ -173,7 +173,7 @@ export interface CrawlSummary {
 export const summarizeCrawl = (
   rows: HealthStatusRow[],
   window: Window,
-  venues: GridVenue[] = [],
+  venues: GridVenue[],
 ): CrawlSummary => {
   const summary: CrawlSummary = {
     ok: 0,

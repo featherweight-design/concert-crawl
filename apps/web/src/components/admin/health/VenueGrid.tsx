@@ -112,8 +112,11 @@ const hiddenLine = (cell: GridCell): string => {
  */
 const Line = ({ text, color }: { text: string; color: string }) => {
   const at = text.lastIndexOf(' · ');
-  const head = at < 0 ? text : text.slice(0, at);
-  const tail = at < 0 ? '' : text.slice(at);
+  // Only a short tail (a date, "auto-paused") is pinned; a long typed note
+  // would overflow the cell at 320.
+  const pin = at >= 0 && text.length - at <= 24;
+  const head = pin ? text.slice(0, at) : text;
+  const tail = pin ? text.slice(at) : '';
   return (
     <span
       className="health-cell-line"

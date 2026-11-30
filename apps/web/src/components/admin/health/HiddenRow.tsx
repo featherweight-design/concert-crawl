@@ -1,6 +1,6 @@
 'use client';
 
-import { useState } from 'react';
+import { useId, useState } from 'react';
 import { ChevronRight, ChevronUp } from 'lucide-react';
 import { ADMIN_COPY } from '@/components/admin/definitions/copy';
 import type { ReactNode } from 'react';
@@ -22,6 +22,7 @@ export const HiddenRow = ({
   children: ReactNode;
 }) => {
   const [open, setOpen] = useState(false);
+  const listId = useId();
   const Chevron = open ? ChevronUp : ChevronRight;
   return (
     <div
@@ -40,6 +41,7 @@ export const HiddenRow = ({
       <button
         type="button"
         aria-expanded={open}
+        aria-controls={listId}
         onClick={() => setOpen(!open)}
         className="health-hidden-head"
         style={{
@@ -83,7 +85,7 @@ export const HiddenRow = ({
       </button>
       {open && (
         <>
-          <div className="health-cells" data-group="hidden">
+          <div id={listId} className="health-cells" data-group="hidden">
             {children}
           </div>
           <p

@@ -258,6 +258,7 @@ describe('summarizeCrawl and crawlTileState', () => {
         row('f', null),
       ],
       lastNight,
+      [],
     );
     expect(summary).toEqual({
       ok: 2,
@@ -293,9 +294,9 @@ describe('summarizeCrawl and crawlTileState', () => {
   });
 
   it('is On time with no failures, and noRuns with no runs', () => {
-    const ok = summarizeCrawl([row('a', run('success'))], lastNight);
+    const ok = summarizeCrawl([row('a', run('success'))], lastNight, []);
     expect(crawlTileState(ok)).toBe('onTime');
-    expect(crawlTileState(summarizeCrawl([], lastNight))).toBe('noRuns');
+    expect(crawlTileState(summarizeCrawl([], lastNight, []))).toBe('noRuns');
   });
 });
 
