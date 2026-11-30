@@ -574,7 +574,7 @@ export const findDuplicates = async (
       .select({
         id: events.id,
         title: events.title,
-        headliner: sql<string>`coalesce((${events.headliners})[1], ${events.title})`,
+        headliner: sql<string>`coalesce(nullif(trim((${events.headliners})[1]), ''), ${events.title})`,
         showTime: events.showTime,
         manual: events.manual,
         hidden: events.hiddenFromConsumer,

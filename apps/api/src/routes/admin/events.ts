@@ -700,7 +700,8 @@ eventsAdminRouter.patch(
 
 // GET /v1/admin/events/duplicate?venueId&date&title — Add a show's amber
 // warning (B+ addendum 5): the shows already at that venue that night, the
-// likeliest first (three rows, plus the night's total). A warning only; POST never refuses a show for it.
+// likeliest first (three rows, plus the night's total). A warning only;
+// POST never refuses a show for it.
 // Registered before `/:id` so `duplicate` is never read as an id.
 eventsAdminRouter.get(
   '/duplicate',

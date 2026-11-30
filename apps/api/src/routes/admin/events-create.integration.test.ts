@@ -329,6 +329,13 @@ describe('POST /v1/admin/events', () => {
       date,
       showTime: '20:00',
     });
+    await seedEvent(venue.id, {
+      artist: 'Blank Lineup',
+      headliners: [' '],
+      title: 'Blank Entry Night',
+      date,
+      showTime: '20:30',
+    });
     await seedEvent(venue.id, { artist: 'Third', date, showTime: '21:00' });
     await seedEvent(venue.id, { artist: 'Fourth', date, showTime: '22:00' });
     await seedEvent(venue.id, {
@@ -339,13 +346,14 @@ describe('POST /v1/admin/events', () => {
     });
 
     const night = await getNight(`venueId=${venue.id}&date=${date}`);
-    expect(night.duplicates.map((row) => row.headliner).slice(0, 2)).toEqual([
+    // A blank first entry reads as no lineup, so the title stands in.
+    expect(night.duplicates.map((row) => row.headliner)).toEqual([
       'First Act',
       'Untitled Night',
+      'Blank Entry Night',
     ]);
-    // Three rows at most; the total counts the fourth, never the cancelled.
-    expect(night.duplicates).toHaveLength(3);
-    expect(night.total).toBe(4);
+    // Three rows at most; the total counts the rest, never the cancelled.
+    expect(night.total).toBe(5);
   });
 
   it('leaves cancelled shows and other nights and venues out of the warning', async () => {
