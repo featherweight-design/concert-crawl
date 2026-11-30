@@ -164,7 +164,7 @@ export const duplicateQuerySchema = z.object({
   date: z.string().refine(isCalendarDate, { error: 'date_required' }),
   title: z.string().trim().max(TITLE_MAX).optional(),
   /**
-   * `1` reads the night's whole manual list, uncapped, for the timeout
+   * `1` reads the night's whole manual list (up to 200 rows), for the timeout
    * recovery that must tell a new show from an older twin. `total` then counts
    * the manual shows only.
    */
@@ -545,6 +545,9 @@ export interface DuplicateCandidate {
 /** The card draws three rows; `total` carries the real count past that. */
 const DUPLICATE_LIMIT = 3;
 
+/** The manualOnly read's ceiling: far past any real night, still bounded. */
+const MANUAL_LIST_LIMIT = 200;
+
 export interface DuplicateNight {
   duplicates: DuplicateCandidate[];
   /** Every not-cancelled show that night, for "See all N on Events". */
@@ -590,7 +593,7 @@ export const findDuplicates = async (
       .from(events)
       .where(night)
       .orderBy(...likely, sql`${events.showTime} NULLS LAST`, asc(events.title))
-      .limit(manualOnly ? Number.MAX_SAFE_INTEGER : DUPLICATE_LIMIT),
+      .limit(manualOnly ? MANUAL_LIST_LIMIT : DUPLICATE_LIMIT),
     db.$count(events, night),
   ]);
   return { duplicates, total };
