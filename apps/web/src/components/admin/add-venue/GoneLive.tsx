@@ -23,6 +23,14 @@ const GUIDE_LINE = {
   failed: GONE.guideFailed,
 } as const;
 
+// The 16px status mark: a check when the guide went live, a warning "!" when
+// it stayed a draft, a danger "!" when publishing failed.
+const MARK = {
+  published: { color: 'var(--success)', glyph: '✓' },
+  draft: { color: 'var(--warning)', glyph: '!' },
+  failed: { color: 'var(--danger)', glyph: '!' },
+} as const;
+
 const linkStyle = (
   variant: 'gradient' | 'outline',
   phone: boolean,
@@ -82,9 +90,57 @@ export const GoneLive = ({
     {guide !== null && (
       <p
         data-testid="add-venue-gone-guide"
-        style={{ margin: 0, fontSize: 14, color: 'var(--fg-muted)' }}
+        style={{
+          margin: 0,
+          display: 'flex',
+          alignItems: 'flex-start',
+          justifyContent: phone ? 'flex-start' : 'center',
+          gap: 8,
+          fontSize: 13.5,
+          lineHeight: 1.45,
+          color: 'var(--fg)',
+        }}
       >
-        {GUIDE_LINE[guide]}
+        <span
+          aria-hidden="true"
+          data-testid="add-venue-gone-guide-mark"
+          style={{
+            width: 16,
+            height: 16,
+            marginTop: 2,
+            flex: 'none',
+            borderRadius: '50%',
+            background: MARK[guide].color,
+            color: 'var(--bg)',
+            display: 'inline-flex',
+            alignItems: 'center',
+            justifyContent: 'center',
+            font: '800 11px Inter, sans-serif',
+            lineHeight: 1,
+          }}
+        >
+          {MARK[guide].glyph}
+        </span>
+        <span>
+          {GUIDE_LINE[guide]}
+          {guide !== 'published' && (
+            <>
+              {' '}
+              <Link
+                href={`/admin/venues/${id}?tab=guide`}
+                data-testid="add-venue-gone-guide-open"
+                style={{
+                  color: 'var(--accent)',
+                  fontWeight: 600,
+                  whiteSpace: 'nowrap',
+                  textDecoration: 'none',
+                }}
+              >
+                {GONE.guideOpen}
+              </Link>
+            </>
+          )}
+        </span>
       </p>
     )}
     <div
@@ -117,7 +173,7 @@ export const GoneLive = ({
       </AdminButton>
     </div>
     <p style={{ margin: 0, fontSize: 13, color: 'var(--fg-muted)' }}>
-      {GONE.waiting}
+      {GONE.waiting(guide)}
     </p>
   </div>
 );

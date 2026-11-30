@@ -144,18 +144,43 @@ describe('GoneLive', () => {
     expect(screen.queryByTestId('add-venue-gone-guide')).toBeNull();
   });
 
-  it('says the guide went live with the venue', () => {
+  it('says the guide went live with the venue, with no way to open it', () => {
     gone(true, 'published');
     expect(screen.getByText(GONE.guidePublished)).toBeTruthy();
+    expect(screen.queryByTestId('add-venue-gone-guide-open')).toBeNull();
+    expect(screen.getByTestId('add-venue-gone-guide-mark').textContent).toBe(
+      '✓',
+    );
   });
 
-  it('says plainly when the guide stayed a draft', () => {
+  it('says plainly when the guide stayed a draft, and opens its tab', () => {
     gone(true, 'draft');
-    expect(screen.getByText(GONE.guideDraft)).toBeTruthy();
+    expect(screen.getByText(GONE.guideDraft, { exact: false })).toBeTruthy();
+    expect(
+      screen.getByTestId('add-venue-gone-guide-open').getAttribute('href'),
+    ).toBe('/admin/venues/v-9?tab=guide');
+    expect(screen.getByTestId('add-venue-gone-guide-mark').textContent).toBe(
+      '!',
+    );
   });
 
-  it('says when the guide could not be published', () => {
+  it('says when the guide could not be published, and opens its tab', () => {
     gone(true, 'failed');
-    expect(screen.getByText(GONE.guideFailed)).toBeTruthy();
+    expect(screen.getByText(GONE.guideFailed, { exact: false })).toBeTruthy();
+    expect(screen.getByTestId('add-venue-gone-guide-open')).toBeTruthy();
   });
+
+  it.each([
+    ['published', GONE.waiting('published')],
+    ['draft', GONE.waiting('draft')],
+    ['failed', GONE.waiting('failed')],
+    [null, GONE.waiting(null)],
+  ] as const)(
+    'keeps the Waiting on line in step with a %s guide',
+    (guide, line) => {
+      gone(true, guide);
+      expect(screen.getByText(line)).toBeTruthy();
+      expect(line.includes('First-timer guide')).toBe(guide !== 'published');
+    },
+  );
 });
