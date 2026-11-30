@@ -51,6 +51,7 @@
      px: the wordmark sits that far below the centre. */
   --ll-full-scale: 4.2;
   --ll-box-half: calc(var(--ll-full-scale) * 48px);
+  --ll-word-y: calc(50% + var(--ll-box-half) + 24px);
   /* Where the header's mark lands: the 28px box on the phone header's logo. */
   --ll-land-x: 16px;
   --ll-land-y: 15px;
@@ -74,6 +75,8 @@
     --ll-full-scale: calc(var(--ll-short) / 192);
     --ll-core-x: calc(var(--ll-vw) * 0.5px + var(--ll-short) * 0.0625px);
     --ll-core-y: calc(var(--ll-vh) * 0.5px - var(--ll-short) * 0.0525px);
+    /* The box sits below centre here, so the wordmark follows its foot. */
+    --ll-word-y: calc(var(--ll-core-y) + var(--ll-full-scale) * 72px + 24px);
   }
 }
 

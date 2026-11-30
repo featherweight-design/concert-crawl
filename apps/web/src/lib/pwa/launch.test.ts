@@ -331,6 +331,7 @@ describe('launch.css', () => {
       expect(rule).toContain('--ll-short: min(var(--ll-vw), var(--ll-vh));');
       // The 96-unit box is half the short side: 96 * scale = short / 2.
       expect(rule).toContain('--ll-full-scale: calc(var(--ll-short) / 192);');
+      expect(rule).toContain('--ll-word-y: calc(var(--ll-core-y)');
     });
 
     it('lands on the desktop header mark from 1024px wide', () => {
