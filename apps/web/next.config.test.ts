@@ -60,12 +60,15 @@ describe('next.config redirects', () => {
 describe('next.config server action body limit', () => {
   // Lane 9d finding 4: the limit is global, so it stays the smallest whole
   // size that fits the Icon step's glyph-drafts request (Next reads `mb` as
-  // MiB). The API caps that
-  // body at three 1,000,000-character references plus 16,000 bytes
-  // (venue-glyph.ts, GLYPH_DRAFT_MAX_BODY_BYTES).
+  // MiB). The Icon step sends at most REFERENCE_LIMIT references of
+  // REFERENCE_MAX_CHARS each, and the API allows 16,000 bytes around them
+  // (venue-glyph.ts, GLYPH_DRAFT_MAX_BODY_BYTES). Raising either web cap
+  // fails this test until the limit follows.
   it('fits the glyph-drafts request and no more', async () => {
     const { default: config } = await import('./next.config');
-    const glyphDraftMaxBytes = 3 * 1_000_000 + 16_000;
+    const { REFERENCE_LIMIT, REFERENCE_MAX_CHARS } =
+      await import('./src/components/admin/add-venue/icon-rules');
+    const glyphDraftMaxBytes = REFERENCE_LIMIT * REFERENCE_MAX_CHARS + 16_000;
     const limit = config.experimental?.serverActions?.bodySizeLimit;
     expect(limit).toBe('3mb');
     const mebibyte = 1024 * 1024;

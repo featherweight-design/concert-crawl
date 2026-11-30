@@ -66,7 +66,7 @@ export const requireAuth: MiddlewareHandler = async (
   await next();
 };
 
-// requireSignedIn — 401 for a caller with no Clerk user, after clerkMiddleware.
+// requireSignedIn — 401 for a caller with no Clerk user, after clerkAuth.
 // Unlike requireAuth it does not insist on a Bearer header. Mount it ahead of a
 // validator so an anonymous request answers 401, never a 400 about its query.
 export const requireSignedIn: MiddlewareHandler = async (ctx, next) => {
