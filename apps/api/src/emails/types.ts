@@ -40,6 +40,8 @@ export interface EmailTemplateVars {
     // The code's expiry, printed on the ticket in Denver time; null is
     // "No expiry".
     expiresAt: Date | null;
+    // Live venues at send time, for the lede's "N Denver venues".
+    venueCount: number;
   };
   spotify_digest: {
     // The window as the kicker prints it ('Nov 16–22').

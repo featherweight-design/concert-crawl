@@ -40,7 +40,9 @@ export const INVITE_COPY = {
   subject: 'You’re invited to Concert Crawl',
   preheader: 'Your invite code is inside. Help us test it before launch.',
   eyebrow: 'Invite',
-  body: 'Every show at 21 Denver venues in one calendar, crawled fresh every morning. We’re invite-only while we test it, and this code gets you in.',
+  // The count is the live venue total at send time (lib/live-venue-count.ts).
+  body: (venueCount: number): string =>
+    `Every show at ${venueCount} Denver venues in one calendar, crawled fresh every morning. We’re invite-only while we test it, and this code gets you in.`,
   codeLabel: 'Your invite code',
   stubOne: 'Admits one',
   stubExpires: (date: string): string => `Good until ${date}`,
@@ -133,7 +135,8 @@ const steps = (): string =>
 
 export const renderInviteCode: TemplateRenderer<
   EmailTemplateVars['invite_code']
-> = ({ code, email, expiresAt }) => {
+> = ({ code, email, expiresAt, venueCount }) => {
+  const body = INVITE_COPY.body(venueCount);
   const { subject, preheader } = INVITE_COPY;
   const expiryLabel = inviteExpiryLabel(expiresAt);
   const acceptUrl = inviteAcceptUrl(code);
@@ -144,7 +147,7 @@ export const renderInviteCode: TemplateRenderer<
     headerRow(INVITE_COPY.eyebrow),
     row(
       '26px 36px 0 36px',
-      `${heading(escapeHtml(INVITE_COPY.subject))}${lede(INVITE_COPY.body, 12)}`,
+      `${heading(escapeHtml(INVITE_COPY.subject))}${lede(body, 12)}`,
     ),
     row('24px 36px 0 36px', ticket(code, expiryLabel)),
     buttonRow(INVITE_COPY.cta, acceptUrl, '22px 36px 0 36px'),
@@ -158,7 +161,7 @@ export const renderInviteCode: TemplateRenderer<
     '',
     INVITE_COPY.subject,
     '',
-    INVITE_COPY.body,
+    body,
     '',
     `${INVITE_COPY.textCodeLabel}: ${code}`,
     expiryLabel,
