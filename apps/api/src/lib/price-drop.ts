@@ -1,8 +1,17 @@
 // #1107: shared helpers for the three writers that can lower an event's
-// headline price (admin corroboration, community confirm promotion, and
-// price-check resolution). Each writer reads the event's PRE-update
-// ticketPriceMin under FOR UPDATE inside its transaction, decides with
-// `detectPriceDrop`, and calls `fanoutPriceDrop` only AFTER the commit.
+// price (admin corroboration, community confirm promotion, and price-check
+// resolution). Each writer snapshots the price rows it is about to change,
+// makes its writes, locks the event row, reads the event's current price rows
+// back, decides with `detectTierPriceDrop`, and calls `fanoutPriceDrop` only
+// AFTER the commit.
+//
+// A drop compares like with like (Hugh, 2026-11-30): the tier that changed
+// must already have had a price, and that tier's headline must fall. A tier
+// approved for the first time is new information, never a drop, even when it
+// is cheaper than every tier before it: approving a three-tier submission's
+// tiers high first, then low, once notified watchers of a drop that never
+// happened. `events.ticketPriceMin` is never read here; it holds whichever
+// price was written last, not any tier's price.
 //
 // LOCK ORDER. Every price writer takes its row locks in one global order, or
 // two overlapping writers can each hold what the other wants and Postgres
@@ -26,6 +35,14 @@ import {
   venues,
 } from '@concert-crawl/db';
 import { fanoutWatchNotification } from '@concert-crawl/push';
+import type { Tier } from '@concert-crawl/types';
+import type { DbExecutor } from './db-executor.js';
+import { selectCurrentPriceRows } from './price-aggregation/load-price-by-tier.js';
+import {
+  blocksFromCurrentRows,
+  lowestHeadline,
+  type CurrentPriceRow,
+} from './price-aggregation/build-price-by-tier.js';
 
 export interface PriceDrop {
   eventId: string;
@@ -47,18 +64,67 @@ export const isStrictlyLowerNumeric = (
   return candidateNum < baselineNum;
 };
 
-// Real price-drop = strictly lower minimum. Equal prices are a corroboration
-// (same number, different source) and shouldn't fire a notification. Higher
-// prices are not a drop, and neither is a first price on an event that had
-// none.
-export const detectPriceDrop = (
+/**
+ * The event's current price rows, read through the writer's transaction so
+ * its own uncommitted writes show. Call it once before the writes (for the
+ * snapshot of the rows the writer touches) and once after the event lock.
+ */
+export const readEventPriceRows = (
+  executor: DbExecutor,
   eventId: string,
-  oldPriceMin: string | null | undefined,
-  newPriceMin: string,
-): PriceDrop | undefined => {
-  if (oldPriceMin == null) return undefined;
-  if (!isStrictlyLowerNumeric(newPriceMin, oldPriceMin)) return undefined;
-  return { eventId, oldPriceMin, newPriceMin };
+): Promise<CurrentPriceRow[]> => selectCurrentPriceRows(executor, [eventId]);
+
+export interface TierPriceDropInput {
+  eventId: string;
+  /** The tier the write changed. */
+  tier: Tier;
+  /** Current rows read before the writes; only `touchedIds` are used. */
+  snapshot: readonly CurrentPriceRow[];
+  /** Current rows read after the writes, under the event lock. */
+  after: readonly CurrentPriceRow[];
+  /** Every submission row this writer changed. */
+  touchedIds: readonly string[];
+}
+
+/**
+ * A real price drop: the changed tier already had a headline and it fell,
+ * and the event's cheapest headline fell with it. The old and new prices
+ * carried out are the cheapest headline before and after, the price every
+ * list surface shows.
+ *
+ * "Before" is the after-read with this writer's own rows put back as they
+ * were: rows another writer committed in between are in both reads, so only
+ * this writer's change is measured. Equal prices are a corroboration, not a
+ * drop.
+ */
+export const detectTierPriceDrop = ({
+  eventId,
+  tier,
+  snapshot,
+  after,
+  touchedIds,
+}: TierPriceDropInput): PriceDrop | undefined => {
+  const touched = new Set(touchedIds);
+  const before = [
+    ...after.filter((row) => !touched.has(row.id)),
+    ...snapshot.filter((row) => touched.has(row.id)),
+  ];
+  const blocksBefore = blocksFromCurrentRows(before).get(eventId) ?? [];
+  const blocksAfter = blocksFromCurrentRows(after).get(eventId) ?? [];
+
+  const tierBefore = blocksBefore.find((block) => block.tier === tier)?.headline
+    ?.priceMin;
+  const tierAfter = blocksAfter.find((block) => block.tier === tier)?.headline
+    ?.priceMin;
+  if (tierBefore === undefined || tierAfter === undefined) return undefined;
+  if (!isStrictlyLowerNumeric(tierAfter, tierBefore)) return undefined;
+
+  const lowestBefore = lowestHeadline(blocksBefore)?.priceMin;
+  const lowestAfter = lowestHeadline(blocksAfter)?.priceMin;
+  if (lowestBefore === undefined || lowestAfter === undefined) return undefined;
+  if (!isStrictlyLowerNumeric(lowestAfter, lowestBefore)) return undefined;
+
+  return { eventId, oldPriceMin: lowestBefore, newPriceMin: lowestAfter };
 };
 
 // Fan out watch.pricedrop to status='watching' users. Call AFTER the price

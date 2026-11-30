@@ -8,6 +8,7 @@ import {
   userCred,
   venues,
 } from '@concert-crawl/db';
+import type { Tier } from '@concert-crawl/types';
 
 vi.mock('@sentry/hono/node', async () => {
   const actual =
@@ -615,18 +616,95 @@ describe('PATCH /v1/admin/prices/submissions/:id', () => {
   });
 
   describe('watch.pricedrop fan-out (#1107)', () => {
+    // The tier's current price: a corroborated row. 'standard' on both sides
+    // keeps two GA rows clear of the box-office unique index, and leaves the
+    // headline to price order.
+    const seedTierPrice = (eventId: string, tier: Tier, priceMin: string) =>
+      seedPriceSubmission(eventId, 'submitter_prior', {
+        tier,
+        priceMin,
+        sourceCategory: 'standard',
+        status: 'corroborated',
+      });
+
+    const approve = (id: string) =>
+      app.request(`/v1/admin/prices/submissions/${id}`, {
+        method: 'PATCH',
+        headers: ADMIN_HEADERS,
+        body: JSON.stringify({ status: 'corroborated' }),
+      });
+
+    const pricedropCount = async () =>
+      (
+        await testDb
+          .select({ id: notifications.id })
+          .from(notifications)
+          .where(eq(notifications.category, 'watch.pricedrop'))
+      ).length;
+
+    // Hugh, 2026-11-30 (Noga Erez): a three-tier submission approved highest
+    // tier first. Each approval adds a tier; none lowers one, so no watcher
+    // hears of a drop. The scalar used to read GA's $45 against Reserved's
+    // $80 and call it one.
+    it("does not fire when a submission's tiers are approved high first, then low", async () => {
+      const venue = await seedVenue();
+      const event = await seedEvent(venue.id, { date: '2026-09-06' });
+      await seedUserEvent('user_tiers_watcher', event.id, {
+        status: 'watching',
+      });
+      const tiers: Array<[Tier, string]> = [
+        ['VIP', '120'],
+        ['Reserved', '80'],
+        ['GA', '45'],
+      ];
+      const pending = [];
+      for (const [tier, priceMin] of tiers) {
+        pending.push(
+          await seedPriceSubmission(event.id, 'submitter_tiers', {
+            tier,
+            priceMin,
+          }),
+        );
+      }
+
+      for (const submission of pending) {
+        expect((await approve(submission.id)).status).toBe(200);
+      }
+
+      expect(await pricedropCount()).toBe(0);
+    });
+
+    it('does not fire when a first community price undercuts a crawled price', async () => {
+      const venue = await seedVenue();
+      const event = await seedEvent(venue.id, {
+        date: '2026-09-07',
+        ticketPriceMin: '48',
+      });
+      await seedUserEvent('user_crawled_watcher', event.id, {
+        status: 'watching',
+      });
+      const submission = await seedPriceSubmission(event.id, 'submitter_c', {
+        priceMin: '32',
+      });
+
+      expect((await approve(submission.id)).status).toBe(200);
+      expect(await pricedropCount()).toBe(0);
+    });
+
     it('fires watch.pricedrop to status=watching users when corroborated price is strictly lower', async () => {
       const venue = await seedVenue();
       const event = await seedEvent(venue.id, {
         date: '2026-09-01',
         ticketPriceMin: '48',
       });
+      await seedTierPrice(event.id, 'GA', '48');
       const WATCHER = 'user_pricedrop_watcher';
       const GOING = 'user_pricedrop_going';
       await seedUserEvent(WATCHER, event.id, { status: 'watching' });
       await seedUserEvent(GOING, event.id, { status: 'going' });
       const submission = await seedPriceSubmission(event.id, 'submitter_1', {
         priceMin: '32',
+        sourceCategory: 'standard',
       });
 
       const res = await app.request(
@@ -664,17 +742,19 @@ describe('PATCH /v1/admin/prices/submissions/:id', () => {
       expect(rows[0]?.body).toMatch(/\$48/);
     });
 
-    it('does not fire when the new corroborated price equals the current event price', async () => {
+    it("does not fire when the new corroborated price equals the tier's price", async () => {
       const venue = await seedVenue();
       const event = await seedEvent(venue.id, {
         date: '2026-09-02',
         ticketPriceMin: '35',
       });
+      await seedTierPrice(event.id, 'GA', '35');
       await seedUserEvent('user_equal_watcher', event.id, {
         status: 'watching',
       });
       const submission = await seedPriceSubmission(event.id, 'submitter_eq', {
         priceMin: '35',
+        sourceCategory: 'standard',
       });
 
       const res = await app.request(
@@ -694,17 +774,19 @@ describe('PATCH /v1/admin/prices/submissions/:id', () => {
       expect(rows).toHaveLength(0);
     });
 
-    it('does not fire when the new corroborated price is higher than the current event price', async () => {
+    it("does not fire when the new corroborated price is higher than the tier's price", async () => {
       const venue = await seedVenue();
       const event = await seedEvent(venue.id, {
         date: '2026-09-03',
         ticketPriceMin: '30',
       });
+      await seedTierPrice(event.id, 'GA', '30');
       await seedUserEvent('user_higher_watcher', event.id, {
         status: 'watching',
       });
       const submission = await seedPriceSubmission(event.id, 'submitter_hi', {
         priceMin: '40',
+        sourceCategory: 'standard',
       });
 
       const res = await app.request(
