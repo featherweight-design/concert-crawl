@@ -311,6 +311,44 @@ describe('launch.css', () => {
     expect(rule).toContain('pointer-events: none;');
   });
 
+  // B+ addendum 14, 3f: from 600px wide the mark is sized to the window and
+  // lands on the header's own mark; under 600 the phone sizes stay.
+  describe('window sizing', () => {
+    const block = (query: string): string =>
+      new RegExp(
+        `@media \\(min-width: ${query}px\\) \\{([\\s\\S]*?)\\n\\}`,
+      ).exec(css)?.[1] ?? '';
+
+    it('keeps the phone sizes outside any query', () => {
+      const rule = /\n\.launch-loader \{([\s\S]*?)\n\}/.exec(css)?.[1] ?? '';
+      expect(rule).toContain('--ll-full-scale: 4.2;');
+      expect(rule).toContain('--ll-land-x: 16px;');
+      expect(rule).toContain('--ll-land-y: 15px;');
+    });
+
+    it('sizes the full mark to half the shorter side from 600px wide', () => {
+      const rule = block('600');
+      expect(rule).toContain('--ll-short: min(var(--ll-vw), var(--ll-vh));');
+      // The 96-unit box is half the short side: 96 * scale = short / 2.
+      expect(rule).toContain('--ll-full-scale: calc(var(--ll-short) / 192);');
+    });
+
+    it('lands on the desktop header mark from 1024px wide', () => {
+      const rule = block('1024');
+      expect(rule).toContain('--ll-land-x: 33px;');
+      expect(rule).toContain('--ll-land-y: 18px;');
+    });
+
+    it('keys the grow, the landing and the bloom to those variables', () => {
+      expect(css).not.toContain('scale(4.2)');
+      expect(css).toContain('scale(var(--ll-full-scale))');
+      expect(css).toContain(
+        'translate(var(--ll-land-x), var(--ll-land-y)) scale(0.291667)',
+      );
+      expect(css).toContain('scale(calc(var(--ll-full-scale) / 4.2))');
+    });
+  });
+
   it('is a straight cut under reduced motion', () => {
     expect(css).toMatch(
       /@media \(prefers-reduced-motion: reduce\) \{\s*html\[data-launch\] \.launch-loader \{\s*display: none;/,
