@@ -786,7 +786,8 @@ const failedDraftBodySchema = z.object({
 // Admin 3e-4: the guide's sections drafted from the venue's own FAQ,
 // accessibility and policy pages. Nothing is stored; the admin edits the drafts
 // and saves them with `saveVenueGuide`. `runId` names this call so the card can
-// poll `readGuideDraftProgress` for the pages read while it is open.
+// poll `fetchGuideDraftProgress` (a plain fetch: server actions run one at a time,
+// so a poll through one would wait behind this call) for the pages read.
 export async function draftVenueGuide(
   venueId: string,
   runId: string,
@@ -814,29 +815,6 @@ export async function draftVenueGuide(
       error: err.message,
       ...(body.success ? { sources: body.data.sources } : {}),
     };
-  }
-}
-
-const guideProgressSchema = z.object({
-  sources: guideDraftsSchema.shape.sources.nullable(),
-});
-
-// The pages a running guide draft has got through, or null when there is
-// nothing to show (no such run yet, or the poll failed: the card just waits).
-export async function readGuideDraftProgress(
-  venueId: string,
-  runId: string,
-): Promise<GuideDraftSource[] | null> {
-  try {
-    const token = await getToken();
-    const data = await apiClient.get<unknown>(
-      `/v1/admin/venues/${venueId}/guide-drafts/progress?runId=${encodeURIComponent(runId)}`,
-      token,
-    );
-    const parsed = guideProgressSchema.safeParse(data);
-    return parsed.success ? parsed.data.sources : null;
-  } catch {
-    return null;
   }
 }
 

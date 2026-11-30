@@ -11,7 +11,7 @@ import { apiLogger } from './logger.js';
 // throughout: the draft itself must never fail because its progress could
 // not be saved or read.
 
-/** A row older than this was left by a call that died; a read sweeps it. */
+/** A row older than this was left by a call that died; a save sweeps it. */
 export const GUIDE_DRAFT_PROGRESS_STALE_MS = 10 * 60_000;
 
 export async function saveGuideDraftProgress(
@@ -20,6 +20,15 @@ export async function saveGuideDraftProgress(
   attempts: readonly GuideDraftProgressAttempt[],
 ): Promise<void> {
   try {
+    // Sweeping on the write keeps the polled read a plain select.
+    await db
+      .delete(venueGuideDraftProgress)
+      .where(
+        lt(
+          venueGuideDraftProgress.updatedAt,
+          new Date(Date.now() - GUIDE_DRAFT_PROGRESS_STALE_MS),
+        ),
+      );
     const row = { runId, attempts: [...attempts], updatedAt: new Date() };
     await db
       .insert(venueGuideDraftProgress)
@@ -57,22 +66,19 @@ export async function readGuideDraftProgress(
   venueId: string,
   runId: string,
 ): Promise<GuideDraftProgressAttempt[] | null> {
-  await db
-    .delete(venueGuideDraftProgress)
-    .where(
-      lt(
-        venueGuideDraftProgress.updatedAt,
-        new Date(Date.now() - GUIDE_DRAFT_PROGRESS_STALE_MS),
-      ),
-    );
-  const [row] = await db
-    .select({ attempts: venueGuideDraftProgress.attempts })
-    .from(venueGuideDraftProgress)
-    .where(
-      and(
-        eq(venueGuideDraftProgress.venueId, venueId),
-        eq(venueGuideDraftProgress.runId, runId),
-      ),
-    );
-  return row?.attempts ?? null;
+  try {
+    const [row] = await db
+      .select({ attempts: venueGuideDraftProgress.attempts })
+      .from(venueGuideDraftProgress)
+      .where(
+        and(
+          eq(venueGuideDraftProgress.venueId, venueId),
+          eq(venueGuideDraftProgress.runId, runId),
+        ),
+      );
+    return row?.attempts ?? null;
+  } catch (err) {
+    apiLogger.warn({ err, venueId }, 'guide-draft-progress: read failed');
+    return null;
+  }
 }

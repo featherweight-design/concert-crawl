@@ -20,6 +20,14 @@ type Outcome = {
 const mockCreateDraft = vi.fn<(body: FormData) => Promise<Outcome>>();
 const mockUpdateVenue =
   vi.fn<(id: string, body: FormData) => Promise<Outcome>>();
+vi.mock('@clerk/nextjs', () => ({
+  useAuth: () => ({ getToken: () => Promise.resolve('token') }),
+}));
+
+vi.mock('./guide-progress', () => ({
+  fetchGuideDraftProgress: () => mockReadProgress(),
+}));
+
 // Source tests its page the moment it opens; a refused test keeps these flows
 // on what they check (SourceStep.test.tsx covers the test card).
 vi.mock('@/lib/actions/venues', () => ({
@@ -30,7 +38,6 @@ vi.mock('@/lib/actions/venues', () => ({
   readTestCrawl: () => mockReadTest(),
   goLiveVenue: (id: string) => mockGoLive(id),
   draftVenueGuide: () => mockDraftGuide(),
-  readGuideDraftProgress: () => mockReadProgress(),
   saveVenueGuide: (id: string, body: unknown) => mockSaveGuide(id, body),
   draftVenueGlyphs: () => mockDraftGlyphs(),
   saveVenueIcon: (id: string, payload: unknown) => mockSaveIcon(id, payload),
