@@ -7,7 +7,13 @@
  * Back, "Step N of 5", a 3px progress bar and a pinned Continue.
  */
 
-import { useEffect, useRef, type CSSProperties, type ReactNode } from 'react';
+import {
+  useEffect,
+  useRef,
+  useState,
+  type CSSProperties,
+  type ReactNode,
+} from 'react';
 import { Check, ChevronLeft, X } from 'lucide-react';
 import { ADMIN_COPY } from '@/components/admin/definitions/copy';
 import { useDialogKeyboard } from '@/components/admin/primitives/useDialogKeyboard';
@@ -333,6 +339,28 @@ const DesktopShell = ({
   </div>
 );
 
+/**
+ * True while the on-screen keyboard is up: the visual viewport is well under
+ * the tallest the page has been. Not a breakpoint (addendum 6, item 3).
+ */
+const useKeyboardUp = (): boolean => {
+  const [up, setUp] = useState(false);
+  useEffect(() => {
+    const viewport = window.visualViewport;
+    if (!viewport) return;
+    let tallest = Math.max(window.innerHeight, viewport.height);
+    const measure = () => {
+      tallest = Math.max(tallest, window.innerHeight, viewport.height);
+      setUp(tallest - viewport.height > KEYBOARD_MIN_PX);
+    };
+    viewport.addEventListener('resize', measure);
+    return () => viewport.removeEventListener('resize', measure);
+  }, []);
+  return up;
+};
+
+const KEYBOARD_MIN_PX = 120;
+
 const PhoneShell = ({
   step,
   busy,
@@ -347,6 +375,7 @@ const PhoneShell = ({
   const pageRef = useRef<HTMLDivElement>(null);
   const number = stepNumber(step);
   const first = number === 1;
+  const keyboardUp = useKeyboardUp();
   useDialogKeyboard(pageRef, onBack, { dismissible: !busy });
   useEffect(() => {
     pageRef.current?.focus();
@@ -446,12 +475,13 @@ const PhoneShell = ({
         {children}
       </div>
       <div
+        data-testid="add-venue-phone-footer"
         style={{
           flex: 'none',
           padding: '12px 16px 24px',
           borderTop: '1px solid var(--border)',
           background: 'var(--bg-elevated)',
-          display: 'flex',
+          display: keyboardUp && step === 'guide' ? 'none' : 'flex',
           gap: 8,
         }}
       >
