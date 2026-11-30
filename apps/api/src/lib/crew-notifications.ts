@@ -30,6 +30,7 @@ import {
 import type { UserNotificationCategory } from '@concert-crawl/push';
 import { displayHeadliner } from './event-billing.js';
 import { apiLogger } from './logger.js';
+import { venueIsActive } from './venue-visibility.js';
 import {
   CREW_NOTIFICATION_ACTOR_FALLBACK,
   crewNotificationCopy,
@@ -176,7 +177,8 @@ export async function notifyCrewGoing(input: {
         .select({ artist: displayHeadliner(), venue: venues.name })
         .from(events)
         .leftJoin(venues, eq(events.venueId, venues.id))
-        .where(eq(events.id, input.eventId))
+        // An inactive venue's show 404s on its event page.
+        .where(and(eq(events.id, input.eventId), venueIsActive()))
         .limit(1),
       loadActorName(input.actorUserId),
     ]);

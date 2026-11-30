@@ -166,6 +166,18 @@ describe('notifyCrewGoing', () => {
     });
     expect(result.written).toBe(0);
   });
+
+  it('writes nothing for a show at an inactive venue', async () => {
+    await seedCrew('The Regulars', [ACTOR, MATE]);
+    const venue = await seedVenue({ name: 'Closed Hall', active: false });
+    const event = await seedEvent(venue.id, { artist: 'Big Thief' });
+    const result = await notifyCrewGoing({
+      actorUserId: ACTOR,
+      eventId: event.id,
+    });
+    expect(result.written).toBe(0);
+    expect(await rowsFor(MATE)).toHaveLength(0);
+  });
 });
 
 describe('notifyCrewMembershipChange', () => {
