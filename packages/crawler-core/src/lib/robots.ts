@@ -282,10 +282,41 @@ function pathOf(url: string): string {
   return `${parsed.pathname}${parsed.search}`;
 }
 
-// RFC 9309 asks a crawler to follow at least five redirects for robots.txt.
-// Only the guarded path (`onRedirect`) counts hops itself; the plain path
-// leaves them to fetch.
-const ROBOTS_MAX_REDIRECTS = 5;
+// The guarded path (`onRedirect`) follows redirects itself, so it counts
+// hops itself. Twenty is fetch's own limit, which the plain path uses, so a
+// guarded check and the crawl give up on the same chain.
+const ROBOTS_MAX_REDIRECTS = 20;
+
+// RFC 9309 §2.5: a crawler must parse at least the first 500 KiB of a
+// robots.txt and may ignore the rest. The cap keeps an oversized response
+// from being buffered whole.
+export const ROBOTS_MAX_BYTES = 500 * 1024;
+
+/** The body as text, cut at `ROBOTS_MAX_BYTES`; the rest is never read. */
+async function readCapped(response: Response): Promise<string> {
+  // A stand-in Response with no stream (tests) is read whole.
+  if (!response.body) return response.text();
+  const reader = response.body.getReader();
+  const chunks: Uint8Array[] = [];
+  let total = 0;
+  for (;;) {
+    const { done, value } = await reader.read();
+    if (done) break;
+    const room = ROBOTS_MAX_BYTES - total;
+    if (value.byteLength >= room) {
+      chunks.push(value.subarray(0, room));
+      await reader.cancel().catch(() => undefined);
+      break;
+    }
+    chunks.push(value);
+    total += value.byteLength;
+  }
+  const decoder = new TextDecoder();
+  return (
+    chunks.map((chunk) => decoder.decode(chunk, { stream: true })).join('') +
+    decoder.decode()
+  );
+}
 
 /**
  * GET `robotsUrl`, passing each redirect target through `onRedirect` before
@@ -346,7 +377,7 @@ async function fetchRobotsTxt(
           signal: AbortSignal.timeout(ROBOTS_TIMEOUT_MS),
         });
     if (response.ok) {
-      result = { kind: 'text', text: await response.text() };
+      result = { kind: 'text', text: await readCapped(response) };
     } else if (
       response.status >= 400 &&
       response.status < 500 &&
@@ -358,6 +389,7 @@ async function fetchRobotsTxt(
     } else {
       result = { kind: 'unreachable', reason: `HTTP ${response.status}` };
     }
+    if (!response.ok) await response.body?.cancel().catch(() => undefined);
   } catch (err) {
     result = { kind: 'unreachable', reason: String(err) };
   }

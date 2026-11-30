@@ -46,6 +46,8 @@ function adminAuth() {
   });
 }
 
+const UNKNOWN = { allowed: null, error: 'Could not fetch robots.txt' };
+
 const check = (url: string) =>
   createApp().request(
     `/v1/admin/venues/robots-check?url=${encodeURIComponent(url)}`,
@@ -69,31 +71,69 @@ describe('GET /v1/admin/venues/robots-check', () => {
     expect(mockCheckRobots).not.toHaveBeenCalled();
   });
 
+  it.each(['file:///etc/passwd', 'ftp://example.com/'])(
+    'refuses %s with a 400 and fetches nothing',
+    async (url) => {
+      const res = await check(url);
+      expect(res.status).toBe(400);
+      expect(mockCheckRobots).not.toHaveBeenCalled();
+    },
+  );
+
+  // A refused address answers as an unreachable site does, so the check is
+  // no oracle for which internal names exist.
   it.each([
-    'file:///etc/passwd',
-    'ftp://example.com/',
     'http://127.0.0.1:3001/',
     'http://169.254.169.254/latest/meta-data/',
     'http://[::1]/',
     'http://10.0.0.5/',
-  ])('refuses %s with a 400 and fetches nothing', async (url) => {
+  ])('answers unknown for %s and fetches nothing', async (url) => {
     const res = await check(url);
-    expect(res.status).toBe(400);
+    expect(res.status).toBe(200);
+    expect(await res.json()).toEqual(UNKNOWN);
     expect(mockCheckRobots).not.toHaveBeenCalled();
   });
 
-  it('refuses a name that resolves to a private address', async () => {
-    mockLookup.mockResolvedValue([{ address: '192.168.1.10', family: 4 }]);
-    const res = await check('http://router.example/');
-    expect(res.status).toBe(400);
+  it('answers a private name exactly as a missing one', async () => {
+    mockLookup.mockResolvedValueOnce([{ address: '192.168.1.10', family: 4 }]);
+    const privateName = await check('http://router.example/');
+    mockLookup.mockRejectedValueOnce(new Error('getaddrinfo ENOTFOUND'));
+    const missingName = await check('http://nowhere.invalid/');
+    expect(privateName.status).toBe(missingName.status);
+    expect(await privateName.json()).toEqual(await missingName.json());
     expect(mockCheckRobots).not.toHaveBeenCalled();
+  });
+
+  it('never requests a redirect hop into a private address', async () => {
+    const actual = await vi.importActual<
+      typeof import('@concert-crawl/crawler-core/robots')
+    >('@concert-crawl/crawler-core/robots');
+    mockCheckRobots.mockImplementation(actual.checkRobots);
+    mockLookup.mockResolvedValue([{ address: '93.184.216.34', family: 4 }]);
+    const fetchSpy = vi.spyOn(globalThis, 'fetch').mockResolvedValue(
+      new Response(null, {
+        status: 302,
+        headers: { location: 'http://169.254.169.254/latest/meta-data/' },
+      }),
+    );
+    try {
+      const res = await check('https://rebound.example/');
+      expect(res.status).toBe(200);
+      expect(await res.json()).toEqual(UNKNOWN);
+      expect(fetchSpy).toHaveBeenCalledTimes(1);
+      expect(String(fetchSpy.mock.calls[0]?.[0])).toBe(
+        'https://rebound.example/robots.txt',
+      );
+    } finally {
+      fetchSpy.mockRestore();
+    }
   });
 
   it('answers unknown for a name that does not resolve', async () => {
     mockLookup.mockRejectedValue(new Error('getaddrinfo ENOTFOUND'));
     const res = await check('https://nowhere.invalid/');
     expect(res.status).toBe(200);
-    expect(await res.json()).toMatchObject({ allowed: null });
+    expect(await res.json()).toEqual(UNKNOWN);
     expect(mockCheckRobots).not.toHaveBeenCalled();
   });
 

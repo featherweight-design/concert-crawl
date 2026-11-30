@@ -1,36 +1,34 @@
+import { auth } from '@/lib/auth';
 import { NextResponse } from 'next/server';
 import type { NextRequest } from 'next/server';
+import { isRole } from '@concert-crawl/types';
 
-import { checkRobots } from '@concert-crawl/crawler-core/robots';
-import { CRAWLER_USER_AGENT } from '@concert-crawl/types';
+const API_URL = process.env['NEXT_PUBLIC_API_URL'] ?? 'http://localhost:3001';
 
+/**
+ * The Add Venue chip's robots.txt check. It forwards to the API's
+ * `/v1/admin/venues/robots-check`, which refuses anything but a public
+ * http(s) website before fetching, rather than fetching the typed URL from
+ * this server itself: one guarded fetch, and only an admin can ask for it.
+ */
 export async function GET(request: NextRequest) {
-  const rawUrl = request.nextUrl.searchParams.get('url');
-  if (!rawUrl) {
-    return NextResponse.json(
-      { error: 'Missing required query param: url' },
-      { status: 400 },
-    );
+  const { getToken, sessionClaims } = await auth();
+  const token = await getToken();
+  if (!token) {
+    return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
+  }
+  const role = isRole(sessionClaims?.metadata?.role)
+    ? sessionClaims.metadata.role
+    : null;
+  if (role !== 'admin') {
+    return NextResponse.json({ error: 'Forbidden' }, { status: 403 });
   }
 
-  let parsedUrl: URL;
-  try {
-    parsedUrl = new URL(rawUrl);
-  } catch {
-    return NextResponse.json({ error: 'Invalid URL format' }, { status: 400 });
-  }
-
-  // The same evaluation the crawler runs, so the Add Venue chip can never
-  // disagree with what the nightly pass will actually do.
-  const verdict = await checkRobots(parsedUrl.href, CRAWLER_USER_AGENT);
-  if (verdict.status === 'unreachable') {
-    return NextResponse.json({
-      allowed: null,
-      error: 'Could not fetch robots.txt',
-    });
-  }
-  return NextResponse.json({
-    allowed: verdict.status === 'allowed',
-    checkedAt: new Date().toISOString(),
-  });
+  const rawUrl = request.nextUrl.searchParams.get('url') ?? '';
+  const upstream = await fetch(
+    `${API_URL}/v1/admin/venues/robots-check?url=${encodeURIComponent(rawUrl)}`,
+    { headers: { Authorization: `Bearer ${token}` } },
+  );
+  const body: unknown = await upstream.json().catch(() => null);
+  return NextResponse.json(body, { status: upstream.status });
 }

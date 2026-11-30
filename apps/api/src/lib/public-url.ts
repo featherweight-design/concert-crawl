@@ -18,6 +18,7 @@ for (const [network, prefix] of [
   ['172.16.0.0', 12], // private
   ['192.0.0.0', 24], // IETF protocol assignments
   ['192.0.2.0', 24], // documentation
+  ['192.88.99.0', 24], // 6to4 relay anycast (deprecated)
   ['192.168.0.0', 16], // private
   ['198.18.0.0', 15], // benchmarking
   ['198.51.100.0', 24], // documentation
@@ -30,9 +31,12 @@ for (const [network, prefix] of [
 for (const [network, prefix] of [
   ['::', 128], // unspecified
   ['::1', 128], // loopback
+  ['::', 96], // IPv4-compatible (deprecated), which can embed a private IPv4
   ['64:ff9b::', 96], // NAT64, which can reach IPv4 private space
+  ['64:ff9b:1::', 48], // local-use NAT64
   ['100::', 64], // discard
   ['2001:db8::', 32], // documentation
+  ['2002::', 16], // 6to4, which embeds an IPv4 address
   ['fc00::', 7], // unique local
   ['fe80::', 10], // link-local
   ['fec0::', 10], // site-local (deprecated)
@@ -47,6 +51,9 @@ export function isPublicAddress(address: string): boolean {
   if (family === 0) return false;
   return !NON_PUBLIC.check(address, family === 4 ? 'ipv4' : 'ipv6');
 }
+
+/** How long a host lookup may take before the URL is treated as unresolved. */
+export const LOOKUP_TIMEOUT_MS = 5_000;
 
 /** Why a URL may not be fetched: its scheme, or where its host points. */
 export class NonPublicUrlError extends Error {
@@ -88,7 +95,10 @@ export async function assertPublicHttpUrl(url: string): Promise<void> {
     addresses = [host];
   } else {
     try {
-      const records = await lookup(host, { all: true, verbatim: true });
+      const records = await withTimeout(
+        lookup(host, { all: true, verbatim: true }),
+        LOOKUP_TIMEOUT_MS,
+      );
       addresses = records.map((record) => record.address);
     } catch (err) {
       throw new NonPublicUrlError(
@@ -106,5 +116,20 @@ export async function assertPublicHttpUrl(url: string): Promise<void> {
       `${host} resolves to a non-public address`,
       'address',
     );
+  }
+}
+
+/** `promise`, or a rejection once `ms` passes. The OS resolver has no signal. */
+async function withTimeout<T>(promise: Promise<T>, ms: number): Promise<T> {
+  let timer: NodeJS.Timeout | undefined;
+  const timeout = new Promise<never>((_resolve, reject) => {
+    timer = setTimeout(() => {
+      reject(new Error(`Lookup timed out after ${ms}ms`));
+    }, ms);
+  });
+  try {
+    return await Promise.race([promise, timeout]);
+  } finally {
+    clearTimeout(timer);
   }
 }

@@ -6,6 +6,7 @@ vi.mock('node:dns/promises', () => ({ lookup: mockLookup }));
 import {
   assertPublicHttpUrl,
   isPublicAddress,
+  LOOKUP_TIMEOUT_MS,
   NonPublicUrlError,
 } from './public-url.js';
 
@@ -46,6 +47,11 @@ describe('isPublicAddress', () => {
     'fe80::1',
     'ff02::1',
     '64:ff9b::a00:1',
+    '64:ff9b:1::a00:1',
+    '::7f00:1',
+    '2002:7f00:1::',
+    '2002:a00:1::1',
+    '192.88.99.1',
   ])('refuses %s', (address) => {
     expect(isPublicAddress(address)).toBe(false);
   });
@@ -113,6 +119,18 @@ describe('assertPublicHttpUrl', () => {
   it('reports a name that does not resolve as unresolved', async () => {
     mockLookup.mockRejectedValue(new Error('getaddrinfo ENOTFOUND'));
     expect(await reasonFor('https://nowhere.invalid/')).toBe('unresolved');
+  });
+
+  it('reports a lookup that never answers as unresolved', async () => {
+    vi.useFakeTimers();
+    try {
+      mockLookup.mockReturnValue(new Promise(() => undefined));
+      const reason = reasonFor('https://slow.example/');
+      await vi.advanceTimersByTimeAsync(LOOKUP_TIMEOUT_MS);
+      expect(await reason).toBe('unresolved');
+    } finally {
+      vi.useRealTimers();
+    }
   });
 
   it('reports a name with no records as unresolved', async () => {

@@ -609,31 +609,43 @@ venuesAdminRouter.get('/robots-check', async (ctx) => {
 
   // The server fetches this URL, so it must be a public website: http(s), and
   // a host that resolves only to public addresses. A redirect hop is held to
-  // the same rule before it is followed.
+  // the same rule before it is followed. A refused address answers exactly as
+  // an unreachable site does, so the check cannot tell an admin which
+  // internal names exist; the log keeps the difference.
+  const unknownVerdict = { allowed: null, error: 'Could not fetch robots.txt' };
+  const guard = async (url: string, stage: 'url' | 'redirect') => {
+    try {
+      await assertPublicHttpUrl(url);
+    } catch (err) {
+      if (err instanceof NonPublicUrlError && err.reason !== 'unresolved') {
+        apiLogger.warn(
+          { stage, reason: err.reason, host: new URL(url).host },
+          'robots-check refused a non-public URL',
+        );
+      }
+      throw err;
+    }
+  };
   try {
-    await assertPublicHttpUrl(parsedUrl.href);
+    await guard(parsedUrl.href, 'url');
   } catch (err) {
     if (!(err instanceof NonPublicUrlError)) throw err;
-    if (err.reason === 'unresolved') {
-      return ctx.json({ allowed: null, error: 'Could not fetch robots.txt' });
+    if (err.reason === 'scheme') {
+      return ctx.json(
+        { success: false, error: 'URL must be an http or https website' },
+        400,
+      );
     }
-    return ctx.json(
-      { success: false, error: 'URL must be a public http or https website' },
-      400,
-    );
+    return ctx.json(unknownVerdict);
   }
 
-  // The same evaluation the crawler runs, so the admin chip can never disagree
-  // with what the nightly pass will actually do.
+  // The same evaluation the crawler runs, so the admin chip agrees with what
+  // the nightly pass will do (the guard aside: a hop it refuses reads here as
+  // unreachable).
   const verdict = await checkRobots(parsedUrl.href, CRAWLER_USER_AGENT, {
-    onRedirect: assertPublicHttpUrl,
+    onRedirect: (url) => guard(url, 'redirect'),
   });
-  if (verdict.status === 'unreachable') {
-    return ctx.json({
-      allowed: null,
-      error: 'Could not fetch robots.txt',
-    });
-  }
+  if (verdict.status === 'unreachable') return ctx.json(unknownVerdict);
   return ctx.json({
     allowed: verdict.status === 'allowed',
     checkedAt: new Date().toISOString(),
