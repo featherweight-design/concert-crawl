@@ -49,8 +49,6 @@ const BLOOM_EDGE = 'rgba(255, 123, 212, 0)';
 const TILE_PX = STARTUP_TILE_CSS_PX;
 /** The mark's art is 96 units; its box at scale 1 is that 96px. */
 const MARK_PX = 96;
-/** The full-size mark, and where the wordmark sits under it. */
-const FULL_SCALE = 4.2;
 
 export function LaunchAnimation() {
   useEffect(() => {
@@ -160,7 +158,7 @@ export function LaunchAnimation() {
           position: 'absolute',
           left: 0,
           right: 0,
-          top: `calc(50% + ${(MARK_PX * FULL_SCALE) / 2 + 24}px)`,
+          top: 'calc(50% + var(--ll-box-half) + 24px)',
           display: 'flex',
           flexDirection: 'column',
           alignItems: 'center',
