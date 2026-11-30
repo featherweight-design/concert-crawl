@@ -22,3 +22,4 @@ The full phase log up to 2026-10-31 is kept in the private archive. New rows go 
 | Admin | Add a venue 3e-5: Go live also publishes the guide when its gate passes, and says so when it stays a draft                                          | ✅     |
 | Admin | Add a venue 3e-4: First-timer guide step drafted from the venue pages, editable sections, Skip for now                                              | ✅     |
 | Admin | Add a venue 3e-3b: Icon step with reference images, drafts, upload, the neon hero preview and the hero setting, Skip for now                        | ✅     |
+| B+    | About in the account menu: About Concert Crawl row with a New pill until /about is seen, static version footer                                      | ✅     |
