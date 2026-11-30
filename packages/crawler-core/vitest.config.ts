@@ -10,6 +10,10 @@ export default defineConfig({
       // Listed before the bare-specifier alias so the subpath wins — Vite
       // matches string aliases by prefix, and '@concert-crawl/db' would
       // otherwise rewrite this to <index.ts>/upcoming-events.
+      '@concert-crawl/db/union-bill': path.resolve(
+        __dirname,
+        '../../packages/db/src/union-bill.ts',
+      ),
       '@concert-crawl/db/upcoming-events': path.resolve(
         __dirname,
         '../../packages/db/src/lib/upcoming-events.ts',
