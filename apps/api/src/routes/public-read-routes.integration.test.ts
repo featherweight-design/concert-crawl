@@ -51,9 +51,11 @@ import { clearTables } from '../test/helpers/seed.js';
 const app = createApp();
 const IP = '203.0.113.9';
 
-const tierOf = async (path: string) => {
+const tierOf = async (path: string, headers: Record<string, string> = {}) => {
   state.keys = [];
-  await app.request(path, { headers: { 'x-vercel-forwarded-for': IP } });
+  await app.request(path, {
+    headers: { 'x-vercel-forwarded-for': IP, ...headers },
+  });
   return state.keys.filter((key) => key.startsWith('public-read:'));
 };
 
@@ -115,6 +117,22 @@ describe('public read routes', () => {
       `public-read:list:${IP}`,
     ]);
     expect(await tierOf('/v1/flags')).toEqual([`public-read:list:${IP}`]);
+  });
+
+  it("counts none of them for the web server's own reads", async () => {
+    vi.stubEnv('INTERNAL_API_SECRET', 'own-server-secret');
+    const show = '00000000-0000-0000-0000-000000000000';
+    for (const path of [
+      `/v1/events/${show}/reports`,
+      `/v1/events/${show}/price-submissions`,
+      '/v1/artists/no-such-artist/info',
+      '/v1/catalog/generation',
+      '/v1/flags',
+    ]) {
+      expect(
+        await tierOf(path, { 'x-catalog-read-key': 'own-server-secret' }),
+      ).toEqual([]);
+    }
   });
 
   it('answers 503 when an events text search is cancelled by its timeout', async () => {

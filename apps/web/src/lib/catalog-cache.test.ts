@@ -50,12 +50,16 @@ describe('catalog cache', () => {
     delete process.env['VERCEL_DEPLOYMENT_ID'];
   });
 
-  const headersOf = (call: Call): Record<string, string> =>
-    Object.fromEntries(
+  // Takes `find`'s result as is: a call that was never made fails here, by
+  // name, rather than as a TypeError further down.
+  const headersOf = (call: Call | undefined): Record<string, string> => {
+    if (!call) throw new Error('expected call was never made');
+    return Object.fromEntries(
       Object.entries((call.init.headers ?? {}) as Record<string, string>).map(
         ([key, value]) => [key.toLowerCase(), value],
       ),
     );
+  };
 
   it('never sends an identity: no Authorization, no service key, on any call', async () => {
     await publicCatalogGet<string[]>('/v1/events/genres');
@@ -70,9 +74,7 @@ describe('catalog cache', () => {
   it('carries the catalog-read key, so the API exempts it from per-IP limits', async () => {
     await publicCatalogGet<string[]>('/v1/venues');
     const read = calls.find((call) => call.url.endsWith('/v1/venues'));
-    expect(headersOf(read as Call)['x-catalog-read-key']).toBe(
-      'secret-service-key',
-    );
+    expect(headersOf(read)['x-catalog-read-key']).toBe('secret-service-key');
   });
 
   it('carries the catalog-read key on the generation stamp read too', async () => {
@@ -80,16 +82,14 @@ describe('catalog cache', () => {
     const stamp = calls.find((call) =>
       call.url.endsWith('/v1/catalog/generation'),
     );
-    expect(headersOf(stamp as Call)['x-catalog-read-key']).toBe(
-      'secret-service-key',
-    );
+    expect(headersOf(stamp)['x-catalog-read-key']).toBe('secret-service-key');
   });
 
   it('sends no catalog-read key when the secret is unset', async () => {
     delete process.env['INTERNAL_API_SECRET'];
     await publicCatalogGet<string[]>('/v1/venues');
     const read = calls.find((call) => call.url.endsWith('/v1/venues'));
-    expect(headersOf(read as Call)).not.toHaveProperty('x-catalog-read-key');
+    expect(headersOf(read)).not.toHaveProperty('x-catalog-read-key');
   });
 
   it('asks Next to cache with the ceiling and the catalog tag', async () => {
@@ -106,7 +106,7 @@ describe('catalog cache', () => {
     process.env['VERCEL_DEPLOYMENT_ID'] = 'dpl_abc';
     await publicCatalogGet<string[]>('/v1/venues');
     const read = calls.find((call) => call.url.endsWith('/v1/venues'));
-    expect(headersOf(read as Call)['x-catalog-key']).toBe(
+    expect(headersOf(read)['x-catalog-key']).toBe(
       `g1700000000000.bdpl_abc.d${mountainDate()}`,
     );
   });
@@ -139,7 +139,7 @@ describe('catalog cache', () => {
       ]);
       const read = calls.find((call) => call.url.endsWith('/v1/venues'));
       expect(read?.init.next).toBeUndefined();
-      expect(headersOf(read as Call)).not.toHaveProperty('x-catalog-key');
+      expect(headersOf(read)).not.toHaveProperty('x-catalog-key');
     }
   });
 
