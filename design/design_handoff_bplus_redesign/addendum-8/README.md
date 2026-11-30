@@ -79,6 +79,8 @@ The live card (`PassportCard`, mode `share`) is a fixed 4 × 4 wall of tiles wit
 - **Alt text** (`03/share-alt-text`, draft): "{handle}'s Concert Crawl Passport, {year}: {N} night(s) at {V} Denver venue(s), top genre {genre}. Stamps for {first three artists} and {rest} more." One night names the venue and date instead; no top genre drops that clause. It goes on the preview `<img>` in the share sheet and the Save image preview, and is sent as the text line where a share target takes text (a PNG carries no alt).
 - **Retired:** the tile wall, the glass pills, the bottom scrim and `PassportMoreTile`. Satori has no backdrop blur, and nothing here needs one. The card still takes the viewer's theme tokens.
 
+**READINESS (section 3, share image): Yellow, no blocking gaps.** Built to the boards with these resolutions: the stamp is drawn per night as its own small PNG and embedded (Satori places rotated arc text unevenly far from the canvas origin); `photoUrl` is an additive field on `UserProfileResponse`, inlined into the card as a bounded data URI; the ten tilts apply to the share card only; at 21+ nights the newest 19 draw oldest first and "+N" counts every night left out; compact mode is deleted; alt text goes out as the share `text` (the page draws no preview `<img>`).
+
 ## 4. Concerts header stats
 
 - **Spent is gone** on every width: drop the `spent` tile from `historyTilesFor` (and its copy key once unused). `totalSpent` can stay in the API.

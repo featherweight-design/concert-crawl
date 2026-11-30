@@ -38,6 +38,7 @@ const PROFILE: UserProfileResponse = {
   city: null,
   avatarColor: 'signal',
   avatarSecondColor: null,
+  photoUrl: null,
   theme: 'electric',
   planState: {
     plan: 'free',

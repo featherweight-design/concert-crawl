@@ -10,6 +10,9 @@ const parts = {
   userId: 'user_a',
   ratio: 'square',
   handle: '@huey',
+  avatarColor: 'signal',
+  photoUrl: null,
+  theme: 'electric',
   year: 2026,
   tokens: { signal: '#fff' },
   shows: [{ id: 'e1' }],
@@ -39,6 +42,19 @@ describe('passportCacheKey', () => {
     expect(passportCacheKey({ ...parts, year: 2027 })).not.toBe(
       passportCacheKey(parts),
     );
+  });
+});
+
+describe('passportCacheKey, the redraw inputs', () => {
+  it('changes with the photo, the avatar colour and the theme name', () => {
+    const base = passportCacheKey(parts);
+    expect(
+      passportCacheKey({ ...parts, photoUrl: 'https://img.example/a.png' }),
+    ).not.toBe(base);
+    expect(passportCacheKey({ ...parts, avatarColor: 'accent' })).not.toBe(
+      base,
+    );
+    expect(passportCacheKey({ ...parts, theme: 'jade' })).not.toBe(base);
   });
 });
 

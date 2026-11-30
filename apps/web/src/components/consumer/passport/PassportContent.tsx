@@ -18,6 +18,7 @@ import {
   collectedVenues,
   upcomingQueue,
 } from '@/lib/passport/booklet';
+import { passportAltText } from '@/lib/passport/alt-text';
 import { toAttendedShows } from '@/lib/passport/select-shows';
 import { stampDateParts } from '@/lib/passport/stamp';
 import { passportStats } from '@/lib/passport/stats';
@@ -97,7 +98,16 @@ export const PassportContent = ({
   // populated page draws either, so an empty Passport never renders a card
   // nobody sees.
   const populated = past.length > 0;
-  const share = usePassportShare(mounted && populated ? imageUrl : null);
+  const altText = passportAltText({
+    shows: toAttendedShows(past),
+    handle: identity.handle,
+    year: identity.year,
+  });
+  const share = usePassportShare(
+    mounted && populated ? imageUrl : null,
+    undefined,
+    altText,
+  );
 
   const queue = upcomingQueue(upcoming, today);
   const upNext = <UpNextStubs queue={queue} today={today} />;
