@@ -63,6 +63,13 @@ const hook = (pw = '', quiet = false) =>
     { initialProps: { pw, quiet } },
   );
 const flush = () => act(() => vi.advanceTimersByTimeAsync(0));
+/**
+ * The estimator loads through a real `import()`, which fake timers cannot drain: on a busy runner it lands after a fixed
+ * flush, so a case read the count (and the reading) too early and left its load pending for the next case to count.
+ * Wait for the load itself.
+ */
+const loaded = (count: number) =>
+  act(() => vi.waitFor(() => expect(mocked.loads).toBe(count)));
 const pause = (ms = ANNOUNCE_MS) => act(() => vi.advanceTimersByTimeAsync(ms));
 
 describe('usePasswordStrength: the lazy estimator', () => {
@@ -73,10 +80,9 @@ describe('usePasswordStrength: the lazy estimator', () => {
     expect(host.result.current.reading.strength).toBe('short');
     expect(host.result.current.reading.guides.common).toBe(false);
     act(() => host.result.current.prime());
-    await flush();
+    await loaded(1);
     host.rerender({ pw: 'longenough', quiet: false });
     await flush();
-    expect(mocked.loads).toBe(1);
     expect(host.result.current.reading.strength).toBe('good');
     // A second focus loads nothing more.
     act(() => host.result.current.prime());
@@ -89,8 +95,8 @@ describe('usePasswordStrength: the lazy estimator', () => {
     await flush();
     expect(mocked.loads).toBe(0);
     host.rerender({ pw: 'longenough', quiet: false });
+    await loaded(1);
     await flush();
-    expect(mocked.loads).toBe(1);
     expect(host.result.current.reading.strength).toBe('good');
   });
 
@@ -98,8 +104,8 @@ describe('usePasswordStrength: the lazy estimator', () => {
     mockEstimator(true);
     const host = hook('');
     act(() => host.result.current.prime());
+    await loaded(1);
     await flush();
-    expect(mocked.loads).toBe(1);
     expect(host.result.current.reading.strength).toBe('short');
     // Inside the backoff: neither a focus nor a keystroke tries again.
     vi.resetModules();
@@ -112,14 +118,15 @@ describe('usePasswordStrength: the lazy estimator', () => {
     // Past it, the next keystroke loads it.
     await act(() => vi.advanceTimersByTimeAsync(RETRY_MS));
     host.rerender({ pw: 'longenough2', quiet: false });
+    await loaded(2);
     await flush();
-    expect(mocked.loads).toBe(2);
     expect(host.result.current.reading.strength).toBe('good');
   });
 
   it("passes the person's own words to the estimator", async () => {
     const host = hook('colin1994x');
     act(() => host.result.current.prime());
+    await loaded(1);
     await flush();
     expect(host.result.current.reading.strength).toBe('weak');
   });
@@ -128,6 +135,7 @@ describe('usePasswordStrength: the lazy estimator', () => {
     mockEstimator(true);
     const host = hook('longenough1');
     act(() => host.result.current.prime());
+    await loaded(1);
     await flush();
     expect(host.result.current.reading.strength).toBe('short');
     expect(host.result.current.reading.guides).toEqual({
