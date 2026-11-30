@@ -150,7 +150,7 @@ describe('spotify_digest (#763 §8.2)', () => {
     for (const line of [
       `CONCERT CRAWL: This week in Denver · ${WEEK_LABEL}`,
       'A quiet one for your artists.',
-      'Based on your taste',
+      'BASED ON YOUR TASTE',
       'Artist 1',
       'Artist 2',
     ]) {
