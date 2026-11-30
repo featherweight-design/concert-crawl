@@ -87,7 +87,6 @@ priceSubmissionConfirmsRouter.post(
       .select({
         id: priceSubmissions.id,
         eventId: priceSubmissions.eventId,
-        tier: priceSubmissions.tier,
         userId: priceSubmissions.userId,
         status: priceSubmissions.status,
         priceMin: priceSubmissions.priceMin,
@@ -181,7 +180,10 @@ priceSubmissionConfirmsRouter.post(
         // The status before this confirm, locked so two concurrent confirms
         // cannot both see "pending" and both audit the same promotion.
         const [priorRow] = await tx
-          .select({ status: priceSubmissions.status })
+          .select({
+            status: priceSubmissions.status,
+            corroborationCount: priceSubmissions.corroborationCount,
+          })
           .from(priceSubmissions)
           .where(eq(priceSubmissions.id, submissionId))
           .for('update');
@@ -196,16 +198,20 @@ priceSubmissionConfirmsRouter.post(
           (await readApprovePricesMyself(tx));
 
         // This row and its parent before the confirm, for the drop decision.
-        // Both are locked above.
+        // Both are locked above. Only a confirm that promotes can lower a
+        // price, and under the lock it is known before the UPDATE (the same
+        // test as confirmPromotionColumns), so the rest skip the read.
         const touchedIds =
           submission.disputedSubmissionId === null
             ? [submissionId]
             : [submissionId, submission.disputedSubmissionId];
-        const priceRowsBefore = await readTouchedPriceRows(
-          tx,
-          eventId,
-          touchedIds,
-        );
+        const promotes =
+          !hold &&
+          priorRow?.status === 'pending' &&
+          priorRow.corroborationCount + 1 >= confirmsRequired;
+        const priceRowsBefore = promotes
+          ? await readTouchedPriceRows(tx, eventId, touchedIds)
+          : [];
 
         const [updatedRow] = await tx
           .update(priceSubmissions)

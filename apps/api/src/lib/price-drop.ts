@@ -11,9 +11,17 @@
 // (`resolveDisplayPrice`, the price every list shows). The tiers of one
 // submission never compare with each other: the new price must also be below
 // the displayed price as it stood before that submission's first tier landed.
-// Approving one submission's VIP, Reserved and GA, in any order, once read as
-// a drop; it is one submission adding tiers. A first community price below a
-// crawled price is a drop, since fans see a lower price.
+// Approving one submission's VIP, Reserved and GA, high first, once read as
+// a drop; it is one submission adding tiers, and it never fires in either
+// order. A first community price below a crawled price is a drop, since fans
+// see a lower price.
+//
+// KNOWN GAP (orchestrator ruling, 2026-11-30). Approving a tier writes its
+// price into events.ticket_price_min, and the crawled price is kept nowhere
+// else. So once one tier of a submission is live, a later tier of the same
+// submission that undercuts the crawled price has no baseline and does not
+// fire: approving GA first notifies, VIP first then GA does not. Missing that
+// one is preferred to a false drop; closing it needs a stored crawled price.
 //
 // One submission is one INSERT, so its tier rows share one
 // statement_timestamp() created_at, the same key the per-act rate limit counts
@@ -34,7 +42,7 @@
 // cred award), admin/contests.ts resolve challenger_wins (1, 2, 3) and
 // parent_wins (1 only, no event lock).
 
-import { and, eq, isNull } from 'drizzle-orm';
+import { and, eq, isNull, sql } from 'drizzle-orm';
 import { alias } from 'drizzle-orm/pg-core';
 import {
   db,
@@ -111,7 +119,8 @@ export const readSubmissionRowIds = async (
       self,
       and(
         eq(self.eventId, priceSubmissions.eventId),
-        eq(self.userId, priceSubmissions.userId),
+        // An admin-entered price has no user; its tiers still group.
+        sql`${self.userId} is not distinct from ${priceSubmissions.userId}`,
         eq(self.createdAt, priceSubmissions.createdAt),
       ),
     )
