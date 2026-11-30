@@ -110,6 +110,11 @@ export const renderOnce = async (
   return job;
 };
 
+/** Drops one card, so a render that came out degraded is not served again. */
+export const forgetPassportRender = (key: string): void => {
+  rendered.delete(key);
+};
+
 /** Test seam: start from an empty cache. */
 export const clearPassportRenderCache = (): void => {
   rendered.clear();

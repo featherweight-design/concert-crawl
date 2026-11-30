@@ -2,7 +2,11 @@ import React from 'react';
 import { IdentityArtPrint } from '@/components/consumer/identity-art/IdentityArtPrint';
 import { venueGlyphKey } from '@/components/consumer/venue-glyph';
 import { GlyphShapes } from '@/components/consumer/venue-glyph/VenueGlyph';
-import { arcFontFraction, fitArtistName } from '@/lib/passport/arc';
+import {
+  ARC_TRACKING,
+  arcFontFraction,
+  fitArtistName,
+} from '@/lib/passport/arc';
 import {
   stampColorsFor,
   stampDateParts,
@@ -34,8 +38,6 @@ const DATE_SIZE = 10.5;
 const DATE_TRACKING = 2;
 /** JetBrains Mono's advance, as a fraction of its font size. */
 const MONO_ADVANCE = 0.6;
-/** The board's 1.5 tracking at its 9.3 arc size, as a fraction of that size. */
-const ARC_TRACKING = 1.5 / 9.3;
 const STAMP_OPACITY = 0.95;
 
 export interface PassportShareStampProps {

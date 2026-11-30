@@ -32,3 +32,12 @@ describe('arcFontFraction', () => {
     expect(arcFontFraction(60)).toBeCloseTo(0.055);
   });
 });
+
+describe('fitArtistName by code point', () => {
+  it('never splits an astral character when it cuts', () => {
+    const name = `${'A'.repeat(22)}😀😀 tail`;
+    const fitted = fitArtistName(name);
+    expect(fitted).not.toMatch(/[\uD800-\uDBFF](?![\uDC00-\uDFFF])/u);
+    expect(Array.from(fitted).length).toBeLessThanOrEqual(24);
+  });
+});
