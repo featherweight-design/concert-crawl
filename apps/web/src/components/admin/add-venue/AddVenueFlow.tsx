@@ -9,6 +9,7 @@
  * rail draws them as not-yet steps.
  */
 
+import { useAuth } from '@clerk/nextjs';
 import { useEffect, useRef, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { ADMIN_COPY } from '@/components/admin/definitions/copy';
@@ -19,7 +20,6 @@ import {
   createDraftVenue,
   draftVenueGuide,
   goLiveVenue,
-  readGuideDraftProgress,
   saveVenueGuide,
   saveVenueIcon,
   updateVenue,
@@ -34,6 +34,7 @@ import { AskVenueSheet } from './AskVenueSheet';
 import { BasicsStep } from './BasicsStep';
 import { GoneLive } from './GoneLive';
 import { GuideStep, type GuideStatus } from './GuideStep';
+import { fetchGuideDraftProgress } from './guide-progress';
 import {
   EMPTY_FIELDS,
   anyWritten,
@@ -125,6 +126,15 @@ export const AddVenueFlow = ({ draft }: { draft: AddVenueDraft | null }) => {
   // True once a guide is on the server, so a cleared guide still sends its PUT.
   const [guideSaved, setGuideSaved] = useState(false);
   const guideDrafting = useRef(false);
+  // The running draft's poll, so leaving the flow stops it.
+  const guidePoll = useRef<ReturnType<typeof setInterval> | null>(null);
+  const { getToken: getClerkToken } = useAuth();
+  useEffect(
+    () => () => {
+      if (guidePoll.current !== null) clearInterval(guidePoll.current);
+    },
+    [],
+  );
   const guideDraftsRef = useRef<GuideDrafts | null>(null);
   const [guideError, setGuideError] = useState<string | null>(null);
   const [going, setGoing] = useState(false);
@@ -314,24 +324,30 @@ export const AddVenueFlow = ({ draft }: { draft: AddVenueDraft | null }) => {
     setRedraftFailed(false);
     setGuideSources(null);
     // The call is one long server action, so its pages are read from a
-    // progress record the API keeps under this id; a poll that fails or
-    // overlaps is skipped, never an error.
+    // progress record the API keeps under this id, by a plain fetch (a second
+    // server action would queue behind the draft). A poll that fails or
+    // overlaps is skipped, never an error; once the draft ends, a late poll
+    // is ignored so it cannot overwrite the outcome's pages.
     const runId = crypto.randomUUID();
     let polling = false;
-    const poll = setInterval(() => {
+    let live = true;
+    const stop = () => {
+      live = false;
+      if (guidePoll.current !== null) clearInterval(guidePoll.current);
+      guidePoll.current = null;
+    };
+    guidePoll.current = setInterval(() => {
       if (polling) return;
       polling = true;
-      void readGuideDraftProgress(venueId, runId)
+      void fetchGuideDraftProgress(getClerkToken, venueId, runId)
         .then((sources) => {
-          if (sources !== null) setGuideSources(sources);
+          if (live && sources !== null) setGuideSources(sources);
         })
         .finally(() => {
           polling = false;
         });
     }, GUIDE_PROGRESS_POLL_MS);
-    const outcome = await draftVenueGuide(venueId, runId).finally(() =>
-      clearInterval(poll),
-    );
+    const outcome = await draftVenueGuide(venueId, runId).finally(stop);
     guideDrafting.current = false;
     if (!outcome.ok) {
       if (outcome.sources !== undefined) setGuideSources(outcome.sources);
