@@ -1,3 +1,12 @@
+## [1.596.1](https://github.com/featherweight-design/concert-crawl/compare/v1.596.0...v1.596.1) (2026-11-30)
+
+
+### Bug Fixes
+
+* **api:** refuse non-public URLs in the admin robots check ([5c94d01](https://github.com/featherweight-design/concert-crawl/commit/5c94d01534bcf61ed130897ad1beb8194e9c10e4))
+* **web,api:** checklist fixes on the robots check guard ([8c12b8a](https://github.com/featherweight-design/concert-crawl/commit/8c12b8a318ea44c71d2dfd793608ec30882cdedb))
+* **web,api:** guard the robots check the Add Venue chip actually calls ([ae8cb5b](https://github.com/featherweight-design/concert-crawl/commit/ae8cb5b57929f737684aa1e3c7caf7823d379147))
+
 # [1.596.0](https://github.com/featherweight-design/concert-crawl/compare/v1.595.1...v1.596.0) (2026-11-30)
 
 
