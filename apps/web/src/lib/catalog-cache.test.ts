@@ -67,6 +67,21 @@ describe('catalog cache', () => {
     }
   });
 
+  it('carries the catalog-read key, so the API exempts it from per-IP limits', async () => {
+    await publicCatalogGet<string[]>('/v1/venues');
+    const read = calls.find((call) => call.url.endsWith('/v1/venues'));
+    expect(headersOf(read as Call)['x-catalog-read-key']).toBe(
+      'secret-service-key',
+    );
+  });
+
+  it('sends no catalog-read key when the secret is unset', async () => {
+    delete process.env['INTERNAL_API_SECRET'];
+    await publicCatalogGet<string[]>('/v1/venues');
+    const read = calls.find((call) => call.url.endsWith('/v1/venues'));
+    expect(headersOf(read as Call)).not.toHaveProperty('x-catalog-read-key');
+  });
+
   it('asks Next to cache with the ceiling and the catalog tag', async () => {
     await publicCatalogGet<string[]>('/v1/venues');
     const read = calls.find((call) => call.url.endsWith('/v1/venues'));

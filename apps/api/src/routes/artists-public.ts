@@ -51,6 +51,7 @@ import {
 import { parsePrice } from '../lib/price.js';
 import { todayInDenver } from '../lib/time.js';
 import { servableArtistPhotoUrl } from '../lib/artist-photo.js';
+import { publicReadLimit } from '../middleware/public-read-limit.js';
 
 export const artistsPublicRouter = new Hono();
 
@@ -185,6 +186,7 @@ const suggestionsQuerySchema = z.object({
 // a row only appears because it has an upcoming Denver date in that bucket.
 artistsPublicRouter.get(
   '/suggestions',
+  publicReadLimit('list'),
   zValidator('query', suggestionsQuerySchema, (result, ctx) => {
     if (!result.success) {
       return ctx.json({ success: false, error: 'Invalid query' }, 400);
