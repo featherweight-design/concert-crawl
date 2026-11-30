@@ -157,7 +157,7 @@ export const EventTicketCta = ({
   }
 
   // A cancelled show is never offered tickets: without a vendor link it keeps
-  // the venue's own page, in the refund link's outlined style rather than the
+  // the venue's own page, in the vendor link's outlined style rather than the
   // filled primary, since there is nothing left to buy.
   if (cancelled && href) {
     return (

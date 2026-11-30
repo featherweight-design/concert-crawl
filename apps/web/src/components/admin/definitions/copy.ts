@@ -4801,6 +4801,7 @@ export const ADMIN_COPY = {
           : `${watching.toLocaleString('en-US')} ${watching === 1 ? 'Watcher gets' : 'Watchers get'} one notice.`,
       stays: 'The show stays listed as Cancelled until its date passes.',
       confirm: 'Mark cancelled',
+      keep: 'Keep it',
       failed: 'mark it cancelled',
       fanBox: {
         label: 'ON THE FAN PAGE',
