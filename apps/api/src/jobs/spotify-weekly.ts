@@ -50,7 +50,7 @@ import {
   userNotificationPreferences,
   venues,
 } from '@concert-crawl/db';
-import { bucketsPresentIn } from '@concert-crawl/types';
+import { bucketForGenre, type GenreBucket } from '@concert-crawl/types';
 import { appUrl } from '../emails/layout.js';
 import type { DigestEmailShow } from '../emails/types.js';
 import { sendTransactionalEmail } from '../lib/email.js';
@@ -163,7 +163,7 @@ const eventSelection = () => ({
   tourName: events.tourName,
   imageUrl: sql<
     string | null
-  >`coalesce(${events.imageUrl}, ${servableArtistPhotoUrl()})`,
+  >`coalesce(nullif(${events.imageUrl}, ''), ${servableArtistPhotoUrl()})`,
   genre: events.genre,
   soldOut: isSoldOutForFansSql(),
 });
@@ -266,6 +266,22 @@ const watchedEventIds = async (
   return new Set(rows.map((row) => row.eventId));
 };
 
+// The row's colour is its lead genre's bucket, as the app's event rows draw
+// it (the first stored genre that belongs to a bucket), not the first bucket
+// in canonical order.
+const leadBucket = (genres: readonly string[]): GenreBucket | null => {
+  for (const genre of genres) {
+    const bucket = bucketForGenre(genre);
+    if (bucket !== null) return bucket;
+  }
+  return null;
+};
+
+// Email clients block mixed content and cannot resolve a relative path, so
+// anything but an absolute https URL falls back to the genre tile.
+const httpsImageUrl = (url: string | null): string | null =>
+  url !== null && url.startsWith('https://') ? url : null;
+
 const toDigestShow = (
   row: MatchedEventRow,
   watched: ReadonlySet<string>,
@@ -277,8 +293,8 @@ const toDigestShow = (
   timeLabel: formatShowTime(row.showTime),
   priceLabel: priceLabel(row.ticketPriceMin),
   url: `${appUrl()}/events/${row.id}`,
-  imageUrl: row.imageUrl,
-  genreBucket: bucketsPresentIn(row.genre ?? [])[0] ?? null,
+  imageUrl: httpsImageUrl(row.imageUrl),
+  genreBucket: leadBucket(row.genre ?? []),
   watching: watched.has(row.id),
   soldOut: row.soldOut,
 });

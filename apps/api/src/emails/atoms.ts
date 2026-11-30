@@ -38,6 +38,17 @@ const inline = (rule: ThemeRule): string => declStyle(rule.light);
 // ── generic row wrapper ──────────────────────────────────────
 // `pad` is the full CSS padding (36px gutters); `cc-px` swaps the gutters for
 // 20px on phones.
+// The invite footer's sentence comes from SHELL_COPY, the same string the
+// text footer prints; only the invitee's address is set in the strong colour.
+const EMAIL_SLOT = '\u0000';
+const inviteFooterHtml = (email: string): string =>
+  SHELL_COPY.inviteFooter(EMAIL_SLOT)
+    .split(EMAIL_SLOT)
+    .map(escapeHtml)
+    .join(
+      `<span style="${inline(THEME.fg)}" class="${THEME.fg.cls}">${escapeHtml(email)}</span>`,
+    );
+
 export const row = (pad: string, inner: string): string =>
   `<tr><td style="padding:${pad};" class="cc-px">${inner}</td></tr>`;
 
@@ -185,7 +196,7 @@ const footerBody = (
     case 'account':
       return `<p style="${FOOTER_TEXT}${inline(THEME.muted)}margin-bottom:12px" class="${THEME.muted.cls}">${escapeHtml(SHELL_COPY.accountNote)}</p>${legalBlock(null)}`;
     case 'invite':
-      return `<p style="${FOOTER_TEXT}${inline(THEME.muted)}margin-bottom:12px" class="${THEME.muted.cls}">Someone on the Concert Crawl team invited <span style="${inline(THEME.fg)}" class="${THEME.fg.cls}">${escapeHtml(footer.email)}</span>. Not expecting it? Ignore this email and nothing happens.</p>${legalBlock(null)}`;
+      return `<p style="${FOOTER_TEXT}${inline(THEME.muted)}margin-bottom:12px" class="${THEME.muted.cls}">${inviteFooterHtml(footer.email)}</p>${legalBlock(null)}`;
   }
 };
 

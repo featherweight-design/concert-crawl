@@ -48,7 +48,8 @@ import { sanitizeInlineText } from './format.js';
 const MAX_FEATURED_SHOWS = 5;
 const MAX_TASTE_PICKS = 2;
 
-// DRAFT copy from COPY.md (`dg.*`); the copy pass follows this PR.
+// Copy from COPY.md (`dg.*`), copy-reviewed in emails PR 1a (zero-week subject
+// and preheader tightened to the 45 and 90 character caps).
 // Source-neutral by contract (native following PR 9): the digest goes to
 // anyone who follows an artist, so naming Spotify would read as a lie to a
 // follower who never connected it.
