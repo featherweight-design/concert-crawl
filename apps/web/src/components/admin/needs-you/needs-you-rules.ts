@@ -33,7 +33,8 @@ export const FILTERS: readonly FilterKey[] = [
 ];
 
 /** `07/kind-labels`: the pill a kind is counted under. */
-const KIND_FILTER: Record<NeedsYouKind, Exclude<FilterKey, 'all'>> = {
+/** Email failing has no chip: it shows under All only (addendum 7, item 4). */
+const KIND_FILTER: Record<NeedsYouKind, Exclude<FilterKey, 'all'> | null> = {
   'show-dropped': 'shows',
   'show-moved': 'shows',
   'event-low-confidence': 'shows',
@@ -44,6 +45,7 @@ const KIND_FILTER: Record<NeedsYouKind, Exclude<FilterKey, 'all'>> = {
   'price-check': 'prices',
   'price-batch': 'prices',
   bug: 'bugs',
+  'email-failing': null,
 };
 
 /** The small-caps label a kind wears (rule 8). */
@@ -58,13 +60,14 @@ const KIND_LABEL: Record<NeedsYouKind, Kind> = {
   'price-check': 'priceCheck',
   'price-batch': 'prices',
   bug: 'bug',
+  'email-failing': 'email',
 };
 
 export const kindLabelOf = (kind: NeedsYouKind): Kind => KIND_LABEL[kind];
 
-/** A blocked venue is drawn urgent (red); every other kind keeps its tone. */
+/** A blocked venue and failing email are drawn urgent (red); every other kind keeps its tone. */
 export const isUrgent = (kind: NeedsYouKind): boolean =>
-  kind === 'venue-blocked';
+  kind === 'venue-blocked' || kind === 'email-failing';
 
 export const inFilter = (row: QueueRow, filter: FilterKey): boolean =>
   filter === 'all' || KIND_FILTER[row.kind] === filter;
@@ -85,6 +88,20 @@ export const filterCount = (
 
 const isKind = (value: string): value is NeedsYouKind =>
   Object.hasOwn(KIND_FILTER, value);
+
+/** "9:14 AM", a send's time in Mountain Time. */
+export const emailClock = (iso: string): string =>
+  new Intl.DateTimeFormat('en-US', {
+    timeZone: 'America/Denver',
+    hour: 'numeric',
+    minute: '2-digit',
+  }).format(new Date(iso));
+
+/** "show_moved" as "Show moved": the send log keeps template keys, not names. */
+export const emailNameOf = (templateKey: string): string => {
+  const words = templateKey.replaceAll('_', ' ').trim();
+  return words.charAt(0).toUpperCase() + words.slice(1);
+};
 
 const DAY_MS = 86_400_000;
 
@@ -201,10 +218,13 @@ export const evidenceValue = (row: QueueRow, label: string): string | null => {
 export const whenOfRow = (
   row: QueueRow,
   today: string,
-): { word: string; soon: boolean } | null =>
-  row.kind === 'price-batch'
-    ? { word: COPY.batch, soon: false }
-    : whenOf(row.fanDate, today);
+): { word: string; soon: boolean; danger?: boolean } | null => {
+  if (row.kind === 'price-batch') return { word: COPY.batch, soon: false };
+  // Failing email is happening now, drawn red (addendum 7, item 4).
+  if (row.kind === 'email-failing')
+    return { word: COPY.when.now, soon: false, danger: true };
+  return whenOf(row.fanDate, today);
+};
 
 /**
  * The right-hand figure on a card's top line. A price batch names the window
@@ -217,6 +237,7 @@ export const impactOf = (row: QueueRow): string => {
       ? COPY.batchWindow(row.fanWindow.minDays, row.fanWindow.maxDays)
       : '';
   if (row.kind === 'event-low-confidence') return COPY.hiddenUntilDecided;
+  if (row.kind === 'email-failing') return COPY.everyEmail;
   if (row.kind === 'artist' && row.reportCount !== null && row.reportCount > 0)
     return COPY.reports(row.reportCount);
   if (row.watchers > 0) return COPY.watching(row.watchers);
@@ -259,6 +280,14 @@ export const whatOf = (row: QueueRow): string => {
       return what.priceBatch(evidenceValue(row, 'Prices'));
     case 'bug':
       return what.bug(evidenceValue(row, 'Page'));
+    case 'email-failing':
+      return what.emailFailing(
+        row.emailFacts?.failedSends.length ?? 0,
+        row.emailFacts?.failedSends[0]?.httpStatus ?? null,
+        row.emailFacts?.failedSends[0]
+          ? emailClock(row.emailFacts.failedSends[0].at)
+          : null,
+      );
   }
 };
 
@@ -308,6 +337,12 @@ export const cardAnswers = (row: QueueRow) =>
 export const NAVIGATION_SLUGS: ReadonlySet<string> = new Set([
   'edit_then_list',
   'review',
+]);
+
+/** Email failing's two answers act in the browser; the API refuses both. */
+export const EMAIL_SLUGS: ReadonlySet<string> = new Set([
+  'send_test',
+  'email_on_health',
 ]);
 
 /** The venue answers that open the Pause panel before they go to the API. */

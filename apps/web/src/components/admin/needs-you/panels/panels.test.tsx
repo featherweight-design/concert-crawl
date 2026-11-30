@@ -11,6 +11,7 @@ import { EvidenceSlot } from '../EvidenceSlot';
 import type {
   ArtistCandidate,
   BugFacts,
+  EmailFacts,
   EventFacts,
   NeedsYouAnswer,
   PriceFacts,
@@ -62,6 +63,7 @@ const row = (over: Partial<QueueRow>): QueueRow => ({
   eventFacts: null,
   priceFacts: null,
   bugFacts: null,
+  emailFacts: null,
   submissionIds: [],
   fanWindow: null,
   ...over,
@@ -735,5 +737,63 @@ describe('BugPanel', () => {
       'href',
       'https://github.com/o/r/issues/1',
     );
+  });
+});
+
+const emailRow = (facts: EmailFacts) =>
+  row({
+    key: 'email-failing:resend',
+    kind: 'email-failing',
+    title: "Emails aren't going out",
+    venueId: null,
+    venueName: null,
+    fanDate: null,
+    watchers: 0,
+    answers: [
+      answer({ slug: 'send_test', label: 'Send me a test', suggested: true }),
+      answer({ slug: 'email_on_health', label: 'Email on Health' }),
+    ],
+    emailFacts: facts,
+  });
+
+describe('EmailPanel', () => {
+  it('draws what happened, each failed send and the last good one', () => {
+    open(
+      emailRow({
+        failedSends: [
+          {
+            at: '2026-11-29T16:14:00.000Z',
+            templateKey: 'show_moved',
+            httpStatus: 401,
+          },
+        ],
+        lastGoodSendAt: '2026-11-29T15:02:00.000Z',
+      }),
+    );
+    expect(screen.getByText('Failing')).toBeInTheDocument();
+    expect(screen.getByText('9:14 AM · Show moved')).toBeInTheDocument();
+    expect(screen.getByText('Failed · 401')).toBeInTheDocument();
+    expect(screen.getByText('8:02 AM')).toBeInTheDocument();
+    expect(screen.getByTestId('open-resend-status')).toBeInTheDocument();
+    expect(
+      screen.getByText('Clears itself when a send goes through.'),
+    ).toBeInTheDocument();
+  });
+
+  it('leaves the last good row out when no send ever went through', () => {
+    open(
+      emailRow({
+        failedSends: [
+          {
+            at: '2026-11-29T16:14:00.000Z',
+            templateKey: 'x',
+            httpStatus: null,
+          },
+        ],
+        lastGoodSendAt: null,
+      }),
+    );
+    expect(screen.queryByText('Last good send')).toBeNull();
+    expect(screen.getByText('Failed')).toBeInTheDocument();
   });
 });

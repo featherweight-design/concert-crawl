@@ -255,6 +255,7 @@ export const NEEDS_YOU_KIND_LABEL: Record<NeedsYouKind, Kind> = {
   'price-batch': 'prices',
   'price-check': 'priceCheck',
   bug: 'bug',
+  'email-failing': 'email',
 };
 
 /**

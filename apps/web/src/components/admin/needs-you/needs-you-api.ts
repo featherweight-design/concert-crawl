@@ -99,6 +99,12 @@ export interface BugFacts {
   device: string | null;
 }
 
+/** What the email Failing item adds: the failed sends, newest first. */
+export interface EmailFacts {
+  failedSends: { at: string; templateKey: string; httpStatus: number | null }[];
+  lastGoodSendAt: string | null;
+}
+
 /** One crawl run a venue item lists (newest first). `status` is the run's own word. */
 export interface RunLine {
   at: string;
@@ -172,6 +178,8 @@ export interface QueueRow {
   priceFacts: PriceFacts | null;
   /** A bug item's facts; null on other kinds. */
   bugFacts: BugFacts | null;
+  /** The email Failing item's facts; null on other kinds. */
+  emailFacts: EmailFacts | null;
   /** A price batch's submissions (empty on other kinds). */
   submissionIds: string[];
   /** The days-ahead window a batch's shows fall in; null when none holds. */
@@ -191,6 +199,7 @@ const KIND_SEEN: Record<NeedsYouKind, true> = {
   'price-check': true,
   'price-batch': true,
   bug: true,
+  'email-failing': true,
 };
 
 export const isNeedsYouKind = (value: unknown): value is NeedsYouKind =>
@@ -353,6 +362,23 @@ const bugFactsFrom = (value: Record<string, unknown>): BugFacts => ({
   device: textOf(value['device']),
 });
 
+const emailFactsFrom = (value: Record<string, unknown>): EmailFacts => ({
+  failedSends: Array.isArray(value['failedSends'])
+    ? value['failedSends'].flatMap((send): EmailFacts['failedSends'] =>
+        isRecord(send) && isText(send['at']) && isText(send['templateKey'])
+          ? [
+              {
+                at: send['at'],
+                templateKey: send['templateKey'],
+                httpStatus: numberOf(send['httpStatus']),
+              },
+            ]
+          : [],
+      )
+    : [],
+  lastGoodSendAt: textOf(value['lastGoodSendAt']),
+});
+
 const rowFrom = (value: unknown): QueueRow | null => {
   if (
     !isRecord(value) ||
@@ -408,6 +434,8 @@ const rowFrom = (value: unknown): QueueRow | null => {
       value['kind'] === 'event-low-confidence' ? eventFactsFrom(value) : null,
     priceFacts: value['kind'] === 'price-check' ? priceFactsFrom(value) : null,
     bugFacts: value['kind'] === 'bug' ? bugFactsFrom(value) : null,
+    emailFacts:
+      value['kind'] === 'email-failing' ? emailFactsFrom(value) : null,
     submissionIds: Array.isArray(value['submissionIds'])
       ? value['submissionIds'].filter(isText)
       : [],
@@ -473,6 +501,7 @@ const countFrom = (value: unknown): NeedsYouCount | null => {
     'price-check': counts['price-check'] ?? 0,
     'price-batch': counts['price-batch'] ?? 0,
     bug: counts['bug'] ?? 0,
+    'email-failing': counts['email-failing'] ?? 0,
   };
   return {
     decisions: value['decisions'],

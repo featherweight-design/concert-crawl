@@ -1,3 +1,4 @@
+import { randomUUID } from 'node:crypto';
 import { Hono } from 'hono';
 import { zValidator } from '@hono/zod-validator';
 import { validationHook } from '../../lib/validator.js';
@@ -22,10 +23,12 @@ import {
   testEmailSubject,
   type TestEmailKey,
 } from '../../emails/test-fixtures.js';
+import { apiLogger } from '../../lib/logger.js';
 import { maskEmail } from '../../lib/mask-email.js';
 import {
   EMAIL_HEALTH_RECENT_LIMIT,
   EMAIL_QUIET_AFTER_MS,
+  IN_FLIGHT_SEND_GRACE_MS,
   deriveEmailHealth,
   isBounced,
 } from './lib/email-health.js';
@@ -51,12 +54,11 @@ const deliveryQuerySchema = z.object({
 });
 
 // The send path claims its email_send_log row as 'failed' before calling
-// Resend and flips it to 'sent' (with the Resend id) in one update once Resend
-// answers, so a 'failed' row never carries a Resend id and an in-flight claim
-// looks exactly like a real failure. Any 'failed' row younger than this is
-// held back from the delivery counts, so a send that failed outright also
-// shows up only after the grace period. That lag is accepted.
-export const IN_FLIGHT_SEND_GRACE_MS = 2 * 60_000;
+// Resend and flips it to 'sent' in one update once Resend answers, so an
+// in-flight claim looks exactly like a real failure: a 'failed' row younger
+// than the grace period (lib/email-health.ts) is held back from the delivery
+// counts. A send that failed outright shows up only after it. Accepted lag.
+export { IN_FLIGHT_SEND_GRACE_MS };
 
 const KNOWN_DELIVERY_STATUSES = new Set(['sent', 'failed', 'suppressed']);
 
@@ -221,6 +223,26 @@ notificationsAdminRouter.post(
       emailKey === 'admin_alert'
         ? await sendAdminAlertEmail(buildGenericAdminAlertTest(userId))
         : await sendTestEmail(emailKey);
+
+    // A test that goes out counts as a send: it is the way an admin clears the
+    // Needs you "Emails aren't going out" card (addendum 7, item 4), which reads
+    // the send log. A log write that fails never hides the send's own result.
+    if (result.sent) {
+      try {
+        await db.insert(emailSendLog).values({
+          templateKey: 'admin_test',
+          userId,
+          dedupeKey: `test:${randomUUID()}`,
+          resendId: result.resendId,
+          status: 'sent',
+        });
+      } catch (err) {
+        apiLogger.warn(
+          { err },
+          'test email sent but its log row was not written',
+        );
+      }
+    }
 
     ctx.set('auditAction', 'notification.test_email');
     ctx.set('auditActorId', userId);

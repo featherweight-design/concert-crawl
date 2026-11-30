@@ -96,7 +96,11 @@ export const QueueItem = ({
             style={{
               fontSize: 12,
               fontWeight: 600,
-              color: when.soon ? 'var(--accent)' : 'var(--fg-muted)',
+              color: when.danger
+                ? 'var(--danger)'
+                : when.soon
+                  ? 'var(--accent)'
+                  : 'var(--fg-muted)',
             }}
           >
             {when.word}

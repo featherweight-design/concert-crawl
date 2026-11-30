@@ -13,6 +13,7 @@ const KIND_PRESENT: Record<NeedsYouKind, true> = {
   'price-check': true,
   'price-batch': true,
   bug: true,
+  'email-failing': true,
 };
 
 export const NEEDS_YOU_KINDS = Object.keys(KIND_PRESENT).filter(isKind);

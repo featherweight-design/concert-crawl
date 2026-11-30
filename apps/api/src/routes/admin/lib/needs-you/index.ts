@@ -77,6 +77,7 @@ export const summarizeNeedsYou = async (
     'price-check': 0,
     'price-batch': 0,
     bug: 0,
+    'email-failing': 0,
   };
   for (const item of items) byKind[item.kind] += 1;
   return {
