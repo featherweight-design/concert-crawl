@@ -1,3 +1,4 @@
+import { getAuth } from '@hono/clerk-auth';
 import type { Context, MiddlewareHandler } from 'hono';
 import { clientIp, rateLimitKeyForIp } from '../lib/client-ip.js';
 import { checkRateLimit } from '../lib/rate-limit.js';
@@ -13,10 +14,14 @@ import { isOwnServerRead } from '../lib/service-key.js';
  * - `search`: 120 a minute. The search field debounces at 300ms and fires two
  *   reads a pause, so a person typing steadily stays well under it.
  * - `list`: 600 a minute, ten a second.
+ * - `detail`: 1,200 a minute. One event, venue or artist by its id or slug, an
+ *   indexed lookup, and a page opens several at once (the event, its related
+ *   shows, who else is watching).
  */
 export const PUBLIC_READ_LIMITS = {
   search: { max: 120, windowMs: 60 * 1000 },
   list: { max: 600, windowMs: 60 * 1000 },
+  detail: { max: 1200, windowMs: 60 * 1000 },
 } as const;
 
 export type PublicReadTier = keyof typeof PUBLIC_READ_LIMITS;
@@ -24,7 +29,19 @@ export type PublicReadTier = keyof typeof PUBLIC_READ_LIMITS;
 export const RATE_LIMITED_ERROR = 'Rate limit exceeded. Try again later.';
 
 /**
- * Limits a public read per visitor IP (IPv6 by its /64). The web project's own
+ * The bucket a caller's reads count against: a signed-in user's own, so
+ * people sharing one address (an office, a venue's wifi) never drain each
+ * other's budget, otherwise the visitor's IP (IPv6 by its /64). Read after
+ * `clerkAuth` where the route runs it; on a route without it every caller is
+ * keyed by IP.
+ */
+function callerKey(ctx: Context): string {
+  const userId = getAuth(ctx)?.userId;
+  return userId ? `user:${userId}` : rateLimitKeyForIp(clientIp(ctx));
+}
+
+/**
+ * Limits a public read per caller (see `callerKey`). The web project's own
  * server is exempt: its reads are shared by every visitor through the catalog
  * cache, and all of them reach the API from Vercel's addresses, so one bucket
  * would let a crawl of the site 429 every page. The anonymous ones are bounded by
@@ -46,7 +63,7 @@ export const publicReadLimit =
     const resolved = typeof tier === 'function' ? tier(ctx) : tier;
     const { max, windowMs } = PUBLIC_READ_LIMITS[resolved];
     const { allowed, retryAfterMs } = await checkRateLimit(
-      `public-read:${resolved}:${rateLimitKeyForIp(clientIp(ctx))}`,
+      `public-read:${resolved}:${callerKey(ctx)}`,
       max,
       windowMs,
       { onStoreError: 'allow' },

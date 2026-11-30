@@ -310,6 +310,7 @@ artistsPublicRouter.get(
 // GET /v1/artists/:slug — artist detail + upcoming/past shows (public)
 artistsPublicRouter.get(
   '/:slug',
+  publicReadLimit('detail'),
   zValidator('param', slugParamSchema, (result, ctx) => {
     if (!result.success) {
       return ctx.json({ success: false, error: 'Artist not found' }, 404);

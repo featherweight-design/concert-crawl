@@ -260,45 +260,49 @@ const searchMbArtists = async (
           ),
         ]
       : [];
-  const rows = await db
-    .select({
-      mbid: mbArtists.mbid,
-      name: mbArtists.name,
-      disambiguation: mbArtists.disambiguation,
-      area: mbArtists.area,
-      type: mbArtists.type,
-      photoUrl: servableMbPhotoUrl(),
-    })
-    .from(mbArtists)
-    .leftJoin(mbArtistPhotos, eq(mbArtistPhotos.mbid, mbArtists.mbid))
-    .where(
-      and(
-        or(
-          ilike(mbArtists.name, pattern),
-          sql`public.mb_artist_aliases_text(${mbArtists.aliases}) ilike ${pattern}`,
-          ...fuzzy,
+  // An ILIKE over the whole MusicBrainz table, so it takes the same statement
+  // timeout as the candidate scan; the caller answers a cancel with 503.
+  const rows = await withStatementTimeout(SEARCH_STATEMENT_TIMEOUT_MS, (tx) =>
+    tx
+      .select({
+        mbid: mbArtists.mbid,
+        name: mbArtists.name,
+        disambiguation: mbArtists.disambiguation,
+        area: mbArtists.area,
+        type: mbArtists.type,
+        photoUrl: servableMbPhotoUrl(),
+      })
+      .from(mbArtists)
+      .leftJoin(mbArtistPhotos, eq(mbArtistPhotos.mbid, mbArtists.mbid))
+      .where(
+        and(
+          or(
+            ilike(mbArtists.name, pattern),
+            sql`public.mb_artist_aliases_text(${mbArtists.aliases}) ilike ${pattern}`,
+            ...fuzzy,
+          ),
+          notExists(
+            db
+              .select({ mbid: artists.mbid })
+              .from(artists)
+              .where(eq(artists.mbid, mbArtists.mbid)),
+          ),
         ),
-        notExists(
-          db
-            .select({ mbid: artists.mbid })
-            .from(artists)
-            .where(eq(artists.mbid, mbArtists.mbid)),
-        ),
-      ),
-    )
-    .orderBy(
-      asc(isRealMatch),
-      // Notability orders real matches only; below the floor, the kind of
-      // match (exact, prefix, substring) leads, so a linked act with a weak
-      // match stays below.
-      sql`case when ${isRealMatch} = 0 then ${notability} else ${mbRank} end`,
-      desc(nameSimilarity),
-      asc(mbRank),
-      asc(notability),
-      asc(mbArtists.name),
-      asc(mbArtists.mbid),
-    )
-    .limit(limit);
+      )
+      .orderBy(
+        asc(isRealMatch),
+        // Notability orders real matches only; below the floor, the kind of
+        // match (exact, prefix, substring) leads, so a linked act with a weak
+        // match stays below.
+        sql`case when ${isRealMatch} = 0 then ${notability} else ${mbRank} end`,
+        desc(nameSimilarity),
+        asc(mbRank),
+        asc(notability),
+        asc(mbArtists.name),
+        asc(mbArtists.mbid),
+      )
+      .limit(limit),
+  );
   return rows.map((row) => ({
     name: row.name,
     slug: null,
@@ -324,8 +328,8 @@ const searchMbArtists = async (
 // The route stays PUBLIC — never mount requireAuth here.
 searchRouter.get(
   '/artists',
-  publicReadLimit('search'),
   clerkAuth,
+  publicReadLimit('search'),
   async (ctx) => {
     const parsed = artistSearchQuerySchema.safeParse(ctx.req.query('q'));
     if (!parsed.success) {
@@ -352,8 +356,25 @@ searchRouter.get(
       else 2
     end`;
 
-    // The ILIKE scan is the one unbounded cost on this route, so it runs under
-    // a statement timeout; a cancelled search answers 503, not a stack.
+    // The two ILIKE scans (ours here, MusicBrainz in searchMbArtists) are the
+    // unbounded costs on this route, so each runs under a statement timeout; a
+    // cancelled search answers 503, not a stack. The reads after them are
+    // bounded by ARTIST_CANDIDATE_LIMIT names.
+    const searchTimedOut = () => {
+      apiLogger.warn(
+        { searchLength: query.length },
+        'GET /v1/search/artists: search cancelled by its statement timeout',
+      );
+      return ctx.json({ success: false, error: SEARCH_TIMED_OUT_ERROR }, 503);
+    };
+    const mbSearch = async (limit: number) => {
+      try {
+        return await searchMbArtists(query, limit);
+      } catch (err) {
+        if (!isStatementTimeout(err)) throw err;
+        return null;
+      }
+    };
     let candidates;
     try {
       candidates = await withStatementTimeout(
@@ -384,19 +405,15 @@ searchRouter.get(
       );
     } catch (err) {
       if (!isStatementTimeout(err)) throw err;
-      apiLogger.warn(
-        { searchLength: query.length },
-        'GET /v1/search/artists: search cancelled by its statement timeout',
-      );
-      return ctx.json({ success: false, error: SEARCH_TIMED_OUT_ERROR }, 503);
+      return searchTimedOut();
     }
 
     if (candidates.length === 0) {
       if (scope === 'shows') return ctx.json({ success: true, data: [] });
-      const data: ArtistSearchAllResult[] = await searchMbArtists(
-        query,
+      const data: ArtistSearchAllResult[] | null = await mbSearch(
         ARTIST_SEARCH_ALL_LIMIT,
       );
+      if (!data) return searchTimedOut();
       return ctx.json({ success: true, data });
     }
 
@@ -567,10 +584,8 @@ searchRouter.get(
         type: null,
         hasShows: hasVisibleEvent.has(row.canonicalName),
       }));
-      const mbRows = await searchMbArtists(
-        query,
-        ARTIST_SEARCH_ALL_LIMIT - ourRows.length,
-      );
+      const mbRows = await mbSearch(ARTIST_SEARCH_ALL_LIMIT - ourRows.length);
+      if (!mbRows) return searchTimedOut();
       const data: ArtistSearchAllResult[] = [...ourRows, ...mbRows];
       return ctx.json({ success: true, data });
     }
