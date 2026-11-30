@@ -245,4 +245,127 @@ describe('SourceStep', () => {
     ).toBeTruthy();
     expect(mockTest).toHaveBeenCalledTimes(1);
   });
+
+  describe('the ticketing feed', () => {
+    const READ = ADMIN_COPY.venueSource.read;
+    const feedFound: TestCrawlResult = {
+      ...found,
+      strategy: 'platform:venuepilot',
+      found: 31,
+      counts: { html: 0, jsonLd: 0, haiku: 0 },
+    };
+    const feedNone: TestCrawlResult = {
+      ...found,
+      status: 'none',
+      strategy: 'platform:venuepilot',
+      found: 0,
+      samples: [],
+      counts: { html: 0, jsonLd: 0, haiku: 0 },
+      durationMs: 3000,
+    };
+
+    const openFeed = async () => {
+      mockTest.mockResolvedValue({ ok: false, code: 'not_draft' });
+      mockUpdate.mockResolvedValue({ success: true });
+      mount();
+      await settle();
+      fireEvent.click(screen.getByLabelText(READ.modes.feed.label));
+    };
+
+    it('draws the same two radios as the Source tab, and a seller chip row', async () => {
+      await openFeed();
+      expect(screen.getByLabelText(READ.modes.page.label)).toBeTruthy();
+      for (const name of Object.values(READ.seller.names)) {
+        expect(screen.getByRole('radio', { name })).toBeTruthy();
+      }
+    });
+
+    it('holds Test again until there is a seller and an ID', async () => {
+      await openFeed();
+      const testAgain = screen.getByTestId('add-venue-test-again');
+      expect(testAgain.hasAttribute('disabled')).toBe(true);
+      fireEvent.click(screen.getByRole('radio', { name: 'VenuePilot' }));
+      expect(testAgain.hasAttribute('disabled')).toBe(true);
+      fireEvent.change(
+        screen.getByLabelText(READ.feedId.label('Dazzle', 'VenuePilot')),
+        {
+          target: { value: '4127' },
+        },
+      );
+      expect(testAgain.hasAttribute('disabled')).toBe(false);
+    });
+
+    it('saves the VenuePilot ID to the provider columns, then reads the feed', async () => {
+      await openFeed();
+      fireEvent.click(screen.getByRole('radio', { name: 'VenuePilot' }));
+      fireEvent.change(
+        screen.getByLabelText(READ.feedId.label('Dazzle', 'VenuePilot')),
+        {
+          target: { value: ' 4127 ' },
+        },
+      );
+      mockTest.mockResolvedValue({ ok: true, triggerId: 't-2' });
+      mockRead.mockResolvedValue(trigger(feedFound));
+      fireEvent.click(screen.getByTestId('add-venue-test-again'));
+      await settle();
+      const body = mockUpdate.mock.calls.at(-1)?.[1];
+      expect(body?.get('apiProvider')).toBe('venuepilot');
+      expect(body?.get('apiAccountId')).toBe('4127');
+      expect(body?.get('platform')).toBe('');
+      expect(body?.get('platformVenueId')).toBe('');
+      expect(screen.getByText(SOURCE.test.passed)).toBeTruthy();
+      expect(
+        screen.getByText(
+          SOURCE.test.found(31, SOURCE.viaFeed('VenuePilot'), 'no LLM cost'),
+        ),
+      ).toBeTruthy();
+    });
+
+    it('saves an AEG ID to the platform columns', async () => {
+      await openFeed();
+      fireEvent.click(screen.getByRole('radio', { name: 'AEG' }));
+      fireEvent.change(
+        screen.getByLabelText(READ.feedId.label('Dazzle', 'AEG')),
+        {
+          target: { value: '88' },
+        },
+      );
+      mockTest.mockResolvedValue({ ok: false, code: 'not_draft' });
+      fireEvent.click(screen.getByTestId('add-venue-test-again'));
+      await settle();
+      const body = mockUpdate.mock.calls.at(-1)?.[1];
+      expect(body?.get('platform')).toBe('aeg');
+      expect(body?.get('platformVenueId')).toBe('88');
+      expect(body?.get('apiProvider')).toBe('');
+      expect(body?.get('apiAccountId')).toBe('');
+    });
+
+    it('turns the test card danger on a wrong ID', async () => {
+      await openFeed();
+      fireEvent.click(screen.getByRole('radio', { name: 'VenuePilot' }));
+      fireEvent.change(
+        screen.getByLabelText(READ.feedId.label('Dazzle', 'VenuePilot')),
+        {
+          target: { value: '9' },
+        },
+      );
+      mockTest.mockResolvedValue({ ok: true, triggerId: 't-3' });
+      mockRead.mockResolvedValue(trigger(feedNone));
+      fireEvent.click(screen.getByTestId('add-venue-test-again'));
+      await settle();
+      expect(screen.getByText(SOURCE.feedNone.badge)).toBeTruthy();
+      expect(
+        screen.getByText(SOURCE.feedNone.body('VenuePilot', '9')),
+      ).toBeTruthy();
+    });
+
+    it('keeps the typed page when the radio goes back', async () => {
+      await openFeed();
+      fireEvent.click(screen.getByLabelText(READ.modes.page.label));
+      const input = screen.getByLabelText(SOURCE.calendarPage);
+      expect(input instanceof HTMLInputElement && input.value).toBe(
+        'https://dazzledenver.com/events',
+      );
+    });
+  });
 });

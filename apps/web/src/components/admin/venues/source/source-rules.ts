@@ -392,6 +392,30 @@ const pageLoadingColumnsOf = (
     : { crawlMode: saved.crawlMode, crawlModeSource: saved.crawlModeSource };
 };
 
+export type FeedColumns = Pick<
+  SourceColumns,
+  'platform' | 'platformVenueId' | 'apiProvider' | 'apiAccountId'
+>;
+
+/**
+ * The columns a seller and its ID write, shared by the Source tab and Add a
+ * venue: VenuePilot is an API provider with an account ID, AEG and Live Nation
+ * are platforms with a venue ID. No seller clears all four.
+ */
+export const feedColumnsOf = (
+  seller: FeedSeller | null,
+  feedId: string,
+): FeedColumns => {
+  const id = feedId.trim() || null;
+  const venuePilot = seller === 'venuepilot';
+  return {
+    platform: seller === 'aeg' || seller === 'livenation' ? seller : null,
+    platformVenueId: seller === null || venuePilot ? null : id,
+    apiProvider: venuePilot ? 'venuepilot' : null,
+    apiAccountId: venuePilot ? id : null,
+  };
+};
+
 export const columnsOf = (
   draft: SourceDraft,
   saved: SourceColumns,
@@ -412,17 +436,11 @@ export const columnsOf = (
       apiAccountId: null,
     };
   }
-  const feedId = draft.feedId.trim() || null;
-  const { seller } = draft;
-  const venuePilot = seller === 'venuepilot';
   return {
     ...advanced,
     websiteUrl: saved.websiteUrl,
     extractionStrategy: null,
-    platform: seller === 'aeg' || seller === 'livenation' ? seller : null,
-    platformVenueId: venuePilot ? null : feedId,
-    apiProvider: venuePilot ? 'venuepilot' : null,
-    apiAccountId: venuePilot ? feedId : null,
+    ...feedColumnsOf(draft.seller, draft.feedId),
   };
 };
 

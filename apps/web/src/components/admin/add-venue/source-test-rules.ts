@@ -1,6 +1,10 @@
 import type { TestCrawlResult } from '@concert-crawl/types';
 import { z } from 'zod';
 import { ApiError } from '@/lib/api';
+import {
+  isFeedSeller,
+  type FeedSeller,
+} from '@/components/admin/venues/source/source-rules';
 
 /**
  * The refusals `POST /v1/admin/crawl/:id` sends a draft's test crawl
@@ -46,7 +50,7 @@ export type TestState =
   | { kind: 'idle' }
   | { kind: 'running' }
   | { kind: 'found'; result: TestCrawlResult }
-  | { kind: 'none' }
+  | { kind: 'none'; durationMs?: number }
   | { kind: 'failed' }
   | { kind: 'timedOut' }
   | { kind: 'robots' }
@@ -58,9 +62,21 @@ export const testStateOf = (
 ): TestState => {
   if (!result) return { kind: 'failed' };
   if (result.status === 'found') return { kind: 'found', result };
-  if (result.status === 'none') return { kind: 'none' };
+  if (result.status === 'none') {
+    return result.durationMs === undefined
+      ? { kind: 'none' }
+      : { kind: 'none', durationMs: result.durationMs };
+  }
   return { kind: 'failed' };
 };
 
 /** Samples shown on the card; the rest are counted. */
 export const SAMPLE_LIMIT = 3;
+
+/** The seller a feed test's `platform:<seller>` strategy names, else null. */
+export const feedSellerOfStrategy = (
+  strategy: string | null,
+): FeedSeller | null => {
+  const name = strategy?.startsWith('platform:') ? strategy.slice(9) : null;
+  return isFeedSeller(name) ? name : null;
+};
