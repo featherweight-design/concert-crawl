@@ -316,7 +316,9 @@ export const BottomSheet = ({
                 : inset === 'phone-tight'
                   ? // The 30px box sits 7px inside its 44px target.
                     '-mr-[7px] lg:-mr-3 lg:-mt-3'
-                  : '-mr-3 -mt-3'
+                  : // No top padding on the phone (the grabber strip is the top),
+                    // so no negative margin to pull the row into it.
+                    '-mr-3 lg:-mt-3'
           }`}
           {...drag.zoneProps}
         >
