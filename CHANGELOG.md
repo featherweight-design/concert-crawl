@@ -1,3 +1,15 @@
+# [1.587.0](https://github.com/featherweight-design/concert-crawl/compare/v1.586.2...v1.587.0) (2026-11-30)
+
+
+### Bug Fixes
+
+* **email:** clear the reason on suppress, none after Resend accepted ([76c4158](https://github.com/featherweight-design/concert-crawl/commit/76c415849ca45dfee8ec2b1495cd585bf8847b5c))
+
+
+### Features
+
+* **email:** record why a transactional send failed ([813ebe2](https://github.com/featherweight-design/concert-crawl/commit/813ebe21df9c363746278068ccabf93e2f130c43))
+
 ## [1.586.2](https://github.com/featherweight-design/concert-crawl/compare/v1.586.1...v1.586.2) (2026-11-30)
 
 
