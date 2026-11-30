@@ -145,10 +145,14 @@ export async function clearRedirect(
   } = {},
 ): Promise<void> {
   signal?.throwIfAborted();
-  const robotsOptions = guard ? { onRedirect: guard } : {};
+  // An unguarded hop calls robots exactly as the crawl always has, with no
+  // options argument, so the crawl's own reads are unchanged.
+  const robotsOptions = guard ? { onRedirect: guard } : undefined;
   if (
     !(await raceSignal(
-      isAllowedOrSkip(to, CRAWLER_USER_AGENT, robotsOptions),
+      robotsOptions
+        ? isAllowedOrSkip(to, CRAWLER_USER_AGENT, robotsOptions)
+        : isAllowedOrSkip(to, CRAWLER_USER_AGENT),
       signal,
     ))
   ) {
@@ -160,7 +164,9 @@ export async function clearRedirect(
   const delayMs = resolveCrawlDelayMs(
     floorMs,
     await raceSignal(
-      getCrawlDelayMs(to, CRAWLER_USER_AGENT, robotsOptions),
+      robotsOptions
+        ? getCrawlDelayMs(to, CRAWLER_USER_AGENT, robotsOptions)
+        : getCrawlDelayMs(to, CRAWLER_USER_AGENT),
       signal,
     ),
     { url: to },
