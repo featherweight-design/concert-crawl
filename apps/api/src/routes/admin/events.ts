@@ -700,14 +700,14 @@ eventsAdminRouter.patch(
 
 // GET /v1/admin/events/duplicate?venueId&date&title — Add a show's amber
 // warning (B+ addendum 5): the shows already at that venue that night, the
-// likeliest first. A warning only; POST never refuses a show for it.
+// likeliest first (three rows, plus the night's total). A warning only; POST never refuses a show for it.
 // Registered before `/:id` so `duplicate` is never read as an id.
 eventsAdminRouter.get(
   '/duplicate',
   zValidator('query', duplicateQuerySchema, validationHook),
   async (ctx) => {
-    const duplicates = await findDuplicates(ctx.req.valid('query'));
-    return ctx.json({ success: true, data: { duplicates } } as const);
+    const night = await findDuplicates(ctx.req.valid('query'));
+    return ctx.json({ success: true, data: night } as const);
   },
 );
 
