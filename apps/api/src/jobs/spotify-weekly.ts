@@ -53,6 +53,7 @@ import {
 import { bucketForGenre, type GenreBucket } from '@concert-crawl/types';
 import { appUrl } from '../emails/layout.js';
 import type { DigestEmailShow } from '../emails/types.js';
+import { MAX_FEATURED_SHOWS } from '../emails/templates/spotify-digest.js';
 import { sendTransactionalEmail } from '../lib/email.js';
 import { servableArtistPhotoUrl } from '../lib/artist-photo.js';
 import {
@@ -144,7 +145,8 @@ interface MatchedEventRow {
   venueName: string;
   showTime: string | null;
   tourName: string | null;
-  // events.imageUrl, else the artist's servable photo (what Browse shows).
+  // An https events.imageUrl, else the artist's servable photo (what Browse
+  // shows).
   imageUrl: string | null;
   genre: string[] | null;
   soldOut: boolean;
@@ -163,7 +165,7 @@ const eventSelection = () => ({
   tourName: events.tourName,
   imageUrl: sql<
     string | null
-  >`coalesce(nullif(${events.imageUrl}, ''), ${servableArtistPhotoUrl()})`,
+  >`coalesce(CASE WHEN ${events.imageUrl} ~* '^https://' THEN ${events.imageUrl} END, ${servableArtistPhotoUrl()})`,
   genre: events.genre,
   soldOut: isSoldOutForFansSql(),
 });
@@ -279,8 +281,16 @@ const leadBucket = (genres: readonly string[]): GenreBucket | null => {
 
 // Email clients block mixed content and cannot resolve a relative path, so
 // anything but an absolute https URL falls back to the genre tile.
-const httpsImageUrl = (url: string | null): string | null =>
-  url !== null && url.startsWith('https://') ? url : null;
+// The SQL already skips a non-https event image so the artist photo can stand
+// in; this guards the photo itself.
+const httpsImageUrl = (url: string | null): string | null => {
+  if (url === null) return null;
+  try {
+    return new URL(url.trim()).protocol === 'https:' ? url.trim() : null;
+  } catch {
+    return null;
+  }
+};
 
 const toDigestShow = (
   row: MatchedEventRow,
@@ -362,7 +372,8 @@ const digestForUser = async (
 
   const watched = await watchedEventIds(
     userId,
-    [...matched, ...picks].map((row) => row.id),
+    // Only the rows the email draws can carry the Watching chip.
+    [...matched.slice(0, MAX_FEATURED_SHOWS), ...picks].map((row) => row.id),
   );
   const sendOutcome = await sendTransactionalEmail({
     templateKey: 'spotify_digest',
