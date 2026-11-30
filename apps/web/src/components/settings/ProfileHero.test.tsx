@@ -4,9 +4,15 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import '@testing-library/jest-dom';
 import { cleanup, fireEvent, render, screen } from '@testing-library/react';
 import { ProfileHero } from './ProfileHero';
+import { CONSUMER_COPY } from '@/components/consumer/definitions/copy';
+
+const SETTINGS_COPY = CONSUMER_COPY.settings;
+const mockUseUser = vi.fn();
+vi.mock('@clerk/nextjs', () => ({ useUser: () => mockUseUser() }));
 
 // jsdom has no matchMedia, and ProfileHero reads the viewport through it.
 beforeEach(() => {
+  mockUseUser.mockReturnValue({ user: { firstName: 'Hugh' } });
   vi.stubGlobal('matchMedia', (query: string): MediaQueryList => ({
     matches: false,
     media: query,
@@ -162,5 +168,73 @@ describe('ProfileHero Edit button', () => {
       'href',
       '/me/edit',
     );
+  });
+});
+
+// Addendum 14, 3g (profile-no-handle): same card, neutral. The viewer's first
+// name stands in for the handle and the second line is the Pick a handle link.
+describe('ProfileHero without a handle', () => {
+  const anon = {
+    ...base,
+    handle: null,
+    avatarColor: 'signal' as const,
+    avatarSecondColor: 'accent' as const,
+  };
+
+  it('stands the first name in for the handle', () => {
+    render(<ProfileHero {...anon} />);
+    expect(screen.getByText('Hugh')).toBeInTheDocument();
+  });
+
+  it('falls back to the anonymous label with no first name', () => {
+    mockUseUser.mockReturnValue({ user: { firstName: '' } });
+    render(<ProfileHero {...anon} />);
+    expect(screen.getByText(SETTINGS_COPY.anonymousLabel)).toBeInTheDocument();
+  });
+
+  it('draws the second line as a Pick a handle link', () => {
+    render(<ProfileHero {...anon} />);
+    expect(
+      screen.getByRole('link', { name: SETTINGS_COPY.pickHandleCta }),
+    ).toHaveAttribute('href', '/me/edit');
+  });
+
+  it('opens the edit dialog from the link in the desktop card', () => {
+    const onEdit = vi.fn();
+    render(<ProfileHero {...anon} layout="card" onEdit={onEdit} />);
+    fireEvent.click(
+      screen.getByRole('button', { name: SETTINGS_COPY.pickHandleCta }),
+    );
+    expect(onEdit).toHaveBeenCalledOnce();
+  });
+
+  it('mutes the banner stripes and ignores the avatar colours', () => {
+    render(<ProfileHero {...anon} />);
+    const banner = screen.getByTestId('profile-banner');
+    expect(banner).toHaveAttribute('data-striped', 'true');
+    expect(bannerImage()).toContain('--fg-muted');
+    expect(bannerImage()).not.toContain('--signal');
+  });
+
+  it('wears the neutral ring around the dashed placeholder', () => {
+    const { container } = render(<ProfileHero {...anon} />);
+    const ring = container.querySelector('[data-avatar-ring="neutral"]');
+    expect(ring).not.toBeNull();
+    expect((ring as HTMLElement).style.background).toContain('--fg-muted');
+    expect((ring as HTMLElement).style.boxShadow).toContain('4px');
+    expect(
+      container.querySelector('[data-avatar-glyph="person"]'),
+    ).not.toBeNull();
+  });
+
+  it('keeps the gradient ring and the handle once one is picked', () => {
+    const { container } = render(
+      <ProfileHero {...base} avatarColor="signal" avatarSecondColor="accent" />,
+    );
+    expect(container.querySelector('[data-avatar-ring="neutral"]')).toBeNull();
+    expect(screen.getByText('@hugh')).toBeInTheDocument();
+    expect(
+      screen.queryByRole('link', { name: SETTINGS_COPY.pickHandleCta }),
+    ).toBeNull();
   });
 });
