@@ -41,6 +41,7 @@ import { venueGuideSchema } from '@/lib/admin/venue-guide-schema';
 import {
   guideDraftsSchema,
   type GuideDrafts,
+  type GuideDraftSource,
 } from '@/lib/admin/guide-drafts-schema';
 import {
   glyphDraftsSchema,
@@ -774,21 +775,28 @@ export async function draftVenueGlyphs(
 
 export type DraftGuideOutcome =
   | { ok: true; data: GuideDrafts }
-  // `error` is the API's own message when it meant one for a human.
-  | { ok: false; error?: string };
+  // `error` is the API's own message when it meant one for a human; `sources`
+  // are the pages the read got through before the draft itself failed.
+  | { ok: false; error?: string; sources?: GuideDraftSource[] };
+
+const failedDraftBodySchema = z.object({
+  sources: guideDraftsSchema.shape.sources,
+});
 
 // Admin 3e-4: the guide's sections drafted from the venue's own FAQ,
 // accessibility and policy pages. Nothing is stored; the admin edits the drafts
-// and saves them with `saveVenueGuide`.
+// and saves them with `saveVenueGuide`. `runId` names this call so the card can
+// poll `readGuideDraftProgress` for the pages read while it is open.
 export async function draftVenueGuide(
   venueId: string,
+  runId: string,
 ): Promise<DraftGuideOutcome> {
   try {
     const token = await getToken();
     const data = await apiClient.post<unknown>(
       `/v1/admin/venues/${venueId}/guide-drafts`,
       token,
-      {},
+      { runId },
     );
     const parsed = guideDraftsSchema.safeParse(data);
     if (parsed.success) return { ok: true, data: parsed.data };
@@ -799,10 +807,36 @@ export async function draftVenueGuide(
     return { ok: false };
   } catch (err: unknown) {
     console.error('draftVenueGuide: failed', { venueId, err });
+    if (!(err instanceof ApiError)) return { ok: false };
+    const body = failedDraftBodySchema.safeParse(err.body);
     return {
       ok: false,
-      ...(err instanceof ApiError ? { error: err.message } : {}),
+      error: err.message,
+      ...(body.success ? { sources: body.data.sources } : {}),
     };
+  }
+}
+
+const guideProgressSchema = z.object({
+  sources: guideDraftsSchema.shape.sources.nullable(),
+});
+
+// The pages a running guide draft has got through, or null when there is
+// nothing to show (no such run yet, or the poll failed: the card just waits).
+export async function readGuideDraftProgress(
+  venueId: string,
+  runId: string,
+): Promise<GuideDraftSource[] | null> {
+  try {
+    const token = await getToken();
+    const data = await apiClient.get<unknown>(
+      `/v1/admin/venues/${venueId}/guide-drafts/progress?runId=${encodeURIComponent(runId)}`,
+      token,
+    );
+    const parsed = guideProgressSchema.safeParse(data);
+    return parsed.success ? parsed.data.sources : null;
+  } catch {
+    return null;
   }
 }
 

@@ -30,6 +30,7 @@ const renderStep = (props: Partial<Parameters<typeof GuideStep>[0]> = {}) =>
       phone
       status="failed"
       redraftFailed={false}
+      sources={null}
       drafts={null}
       fields={FIELDS}
       opened
@@ -106,5 +107,51 @@ describe('GuideStep states', () => {
     fireEvent.click(screen.getByText(COPY.tryAgain));
     expect(onDraft).toHaveBeenCalledWith(false);
     expect(screen.getByText(COPY.writeMyself)).toBeTruthy();
+  });
+});
+
+describe('GuideStep page list', () => {
+  const sources = [
+    { url: 'https://dazzledenver.com/faq', status: 'read' as const },
+    {
+      url: 'https://dazzledenver.com/accessibility',
+      status: 'skipped' as const,
+    },
+    { url: 'https://dazzledenver.com/info', status: 'skipped' as const },
+  ];
+
+  it('ticks pages off while drafting: Read, Reading, Next', () => {
+    renderStep({ status: 'drafting', opened: false, sources });
+    const list = screen.getByTestId('add-venue-guide-pages');
+    const words = Array.from(list.querySelectorAll('li')).map(
+      (item) => item.lastElementChild?.textContent,
+    );
+    expect(words).toEqual([
+      COPY.pageStatus.read,
+      COPY.pageReading,
+      COPY.pageNext,
+    ]);
+  });
+
+  it('shows no list before the API reports a page', () => {
+    renderStep({ status: 'drafting', opened: false, sources: null });
+    expect(screen.queryByTestId('add-venue-guide-pages')).toBeNull();
+  });
+
+  it('names the pages read when the draft itself failed', () => {
+    renderStep({ status: 'failed', opened: false, sources });
+    expect(screen.getByRole('alert').textContent).toBe(COPY.failedReadBody);
+    const list = screen.getByTestId('add-venue-guide-failed-pages');
+    expect(list.textContent).toContain(COPY.pageStatus.read);
+    expect(list.textContent).toContain(COPY.pageStatus.skipped);
+  });
+
+  it('keeps the plain failure line when no page was read', () => {
+    renderStep({
+      status: 'failed',
+      opened: false,
+      sources: [{ url: 'https://dazzledenver.com/faq', status: 'notFound' }],
+    });
+    expect(screen.getByRole('alert').textContent).toBe(COPY.failedBody);
   });
 });
