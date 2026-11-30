@@ -1,0 +1,186 @@
+[
+ {
+  "section": "00-today",
+  "name": "today-browse-m",
+  "title": "Today \u00b7 Browse",
+  "note": "Swing Nights and BASS BINGO sit in the list like any act, and the crawl's extra performer rows feed the Follow someone rail.",
+  "w": 390,
+  "h": 844
+ },
+ {
+  "section": "00-today",
+  "name": "today-event-bill-m",
+  "title": "Today \u00b7 the event page bill",
+  "note": "BASS BINGO gets a Follow button on the bill, the same as Wooli, the real act playing that night.",
+  "w": 390,
+  "h": 844
+ },
+ {
+  "section": "00-today",
+  "name": "today-artist-m",
+  "title": "Today \u00b7 an artist page for BASS BINGO",
+  "note": "Its own page, Follow, the Spotify line and a Wrong artist report.",
+  "w": 390,
+  "h": 844
+ },
+ {
+  "section": "00-today",
+  "name": "today-search-m",
+  "title": "Today \u00b7 search",
+  "note": "The series is an artist result with Follow, above its show.",
+  "w": 390,
+  "h": 844
+ },
+ {
+  "section": "00-today",
+  "name": "today-admin-d",
+  "title": "Today \u00b7 admin Artists, To check",
+  "note": "Series land in To check as No match, beside real acts. Not an artist is the only way out, and it says nothing about the shows.",
+  "w": 1280,
+  "h": 860
+ },
+ {
+  "section": "01-event-card",
+  "name": "card-browse-m",
+  "title": "Browse \u00b7 a series night",
+  "note": "The night stays listed as a show. A neutral Series chip leads the meta line: a repeat mark instead of a genre dot, and the weekday when every night shares one (else the word Series). On a row with a support line it takes the one chip slot.",
+  "w": 390,
+  "h": 844
+ },
+ {
+  "section": "01-event-card",
+  "name": "card-browse-320",
+  "title": "Browse \u00b7 320",
+  "note": "Nothing else moves; the chip is shorter than most genre pairs.",
+  "w": 320,
+  "h": 700
+ },
+ {
+  "section": "01-event-card",
+  "name": "card-browse-d",
+  "title": "Desktop \u00b7 Browse",
+  "note": "Same chip, same slot.",
+  "w": 1280,
+  "h": 860
+ },
+ {
+  "section": "02-event-page",
+  "name": "event-hero-m",
+  "title": "Event page \u00b7 hero",
+  "note": "Series \u00b7 Fridays sits before the genre chip under the title. The title no longer links anywhere: there is no page to open.",
+  "w": 390,
+  "h": 844
+ },
+ {
+  "section": "02-event-page",
+  "name": "event-nights-m",
+  "title": "Event page \u00b7 More nights",
+  "note": "The series' other nights lead, above the venue's other shows (which no longer repeat them). One line says it is recurring and that you Watch nights rather than Follow.",
+  "w": 390,
+  "h": 844
+ },
+ {
+  "section": "02-event-page",
+  "name": "event-swing-m",
+  "title": "A series night with no guest",
+  "note": "Swing Nights on a plain Wednesday. No bill card at all, because nobody on it can be followed.",
+  "w": 390,
+  "h": 844
+ },
+ {
+  "section": "02-event-page",
+  "name": "event-d",
+  "title": "Desktop \u00b7 event page",
+  "note": "",
+  "w": 1280,
+  "h": 860
+ },
+ {
+  "section": "02-event-page",
+  "name": "event-nights-d",
+  "title": "Desktop \u00b7 More nights",
+  "note": "",
+  "w": 1280,
+  "h": 860
+ },
+ {
+  "section": "03-follow",
+  "name": "follow-bill-m",
+  "title": "On this bill \u00b7 guests only",
+  "note": "The series drops off the bill, so Follow all counts real acts. Wooli, booked for the night, keeps Follow and their page.",
+  "w": 390,
+  "h": 844
+ },
+ {
+  "section": "03-follow",
+  "name": "follow-bill-d",
+  "title": "Desktop \u00b7 On this bill",
+  "note": "",
+  "w": 1280,
+  "h": 860
+ },
+ {
+  "section": "04-search",
+  "name": "search-m",
+  "title": "Search \u00b7 bingo",
+  "note": "No artist result. The show result carries the same chip, and opens the next night.",
+  "w": 390,
+  "h": 844
+ },
+ {
+  "section": "04-search",
+  "name": "search-320",
+  "title": "Search \u00b7 320",
+  "note": "",
+  "w": 320,
+  "h": 700
+ },
+ {
+  "section": "04-search",
+  "name": "search-d",
+  "title": "Desktop \u00b7 \u2318K",
+  "note": "Same in the palette.",
+  "w": 1280,
+  "h": 860
+ },
+ {
+  "section": "04-search",
+  "name": "index-rail-m",
+  "title": "Browse \u00b7 Follow someone rail",
+  "note": "The artist index fans see. A series is never offered here. Sunday Jazz Jam still is, because nobody has tapped Series on the crawl's suggestion yet.",
+  "w": 390,
+  "h": 844
+ },
+ {
+  "section": "05-admin",
+  "name": "admin-tocheck-d",
+  "title": "Admin \u00b7 To check, the crawl's suggestion",
+  "note": "One name at one venue on 3+ nights, sharing a weekday, with no Spotify match: the row swaps No match for Looks like a series and Series becomes its primary. Not an artist stays. Nothing changes for fans until someone taps Series.",
+  "w": 1280,
+  "h": 860
+ },
+ {
+  "section": "05-admin",
+  "name": "admin-series-d",
+  "title": "Admin \u00b7 the Series tab",
+  "note": "New tab between Matched and Not artists. Venue, weekday, nights and next date. It's an artist undoes it (back to To check); Not an artist moves it there.",
+  "w": 1280,
+  "h": 860
+ },
+ {
+  "section": "05-admin",
+  "name": "admin-tocheck-m",
+  "title": "Admin \u00b7 phone, To check",
+  "note": "Series replaces Use selected on a suggested row.",
+  "w": 390,
+  "h": 844
+ },
+ {
+  "section": "05-admin",
+  "name": "admin-series-m",
+  "title": "Admin \u00b7 phone, Series",
+  "note": "",
+  "w": 390,
+  "h": 844
+ }
+]
