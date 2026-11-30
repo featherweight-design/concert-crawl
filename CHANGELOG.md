@@ -1,3 +1,17 @@
+# [1.593.0](https://github.com/featherweight-design/concert-crawl/compare/v1.592.0...v1.593.0) (2026-11-30)
+
+
+### Bug Fixes
+
+* **web:** keep the BottomSheet close row out of the grabber strip ([3e7bd57](https://github.com/featherweight-design/concert-crawl/commit/3e7bd57d5ea0703db0e9a9df8ddb6a5cd10130c2))
+* **web:** put the grabber 8px from the sheet top and add its probe ([c005d82](https://github.com/featherweight-design/concert-crawl/commit/c005d828f35b0e6cb812c51b6ca87a25f5be72e8))
+* **web:** space the VerifySheet header and pin the filter grab zone ([2435bfc](https://github.com/featherweight-design/concert-crawl/commit/2435bfc8bccbcb4d2a719a02471a4e4bf5eb6f92))
+
+
+### Features
+
+* **web:** one grabber for every draggable sheet ([c94700e](https://github.com/featherweight-design/concert-crawl/commit/c94700e46e1e5f5ee04ceb44c822f379df536eb0))
+
 # [1.592.0](https://github.com/featherweight-design/concert-crawl/compare/v1.591.0...v1.592.0) (2026-11-30)
 
 
