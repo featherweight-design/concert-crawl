@@ -1,3 +1,20 @@
+# [1.598.0](https://github.com/featherweight-design/concert-crawl/compare/v1.597.1...v1.598.0) (2026-11-30)
+
+
+### Bug Fixes
+
+* **api:** guard the probe's platform requests and retry an unreachable guarded robots.txt ([8df2036](https://github.com/featherweight-design/concert-crawl/commit/8df20364e312445f6f32b4509a1a032237b16f26))
+* **api:** hold guarded unreachable robots a minute, name probe refusals ([4a233cf](https://github.com/featherweight-design/concert-crawl/commit/4a233cf7fc141b10e20b93dc75ad1591c157d40e))
+* **api:** hold venue-site fetches to the public-address guard ([a79de14](https://github.com/featherweight-design/concert-crawl/commit/a79de14f2c0b8a265fad52d89696743533a73f24))
+* **api:** sitemap lists scheduled shows, skips not-an-artist rows, logs a cap ([a695de3](https://github.com/featherweight-design/concert-crawl/commit/a695de33607e54de6143a7f5acd092e7611a40fe))
+* **crawler-core:** an unguarded redirect hop calls robots with no options ([bb92fbf](https://github.com/featherweight-design/concert-crawl/commit/bb92fbf17710e2eca8597532f9a2577030ac8aa4))
+
+
+### Features
+
+* **api:** sitemap read gets its own 30-a-minute rate limit tier ([5943bab](https://github.com/featherweight-design/concert-crawl/commit/5943babb1db062416f7f6b64fcde6f38eb46d76b))
+* **web:** sitemap lists public shows, venues and artists once browse opens ([2d257b5](https://github.com/featherweight-design/concert-crawl/commit/2d257b513fcfefaea2fbb6a82c798758a7e4f9fa))
+
 ## [1.597.1](https://github.com/featherweight-design/concert-crawl/compare/v1.597.0...v1.597.1) (2026-11-30)
 
 
