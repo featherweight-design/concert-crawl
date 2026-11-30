@@ -1,5 +1,6 @@
 export * from './venues.js';
 export * from './venue-guide.js';
+export * from './venue-guide-draft-progress.js';
 export * from './events.js';
 export * from './event-artists.js';
 export * from './event-redirects.js';

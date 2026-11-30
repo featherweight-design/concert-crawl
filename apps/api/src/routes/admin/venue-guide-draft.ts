@@ -18,10 +18,16 @@ import { eq } from 'drizzle-orm';
 import { Hono } from 'hono';
 import { z } from 'zod';
 import {
+  GUIDE_PAGE_PATHS,
   readGuidePages,
   type GuidePage,
   type GuidePageAttempt,
 } from '../../lib/guide-pages.js';
+import {
+  clearGuideDraftProgress,
+  readGuideDraftProgress,
+  saveGuideDraftProgress,
+} from '../../lib/guide-draft-progress.js';
 import { apiLogger } from '../../lib/logger.js';
 import { validationHook } from '../../lib/validator.js';
 import { getAuthUser } from '../../middleware/auth.js';
@@ -41,6 +47,13 @@ import { venueRemovedBody } from './lib/venue-hide.js';
 // only in this response (handoff QUESTIONS 2026-11-12).
 
 const venueParamSchema = z.object({ id: z.uuid() });
+
+// The caller's id for this draft: the card polls `guide-drafts/progress` with
+// it to tick the pages off while the draft is still running.
+const draftBodySchema = z.object({
+  runId: z.string().min(1).max(64).optional(),
+});
+const progressQuerySchema = z.object({ runId: z.string().min(1).max(64) });
 
 const modelReplySchema = z.object({ sections: z.array(z.unknown()) });
 const modelSectionSchema = z.object({
@@ -224,11 +237,29 @@ const countStates = (sections: GuideDraftSection[]) => ({
 
 export const venueGuideDraftAdminRouter = new Hono<AdminVariables>();
 
+// The pages of a running draft's read so far. Null when that run is not (or no
+// longer) reading: not started, finished, or swept as stale.
+venueGuideDraftAdminRouter.get(
+  '/:id/guide-drafts/progress',
+  zValidator('param', venueParamSchema, validationHook),
+  zValidator('query', progressQuerySchema, validationHook),
+  async (ctx) => {
+    const { id } = ctx.req.valid('param');
+    const { runId } = ctx.req.valid('query');
+    return ctx.json({
+      success: true,
+      data: { sources: await readGuideDraftProgress(id, runId) },
+    });
+  },
+);
+
 venueGuideDraftAdminRouter.post(
   '/:id/guide-drafts',
   zValidator('param', venueParamSchema, validationHook),
+  zValidator('json', draftBodySchema, validationHook),
   async (ctx) => {
     const { id } = ctx.req.valid('param');
+    const { runId } = ctx.req.valid('json');
 
     const [venue] = await db
       .select({
@@ -287,64 +318,95 @@ venueGuideDraftAdminRouter.post(
       );
     }
 
-    const { attempts, pages } = await readGuidePages(
-      site.href,
-      venue.crawlDelayMs,
-    );
-    const attempt = { tried: attempts.length, read: pages.length };
+    // The progress row lives for the read and the draft after it; the card
+    // needs it only to watch the pages, so it goes when the call ends.
+    try {
+      if (runId) {
+        await saveGuideDraftProgress(
+          id,
+          runId,
+          GUIDE_PAGE_PATHS.map((path) => ({
+            url: new URL(path, site).href,
+            status: 'skipped' as const,
+          })),
+        );
+      }
+      const { attempts, pages } = await readGuidePages(
+        site.href,
+        venue.crawlDelayMs,
+        runId ? (soFar) => saveGuideDraftProgress(id, runId, soFar) : undefined,
+      );
+      const attempt = { tried: attempts.length, read: pages.length };
 
-    if (pages.length === 0) {
-      ctx.set('auditMeta', { ...attempt, drafted: 0, check: 0 });
+      if (pages.length === 0) {
+        ctx.set('auditMeta', { ...attempt, drafted: 0, check: 0 });
+        const result: GuideDraftsResult = {
+          sources: attempts,
+          sections: GUIDE_CHIP_ORDER.map(blankSection),
+          costUsd: null,
+        };
+        return ctx.json({ success: true, data: result });
+      }
+      ctx.set('auditMeta', { ...attempt, failed: true });
+
+      let message: Anthropic.Messages.Message;
+      try {
+        const anthropic = new Anthropic();
+        message = await anthropic.messages.create(
+          {
+            model: VENUE_GUIDE_DRAFT_MODEL,
+            max_tokens: 2048,
+            messages: [
+              { role: 'user', content: buildPrompt(venue.name, pages) },
+            ],
+          },
+          { signal: AbortSignal.timeout(60_000) },
+        );
+      } catch (err) {
+        apiLogger.error(
+          { err, venueId: id },
+          'guide-drafts: Anthropic call failed',
+        );
+        return ctx.json(
+          {
+            success: false,
+            error: 'Could not draft the guide. Try again.',
+            sources: attempts,
+          },
+          503,
+        );
+      }
+
+      // Paid whatever the reply holds, so recorded before any parsing.
+      const costUsd = await recordGuideCost(id, message.usage, pages.length);
+
+      const reply = readReply(message);
+      if (!reply) {
+        apiLogger.warn(
+          { venueId: id, stopReason: message.stop_reason },
+          'guide-drafts: reply was not the JSON asked for',
+        );
+        ctx.set('auditMeta', { ...attempt, failed: true, unreadable: true });
+        return ctx.json(
+          {
+            success: false,
+            error: 'The draft came back unreadable. Try again.',
+            sources: attempts,
+          },
+          503,
+        );
+      }
+      const sections = checkSections(reply, pages);
+
+      ctx.set('auditMeta', { ...attempt, ...countStates(sections) });
       const result: GuideDraftsResult = {
         sources: attempts,
-        sections: GUIDE_CHIP_ORDER.map(blankSection),
-        costUsd: null,
+        sections,
+        costUsd,
       };
       return ctx.json({ success: true, data: result });
+    } finally {
+      if (runId) await clearGuideDraftProgress(id, runId);
     }
-    ctx.set('auditMeta', { ...attempt, failed: true });
-
-    let message: Anthropic.Messages.Message;
-    try {
-      const anthropic = new Anthropic();
-      message = await anthropic.messages.create(
-        {
-          model: VENUE_GUIDE_DRAFT_MODEL,
-          max_tokens: 2048,
-          messages: [{ role: 'user', content: buildPrompt(venue.name, pages) }],
-        },
-        { signal: AbortSignal.timeout(60_000) },
-      );
-    } catch (err) {
-      apiLogger.error(
-        { err, venueId: id },
-        'guide-drafts: Anthropic call failed',
-      );
-      return ctx.json(
-        { success: false, error: 'Could not draft the guide. Try again.' },
-        503,
-      );
-    }
-
-    // Paid whatever the reply holds, so recorded before any parsing.
-    const costUsd = await recordGuideCost(id, message.usage, pages.length);
-
-    const reply = readReply(message);
-    if (!reply) {
-      apiLogger.warn(
-        { venueId: id, stopReason: message.stop_reason },
-        'guide-drafts: reply was not the JSON asked for',
-      );
-      ctx.set('auditMeta', { ...attempt, failed: true, unreadable: true });
-      return ctx.json(
-        { success: false, error: 'The draft came back unreadable. Try again.' },
-        503,
-      );
-    }
-    const sections = checkSections(reply, pages);
-
-    ctx.set('auditMeta', { ...attempt, ...countStates(sections) });
-    const result: GuideDraftsResult = { sources: attempts, sections, costUsd };
-    return ctx.json({ success: true, data: result });
   },
 );

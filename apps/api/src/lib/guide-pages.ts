@@ -117,6 +117,8 @@ const isBackOff = (status: number): boolean => status === 403 || status === 429;
 export async function readGuidePages(
   websiteUrl: string,
   venueCrawlDelayMs: number,
+  /** Called each time a page's attempt ends, so a caller can show the read as it goes. */
+  onAttempt?: (attempts: readonly GuidePageAttempt[]) => Promise<void>,
 ): Promise<GuidePagesResult> {
   const origin = new URL(websiteUrl);
   const host = siteHost(origin);
@@ -249,6 +251,8 @@ export async function readGuidePages(
       }
       apiLogger.warn({ err, url: attempt.url }, 'guide-pages: fetch failed');
       attempt.status = 'unreachable';
+    } finally {
+      await onAttempt?.(attempts);
     }
   }
 

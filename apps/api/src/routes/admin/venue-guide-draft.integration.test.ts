@@ -26,6 +26,7 @@ vi.mock('@anthropic-ai/sdk', () => ({
 // The page reader's robots.txt and pacing are guide-pages.test.ts; here it
 // hands back pages so the route's drafting is what's tested.
 vi.mock('../../lib/guide-pages.js', () => ({
+  GUIDE_PAGE_PATHS: ['/faq', '/accessibility'],
   readGuidePages: mockReadPages,
 }));
 
@@ -35,6 +36,7 @@ import {
   auditLog,
   costTracking,
   venueGuideChips,
+  venueGuideDraftProgress,
   venues,
 } from '@concert-crawl/db';
 import { createApp } from '../../app.js';
@@ -45,8 +47,15 @@ import { testDb } from '../../test/helpers/db.js';
 
 const app = createApp();
 
-const draft = (id: string) =>
-  app.request(`/v1/admin/venues/${id}/guide-drafts`, { method: 'POST' });
+const draft = (id: string, runId?: string) =>
+  app.request(`/v1/admin/venues/${id}/guide-drafts`, {
+    method: 'POST',
+    headers: { 'content-type': 'application/json' },
+    body: JSON.stringify(runId ? { runId } : {}),
+  });
+
+const progress = (id: string, runId: string) =>
+  app.request(`/v1/admin/venues/${id}/guide-drafts/progress?runId=${runId}`);
 
 const FAQ = 'https://dazzledenver.com/faq';
 const ACCESS = 'https://dazzledenver.com/accessibility';
@@ -135,6 +144,7 @@ describe('admin guide drafting (3d-2)', () => {
     expect(mockReadPages).toHaveBeenCalledWith(
       'https://dazzledenver.com/',
       5_000,
+      undefined,
     );
     expect(data.sources).toEqual(twoPages.attempts);
     expect(data.sections).toHaveLength(8);
@@ -253,7 +263,10 @@ describe('admin guide drafting (3d-2)', () => {
     mockCreate.mockResolvedValueOnce(reply('Here is your guide!'));
     const unreadable = await draft(venue.id);
     expect(unreadable.status).toBe(503);
-    expect(JSON.stringify(await unreadable.json())).toContain('unreadable');
+    const unreadableBody = await unreadable.json();
+    expect(JSON.stringify(unreadableBody)).toContain('unreadable');
+    // The pages were read, so the failed card can list them.
+    expect(unreadableBody.sources).toEqual(twoPages.attempts);
 
     expect((await audits(venue.id)).map((row) => row.metadata)).toEqual([
       { tried: 4, read: 2, failed: true },
@@ -330,10 +343,82 @@ describe('admin guide drafting (3d-2)', () => {
     });
   });
 
+  it('shows the pages as they are read, and clears the row when the call ends', async () => {
+    const venue = await seedVenue({ websiteUrl: 'https://dazzledenver.com' });
+    const seen: unknown[] = [];
+    mockReadPages.mockImplementation(
+      async (
+        _url: string,
+        _delay: number,
+        onAttempt: (a: GuidePagesResult['attempts']) => Promise<void>,
+      ) => {
+        seen.push((await (await progress(venue.id, 'run-1')).json()).data);
+        await onAttempt([
+          { url: FAQ, status: 'read' },
+          { url: ACCESS, status: 'skipped' },
+        ]);
+        seen.push((await (await progress(venue.id, 'run-1')).json()).data);
+        seen.push((await (await progress(venue.id, 'other')).json()).data);
+        return twoPages;
+      },
+    );
+    mockCreate.mockResolvedValue(sectionsReply([]));
+
+    expect((await draft(venue.id, 'run-1')).status).toBe(200);
+
+    expect(seen).toEqual([
+      {
+        sources: [
+          { url: 'https://dazzledenver.com/faq', status: 'skipped' },
+          { url: 'https://dazzledenver.com/accessibility', status: 'skipped' },
+        ],
+      },
+      {
+        sources: [
+          { url: FAQ, status: 'read' },
+          { url: ACCESS, status: 'skipped' },
+        ],
+      },
+      { sources: null },
+    ]);
+    expect(
+      (await (await progress(venue.id, 'run-1')).json()).data.sources,
+    ).toBeNull();
+    expect(await testDb.select().from(venueGuideDraftProgress)).toEqual([]);
+  });
+
+  it('clears the row when the draft fails, and sweeps one a dead call left', async () => {
+    const venue = await seedVenue({ websiteUrl: 'https://dazzledenver.com' });
+    mockReadPages.mockResolvedValue(twoPages);
+    mockCreate.mockRejectedValueOnce(new Error('overloaded'));
+    expect((await draft(venue.id, 'run-2')).status).toBe(503);
+    expect(await testDb.select().from(venueGuideDraftProgress)).toEqual([]);
+
+    await testDb.insert(venueGuideDraftProgress).values({
+      venueId: venue.id,
+      runId: 'run-dead',
+      attempts: [{ url: FAQ, status: 'read' }],
+      updatedAt: new Date(Date.now() - 11 * 60_000),
+    });
+    expect(
+      (await (await progress(venue.id, 'run-dead')).json()).data.sources,
+    ).toBeNull();
+    expect(await testDb.select().from(venueGuideDraftProgress)).toEqual([]);
+  });
+
+  it('needs a run id to read progress', async () => {
+    const venue = await seedVenue();
+    const res = await app.request(
+      `/v1/admin/venues/${venue.id}/guide-drafts/progress`,
+    );
+    expect(res.status).toBe(400);
+  });
+
   it('is admin only', async () => {
     const venue = await seedVenue();
     authState.current = { userId: 'user_1', sessionClaims: {} };
     expect((await draft(venue.id)).status).toBe(403);
+    expect((await progress(venue.id, 'run-1')).status).toBe(403);
     expect(mockReadPages).not.toHaveBeenCalled();
   });
 });
