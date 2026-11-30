@@ -160,6 +160,8 @@ const PHONE_CSS = [
   '.cc-sheet{width:100%!important}',
   '.cc-px{padding-left:20px!important;padding-right:20px!important}',
   '.cc-h1{font-size:26px!important}',
+  // The invite's printed code steps down so a full BETA code fits at 320.
+  '.cc-code{font-size:24px!important}',
   '.cc-button-table{width:100%!important}',
   // The venue drops to its own line on phones.
   '.cc-venue{display:block!important}',

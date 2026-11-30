@@ -12,6 +12,7 @@
 // alerts) are enumerated explicitly below.
 
 import { getTemplateRenderer } from './registry.js';
+import { renderInviteCode } from './templates/invite-code.js';
 import type { AdminTestEmailOption } from '@concert-crawl/types';
 import type { EmailTemplateVars, LiveEmailTemplateKey } from './types.js';
 
@@ -213,19 +214,19 @@ function buildAdminAlertSample(): BuiltTestEmail {
   };
 }
 
+// The real invite template (Emails v2), sent by sendInviteCodeEmail outside the
+// per-user log, so it stays an operational key with the invite sender.
 function buildInviteCodeSample(): BuiltTestEmail {
-  const code = 'SAMPLE-CODE-1234';
+  const rendered = renderInviteCode({
+    code: 'BETA-7KQ2-M9XD',
+    email: 'sam@example.com',
+    expiresAt: new Date('2026-12-01T19:00:00Z'),
+  });
   return {
     fromCategory: 'invite',
-    subject: "You're invited to Concert Crawl",
-    html: '',
-    text: [
-      "You've been invited to join Concert Crawl — Denver's live music calendar.",
-      '',
-      `Your invite code: ${code}`,
-      '',
-      'Use it at: https://concertcrawl.app/auth/code',
-    ].join('\n'),
+    subject: rendered.subject,
+    html: rendered.html,
+    text: rendered.text,
   };
 }
 

@@ -79,6 +79,7 @@ vi.mock('@concert-crawl/db', async (importOriginal) => {
 // whole graph (Sentry, Clerk, resend, the built db package) 19 times — ~2.6s on
 // the first test alone, which crossed the 5s limit under full-suite load and
 // timed the file out.
+const { INVITE_COPY } = await import('../emails/templates/invite-code.js');
 const {
   resendFailureReason,
   sendAdminAlertEmail,
@@ -101,7 +102,7 @@ describe('sendInviteCodeEmail', () => {
   it('sends within the limits and says so', async () => {
     mockSend.mockResolvedValueOnce({ data: { id: 'e1' }, error: null });
     await expect(
-      sendInviteCodeEmail('fan@example.com', 'CODE', '203.0.113.9'),
+      sendInviteCodeEmail('fan@example.com', 'CODE', null, '203.0.113.9'),
     ).resolves.toBe('sent');
     expect(mockCheckRecipientLimits).toHaveBeenCalledWith(
       'fan@example.com',
@@ -110,13 +111,38 @@ describe('sendInviteCodeEmail', () => {
     expect(mockRelease).not.toHaveBeenCalled();
   });
 
+  it('sends the branded template, html and text, with the expiry and no Reply-To by default', async () => {
+    mockSend.mockResolvedValueOnce({ data: { id: 'e1' }, error: null });
+    await sendInviteCodeEmail(
+      'fan@example.com',
+      'BETA-7KQ2-M9XD',
+      new Date('2026-12-01T19:00:00Z'),
+      '203.0.113.9',
+    );
+    const call = mockSend.mock.calls[0]![0];
+    expect(call.from).toBe('Concert Crawl <noreply@concertcrawl.app>');
+    expect(call.to).toBe('fan@example.com');
+    expect(call.subject).toBe(INVITE_COPY.subject);
+    expect(call.html).toContain('BETA-7KQ2-M9XD');
+    expect(call.html).toContain(INVITE_COPY.stubExpires('Dec 1'));
+    expect(call.text).toContain('/auth/code?code=BETA-7KQ2-M9XD');
+    expect(call).not.toHaveProperty('replyTo');
+  });
+
+  it('sets Reply-To on the invite when EMAIL_REPLY_TO is set', async () => {
+    process.env.EMAIL_REPLY_TO = 'hello@concertcrawl.app';
+    mockSend.mockResolvedValueOnce({ data: { id: 'e1' }, error: null });
+    await sendInviteCodeEmail('fan@example.com', 'CODE', null, '203.0.113.9');
+    expect(mockSend.mock.calls[0]![0].replyTo).toBe('hello@concertcrawl.app');
+  });
+
   it('refuses past a recipient or network limit, without spending the day', async () => {
     mockCheckRecipientLimits.mockResolvedValueOnce({
       allowed: false,
       reason: 'recipient',
     });
     await expect(
-      sendInviteCodeEmail('fan@example.com', 'CODE', '203.0.113.9'),
+      sendInviteCodeEmail('fan@example.com', 'CODE', null, '203.0.113.9'),
     ).resolves.toBe('refused');
     expect(mockClaimDailySend).not.toHaveBeenCalled();
     expect(mockSend).not.toHaveBeenCalled();
@@ -125,7 +151,7 @@ describe('sendInviteCodeEmail', () => {
   it("refuses at the daily cap, handing the recipient's budget back", async () => {
     mockClaimDailySend.mockResolvedValueOnce({ allowed: false });
     await expect(
-      sendInviteCodeEmail('fan@example.com', 'CODE', '203.0.113.9'),
+      sendInviteCodeEmail('fan@example.com', 'CODE', null, '203.0.113.9'),
     ).resolves.toBe('refused');
     expect(mockSend).not.toHaveBeenCalled();
     expect(mockLimitsRelease).toHaveBeenCalledOnce();
@@ -137,7 +163,7 @@ describe('sendInviteCodeEmail', () => {
       error: { name: 'validation_error', message: 'nope' },
     });
     await expect(
-      sendInviteCodeEmail('fan@example.com', 'CODE', '203.0.113.9'),
+      sendInviteCodeEmail('fan@example.com', 'CODE', null, '203.0.113.9'),
     ).resolves.toBe('failed');
     expect(mockRelease).toHaveBeenCalledOnce();
     expect(mockLimitsRelease).toHaveBeenCalledOnce();
@@ -146,7 +172,7 @@ describe('sendInviteCodeEmail', () => {
   it('says failed, and hands every claim back, when the send throws', async () => {
     mockSend.mockRejectedValueOnce(new Error('network'));
     await expect(
-      sendInviteCodeEmail('fan@example.com', 'CODE', '203.0.113.9'),
+      sendInviteCodeEmail('fan@example.com', 'CODE', null, '203.0.113.9'),
     ).resolves.toBe('failed');
     expect(mockRelease).toHaveBeenCalledOnce();
     expect(mockLimitsRelease).toHaveBeenCalledOnce();
@@ -410,6 +436,12 @@ describe('sendTransactionalEmail', () => {
     expect(mockUpdateSet.mock.calls[0]![0]).toMatchObject({
       status: 'sent',
       resendId: 're_email_1',
+    });
+
+    it('takes EMAIL_REPLY_TO over support@ for the digest when set', async () => {
+      process.env.EMAIL_REPLY_TO = 'hello@concertcrawl.app';
+      await expect(sendTransactionalEmail(sendParams)).resolves.toBe('sent');
+      expect(mockSend.mock.calls[0]![0].replyTo).toBe('hello@concertcrawl.app');
     });
   });
 

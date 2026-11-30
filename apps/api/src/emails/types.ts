@@ -24,9 +24,23 @@ export type TemplateRenderer<Vars> = (vars: Vars) => RenderedEmail;
 // cancellation, gift-ending and win-back.
 export type LiveEmailTemplateKey = Extract<EmailTemplateKey, 'spotify_digest'>;
 
+// Every template with a renderer. invite_code renders through the registry
+// for previews, fixtures and tests, but it is not an EmailTemplateKey: the
+// recipient has no account, so sendInviteCodeEmail sends it directly and it
+// never enters email_send_log or email_template_config (no migration).
+export type RegisteredEmailTemplateKey = LiveEmailTemplateKey | 'invite_code';
+
 // Nullable fields are vars a trigger cannot always derive — templates own the
 // fallback copy.
 export interface EmailTemplateVars {
+  invite_code: {
+    code: string;
+    // The address the admin typed; the footer names it.
+    email: string;
+    // The code's expiry, printed on the ticket in Denver time; null is
+    // "No expiry".
+    expiresAt: Date | null;
+  };
   spotify_digest: {
     // The window as the kicker prints it ('Nov 16–22').
     weekLabel: string;

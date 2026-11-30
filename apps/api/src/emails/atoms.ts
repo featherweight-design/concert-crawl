@@ -76,8 +76,8 @@ export const heading = (innerHtml: string): string =>
 export const highlight = (text: string): string =>
   `<span style="${inline(THEME.signal)}" class="${THEME.signal.cls}">${escapeHtml(text)}</span>`;
 
-export const lede = (text: string): string =>
-  `<p style="margin:0;font-family:${FONT};font-size:15px;line-height:1.55;${inline(THEME.muted)}margin-top:10px" class="${THEME.muted.cls}">${escapeHtml(text)}</p>`;
+export const lede = (text: string, marginTop = 10): string =>
+  `<p style="margin:0;font-family:${FONT};font-size:15px;line-height:1.55;${inline(THEME.muted)}margin-top:${marginTop}px" class="${THEME.muted.cls}">${escapeHtml(text)}</p>`;
 
 // ── EmWordmark ───────────────────────────────────────────────
 // Live text, `concert` + `crawl.` with NO space (as in the app).
@@ -96,8 +96,11 @@ export const headerRow = (eyebrow: string): string =>
 export const button = (label: string, href: string): string =>
   `<table role="presentation" cellpadding="0" cellspacing="0" border="0" style="border-collapse:separate;width:auto" class="cc-button-table"><tr><td align="center" bgcolor="${LIGHT.buttonFrom}" style="border-radius:12px;${inline(THEME.button)}" class="${THEME.button.cls}"><a href="${escapeHtml(href)}" style="display:block;padding:15px 30px;font-family:${FONT};font-size:16px;font-weight:800;${inline(THEME.onSignal)}text-decoration:none;border-radius:12px" class="${THEME.onSignal.cls}">${escapeHtml(label)}</a></td></tr></table>`;
 
-export const buttonRow = (label: string, href: string): string =>
-  row('24px 36px 28px 36px', button(label, href));
+export const buttonRow = (
+  label: string,
+  href: string,
+  pad = '24px 36px 28px 36px',
+): string => row(pad, button(label, href));
 
 // ── chips and the View link ──────────────────────────────────
 const CHIP_STYLE = `display:inline-block;height:18px;line-height:18px;padding:0 7px;border-radius:5px;font-family:${MONO};font-size:9.5px;font-weight:700;letter-spacing:0.12em;text-transform:uppercase;vertical-align:middle;`;

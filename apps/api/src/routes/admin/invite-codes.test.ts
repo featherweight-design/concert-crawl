@@ -147,6 +147,7 @@ describe('Admin invite code routes', () => {
     expect(mockSendInviteCodeEmail).toHaveBeenCalledWith(
       'test@example.com',
       'BETA-ABCD-EF12',
+      null,
       expect.any(String),
     );
     const body = (await res.json()) as { email?: string };
