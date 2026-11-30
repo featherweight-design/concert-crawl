@@ -15,13 +15,15 @@ Hugh's open decisions were drawn on Design's recommendations and are recorded as
 | Client schema | `duplicateSchema` and `DuplicateShow` in `add-show-api.ts`. |
 | Events filters | `EventFilters` in `events-rules.ts` has `venueIds` but no date. The API list accepts `dateFrom` and `dateTo`; the page URL does not carry them. |
 
-## Open item for the orchestrator (one piece, not a Design gap)
+## Decided: the night filter on Events (orchestrator, 2026-11-30)
 
-**"See all N on Events" cannot link to a venue and night today.** The Events page filters by venue (`venueIds`) but not by day, so the link has no way to say "this night". Per the brief, that piece stops and is reported. Recommendation: add a `date` URL param to `events-rules.ts` that the list sends as `dateFrom` and `dateTo` (the API already filters on both), with the existing filter-chip pattern showing the day and a clear control. That is a small Events change, so it is the one thing PR 2 leaves out until the orchestrator rules; the card, rows and everything else ship without it. With more than 3 shows, the card shows the first 3 and no link until then.
+"See all N on Events" opens Events filtered to the venue and night (addendum 8 README, the warning spec). Events filtered by venue only, so PR 2 adds a `date` URL param to `events-rules.ts` (parse, serialize, active-filter count), sent to the list as `dateFrom` and `dateTo` and shown as the existing picked chip (`pickedChipStyle`) with a clear control. The chip is the one undrawn piece: a 🔸 row in the Design review table, resolved from the nearest drawn pattern.
+
+**Mountain Time.** The night is a venue calendar day, not an instant: `events.date` is a Postgres `date` and the list compares it to `dateFrom` and `dateTo` as `YYYY-MM-DD` strings (the query schema's `dateOnlyRegex` refuses a timestamp). So the param carries the bare date, which is already the Mountain Time day, and a show after 5 PM MT stays on its own date. Converting to UTC bounds would be refused by the API and would shift the night. A unit test pins that a 9 PM show's night maps to its own bare date in the list query. With 3 or fewer shows the card shows no link.
 
 ## Data (PR 1)
 
-`findDuplicates` returns `{ duplicates, total }`: the rows adds `headliner`, the show's first headliner, falling back to its title when it has no lineup. `total` is the count of all not-cancelled shows that night, so "See all N" reads the true number while the rows stay capped. The cap drops from 5 to 3 rows since the card never shows more (the limit applies to rows only, never to `total`). Ordering is unchanged. The route's response keeps `duplicates` and gains `total`; the web schema is read-tolerant of nothing else changing.
+`findDuplicates` returns `{ duplicates, total }`: each row adds `headliner`, the show's first headliner, falling back to its title when it has no lineup. `total` is the count of all not-cancelled shows that night, so "See all N" reads the true number while the rows stay capped. The cap drops from 5 to 3 rows since the card never shows more (the limit applies to rows only, never to `total`). Ordering is unchanged. The route's response keeps `duplicates` and gains `total`; the web schema is read-tolerant of nothing else changing.
 
 ## UI (PR 2)
 
@@ -44,7 +46,7 @@ None stacked: PR 1 merges before PR 2 opens.
 | PR | Branch | Scope | Est. files | Risk |
 |---|---|---|---|---|
 | 1 | `feat/duplicate-check-headliner-total` | `findDuplicates` returns the first headliner (or title) and `total`; route and client schema read them; integration tests for headliner, no-lineup fallback, cancelled excluded, `total` past the cap. | 4 | Risky (API route): `/code-review medium`, `Checklist pass:` line, `## Copilot off`. |
-| 2 | `feat/add-show-duplicate-card` | The card, rows, Add anyway, 409 handling, toast, hidden row, phone layout; copy; tests. | 7 to 9 | Admin UI: Claude review, contact sheet at 320 and 1280, `## Design review` table. |
+| 2 | `feat/add-show-duplicate-card` | The card, rows, Add anyway, 409 handling, toast, hidden row, phone layout, the Events `date` filter; copy; tests. | 10 to 12 | Admin UI: Claude review, contact sheet at 320 and 1280, `## Design review` table. |
 
 Both well under ~20 files and ~800 lines.
 
@@ -55,8 +57,8 @@ Both well under ~20 files and ~800 lines.
 
 ## Stop-and-report triggers
 
-The "See all" link (above). A board that contradicts another with no drawn pattern, or a new feature switch. None expected.
+A board that contradicts another with no drawn pattern, or a new feature switch. None expected.
 
 ## Next
 
-Orchestrator approval of this plan and the "See all" recommendation, then PR 1.
+PR 1, then PR 2.

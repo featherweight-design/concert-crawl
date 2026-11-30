@@ -251,6 +251,6 @@ Still open: A5 (the seller list, Hugh) and the three addendum proposals (Hugh). 
 
 **Eng-side clarifications (Yellow).**
 - The duplicates read needs the first headliner (falling back to the title) and a total count for "See all N". API change, risky route, PR 1.
-- "See all N on Events" needs Events to filter by venue and night. It filters by venue only today, so that link is held for the orchestrator's ruling (recommendation in the plan); the rest ships without it.
+- "See all N on Events" needs Events to filter by venue and night. It filters by venue only today, so that link is decided: PR 2 adds a date param to Events.
 - The toast count is the card's total plus one at save time.
 - All wording is draft and goes through `copy-review`.
