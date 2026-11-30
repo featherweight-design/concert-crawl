@@ -1,0 +1,234 @@
+[
+ {
+  "section": "01-entry-points",
+  "name": "ep-browse-end-m",
+  "title": "Browse \u00b7 end of the list",
+  "note": "Under the last show of every Browse list, after Load more runs out. One quiet pill; opens the sheet with nothing preselected.",
+  "w": 390,
+  "h": 844
+ },
+ {
+  "section": "01-entry-points",
+  "name": "ep-browse-empty-m",
+  "title": "Browse \u00b7 filtered to nothing",
+  "note": "The empty state keeps Clear filters as the main action; the link sits under it. A venue filter preselects that venue, a date filter the date.",
+  "w": 390,
+  "h": 844
+ },
+ {
+  "section": "01-entry-points",
+  "name": "ep-search-empty-m",
+  "title": "Search \u00b7 no results",
+  "note": "Under Browse all shows. The search words prefill Who\u2019s playing.",
+  "w": 390,
+  "h": 844
+ },
+ {
+  "section": "01-entry-points",
+  "name": "ep-venue-end-m",
+  "title": "Venue page \u00b7 end of Upcoming",
+  "note": "A dashed row after the last show. Opens the sheet with this venue preselected.",
+  "w": 390,
+  "h": 844
+ },
+ {
+  "section": "01-entry-points",
+  "name": "ep-venue-zero-m",
+  "title": "Venue page \u00b7 nothing listed",
+  "note": "A venue with no upcoming shows makes it the main action of the empty card.",
+  "w": 390,
+  "h": 844
+ },
+ {
+  "section": "01-entry-points",
+  "name": "ep-search-empty-320",
+  "title": "Search \u00b7 no results, 320",
+  "note": "The link wraps under the button; nothing else moves.",
+  "w": 320,
+  "h": 700
+ },
+ {
+  "section": "01-entry-points",
+  "name": "ep-venue-d",
+  "title": "Desktop \u00b7 venue page, end of Upcoming",
+  "note": "The same row with a Tell us button on the right.",
+  "w": 1280,
+  "h": 860
+ },
+ {
+  "section": "01-entry-points",
+  "name": "ep-search-d",
+  "title": "Desktop \u00b7 search, no results",
+  "note": "The same link under the button. \u2318K palette with no results gets the same line (not drawn).",
+  "w": 1280,
+  "h": 860
+ },
+ {
+  "section": "02-form",
+  "name": "form-filled-m",
+  "title": "Missing a show? \u00b7 filled, from a venue page",
+  "note": "Venue preselected and changeable. Artist and date required, link optional. Send is never disabled.",
+  "w": 390,
+  "h": 844
+ },
+ {
+  "section": "02-form",
+  "name": "form-empty-m",
+  "title": "Empty \u00b7 from Browse end of list",
+  "note": "Nothing preselected. The venue slot is a dashed row that opens the picker.",
+  "w": 390,
+  "h": 844
+ },
+ {
+  "section": "02-form",
+  "name": "form-errors-m",
+  "title": "Empty \u00b7 after Send",
+  "note": "Each missing field is marked in place; focus moves to the first. Errors clear as each is filled.",
+  "w": 390,
+  "h": 844
+ },
+ {
+  "section": "02-form",
+  "name": "form-prefill-search-m",
+  "title": "From search \u00b7 artist prefilled",
+  "note": "The search words land in Who\u2019s playing, editable. Focus goes to the venue.",
+  "w": 390,
+  "h": 844
+ },
+ {
+  "section": "02-form",
+  "name": "form-picker-m",
+  "title": "Venue picker",
+  "note": "Only venues we check. Typing filters. Not one of ours switches to Suggest a venue, carrying the typed name.",
+  "w": 390,
+  "h": 844
+ },
+ {
+  "section": "02-form",
+  "name": "form-past-date-m",
+  "title": "Date in the past, bad link",
+  "note": "The date picker starts at today, so a past date only arrives from a restored draft. A link must look like a web address.",
+  "w": 390,
+  "h": 844
+ },
+ {
+  "section": "02-form",
+  "name": "form-filled-320",
+  "title": "Filled \u00b7 320",
+  "note": "Same order and sizes; long values end in an ellipsis. On short phones the sheet scrolls and Send stays pinned.",
+  "w": 320,
+  "h": 844
+ },
+ {
+  "section": "02-form",
+  "name": "form-menu-kind-m",
+  "title": "From the menu \u00b7 Send feedback",
+  "note": "Missing a show becomes a sixth kind in Send feedback, before Suggest a venue. Picking it swaps in the same fields.",
+  "w": 390,
+  "h": 844
+ },
+ {
+  "section": "02-form",
+  "name": "form-d",
+  "title": "Desktop \u00b7 520 modal",
+  "note": "The same body in the feedback modal shell, \u00d7 top right. Esc and the scrim close it.",
+  "w": 1280,
+  "h": 860
+ },
+ {
+  "section": "03-states",
+  "name": "sending-m",
+  "title": "Sending",
+  "note": "Fields lock and dim to 55%. \u00d7 still closes; the send carries on.",
+  "w": 390,
+  "h": 844
+ },
+ {
+  "section": "03-states",
+  "name": "failed-m",
+  "title": "Send failed",
+  "note": "The existing banner and auto-saved draft. Try again is the only button.",
+  "w": 390,
+  "h": 844
+ },
+ {
+  "section": "03-states",
+  "name": "duplicate-m",
+  "title": "We already have it",
+  "note": "Shown instead of Sent when the server finds a listed show at that venue on that date with a close artist match. Nothing is sent unless they say it\u2019s different.",
+  "w": 390,
+  "h": 844
+ },
+ {
+  "section": "03-states",
+  "name": "duplicate-320",
+  "title": "We already have it \u00b7 320",
+  "note": "",
+  "w": 320,
+  "h": 700
+ },
+ {
+  "section": "03-states",
+  "name": "sent-m",
+  "title": "Sent",
+  "note": "One button. Done closes and leaves them where they were. No promise of a follow-up.",
+  "w": 390,
+  "h": 844
+ },
+ {
+  "section": "03-states",
+  "name": "signed-out-m",
+  "title": "Signed out",
+  "note": "Guests see the entry points. Sending needs an account; the picked venue, artist and date come back after sign-in.",
+  "w": 390,
+  "h": 844
+ },
+ {
+  "section": "03-states",
+  "name": "duplicate-d",
+  "title": "Desktop \u00b7 we already have it",
+  "note": "",
+  "w": 1280,
+  "h": 860
+ },
+ {
+  "section": "03-states",
+  "name": "sent-d",
+  "title": "Desktop \u00b7 sent",
+  "note": "Narrows to 440, like the feedback sent state.",
+  "w": 1280,
+  "h": 860
+ },
+ {
+  "section": "03-states",
+  "name": "signed-out-d",
+  "title": "Desktop \u00b7 signed out",
+  "note": "",
+  "w": 1280,
+  "h": 860
+ },
+ {
+  "section": "04-admin",
+  "name": "admin-missing-show-d",
+  "title": "Admin \u00b7 Feedback, a missing show",
+  "note": "Lands in the existing Operations \u203a Feedback triage as a new kind, MISSING SHOW (pink, the show tone). Repeat reports of the same show group into one item.",
+  "w": 1280,
+  "h": 760
+ },
+ {
+  "section": "04-admin",
+  "name": "admin-crawl-found-d",
+  "title": "Admin \u00b7 the crawl found it",
+  "note": "When a crawl lists a matching show, the item closes itself and says so. Reopen if the match is wrong. The fan isn\u2019t told (no status tracking).",
+  "w": 1280,
+  "h": 760
+ },
+ {
+  "section": "04-admin",
+  "name": "admin-missing-show-m",
+  "title": "Admin \u00b7 phone",
+  "note": "Full screen, answers pinned, as admin feedback items already are.",
+  "w": 390,
+  "h": 844
+ }
+]
