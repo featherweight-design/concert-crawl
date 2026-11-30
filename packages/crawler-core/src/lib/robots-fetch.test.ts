@@ -21,12 +21,9 @@ describe('clearRedirect', () => {
     controller.abort(new DOMException('budget spent', 'TimeoutError'));
 
     await expect(
-      clearRedirect(
-        'https://a.example/from',
-        'https://b.example/to',
-        0,
-        controller.signal,
-      ),
+      clearRedirect('https://a.example/from', 'https://b.example/to', 0, {
+        signal: controller.signal,
+      }),
     ).rejects.toMatchObject({ name: 'TimeoutError' });
     expect(isAllowedSpy).not.toHaveBeenCalled();
   });
@@ -150,6 +147,87 @@ describe('fetchFollowingRobots under a deadline', () => {
     await vi.advanceTimersByTimeAsync(2_500);
     await settled;
     expect(Date.now() - startedAt).toBeLessThanOrEqual(2_500);
+  });
+});
+
+describe('fetchFollowingRobots with a guard', () => {
+  const FROM = 'https://a.example/from';
+  const TO = 'http://169.254.169.254/latest/meta-data/';
+
+  beforeEach(() => {
+    vi.useFakeTimers();
+  });
+  afterEach(() => {
+    vi.useRealTimers();
+    vi.unstubAllGlobals();
+  });
+
+  it('refuses a hop the guard throws on before its robots.txt or the hop is requested', async () => {
+    const isAllowedSpy = vi
+      .spyOn(robots, 'isAllowedOrSkip')
+      .mockResolvedValue(true);
+    const fetchMock = stubRedirect(FROM, TO);
+    const guard = vi.fn(async (url: string) => {
+      if (url === TO) throw new Error('non-public');
+    });
+    await expect(
+      fetchFollowingRobots(FROM, { crawlDelayMs: 3_000, guard }),
+    ).rejects.toThrow('non-public');
+    expect(guard).toHaveBeenCalledWith(TO);
+    expect(isAllowedSpy).not.toHaveBeenCalled();
+    expect(fetchMock.mock.calls.map(([url]) => url)).toEqual([FROM]);
+  });
+
+  it('refuses a starting URL the guard throws on, requesting nothing', async () => {
+    const fetchMock = stubRedirect(FROM, TO);
+    const guard = vi.fn(async () => {
+      throw new Error('non-public');
+    });
+    await expect(
+      fetchFollowingRobots(FROM, { crawlDelayMs: 3_000, guard }),
+    ).rejects.toThrow('non-public');
+    expect(guard).toHaveBeenCalledWith(FROM);
+    expect(fetchMock).not.toHaveBeenCalled();
+  });
+
+  it("ends a guard's slow lookup at the per-request cap", async () => {
+    fakeClockTimeouts();
+    const fetchMock = stubRedirect(FROM, TO);
+    const guard = vi.fn(() => new Promise<void>(() => undefined));
+    const run = fetchFollowingRobots(FROM, {
+      crawlDelayMs: 3_000,
+      timeoutMs: 1_000,
+      guard,
+    });
+    const settled = expect(run).rejects.toMatchObject({
+      name: 'TimeoutError',
+    });
+    await vi.advanceTimersByTimeAsync(1_000);
+    await settled;
+    expect(fetchMock).not.toHaveBeenCalled();
+  });
+
+  it("passes the guard on to the hop's robots.txt reads", async () => {
+    const hop = 'https://www.a.example/to';
+    const isAllowedSpy = vi
+      .spyOn(robots, 'isAllowedOrSkip')
+      .mockResolvedValue(true);
+    const delaySpy = vi
+      .spyOn(robots, 'getCrawlDelayMs')
+      .mockResolvedValue(null);
+    const fetchMock = stubRedirect(FROM, hop);
+    const guard = vi.fn(async () => undefined);
+    const run = fetchFollowingRobots(FROM, { crawlDelayMs: 3_000, guard });
+    await vi.runAllTimersAsync();
+    await expect(run).resolves.toMatchObject({ finalUrl: hop });
+    expect(guard).toHaveBeenCalledWith(hop);
+    expect(isAllowedSpy).toHaveBeenCalledWith(hop, expect.any(String), {
+      onRedirect: guard,
+    });
+    expect(delaySpy).toHaveBeenCalledWith(hop, expect.any(String), {
+      onRedirect: guard,
+    });
+    expect(fetchMock.mock.calls.map(([url]) => url)).toEqual([FROM, hop]);
   });
 });
 

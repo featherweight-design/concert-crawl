@@ -197,6 +197,7 @@ describe('addShowApi.findCreated', () => {
   const row = (over: Partial<DuplicateShow>): DuplicateShow => ({
     id: 'e1',
     title: 'Kaleo',
+    headliner: 'Kaleo',
     showTime: '20:00:00',
     manual: true,
     hidden: false,
@@ -204,7 +205,10 @@ describe('addShowApi.findCreated', () => {
   });
   const duplicates = (rows: DuplicateShow[]) =>
     adminFetch.mockResolvedValue(
-      reply(200, { success: true, data: { duplicates: rows } }),
+      reply(200, {
+        success: true,
+        data: { duplicates: rows, total: rows.length },
+      }),
     );
 
   const none: ReadonlySet<string> = new Set();
@@ -230,6 +234,15 @@ describe('addShowApi.findCreated', () => {
     await expect(api.findCreated(openMic, before)).resolves.toBe('new');
   });
 
+  it('asks for the whole manual list, not the capped warning', async () => {
+    duplicates([row({ id: 'e1' })]);
+    await api.manualIdsBefore(body);
+    await api.findCreated(body, none);
+    for (const call of adminFetch.mock.calls)
+      expect(String(call[0])).toContain('&manualOnly=1');
+    expect(adminFetch).toHaveBeenCalledTimes(2);
+  });
+
   it('records only manual shows as the before set', async () => {
     duplicates([row({ id: 'e1' }), row({ id: 'c1', manual: false })]);
     expect([...(await api.manualIdsBefore(body))]).toEqual(['e1']);
@@ -253,17 +266,18 @@ describe('addShowApi reads', () => {
       {
         id: 'e2',
         title: 'KALEO',
+        headliner: 'KALEO',
         showTime: null,
         manual: false,
         hidden: false,
       },
     ];
     adminFetch.mockResolvedValue(
-      reply(200, { success: true, data: { duplicates } }),
+      reply(200, { success: true, data: { duplicates, total: 4 } }),
     );
     await expect(
       api.duplicates({ venueId: 'v1', date: '2026-12-04', title: 'Kaleo' }),
-    ).resolves.toEqual(duplicates);
+    ).resolves.toEqual({ duplicates, total: 4 });
     expect(String(adminFetch.mock.calls[0]?.[0])).toContain(
       '/v1/admin/events/duplicate?venueId=v1&date=2026-12-04&title=Kaleo',
     );

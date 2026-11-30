@@ -306,7 +306,7 @@ export const ReportSheet = ({
     <ModalShell
       open={open}
       onClose={onClose}
-      ariaLabel="Report a status change"
+      ariaLabel={copy.ariaLabel}
       sheetHeight={sheetHeight}
       header={
         <>

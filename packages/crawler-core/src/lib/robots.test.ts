@@ -2,6 +2,7 @@ import { describe, it, expect, vi, beforeEach } from 'vitest';
 import {
   CRAWL_DELAY_CAP_MS,
   MIN_CRAWL_DELAY_MS,
+  ROBOTS_MAX_BYTES,
   CrawlSkipError,
   checkRobots,
   getCrawlDelayMs,
@@ -149,6 +150,151 @@ describe('robots.ts', () => {
       now.mockReturnValue(5_000_000 + HOUR);
       expect((await checkRobots(url, USER_AGENT)).status).toBe('allowed');
     });
+  });
+
+  describe('guarded redirects (onRedirect)', () => {
+    const redirect = (location: string) =>
+      new Response(null, { status: 301, headers: { location } });
+
+    it('refuses a hop the guard throws on, and never requests it', async () => {
+      const fetchSpy = vi
+        .spyOn(globalThis, 'fetch')
+        .mockResolvedValueOnce(
+          redirect('http://169.254.169.254/latest/meta-data/'),
+        );
+      const onRedirect = vi.fn(() => {
+        throw new Error('non-public');
+      });
+      const verdict = await checkRobots(
+        'https://guard-refuse.example/events',
+        USER_AGENT,
+        { onRedirect },
+      );
+      expect(verdict.status).toBe('unreachable');
+      expect(onRedirect).toHaveBeenCalledWith(
+        'http://169.254.169.254/latest/meta-data/',
+      );
+      expect(fetchSpy).toHaveBeenCalledTimes(1);
+      expect(fetchSpy.mock.calls[0]?.[1]?.redirect).toBe('manual');
+    });
+
+    it('follows a hop the guard clears', async () => {
+      const fetchSpy = vi
+        .spyOn(globalThis, 'fetch')
+        .mockResolvedValueOnce(
+          redirect('https://www.guard-follow.example/robots.txt'),
+        )
+        .mockResolvedValueOnce(
+          new Response('User-agent: *\nDisallow: /', { status: 200 }),
+        );
+      const onRedirect = vi.fn();
+      const verdict = await checkRobots(
+        'https://guard-follow.example/events',
+        USER_AGENT,
+        { onRedirect },
+      );
+      expect(verdict.status).toBe('disallowed');
+      expect(fetchSpy.mock.calls[1]?.[0]).toBe(
+        'https://www.guard-follow.example/robots.txt',
+      );
+    });
+
+    it('gives up on the same chain fetch does, after twenty redirects', async () => {
+      const fetchSpy = vi
+        .spyOn(globalThis, 'fetch')
+        .mockImplementation(() => Promise.resolve(redirect('/robots.txt')));
+      const verdict = await checkRobots(
+        'https://guard-loop.example/events',
+        USER_AGENT,
+        { onRedirect: () => undefined },
+      );
+      expect(verdict.status).toBe('unreachable');
+      // The first request plus twenty followed hops.
+      expect(fetchSpy).toHaveBeenCalledTimes(21);
+    });
+
+    it('keeps a guarded unreachable answer for a minute, not an hour', async () => {
+      vi.useFakeTimers();
+      try {
+        const url = 'https://guard-retry.example/events';
+        const fetchSpy = vi
+          .spyOn(globalThis, 'fetch')
+          .mockResolvedValueOnce(new Response('', { status: 503 }))
+          .mockResolvedValueOnce(
+            new Response('User-agent: *\nAllow: /', { status: 200 }),
+          );
+        const guard = () => undefined;
+        const read = async () =>
+          (await checkRobots(url, USER_AGENT, { onRedirect: guard })).status;
+        expect(await read()).toBe('unreachable');
+        // The next page of the same read reuses it: no second request.
+        expect(await read()).toBe('unreachable');
+        expect(fetchSpy).toHaveBeenCalledTimes(1);
+        // A minute later, the site is asked again.
+        vi.advanceTimersByTime(60_001);
+        expect(await read()).toBe('allowed');
+        expect(fetchSpy).toHaveBeenCalledTimes(2);
+      } finally {
+        vi.useRealTimers();
+      }
+    });
+
+    it('keeps a cache per guard, apart from the unguarded one', async () => {
+      const url = 'https://guard-cache.example/events';
+      const fetchSpy = vi
+        .spyOn(globalThis, 'fetch')
+        .mockResolvedValueOnce(
+          new Response('User-agent: *\nAllow: /', { status: 200 }),
+        )
+        .mockResolvedValueOnce(
+          new Response('User-agent: *\nDisallow: /', { status: 200 }),
+        )
+        .mockResolvedValueOnce(
+          new Response('User-agent: *\nDisallow: /events', { status: 200 }),
+        );
+      const guard = () => undefined;
+      // An unguarded read fills the unguarded cache.
+      expect((await checkRobots(url, USER_AGENT)).status).toBe('allowed');
+      // A guarded read never inherits it: it fetches afresh, under its guard.
+      expect(
+        (await checkRobots(url, USER_AGENT, { onRedirect: guard })).status,
+      ).toBe('disallowed');
+      // The same guard reuses its own entry, getCrawlDelayMs included, and
+      // the unguarded entry is left alone.
+      expect(
+        (await checkRobots(url, USER_AGENT, { onRedirect: guard })).status,
+      ).toBe('disallowed');
+      await getCrawlDelayMs(url, USER_AGENT, { onRedirect: guard });
+      expect((await checkRobots(url, USER_AGENT)).status).toBe('allowed');
+      expect(fetchSpy).toHaveBeenCalledTimes(2);
+      // Another guard function has a cache of its own.
+      expect(
+        (await checkRobots(url, USER_AGENT, { onRedirect: () => undefined }))
+          .status,
+      ).toBe('disallowed');
+      expect(fetchSpy).toHaveBeenCalledTimes(3);
+    });
+  });
+
+  it('reads no more than ROBOTS_MAX_BYTES of an oversized robots.txt', async () => {
+    const line = 'Disallow: /private\n';
+    let pulls = 0;
+    const body = new ReadableStream<Uint8Array>({
+      pull(controller) {
+        pulls++;
+        controller.enqueue(new TextEncoder().encode(line.repeat(4096)));
+      },
+    });
+    vi.spyOn(globalThis, 'fetch').mockResolvedValue(
+      new Response(body, { status: 200 }),
+    );
+    // An endless body: without the cap this never resolves.
+    const verdict = await checkRobots(
+      'https://oversized.example/events',
+      USER_AGENT,
+    );
+    expect(verdict.status).not.toBe('unreachable');
+    expect(pulls * line.length * 4096).toBeLessThan(ROBOTS_MAX_BYTES * 2);
   });
 
   it('bounds the robots.txt fetch with an abort signal', async () => {

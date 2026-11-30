@@ -54,6 +54,7 @@ import {
   emailSendLog,
   userArtistFollows,
   userNotificationPreferences,
+  userEvents,
   userSpotifyConnections,
 } from '@concert-crawl/db';
 import { canonicalizeArtist } from '@concert-crawl/crawler-core/canonical';
@@ -255,7 +256,7 @@ describe('runSpotifyWeekly — digest phase (§8.1 phase 1)', () => {
     expect(resendState.sends).toHaveLength(1);
     const send = resendState.sends[0];
     expect(send?.to).toBe('weekly@example.com');
-    expect(send?.subject).toBe('1 show this week by artists you follow');
+    expect(send?.subject).toBe('1 show this week by an artist you follow');
     expect(send?.html).toContain('Sleep Token');
     expect(send?.html).toContain('$42');
     // Signed one-click unsubscribe link in the footer (spec §8.2).
@@ -276,6 +277,54 @@ describe('runSpotifyWeekly — digest phase (§8.1 phase 1)', () => {
     expect(summaries).toHaveLength(2);
     expect(summaries[0]?.metadata).toContain('"digestSent":1');
     expect(summaries[1]?.metadata).toContain('"digestSent":0');
+  });
+
+  it('carries the Emails v2 row data: photo, genre, tour, time and Watching', async () => {
+    await seedConnection(USER);
+    clerkState.emails.set(USER, 'weekly@example.com');
+    await seedSpotifyFollow(USER, [
+      { id: 'sp1', name: 'Sleep Token' },
+      { id: 'sp2', name: 'Geese' },
+    ]);
+    const venue = await seedVenue({ slug: `venue-${USER}` });
+    const watched = await seedEvent(venue.id, {
+      artist: 'Sleep Token',
+      canonicalArtist: 'sleep token',
+      date: '2026-07-22',
+      showTime: '19:30:00',
+      tourName: 'Even In Arcadia Tour',
+      imageUrl: 'https://images.example/sleep-token.jpg',
+      genre: ['metal'],
+    });
+    await seedEvent(venue.id, {
+      artist: 'Geese',
+      canonicalArtist: 'geese',
+      date: '2026-07-23',
+      showTime: '20:00:00',
+      // Not https, so the row falls back to the genre tile; the lead bucketed
+      // genre (indie) colours it, skipping the unbucketed one before it.
+      imageUrl: 'http://images.example/geese.jpg',
+      genre: ['not-a-genre', 'indie'],
+    });
+    await testDb.insert(userEvents).values({
+      userId: USER,
+      eventId: watched.id,
+      status: 'watching',
+    });
+
+    await runSpotifyWeekly(NOW);
+
+    const html = resendState.sends[0]?.html ?? '';
+    expect(html).toContain('src="https://images.example/sleep-token.jpg"');
+    expect(html).toContain('cc-gi-metal');
+    expect(html).toContain('Even In Arcadia Tour');
+    expect(html).toContain('Wed, Jul 22 · 7:30 PM');
+    expect(html).toContain('Jul 20–26');
+    // Watching only on the show this user watches; the other row is a tile.
+    expect(html.match(/>Watching</g)).toHaveLength(1);
+    expect(html).toContain('role="img" aria-label="Geese"');
+    expect(html).not.toContain('http://images.example/geese.jpg');
+    expect(html).toContain('cc-gi-indie');
   });
 
   it('counts a failed send as digestFailures, not digestSent', async () => {
@@ -353,7 +402,7 @@ describe('runSpotifyWeekly — digest phase (§8.1 phase 1)', () => {
     // event — so asserting on the body alone passes with the headliner arm
     // removed.
     expect(resendState.sends[0]?.subject).toBe(
-      '1 show this week by artists you follow',
+      '1 show this week by an artist you follow',
     );
     expect(resendState.sends[0]?.html).toContain('Jazz Series presents');
   });
@@ -428,9 +477,7 @@ describe('runSpotifyWeekly — digest phase (§8.1 phase 1)', () => {
     expect(await getDigestLogRows(USER)).toHaveLength(1);
     expect(resendState.sends).toHaveLength(1);
     const send = resendState.sends[0];
-    expect(send?.subject).toBe(
-      'A quiet week for your artists: two picks anyway',
-    );
+    expect(send?.subject).toBe('Quiet week for your artists: two picks anyway');
     // Two picks max, ordered by date.
     expect(send?.html).toContain('Pick One');
     expect(send?.html).toContain('Pick Two');

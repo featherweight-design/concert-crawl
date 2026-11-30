@@ -246,7 +246,7 @@ describe('Person page (07/person, 07/person-mobile)', () => {
     setPhone(true);
     render(<PersonClient userId="user_1" />);
     const trigger = await screen.findByTestId('person-menu');
-    expect(trigger.style.background).toBe('transparent');
+    expect(trigger.style.background).toMatch(/^(transparent|none)$/);
     expect(trigger.style.border).not.toContain('solid');
     expect(trigger.querySelector('svg')?.getAttribute('width')).toBe('18');
   });

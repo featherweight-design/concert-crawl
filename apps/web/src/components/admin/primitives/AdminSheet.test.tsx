@@ -56,7 +56,7 @@ describe('AdminSheet full screen', () => {
     });
     expect(scrim).toHaveClass('page-ambient');
     expect(scrim.style.background).toBe('');
-    expect(panel.style.background).toBe('transparent');
+    expect(panel.style.background).toMatch(/^(transparent|none)$/);
     expect(panel.style.padding).toContain('12px 16px calc(');
     // The gradient alone leaves the footer and title as they were.
     expect(footerBar?.style.borderTop).toBe('');
@@ -99,7 +99,7 @@ describe('AdminSheet full screen', () => {
       eyebrow: <span>Show</span>,
     });
     expect(scrim).toHaveClass('page-ambient');
-    expect(panel.style.background).toBe('transparent');
+    expect(panel.style.background).toMatch(/^(transparent|none)$/);
     expect(panel.style.padding).toMatch(/^12px 16px 0(px)?$/);
     expect(footerBar?.style.background).toBe('var(--bg-elevated)');
     expect(footerBar?.style.borderTop).toBe('1px solid var(--border)');

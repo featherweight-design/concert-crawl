@@ -17,7 +17,7 @@ import {
 } from '@/components/admin/primitives';
 import {
   Card,
-  Chips,
+  FeedFields,
   ModeRadio,
   errorStyle,
   fieldLabel,
@@ -338,50 +338,22 @@ export const SourceTab = ({ venue }: { venue: SourceVenue }) => {
       data-testid="source-feed-fields"
       style={{ display: 'flex', flexDirection: 'column', gap: 12 }}
     >
-      <div>
-        <span style={{ ...fieldLabel, marginBottom: 8 }}>
-          {COPY.read.seller.label}
-        </span>
-        <Chips
-          name={`${ids}-seller`}
-          label={COPY.read.seller.label}
-          options={FEED_SELLERS.map((value) => ({
-            value,
-            label: sellerName(value),
-          }))}
-          value={seller}
-          disabled={saving}
-          onChange={(value) => {
-            edit({ seller: value, feedId: feedIdForSeller(value, baseline) });
-            resetProbe();
-          }}
-        />
-      </div>
-      {seller !== null && (
-        <div>
-          <label htmlFor={`${ids}-feed-id`} style={fieldLabel}>
-            {COPY.read.feedId.label(venue.name, sellerName(seller))}
-          </label>
-          <input
-            id={`${ids}-feed-id`}
-            value={draft.feedId}
-            disabled={saving}
-            aria-invalid={errors.feedId !== undefined}
-            onChange={(evt) => {
-              edit({ feedId: evt.target.value });
-              resetProbe();
-            }}
-            style={inputStyle(errors.feedId !== undefined)}
-          />
-          {errors.feedId === undefined ? (
-            <div style={hintStyle}>{COPY.read.feedId.hints[seller]}</div>
-          ) : (
-            <div role="alert" style={errorStyle}>
-              {errors.feedId}
-            </div>
-          )}
-        </div>
-      )}
+      <FeedFields
+        ids={ids}
+        venueName={venue.name}
+        seller={seller}
+        feedId={draft.feedId}
+        error={errors.feedId}
+        disabled={saving}
+        onSeller={(value) => {
+          edit({ seller: value, feedId: feedIdForSeller(value, baseline) });
+          resetProbe();
+        }}
+        onFeedId={(next) => {
+          edit({ feedId: next });
+          resetProbe();
+        }}
+      />
       {/* The probe has no board: kept under the ID until 3c's Test it now
           takes it over (spec, Probe platform). VenuePilot has no probe. */}
       {(seller === 'aeg' || seller === 'livenation') && (

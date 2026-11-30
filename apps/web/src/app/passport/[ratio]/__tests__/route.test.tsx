@@ -33,7 +33,13 @@ const serveFontsFromDisk = (): void => {
 
 // Only the fields the route reads. Annotating as UserProfileResponse would
 // force thirty irrelevant nulls without testing anything more.
-const profile = { id: 'user_a', handle: '@huey', theme: 'jade' };
+const profile = {
+  id: 'user_a',
+  handle: '@huey',
+  theme: 'jade',
+  avatarColor: 'signal',
+  photoUrl: null,
+};
 
 const historyShow = (index: number) => ({
   eventId: `event-${index}`,
@@ -162,6 +168,8 @@ describe('GET /passport/[ratio]', () => {
         id: 'user_a',
         handle: null,
         theme: 'electric',
+        avatarColor: null,
+        photoUrl: null,
       });
 
       const response = await call('http://localhost/passport/square', 'square');
@@ -193,6 +201,27 @@ describe('GET /passport/[ratio]', () => {
         'square',
       );
       expect(response.status).toBe(200);
+    },
+    RENDER_TIMEOUT_MS,
+  );
+
+  it(
+    'does not keep or ETag a card whose photo did not come back',
+    async () => {
+      fetchMeMock.mockResolvedValue({
+        ...profile,
+        photoUrl: 'https://img.example.test/avatar.png',
+      });
+      const first = await call('http://localhost/passport/square', 'square');
+      expect(first.status).toBe(200);
+      expect(first.headers.get('Cache-Control')).toBe('no-store');
+      expect(first.headers.get('ETag')).toBeNull();
+
+      const fetchSpy = vi.mocked(globalThis.fetch);
+      fetchSpy.mockClear();
+      await call('http://localhost/passport/square', 'square');
+      // Rendered again rather than served from the cache.
+      expect(fetchSpy).toHaveBeenCalled();
     },
     RENDER_TIMEOUT_MS,
   );

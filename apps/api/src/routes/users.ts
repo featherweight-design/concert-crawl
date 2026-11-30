@@ -212,6 +212,7 @@ usersRouter.get('/me', async (ctx) => {
     handle: profile?.handle ?? null,
     city: profile?.city ?? null,
     ...avatarOf(profile),
+    photoUrl: clerkUser.hasImage ? clerkUser.imageUrl : null,
     theme: profile?.theme ?? 'electric',
     planState,
     displayRole,

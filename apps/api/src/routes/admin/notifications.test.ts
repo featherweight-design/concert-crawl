@@ -396,11 +396,11 @@ describe('GET /v1/admin/notifications/test-email/:emailKey/preview', () => {
     }
   });
 
-  it('keeps html empty for a text-only email', async () => {
+  it('previews the invite as the branded template, html and text', async () => {
     adminAuth();
     const body = await (await preview('invite_code')).json();
-    expect(body.data.html).toBe('');
-    expect(body.data.text).toContain('SAMPLE-CODE-1234');
+    expect(body.data.html).toContain('BETA-7KQ2-M9XD');
+    expect(body.data.text).toContain('BETA-7KQ2-M9XD');
   });
 
   it.each(['not_a_real_key', 'welcome_paid'])(

@@ -7,6 +7,7 @@ import {
   loadFeatureFlags,
 } from '../lib/feature-flags.js';
 import { flagViewerFrom } from '../lib/flag-ladder.js';
+import { publicReadLimit } from '../middleware/public-read-limit.js';
 
 export const flagsRouter = new Hono();
 
@@ -23,7 +24,7 @@ flagsRouter.use('*', clerkAuth);
 // same for all of them and stays publicly cacheable. Only key and enabled ship
 // — the registry's labels and descriptions carry roadmap intent and stay
 // behind the admin endpoints.
-flagsRouter.get('/', async (ctx) => {
+flagsRouter.get('/', publicReadLimit('list'), async (ctx) => {
   const viewer = flagViewerFrom(getAuth(ctx));
   const flags = await loadFeatureFlags(viewer);
   const maxAge = Math.floor(FEATURE_FLAG_CACHE_TTL_MS / 1000);

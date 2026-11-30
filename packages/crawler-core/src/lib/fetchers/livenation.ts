@@ -445,7 +445,11 @@ async function liveNationFetch(
   // could allow /shows and disallow /sitemap.xml or /shows/calendar/ — each
   // URL we fetch has to clear the gate on its own. isAllowed() caches
   // robots.txt per domain, so this is one extra request for the whole run.
-  if (!(await isAllowedOrSkip(sitemapUrl, CRAWLER_USER_AGENT))) {
+  if (
+    !(await isAllowedOrSkip(sitemapUrl, CRAWLER_USER_AGENT, {
+      onRedirect: opts.guard,
+    }))
+  ) {
     throw new LiveNationFetchError(
       0,
       sitemapUrl,
@@ -472,7 +476,9 @@ async function liveNationFetch(
   }
 
   const allowedFlags = await Promise.all(
-    allCalendarUrls.map((url) => isAllowed(url, CRAWLER_USER_AGENT)),
+    allCalendarUrls.map((url) =>
+      isAllowed(url, CRAWLER_USER_AGENT, { onRedirect: opts.guard }),
+    ),
   );
   const calendarUrls = allCalendarUrls.filter((_, i) => allowedFlags[i]);
   const robotsSkippedCount = allCalendarUrls.length - calendarUrls.length;

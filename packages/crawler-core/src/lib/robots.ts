@@ -13,15 +13,42 @@ type RobotsFetch =
   | { kind: 'none'; status: number }
   | { kind: 'unreachable'; reason: string };
 
-type CacheEntry = { result: RobotsFetch; fetchedAt: number };
+type CacheEntry = { result: RobotsFetch; fetchedAt: number; ttlMs: number };
 
 const robotsCache = new Map<string, CacheEntry>();
+
+// A guarded read is cached per guard, apart from the unguarded cache: an
+// unguarded entry may have followed a redirect the guard would refuse, and a
+// guarded refusal is not a verdict the unguarded callers should inherit. Keyed
+// on the guard function itself, so a caller shares entries only by passing
+// the same function (a module-level one, not an arrow made per call).
+const guardedRobotsCaches = new WeakMap<
+  RedirectGuard,
+  Map<string, CacheEntry>
+>();
+
+function robotsCacheFor(onRedirect?: RedirectGuard): Map<string, CacheEntry> {
+  if (!onRedirect) return robotsCache;
+  let cache = guardedRobotsCaches.get(onRedirect);
+  if (!cache) {
+    cache = new Map();
+    guardedRobotsCaches.set(onRedirect, cache);
+  }
+  return cache;
+}
 
 // The crawler runs as short-lived cron processes, where every pass starts with
 // an empty cache. The API process is long-lived and also evaluates robots.txt
 // (admin probes, price checks), so entries expire rather than living for the
 // life of the process: an edit a site makes is in force within the hour.
 const ROBOTS_CACHE_TTL_MS = 60 * 60 * 1000;
+
+// How long a guarded read keeps an unreachable answer. A guarded read runs in
+// the long-lived API on a URL an admin is working with now, so a timeout or a
+// refused redirect is not replayed for an hour. It is still kept for a minute,
+// so the pages one probe or guide read tries next reuse it rather than asking
+// the site again with no gap between the requests.
+const GUARDED_UNREACHABLE_TTL_MS = 60 * 1000;
 
 // robots.txt is a small static file on the same host we're about to crawl, so a
 // slow one signals a sick origin rather than a big payload. Bounded because this
@@ -282,25 +309,100 @@ function pathOf(url: string): string {
   return `${parsed.pathname}${parsed.search}`;
 }
 
+// The guarded path (`onRedirect`) follows redirects itself, so it counts
+// hops itself. Twenty is fetch's own limit, which the plain path uses, so a
+// guarded check and the crawl give up on the same chain.
+const ROBOTS_MAX_REDIRECTS = 20;
+
+// RFC 9309 §2.5: a crawler must parse at least the first 500 KiB of a
+// robots.txt and may ignore the rest. The cap keeps an oversized response
+// from being buffered whole.
+export const ROBOTS_MAX_BYTES = 500 * 1024;
+
+/** The body as text, cut at `ROBOTS_MAX_BYTES`; the rest is never read. */
+async function readCapped(response: Response): Promise<string> {
+  // A stand-in Response with no stream (tests) is read whole.
+  if (!response.body) return response.text();
+  const reader = response.body.getReader();
+  const chunks: Uint8Array[] = [];
+  let total = 0;
+  for (;;) {
+    const { done, value } = await reader.read();
+    if (done) break;
+    const room = ROBOTS_MAX_BYTES - total;
+    if (value.byteLength >= room) {
+      chunks.push(value.subarray(0, room));
+      await reader.cancel().catch(() => undefined);
+      break;
+    }
+    chunks.push(value);
+    total += value.byteLength;
+  }
+  const decoder = new TextDecoder();
+  return (
+    chunks.map((chunk) => decoder.decode(chunk, { stream: true })).join('') +
+    decoder.decode()
+  );
+}
+
+/**
+ * GET `robotsUrl`, passing each redirect target through `onRedirect` before
+ * it is requested. A throw from `onRedirect` refuses the hop, and the caller
+ * reads it as an unreachable robots.txt.
+ */
+async function fetchGuarded(
+  robotsUrl: string,
+  userAgent: string,
+  onRedirect: RedirectGuard,
+): Promise<Response> {
+  const signal = AbortSignal.timeout(ROBOTS_TIMEOUT_MS);
+  let currentUrl = robotsUrl;
+  for (let hop = 0; ; hop++) {
+    const response = await fetch(currentUrl, {
+      headers: { 'User-Agent': userAgent },
+      redirect: 'manual',
+      signal,
+    });
+    const location = response.headers.get('location');
+    if (response.status < 300 || response.status >= 400 || !location) {
+      return response;
+    }
+    await response.body?.cancel().catch(() => undefined);
+    if (hop >= ROBOTS_MAX_REDIRECTS) {
+      throw new Error(`Too many redirects fetching ${robotsUrl}`);
+    }
+    const next = new URL(location, currentUrl).toString();
+    await onRedirect(next);
+    currentUrl = next;
+  }
+}
+
+/** Checks a redirect target before it is requested; throw to refuse it. */
+export type RedirectGuard = (url: string) => Promise<void> | void;
+
 async function fetchRobotsTxt(
   domain: string,
   userAgent: string,
+  onRedirect?: RedirectGuard,
 ): Promise<RobotsFetch> {
+  const cache = robotsCacheFor(onRedirect);
   const cacheKey = `${domain}::${userAgent}`;
-  const cached = robotsCache.get(cacheKey);
-  if (cached && Date.now() - cached.fetchedAt < ROBOTS_CACHE_TTL_MS) {
+  const cached = cache.get(cacheKey);
+  if (cached && Date.now() - cached.fetchedAt < cached.ttlMs) {
     return cached.result;
   }
 
   const robotsUrl = `${domain}/robots.txt`;
   let result: RobotsFetch;
   try {
-    const response = await fetch(robotsUrl, {
-      headers: { 'User-Agent': userAgent },
-      signal: AbortSignal.timeout(ROBOTS_TIMEOUT_MS),
-    });
+    const response = onRedirect
+      ? await fetchGuarded(robotsUrl, userAgent, onRedirect)
+      : await fetch(robotsUrl, {
+          headers: { 'User-Agent': userAgent },
+          signal: AbortSignal.timeout(ROBOTS_TIMEOUT_MS),
+        });
     if (response.ok) {
-      result = { kind: 'text', text: await response.text() };
+      result = { kind: 'text', text: await readCapped(response) };
     } else if (
       response.status >= 400 &&
       response.status < 500 &&
@@ -312,6 +414,7 @@ async function fetchRobotsTxt(
     } else {
       result = { kind: 'unreachable', reason: `HTTP ${response.status}` };
     }
+    if (!response.ok) await response.body?.cancel().catch(() => undefined);
   } catch (err) {
     result = { kind: 'unreachable', reason: String(err) };
   }
@@ -329,7 +432,14 @@ async function fetchRobotsTxt(
     );
   }
 
-  robotsCache.set(cacheKey, { result, fetchedAt: Date.now() });
+  cache.set(cacheKey, {
+    result,
+    fetchedAt: Date.now(),
+    ttlMs:
+      onRedirect && result.kind === 'unreachable'
+        ? GUARDED_UNREACHABLE_TTL_MS
+        : ROBOTS_CACHE_TTL_MS,
+  });
   return result;
 }
 
@@ -358,8 +468,9 @@ export class CrawlSkipError extends Error {
 export async function isAllowedOrSkip(
   url: string,
   userAgent: string,
+  options: { onRedirect?: RedirectGuard | undefined } = {},
 ): Promise<boolean> {
-  const verdict = await checkRobots(url, userAgent);
+  const verdict = await checkRobots(url, userAgent, options);
   if (verdict.status === 'unreachable') {
     throw new CrawlSkipError(
       `robots.txt unreachable for ${url} (${verdict.reason}); not crawled`,
@@ -377,13 +488,19 @@ export type RobotsVerdict =
 /**
  * Whether `userAgent` may fetch `url`, with the reason when it may not. A
  * robots.txt we could not reach is a `unreachable` verdict, never an allow.
+ *
+ * `onRedirect` is for a caller fetching a URL it was handed rather than one
+ * it trusts: each redirect target passes through it before it is requested,
+ * and a refused hop reads as `unreachable`. Each guard has its own cache, so a
+ * guarded check never reads an entry an unguarded fetch wrote, or the reverse.
  */
 export async function checkRobots(
   url: string,
   userAgent: string,
+  options: { onRedirect?: RedirectGuard | undefined } = {},
 ): Promise<RobotsVerdict> {
   const domain = getDomain(url);
-  const robots = await fetchRobotsTxt(domain, userAgent);
+  const robots = await fetchRobotsTxt(domain, userAgent, options.onRedirect);
 
   if (robots.kind === 'unreachable') {
     return { status: 'unreachable', reason: robots.reason };
@@ -408,8 +525,9 @@ export async function checkRobots(
 export async function isAllowed(
   url: string,
   userAgent: string,
+  options: { onRedirect?: RedirectGuard | undefined } = {},
 ): Promise<boolean> {
-  return (await checkRobots(url, userAgent)).status === 'allowed';
+  return (await checkRobots(url, userAgent, options)).status === 'allowed';
 }
 
 /**
@@ -453,12 +571,19 @@ export async function isAiUseAllowed(
  * Reuses the robots.txt cache, so calling this after the `isAllowed` gate that
  * already ran for the same host and user-agent costs no extra network request.
  * The cache is keyed on both, so a differing user-agent refetches.
+ * `onRedirect` guards each robots.txt redirect as in `checkRobots`, on that
+ * guard's own cache.
  */
 export async function getCrawlDelayMs(
   url: string,
   userAgent: string,
+  options: { onRedirect?: RedirectGuard | undefined } = {},
 ): Promise<number | null> {
-  const robots = await fetchRobotsTxt(getDomain(url), userAgent);
+  const robots = await fetchRobotsTxt(
+    getDomain(url),
+    userAgent,
+    options.onRedirect,
+  );
   if (robots.kind !== 'text') return null;
 
   const groups = parseGroups(robots.text);

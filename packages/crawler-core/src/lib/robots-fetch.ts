@@ -6,6 +6,7 @@ import {
   getCrawlDelayMs,
   isAllowedOrSkip,
   resolveCrawlDelayMs,
+  type RedirectGuard,
 } from './robots.js';
 
 // The most redirect hops we follow by default, matching fetch's own limit.
@@ -117,22 +118,44 @@ export class RobotsDisallowedError extends Error {
  * be one we can keep, before we follow. Waits that delay (never less than
  * `floorMs`), with jitter. Throws `CrawlSkipError` when robots.txt is
  * unreachable or asks for more than the cap, and `RobotsDisallowedError`
- * when it disallows the target. An aborted `signal` ends the robots.txt
- * lookups and the wait early with its reason.
- *
- * `wait`, when given, takes the pacing wait in place of a plain sleep: a
- * deadline's wait, which throws up front when the budget can't hold the
- * whole wait rather than sleeping into it and failing at the end.
+ * when it disallows the target.
  */
 export async function clearRedirect(
   from: string,
   to: string,
   floorMs: number,
-  signal?: AbortSignal,
-  wait?: (delayMs: number) => Promise<void>,
+  {
+    signal,
+    wait,
+    guard,
+  }: {
+    /** Ends the robots.txt lookups and the wait early with its reason. */
+    signal?: AbortSignal | undefined;
+    /**
+     * Takes the pacing wait in place of a plain sleep: a deadline's wait,
+     * which throws up front when the budget can't hold the whole wait rather
+     * than sleeping into it and failing at the end.
+     */
+    wait?: ((delayMs: number) => Promise<void>) | undefined;
+    /**
+     * Checks each redirect of the target's robots.txt reads before it is
+     * followed; a refused one reads as unreachable.
+     */
+    guard?: RedirectGuard | undefined;
+  } = {},
 ): Promise<void> {
   signal?.throwIfAborted();
-  if (!(await raceSignal(isAllowedOrSkip(to, CRAWLER_USER_AGENT), signal))) {
+  // An unguarded hop calls robots exactly as the crawl always has, with no
+  // options argument, so the crawl's own reads are unchanged.
+  const robotsOptions = guard ? { onRedirect: guard } : undefined;
+  if (
+    !(await raceSignal(
+      robotsOptions
+        ? isAllowedOrSkip(to, CRAWLER_USER_AGENT, robotsOptions)
+        : isAllowedOrSkip(to, CRAWLER_USER_AGENT),
+      signal,
+    ))
+  ) {
     console.log(
       JSON.stringify({ event: 'fetch.redirect_disallowed', from, to }),
     );
@@ -140,7 +163,12 @@ export async function clearRedirect(
   }
   const delayMs = resolveCrawlDelayMs(
     floorMs,
-    await raceSignal(getCrawlDelayMs(to, CRAWLER_USER_AGENT), signal),
+    await raceSignal(
+      robotsOptions
+        ? getCrawlDelayMs(to, CRAWLER_USER_AGENT, robotsOptions)
+        : getCrawlDelayMs(to, CRAWLER_USER_AGENT),
+      signal,
+    ),
     { url: to },
   );
   if (delayMs === null) {
@@ -175,6 +203,10 @@ export interface RobotsFetchResult {
  * `timeoutMs` and the budget left at that moment, and each hop's pacing
  * wait goes through `budget.wait`, which breaches up front when the budget
  * can't hold it.
+ *
+ * With a `guard`, the starting URL and every hop pass it before they are
+ * requested, under the same per-request signal as the request itself, so a
+ * slow host lookup counts against the budget too.
  */
 export async function fetchFollowingRobots(
   url: string,
@@ -187,9 +219,25 @@ export async function fetchFollowingRobots(
     maxRedirects?: number;
     /** Runs before each hop is cleared; throw to refuse the redirect. */
     onRedirect?: (from: string, to: string) => void;
+    /**
+     * For a URL the caller was handed rather than one it trusts: awaited on
+     * the starting URL and each hop before anything is requested from it,
+     * its robots.txt included, and on each redirect of those robots.txt
+     * reads. A throw refuses it.
+     */
+    guard?: RedirectGuard | undefined;
   },
 ): Promise<RobotsFetchResult> {
-  const { budget, timeoutMs } = options;
+  const { budget, timeoutMs, guard } = options;
+  const checkHop = async (target: string): Promise<void> => {
+    if (guard) {
+      await raceSignal(
+        Promise.resolve(guard(target)),
+        hopSignal(timeoutMs, budget),
+      );
+    }
+  };
+  await checkHop(url);
   let currentUrl = url;
   for (let hop = 0; ; hop++) {
     budget?.signal.throwIfAborted();
@@ -211,21 +259,19 @@ export async function fetchFollowingRobots(
     }
     const next = new URL(location, currentUrl).toString();
     options.onRedirect?.(currentUrl, next);
+    await checkHop(next);
     // With a budget, the hop's robots.txt reads count against it like the
     // hop itself (the same live signal, read now rather than at the chain's
     // start) and its pacing wait is the budget's own. Without one, the wait
     // is a plain sleep that no per-request cap may cut short.
-    if (budget) {
-      await clearRedirect(
-        currentUrl,
-        next,
-        options.crawlDelayMs,
-        hopSignal(timeoutMs, budget),
-        budget.wait,
-      );
-    } else {
-      await clearRedirect(currentUrl, next, options.crawlDelayMs);
-    }
+    await clearRedirect(
+      currentUrl,
+      next,
+      options.crawlDelayMs,
+      budget
+        ? { signal: hopSignal(timeoutMs, budget), wait: budget.wait, guard }
+        : { guard },
+    );
     currentUrl = next;
   }
 }

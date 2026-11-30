@@ -39,6 +39,11 @@ import { buildUpdateVenueBody } from './build-update-venue-body';
 import type { VenueHeroSetting } from '@/components/consumer/venue-glyph/definitions/venue-settings';
 import { venueGuideSchema } from '@/lib/admin/venue-guide-schema';
 import {
+  guideDraftsSchema,
+  type GuideDrafts,
+  type GuideDraftSource,
+} from '@/lib/admin/guide-drafts-schema';
+import {
   glyphDraftsSchema,
   type GlyphDrafts,
   type GlyphReference,
@@ -764,6 +769,51 @@ export async function draftVenueGlyphs(
     return {
       ok: false,
       ...(err instanceof ApiError ? { error: err.message } : {}),
+    };
+  }
+}
+
+export type DraftGuideOutcome =
+  | { ok: true; data: GuideDrafts }
+  // `error` is the API's own message when it meant one for a human; `sources`
+  // are the pages the read got through before the draft itself failed.
+  | { ok: false; error?: string; sources?: GuideDraftSource[] };
+
+const failedDraftBodySchema = z.object({
+  sources: guideDraftsSchema.shape.sources,
+});
+
+// Admin 3e-4: the guide's sections drafted from the venue's own FAQ,
+// accessibility and policy pages. Nothing is stored; the admin edits the drafts
+// and saves them with `saveVenueGuide`. `runId` names this call so the card can
+// poll `fetchGuideDraftProgress` (a plain fetch: server actions run one at a time,
+// so a poll through one would wait behind this call) for the pages read.
+export async function draftVenueGuide(
+  venueId: string,
+  runId: string,
+): Promise<DraftGuideOutcome> {
+  try {
+    const token = await getToken();
+    const data = await apiClient.post<unknown>(
+      `/v1/admin/venues/${venueId}/guide-drafts`,
+      token,
+      { runId },
+    );
+    const parsed = guideDraftsSchema.safeParse(data);
+    if (parsed.success) return { ok: true, data: parsed.data };
+    console.error('draftVenueGuide: unexpected shape', {
+      venueId,
+      issues: parsed.error.issues,
+    });
+    return { ok: false };
+  } catch (err: unknown) {
+    console.error('draftVenueGuide: failed', { venueId, err });
+    if (!(err instanceof ApiError)) return { ok: false };
+    const body = failedDraftBodySchema.safeParse(err.body);
+    return {
+      ok: false,
+      error: err.message,
+      ...(body.success ? { sources: body.data.sources } : {}),
     };
   }
 }

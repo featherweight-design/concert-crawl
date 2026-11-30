@@ -2,7 +2,7 @@
 
 // The /passport route body (#85, booklet B+ B13).
 
-import { useEffect, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import type { HistoryShow } from '@concert-crawl/types';
 import { CONSUMER_COPY } from '@/components/consumer/definitions/copy';
 import { PassportActions } from '@/components/consumer/passport/PassportActions';
@@ -18,6 +18,7 @@ import {
   collectedVenues,
   upcomingQueue,
 } from '@/lib/passport/booklet';
+import { passportAltText } from '@/lib/passport/alt-text';
 import { toAttendedShows } from '@/lib/passport/select-shows';
 import { stampDateParts } from '@/lib/passport/stamp';
 import { passportStats } from '@/lib/passport/stats';
@@ -97,7 +98,20 @@ export const PassportContent = ({
   // populated page draws either, so an empty Passport never renders a card
   // nobody sees.
   const populated = past.length > 0;
-  const share = usePassportShare(mounted && populated ? imageUrl : null);
+  const altText = useMemo(
+    () =>
+      passportAltText({
+        shows: toAttendedShows(past),
+        handle: identity.handle,
+        year: identity.year,
+      }),
+    [past, identity.handle, identity.year],
+  );
+  const share = usePassportShare(
+    mounted && populated ? imageUrl : null,
+    undefined,
+    altText,
+  );
 
   const queue = upcomingQueue(upcoming, today);
   const upNext = <UpNextStubs queue={queue} today={today} />;

@@ -1,9 +1,11 @@
 import { Resend } from 'resend';
+import { z } from 'zod';
 import { eq, sql } from 'drizzle-orm';
 import { createClerkClient } from '@clerk/backend';
 import * as Sentry from '@sentry/hono/node';
 import { db, emailSendLog, emailTemplateConfig } from '@concert-crawl/db';
 import { getTemplateRenderer } from '../emails/registry.js';
+import { renderInviteCode } from '../emails/templates/invite-code.js';
 import type {
   EmailTemplateVars,
   LiveEmailTemplateKey,
@@ -16,6 +18,7 @@ import {
 } from '../emails/test-fixtures.js';
 import type { AdminTestEmailFailureReason } from '@concert-crawl/types';
 import { apiLogger } from './logger.js';
+import { countLiveVenues } from './live-venue-count.js';
 import {
   checkRecipientLimits,
   claimDailySend,
@@ -26,6 +29,23 @@ const ADMIN_EMAIL_FROM = 'Concert Crawl Alerts <alerts@concertcrawl.app>';
 const TRANSACTIONAL_EMAIL_FROM = 'Concert Crawl <hello@concertcrawl.app>';
 const TRANSACTIONAL_REPLY_TO = 'support@concertcrawl.app';
 const INVITE_EMAIL_FROM = 'Concert Crawl <noreply@concertcrawl.app>';
+
+/**
+ * Where replies to the digest and the invite go. EMAIL_REPLY_TO (optional)
+ * overrides; unset, the digest keeps support@ and the invite sets no Reply-To,
+ * as before. Alerts never take it: they go to admins.
+ */
+const emailReplyTo = (): string | undefined => {
+  const configured = process.env.EMAIL_REPLY_TO?.trim();
+  if (!configured) return undefined;
+  // A malformed value would make Resend reject every digest and invite, so it
+  // is ignored (with a warning) and the sends fall back to their defaults.
+  if (!z.email().safeParse(configured).success) {
+    apiLogger.warn('EMAIL_REPLY_TO is not a valid email address; ignoring it');
+    return undefined;
+  }
+  return configured;
+};
 
 function testEmailFrom(category: TestEmailFromCategory): string {
   if (category === 'transactional') return TRANSACTIONAL_EMAIL_FROM;
@@ -134,6 +154,14 @@ const isNonProductionEnvironment = (): boolean => {
   return environment !== 'production';
 };
 
+// RFC 2369 List-Unsubscribe plus RFC 8058 one-click, for subscribed mail.
+export const listUnsubscribeHeaders = (
+  url: string,
+): Record<string, string> => ({
+  'List-Unsubscribe': `<${url}>`,
+  'List-Unsubscribe-Post': 'List-Unsubscribe=One-Click',
+});
+
 /**
  * Transactional send pipeline (eng infra spec Part 2 §4.3): non-production
  * suppression → registry lookup → per-template kill switch → dedupe-key
@@ -148,8 +176,14 @@ export async function sendTransactionalEmail<
   userId: string;
   dedupeKey: string;
   vars: EmailTemplateVars[K];
+  /**
+   * The signed unsubscribe URL for subscribed mail. When set, the send carries
+   * RFC 2369 List-Unsubscribe and RFC 8058 List-Unsubscribe-Post, which mail
+   * clients turn into a one-click Unsubscribe that POSTs to the same URL.
+   */
+  listUnsubscribeUrl?: string;
 }): Promise<TransactionalSendOutcome> {
-  const { templateKey, userId, dedupeKey, vars } = params;
+  const { templateKey, userId, dedupeKey, vars, listUnsubscribeUrl } = params;
   const logContext = { templateKey, userId, dedupeKey };
   // The day's cap claim while it is unspent: handed back unless Resend
   // accepts the send.
@@ -277,11 +311,14 @@ export async function sendTransactionalEmail<
     const resend = new Resend(apiKey);
     const response = await resend.emails.send({
       from: TRANSACTIONAL_EMAIL_FROM,
-      replyTo: TRANSACTIONAL_REPLY_TO,
+      replyTo: emailReplyTo() ?? TRANSACTIONAL_REPLY_TO,
       to: recipient,
       subject: rendered.subject,
       html: rendered.html,
       text: rendered.text,
+      ...(listUnsubscribeUrl === undefined
+        ? {}
+        : { headers: listUnsubscribeHeaders(listUnsubscribeUrl) }),
     });
     if (response.error) {
       apiLogger.error(
@@ -393,8 +430,8 @@ export async function sendTestEmail(
       to: adminEmail,
       subject: testEmailSubject(built.subject),
       text: built.text,
-      // Omit html entirely for text-only samples (e.g. invite_code) — sending
-      // the plain text as html collapses whitespace/newlines in many clients.
+      // Omit html entirely for a text-only sample: sending the plain text as
+      // html collapses whitespace/newlines in many clients.
       ...(built.html.trim() === '' ? {} : { html: built.html }),
     });
 
@@ -439,6 +476,7 @@ export type InviteEmailOutcome = 'sent' | 'refused' | 'failed';
 export async function sendInviteCodeEmail(
   recipientEmail: string,
   code: string,
+  expiresAt: Date | null,
   ip: string,
 ): Promise<InviteEmailOutcome> {
   const apiKey = process.env.RESEND_API_KEY;
@@ -471,17 +509,20 @@ export async function sendInviteCodeEmail(
     const resend = new Resend(apiKey);
     let response: Awaited<ReturnType<typeof resend.emails.send>>;
     try {
+      const rendered = renderInviteCode({
+        code,
+        email: recipientEmail,
+        expiresAt,
+        venueCount: await countLiveVenues(),
+      });
+      const replyTo = emailReplyTo();
       response = await resend.emails.send({
         from: INVITE_EMAIL_FROM,
+        ...(replyTo ? { replyTo } : {}),
         to: recipientEmail,
-        subject: "You're invited to Concert Crawl",
-        text: [
-          "You've been invited to join Concert Crawl — Denver's live music calendar.",
-          '',
-          `Your invite code: ${code}`,
-          '',
-          'Use it at: https://concertcrawl.app/auth/code',
-        ].join('\n'),
+        subject: rendered.subject,
+        html: rendered.html,
+        text: rendered.text,
       });
     } catch (err) {
       await unsent();

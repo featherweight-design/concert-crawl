@@ -17,6 +17,7 @@ export const REPORTING_COPY = {
 
   // ── ReportSheet ──────────────────────────────────────────────────
   reportSheet: {
+    ariaLabel: 'Report a status change',
     // Radiogroup wrapping the status options
     typeGroupAriaLabel: 'Report type',
     eyebrow: 'Status report',
@@ -65,6 +66,9 @@ export const REPORTING_COPY = {
 
   // ── EvidenceForm ─────────────────────────────────────────────────
   evidenceForm: {
+    ariaLabel: 'Add evidence for your report',
+    signedOutError: 'You must be signed in to file a report.',
+    genericError: 'Something went wrong. Try again.',
     // Radiogroup wrapping the evidence options
     methodGroupAriaLabel: 'Evidence method',
     // Footnote explaining what happens after the report is filed
@@ -150,6 +154,7 @@ export const REPORTING_COPY = {
 
   // ── ConfirmReportSheet ───────────────────────────────────────────
   confirmReportSheet: {
+    ariaLabel: 'Confirm community report',
     // Radiogroup wrapping the verify options
     methodGroupAriaLabel: 'Confirmation method',
     eyebrow: 'Confirm report',
@@ -242,6 +247,11 @@ export const REPORTING_COPY = {
 
   // ── PendingReportBanner ──────────────────────────────────────────
   pendingReportBanner: {
+    // How the reporter knows, by stored method.
+    methodFirstHand: 'First-hand',
+    methodSawListing: 'Saw listing',
+    methodVenueSite: 'Venue site',
+    methodOther: 'Other',
     confirmProgress: (confirms: number, needed: number) =>
       `${confirms} of ${needed}`,
     cancelledBadge: 'Cancelled · pending',

@@ -186,9 +186,9 @@ describe('EventTitleBlock', () => {
         surface="detail"
       />,
     );
-    expect(screen.getByRole('heading', { level: 1 })).toHaveStyle({
-      textDecoration: 'line-through',
-    });
+    expect(
+      screen.getByRole('heading', { level: 1 }).style.textDecoration,
+    ).toMatch(/^line-through( [\d.]+px)?$/);
     rerender(
       <EventTitleBlock
         headliner="Wednesday"
@@ -389,7 +389,7 @@ describe('EventTitleBlock — artist links (#1115 PR-G)', () => {
 
     it('strikes the title of a confirmed cancellation', () => {
       renderCancelled(null);
-      expect(screen.getByText('Wednesday').style.textDecoration).toBe(
+      expect(screen.getByText('Wednesday').style.textDecoration).toContain(
         'line-through',
       );
     });

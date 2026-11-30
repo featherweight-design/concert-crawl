@@ -201,7 +201,6 @@ describe('cached-content', () => {
                 artistPhotoUrl: null,
                 genre: ['folk'],
                 showTime: '20:00:00',
-                ticketPriceMin: '22.00',
               },
               { ...sampleEvent, id: 'evt-2', genre: [1, 2], showTime: 5 },
             ]),
@@ -215,7 +214,6 @@ describe('cached-content', () => {
       imageUrl: 'https://img.example.com/a.jpg',
       genre: ['folk'],
       showTime: '20:00:00',
-      ticketPriceMin: '22.00',
     });
     expect(rich).not.toHaveProperty('artistPhotoUrl');
     expect(sloppy).not.toHaveProperty('genre');
@@ -247,10 +245,8 @@ describe('cached-content', () => {
       }),
     );
     const [tiered, mistyped] = await getCachedEvents();
-    expect(tiered).toMatchObject({
-      ticketPriceMin: '95.00',
-      headlinePrice: '25.00',
-    });
+    expect(tiered).toMatchObject({ headlinePrice: '25.00' });
+    expect(tiered).not.toHaveProperty('ticketPriceMin');
     expect(mistyped).not.toHaveProperty('headlinePrice');
   });
 });

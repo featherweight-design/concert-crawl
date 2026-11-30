@@ -1008,6 +1008,21 @@ describe('proxy — unknown paths 404 rather than redirecting to sign-in', () =>
   );
 });
 
+describe('proxy — hosted email images are served as static files', () => {
+  it('keeps the CCMark PNG out of the matcher, so the gate never sees it', () => {
+    expect(
+      unstable_doesMiddlewareMatch({
+        config,
+        url: 'http://localhost/email/cc-mark-96.png',
+      }),
+    ).toBe(false);
+  });
+
+  it('lists /email among the known segments, so a PNG that did reach the gate is not 404d', () => {
+    expect(KNOWN_TOP_LEVEL_SEGMENTS.has('email')).toBe(true);
+  });
+});
+
 describe('proxy — the known-segment list tracks the filesystem', () => {
   /**
    * Route groups are erased from the URL, so `(protected)/(main)/events` is

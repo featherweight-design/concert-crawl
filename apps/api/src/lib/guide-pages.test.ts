@@ -6,18 +6,30 @@ interface RobotsState {
   crawlDelayMs: number | null;
 }
 
-const { robotsState, fetchMock, waits } = vi.hoisted(() => {
-  const state: RobotsState = {
-    disallowed: new Set(),
-    unreachable: false,
-    crawlDelayMs: null,
-  };
-  const recorded: number[] = [];
-  return { robotsState: state, fetchMock: vi.fn(), waits: recorded };
-});
+const { robotsState, fetchMock, waits, lookupMock, robotsCalls } = vi.hoisted(
+  () => {
+    const state: RobotsState = {
+      disallowed: new Set(),
+      unreachable: false,
+      crawlDelayMs: null,
+    };
+    const recorded: number[] = [];
+    return {
+      robotsState: state,
+      fetchMock: vi.fn(),
+      waits: recorded,
+      lookupMock: vi.fn(),
+      robotsCalls: [] as unknown[][],
+    };
+  },
+);
+
+// Host lookups for the public-address guard: public unless a test says not.
+vi.mock('node:dns/promises', () => ({ lookup: lookupMock }));
 
 vi.mock('@concert-crawl/crawler-core/robots', () => ({
-  checkRobots: async (url: string) => {
+  checkRobots: async (url: string, ...rest: unknown[]) => {
+    robotsCalls.push(['checkRobots', url, ...rest]);
     if (robotsState.unreachable) {
       return { status: 'unreachable', reason: 'timeout' };
     }
@@ -25,7 +37,10 @@ vi.mock('@concert-crawl/crawler-core/robots', () => ({
       ? { status: 'disallowed' }
       : { status: 'allowed' };
   },
-  getCrawlDelayMs: async () => robotsState.crawlDelayMs,
+  getCrawlDelayMs: async (...args: unknown[]) => {
+    robotsCalls.push(['getCrawlDelayMs', ...args]);
+    return robotsState.crawlDelayMs;
+  },
   resolveCrawlDelayMs: (venueMs: number, robotsMs: number | null) =>
     robotsMs !== null && robotsMs > 30_000
       ? null
@@ -46,6 +61,7 @@ vi.mock('@concert-crawl/crawler-core/robots-fetch', () => ({
 }));
 
 import { GUIDE_PAGE_MAX_CHARS, readGuidePages } from './guide-pages.js';
+import { assertPublicHttpUrl } from './public-url.js';
 
 const SITE = 'https://www.dazzledenver.com/';
 const PAGE_TEXT = 'Parking is in the garage under the arts complex. '.repeat(5);
@@ -72,6 +88,35 @@ describe('readGuidePages', () => {
     robotsState.crawlDelayMs = null;
     fetchMock.mockReset();
     waits.length = 0;
+    robotsCalls.length = 0;
+    lookupMock.mockReset();
+    lookupMock.mockResolvedValue([{ address: '93.184.216.34', family: 4 }]);
+  });
+
+  it('reads nothing from a site whose host is not on the public internet', async () => {
+    lookupMock.mockResolvedValue([{ address: '10.0.0.5', family: 4 }]);
+    const result = await readGuidePages('https://intranet.example/', 3_000);
+    expect(robotsCalls).toEqual([]);
+    expect(fetchMock).not.toHaveBeenCalled();
+    expect(result.attempts.every((item) => item.status === 'unreachable')).toBe(
+      true,
+    );
+  });
+
+  it('holds every robots.txt read and every page redirect to the public-address guard', async () => {
+    fetchMock.mockImplementation(async (url: string) => ({
+      response: page(`${new URL(url).pathname} ${PAGE_TEXT}`),
+      finalUrl: url,
+    }));
+    await readGuidePages(SITE, 3_000);
+    expect(robotsCalls.length).toBeGreaterThan(1);
+    for (const call of robotsCalls) {
+      expect(call.at(-1)).toEqual({ onRedirect: assertPublicHttpUrl });
+    }
+    expect(fetchMock).toHaveBeenCalled();
+    for (const [, options] of fetchMock.mock.calls) {
+      expect(options).toMatchObject({ guard: assertPublicHttpUrl });
+    }
   });
 
   it('reads each allowed page, paced, and reports every path tried', async () => {

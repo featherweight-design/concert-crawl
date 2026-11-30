@@ -1807,6 +1807,11 @@ export interface UserProfileResponse {
   avatarColor: AvatarColor | null;
   /** The avatar pair's second colour. Null means solid. */
   avatarSecondColor: AvatarColor | null;
+  /**
+   * The account's profile photo, when it has one. Only the Passport share
+   * image reads it; null means the initial avatar in the person's colours.
+   */
+  photoUrl: string | null;
   theme: UserTheme;
   planState: PlanState;
   displayRole: DisplayRole;

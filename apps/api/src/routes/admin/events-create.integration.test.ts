@@ -91,11 +91,13 @@ const duplicatesBodySchema = z.object({
       z.object({
         id: z.string(),
         title: z.string(),
+        headliner: z.string(),
         showTime: z.string().nullable(),
         manual: z.boolean(),
         hidden: z.boolean(),
       }),
     ),
+    total: z.number(),
   }),
 });
 
@@ -113,13 +115,16 @@ const putLineup = (id: string, lineup: unknown) =>
     body: JSON.stringify({ lineup }),
   });
 
-const getDuplicates = async (query: string) => {
+const getNight = async (query: string) => {
   const res = await app.request(`/v1/admin/events/duplicate?${query}`, {
     headers: HEADERS,
   });
   expect(res.status).toBe(200);
-  return duplicatesBodySchema.parse(await res.json()).data.duplicates;
+  return duplicatesBodySchema.parse(await res.json()).data;
 };
+
+const getDuplicates = async (query: string) =>
+  (await getNight(query)).duplicates;
 
 /** The codes a 400 reports, as `path:message`. */
 const issueCodes = async (res: Response): Promise<string[]> => {
@@ -307,6 +312,101 @@ describe('POST /v1/admin/events', () => {
     expect(after[0]?.manual).toBe(true);
   });
 
+  it('names each show by its first headliner, its title with no lineup, and counts past the cap', async () => {
+    const venue = await seedVenue();
+    const date = dayOffset(20);
+    await seedEvent(venue.id, {
+      artist: 'Lineup Act',
+      headliners: ['First Act', 'Second Act'],
+      title: 'A Long Tour Title',
+      date,
+      showTime: '19:00',
+    });
+    await seedEvent(venue.id, {
+      artist: 'No Lineup',
+      headliners: [],
+      title: 'Untitled Night',
+      date,
+      showTime: '20:00',
+    });
+    await seedEvent(venue.id, {
+      artist: 'Blank Lineup',
+      headliners: [' '],
+      title: 'Blank Entry Night',
+      date,
+      showTime: '20:30',
+    });
+    await seedEvent(venue.id, { artist: 'Third', date, showTime: '21:00' });
+    await seedEvent(venue.id, { artist: 'Fourth', date, showTime: '22:00' });
+    await seedEvent(venue.id, {
+      artist: 'Gone',
+      date,
+      showTime: '23:00',
+      status: 'cancelled',
+    });
+
+    const night = await getNight(`venueId=${venue.id}&date=${date}`);
+    // A blank first entry reads as no lineup, so the title stands in.
+    expect(night.duplicates.map((row) => row.headliner)).toEqual([
+      'First Act',
+      'Untitled Night',
+      'Blank Entry Night',
+    ]);
+    // Three rows at most; the total counts the rest, never the cancelled.
+    expect(night.total).toBe(5);
+  });
+
+  it('reads the whole manual list uncapped with manualOnly, so a twin outside the top three still shows', async () => {
+    const venue = await seedVenue();
+    const date = dayOffset(20);
+    // Four crawled shows sort ahead of the manual twin by show time, so the
+    // capped warning (three rows) never returns it.
+    for (const [artist, showTime] of [
+      ['Crawled A', '18:00'],
+      ['Crawled B', '18:30'],
+      ['Crawled C', '19:00'],
+      ['Crawled D', '19:30'],
+    ] as const) {
+      await seedEvent(venue.id, { artist, date, showTime });
+    }
+    // Four manual shows, one more than the cap, plus a cancelled manual one.
+    const manualIds: string[] = [];
+    for (const [artist, showTime] of [
+      ['Open Mic', '20:00'],
+      ['Open Mic Two', '20:30'],
+      ['Open Mic Three', '21:00'],
+      ['Open Mic Four', '21:30'],
+    ] as const) {
+      const row = await seedEvent(venue.id, {
+        artist,
+        date,
+        showTime,
+        manual: true,
+      });
+      manualIds.push(row.id);
+    }
+    await seedEvent(venue.id, {
+      artist: 'Open Mic Gone',
+      date,
+      showTime: '22:00',
+      manual: true,
+      status: 'cancelled',
+    });
+
+    const capped = await getNight(`venueId=${venue.id}&date=${date}`);
+    expect(capped.duplicates).toHaveLength(3);
+    expect(capped.duplicates.some((row) => row.manual)).toBe(false);
+    expect(capped.total).toBe(8);
+
+    const manual = await getNight(
+      `venueId=${venue.id}&date=${date}&title=Open%20Mic&manualOnly=1`,
+    );
+    expect(manual.duplicates.map((row) => row.id).sort()).toEqual(
+      [...manualIds].sort(),
+    );
+    expect(manual.total).toBe(4);
+  });
+
   it('leaves cancelled shows and other nights and venues out of the warning', async () => {
     const venue = await seedVenue();
     const other = await seedVenue({ name: 'Other', slug: 'other' });
@@ -319,7 +419,10 @@ describe('POST /v1/admin/events', () => {
     await seedEvent(venue.id, { artist: 'Next Night', date: dayOffset(21) });
     await seedEvent(other.id, { artist: 'Elsewhere', date });
 
-    expect(await getDuplicates(`venueId=${venue.id}&date=${date}`)).toEqual([]);
+    expect(await getNight(`venueId=${venue.id}&date=${date}`)).toEqual({
+      duplicates: [],
+      total: 0,
+    });
   });
 
   it('answers a show already on the exact crawl key with 409 duplicate_show and its id', async () => {

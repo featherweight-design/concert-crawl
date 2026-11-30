@@ -179,7 +179,7 @@ notificationsAdminRouter.get('/test-email/options', (ctx) => {
 // HTML and text of one email exactly as POST /test-email would send it now:
 // the generic admin alert from the same builder (with the caller and this
 // moment), every other key from its sample payload with the [TEST] subject.
-// A text-only email (invite_code) has empty html. A build failure throws to
+// A text-only email has empty html. A build failure throws to
 // the app's error handler (a JSON 500). Read-only, so it writes no audit row.
 notificationsAdminRouter.get(
   '/test-email/:emailKey/preview',

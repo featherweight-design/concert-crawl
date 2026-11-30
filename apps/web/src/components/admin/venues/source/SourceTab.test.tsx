@@ -1048,7 +1048,8 @@ describe('SourceTab — its own save bar', () => {
       fontSize: el.style.fontSize,
       borderRadius: el.style.borderRadius,
       padding: el.style.padding,
-      background: el.style.background,
+      background:
+        el.style.background === 'none' ? 'transparent' : el.style.background,
       border: el.style.border,
     });
     expect(styleOf(discard)).toEqual({

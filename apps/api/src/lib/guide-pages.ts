@@ -15,6 +15,7 @@ import {
 } from '@concert-crawl/crawler-core/robots-fetch';
 import { CRAWLER_USER_AGENT } from '@concert-crawl/types';
 import { apiLogger } from './logger.js';
+import { assertPublicHttpUrl } from './public-url.js';
 
 // Admin 3e guide drafting (plan decision 11): the pages a first-timer guide is
 // drafted from. Only the venue's own site, only what robots.txt allows, paced
@@ -116,6 +117,8 @@ const isBackOff = (status: number): boolean => status === 403 || status === 429;
 export async function readGuidePages(
   websiteUrl: string,
   venueCrawlDelayMs: number,
+  /** Called each time a page's attempt ends, so a caller can show the read as it goes. */
+  onAttempt?: (attempts: readonly GuidePageAttempt[]) => Promise<void>,
 ): Promise<GuidePagesResult> {
   const origin = new URL(websiteUrl);
   const host = siteHost(origin);
@@ -131,13 +134,18 @@ export async function readGuidePages(
     overallTimeoutMs: GUIDE_PAGES_BUDGET_MS,
   });
 
+  // The server fetches a URL an admin typed: it must be a public website
+  // before anything goes out, and every redirect (robots.txt's included) is
+  // held to the same rule. A refusal reads as unreachable.
+  const guard = { onRedirect: assertPublicHttpUrl };
   let delayMs: number | null;
   try {
+    await assertPublicHttpUrl(websiteUrl);
     const robotsDelayMs = await deadline.run(
       'robots.txt crawl-delay',
       (_timeoutMs, budget) =>
         raceSignal(
-          getCrawlDelayMs(websiteUrl, CRAWLER_USER_AGENT),
+          getCrawlDelayMs(websiteUrl, CRAWLER_USER_AGENT, guard),
           budget?.signal,
         ),
     );
@@ -152,11 +160,15 @@ export async function readGuidePages(
   // A Crawl-delay over the cap: the crawl skips this site, so do we.
   if (delayMs === null) return { attempts, pages };
 
+  // The list goes out before the first page, so the card can show every page
+  // waiting rather than nothing until the first one ends.
+  await onAttempt?.(attempts);
+
   for (const attempt of attempts) {
     try {
       const robots = await deadline.run('robots.txt', (_timeoutMs, budget) =>
         raceSignal(
-          checkRobots(attempt.url, CRAWLER_USER_AGENT),
+          checkRobots(attempt.url, CRAWLER_USER_AGENT, guard),
           budget?.signal,
         ),
       );
@@ -179,6 +191,7 @@ export async function readGuidePages(
             {
               crawlDelayMs: pageDelayMs,
               maxRedirects: PAGE_MAX_REDIRECTS,
+              guard: assertPublicHttpUrl,
               onRedirect: (_from, to) => {
                 if (siteHost(new URL(to)) !== host) {
                   throw new OffSiteRedirectError(to);
@@ -242,6 +255,8 @@ export async function readGuidePages(
       }
       apiLogger.warn({ err, url: attempt.url }, 'guide-pages: fetch failed');
       attempt.status = 'unreachable';
+    } finally {
+      await onAttempt?.(attempts);
     }
   }
 

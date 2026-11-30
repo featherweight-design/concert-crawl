@@ -22,6 +22,13 @@ const MAX_ENTRIES = 16;
 const BUILD_STAMP =
   process.env['VERCEL_DEPLOYMENT_ID'] ?? `proc${Date.now().toString(36)}`;
 
+/**
+ * Bumped when the card's drawing changes, so a card rendered by an older design
+ * is never served for the same inputs. `booklet` is the 2026-11 redraw (the ID
+ * head, one stamp page and the ID foot), which replaced the tile wall.
+ */
+export const PASSPORT_CARD_VERSION = 'booklet-1';
+
 const rendered = new Map<string, ArrayBuffer>();
 const inFlight = new Map<string, Promise<ArrayBuffer>>();
 
@@ -29,6 +36,10 @@ export interface PassportKeyParts {
   userId: string;
   ratio: string;
   handle: string | null;
+  avatarColor: string | null;
+  /** The profile photo's URL; the bytes are fetched only on a miss. */
+  photoUrl: string | null;
+  theme: string;
   year: number;
   tokens: Record<string, string>;
   shows: readonly unknown[];
@@ -39,9 +50,13 @@ export const passportCacheKey = (parts: PassportKeyParts): string =>
     .update(
       JSON.stringify([
         BUILD_STAMP,
+        PASSPORT_CARD_VERSION,
         parts.userId,
         parts.ratio,
         parts.handle,
+        parts.avatarColor,
+        parts.photoUrl,
+        parts.theme,
         parts.year,
         parts.tokens,
         parts.shows,
@@ -93,6 +108,11 @@ export const renderOnce = async (
     });
   inFlight.set(key, job);
   return job;
+};
+
+/** Drops one card, so a render that came out degraded is not served again. */
+export const forgetPassportRender = (key: string): void => {
+  rendered.delete(key);
 };
 
 /** Test seam: start from an empty cache. */

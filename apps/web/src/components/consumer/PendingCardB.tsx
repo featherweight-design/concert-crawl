@@ -2,6 +2,7 @@
 
 import { SP_POLICY } from '@concert-crawl/types';
 import { CONSUMER_COPY } from '@/components/consumer/definitions/copy';
+import { VENUE_BOX_OFFICE_LABEL } from '@/components/consumer/vendor-display';
 import { formatHandle } from '@/components/consumer/lib/format-handle';
 import { CCTip, type TipContent } from '@/components/ui/cc-tip';
 import {
@@ -18,7 +19,7 @@ const copy = CONSUMER_COPY.pendingCardB;
 
 // ── Helpers ──────────────────────────────────────────────────────
 const vendorDisplayName = (vendor: string): string =>
-  vendor === 'VenueBoxOffice' ? 'Venue box office' : vendor;
+  vendor === 'VenueBoxOffice' ? VENUE_BOX_OFFICE_LABEL : vendor;
 
 // ── Color constants ──────────────────────────────────────────────
 // The B+ trust tokens (TRUST_TOKENS): community is the theme's signal, box

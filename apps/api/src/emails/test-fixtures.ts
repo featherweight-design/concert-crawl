@@ -12,6 +12,7 @@
 // alerts) are enumerated explicitly below.
 
 import { getTemplateRenderer } from './registry.js';
+import { renderInviteCode } from './templates/invite-code.js';
 import type { AdminTestEmailOption } from '@concert-crawl/types';
 import type { EmailTemplateVars, LiveEmailTemplateKey } from './types.js';
 
@@ -90,54 +91,85 @@ const TRANSACTIONAL_TEST_VARS: {
   [K in LiveEmailTemplateKey]: EmailTemplateVars[K];
 } = {
   spotify_digest: {
+    weekLabel: 'Jul 17–23',
     shows: [
       {
         artist: 'Sleep Token',
         tourName: 'Even In Arcadia Tour',
         venue: 'Fillmore Auditorium',
-        dateLabel: 'Thu · Jul 17',
+        dateLabel: 'Thu, Jul 17',
+        timeLabel: '8 PM',
         priceLabel: '$42',
         url: 'https://concertcrawl.app/events/sample-1',
+        imageUrl: 'https://images.example/sample-1.jpg',
+        genreBucket: 'metal',
+        watching: true,
+        soldOut: false,
       },
       {
         artist: 'Wednesday',
         tourName: 'with Lightning Bug',
         venue: 'Mission Ballroom',
-        dateLabel: 'Fri · Jul 18',
+        dateLabel: 'Fri, Jul 18',
+        timeLabel: '7:30 PM',
         priceLabel: '$30',
         url: 'https://concertcrawl.app/events/sample-2',
+        imageUrl: null,
+        genreBucket: 'indie',
+        watching: false,
+        soldOut: false,
       },
       {
         artist: 'Geese',
         tourName: '3D Country Tour',
         venue: 'Ogden Theatre',
-        dateLabel: 'Sat · Jul 19',
+        dateLabel: 'Sat, Jul 19',
+        timeLabel: '8 PM',
         priceLabel: '$25',
         url: 'https://concertcrawl.app/events/sample-3',
+        imageUrl: 'https://images.example/sample-3.jpg',
+        genreBucket: 'rock',
+        watching: false,
+        soldOut: true,
       },
       {
         artist: 'Mannequin Pussy',
         tourName: 'I Got Heaven Tour',
         venue: 'Bluebird Theater',
-        dateLabel: 'Sun · Jul 20',
+        dateLabel: 'Sun, Jul 20',
+        timeLabel: '9 PM',
         priceLabel: '$28',
         url: 'https://concertcrawl.app/events/sample-4',
+        imageUrl: null,
+        genreBucket: 'punk',
+        watching: false,
+        soldOut: false,
       },
       {
         artist: 'Turnstile',
         tourName: null,
         venue: 'Mission Ballroom',
-        dateLabel: 'Mon · Jul 21',
+        dateLabel: 'Mon, Jul 21',
+        timeLabel: null,
         priceLabel: null,
         url: 'https://concertcrawl.app/events/sample-5',
+        imageUrl: 'https://images.example/sample-5.jpg',
+        genreBucket: 'electronic',
+        watching: false,
+        soldOut: false,
       },
       {
         artist: 'Hop Along',
         tourName: null,
         venue: 'Larimer Lounge',
-        dateLabel: 'Tue · Jul 22',
+        dateLabel: 'Tue, Jul 22',
+        timeLabel: '8 PM',
         priceLabel: '$22',
         url: 'https://concertcrawl.app/events/sample-6',
+        imageUrl: null,
+        genreBucket: null,
+        watching: false,
+        soldOut: false,
       },
     ],
     tastePicks: [],
@@ -182,19 +214,20 @@ function buildAdminAlertSample(): BuiltTestEmail {
   };
 }
 
+// The real invite template (Emails v2), sent by sendInviteCodeEmail outside the
+// per-user log, so it stays an operational key with the invite sender.
 function buildInviteCodeSample(): BuiltTestEmail {
-  const code = 'SAMPLE-CODE-1234';
+  const rendered = renderInviteCode({
+    code: 'BETA-7KQ2-M9XD',
+    email: 'sam@example.com',
+    expiresAt: new Date('2026-12-01T19:00:00Z'),
+    venueCount: 21,
+  });
   return {
     fromCategory: 'invite',
-    subject: "You're invited to Concert Crawl",
-    html: '',
-    text: [
-      "You've been invited to join Concert Crawl — Denver's live music calendar.",
-      '',
-      `Your invite code: ${code}`,
-      '',
-      'Use it at: https://concertcrawl.app/auth/code',
-    ].join('\n'),
+    subject: rendered.subject,
+    html: rendered.html,
+    text: rendered.text,
   };
 }
 

@@ -1,8 +1,26 @@
 import type { MetadataRoute } from 'next';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
-import robots from './robots';
-import sitemap from './sitemap';
+import robots, { BROWSE_PATHS } from './robots';
+import sitemap, { type CatalogSitemap } from './sitemap';
+
+const catalogRead = vi.hoisted(() => ({
+  get: vi.fn<(path: string) => Promise<unknown>>(),
+}));
+
+vi.mock('@/lib/catalog-cache', () => ({
+  publicCatalogGet: (path: string) => catalogRead.get(path),
+}));
+
+const CATALOG: CatalogSitemap = {
+  events: [{ id: 'evt-1', updatedAt: '2026-11-29T10:00:00.000Z' }],
+  venues: [{ slug: 'bluebird', updatedAt: '2026-11-20T10:00:00.000Z' }],
+  artists: [{ slug: 'the-band', updatedAt: '2026-11-21T10:00:00.000Z' }],
+};
+
+const publicBrowse = (on: boolean) => {
+  vi.stubEnv('NEXT_PUBLIC_PUBLIC_BROWSE', on ? 'true' : '');
+};
 
 interface RequestHost {
   value: string | null;
@@ -24,12 +42,16 @@ const servedFrom = (host: string | null) => {
 
 beforeEach(() => {
   servedFrom('concertcrawl.app');
+  publicBrowse(false);
+  catalogRead.get.mockReset();
+  catalogRead.get.mockResolvedValue(CATALOG);
 });
 
 // The deploy-origin cases below set env vars; left in place they would decide
 // the result of whatever test ran next.
 afterEach(() => {
   vi.unstubAllEnvs();
+  vi.restoreAllMocks();
 });
 
 /**
@@ -53,6 +75,7 @@ const disallowOf = (rule: {
 
 describe('robots.txt', () => {
   it('invites crawlers on the canonical host', async () => {
+    publicBrowse(true);
     const result = await robots();
 
     expect(result.rules).toEqual({
@@ -61,6 +84,28 @@ describe('robots.txt', () => {
       disallow: ['/api/admin', '/api/revalidate', '/admin'],
     });
     expect(result.sitemap).toBe('https://concertcrawl.app/sitemap.xml');
+  });
+
+  // In the beta these trees redirect a signed-out crawler to sign-in, and the
+  // sitemap does not list them, so robots.txt keeps crawlers off them too.
+  it('keeps crawlers off the browse pages while the beta gate is up', async () => {
+    expect(disallowPaths(await robots())).toEqual(
+      expect.arrayContaining(BROWSE_PATHS),
+    );
+  });
+
+  // Every page the sitemap lists once public browse is on must be crawlable.
+  it('disallows nothing the public sitemap lists', async () => {
+    publicBrowse(true);
+    const paths = disallowPaths(await robots());
+    const listed = (await sitemap()).map(
+      (entry) => new URL(entry.url).pathname,
+    );
+
+    expect(listed.length).toBeGreaterThan(2);
+    for (const pathname of listed) {
+      expect(paths.some((path) => pathname.startsWith(path))).toBe(false);
+    }
   });
 
   /**
@@ -164,6 +209,39 @@ describe('sitemap.xml', () => {
     servedFrom('staging.concertcrawl.app');
 
     expect(await sitemap()).toEqual([]);
+  });
+
+  it('lists no catalog page while the beta gate is up', async () => {
+    expect(await sitemap()).toHaveLength(2);
+    expect(catalogRead.get).not.toHaveBeenCalled();
+  });
+
+  it('lists every public show, venue and artist once public browse is on', async () => {
+    publicBrowse(true);
+
+    const entries = await sitemap();
+
+    expect(catalogRead.get).toHaveBeenCalledWith('/v1/catalog/sitemap');
+    expect(entries.map((entry) => entry.url)).toEqual([
+      'https://concertcrawl.app/',
+      'https://concertcrawl.app/bot',
+      'https://concertcrawl.app/events/evt-1',
+      'https://concertcrawl.app/venues/bluebird',
+      'https://concertcrawl.app/artists/the-band',
+    ]);
+    expect(entries[2]?.lastModified).toBe('2026-11-29T10:00:00.000Z');
+  });
+
+  // A search engine drops a sitemap that errors, /bot with it.
+  it('still lists the fixed pages when the catalog read fails', async () => {
+    publicBrowse(true);
+    catalogRead.get.mockRejectedValue(new Error('API down'));
+    vi.spyOn(console, 'error').mockImplementation(() => undefined);
+
+    expect((await sitemap()).map((entry) => entry.url)).toEqual([
+      'https://concertcrawl.app/',
+      'https://concertcrawl.app/bot',
+    ]);
   });
 
   it('does not list the noindex legal pages', async () => {

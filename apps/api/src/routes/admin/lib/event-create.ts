@@ -163,6 +163,12 @@ export const duplicateQuerySchema = z.object({
   venueId: idSchema,
   date: z.string().refine(isCalendarDate, { error: 'date_required' }),
   title: z.string().trim().max(TITLE_MAX).optional(),
+  /**
+   * `1` reads the night's whole manual list (up to 200 rows), for the timeout
+   * recovery that must tell a new show from an older twin. `total` then counts
+   * the manual shows only.
+   */
+  manualOnly: z.literal('1').optional(),
 });
 
 /** The four artist arrays, written together as the crawl writes them. */
@@ -529,12 +535,24 @@ export const saveLineup = async (
 export interface DuplicateCandidate {
   id: string;
   title: string;
+  /** The show's first headliner, its title when it has no lineup. */
+  headliner: string;
   showTime: string | null;
   manual: boolean;
   hidden: boolean;
 }
 
-const DUPLICATE_LIMIT = 5;
+/** The card draws three rows; `total` carries the real count past that. */
+const DUPLICATE_LIMIT = 3;
+
+/** The manualOnly read's ceiling: far past any real night, still bounded. */
+const MANUAL_LIST_LIMIT = 200;
+
+export interface DuplicateNight {
+  duplicates: DuplicateCandidate[];
+  /** Every not-cancelled show that night, for "See all N on Events". */
+  total: number;
+}
 
 /**
  * Shows at this venue on this date that are not cancelled, the likeliest
@@ -543,7 +561,7 @@ const DUPLICATE_LIMIT = 5;
  */
 export const findDuplicates = async (
   query: z.infer<typeof duplicateQuerySchema>,
-): Promise<DuplicateCandidate[]> => {
+): Promise<DuplicateNight> => {
   const typed = query.title ?? '';
   // With no title there is no likeliest match, so the sort skips the term:
   // Postgres refuses a bare constant (`false`) in ORDER BY.
@@ -555,22 +573,28 @@ export const findDuplicates = async (
             sql<boolean>`(${events.canonicalTitle} = ${canonicalizeTitle(typed)} OR ${events.canonicalArtist} = ${canonicalizeArtist(typed)})`,
           ),
         ];
-  return db
-    .select({
-      id: events.id,
-      title: events.title,
-      showTime: events.showTime,
-      manual: events.manual,
-      hidden: events.hiddenFromConsumer,
-    })
-    .from(events)
-    .where(
-      and(
-        eq(events.venueId, query.venueId),
-        eq(events.date, query.date),
-        ne(events.status, 'cancelled'),
-      ),
-    )
-    .orderBy(...likely, sql`${events.showTime} NULLS LAST`, asc(events.title))
-    .limit(DUPLICATE_LIMIT);
+  const manualOnly = query.manualOnly === '1';
+  const night = and(
+    eq(events.venueId, query.venueId),
+    eq(events.date, query.date),
+    ne(events.status, 'cancelled'),
+    manualOnly ? eq(events.manual, true) : undefined,
+  );
+  const [duplicates, total] = await Promise.all([
+    db
+      .select({
+        id: events.id,
+        title: events.title,
+        headliner: sql<string>`coalesce(nullif(trim((${events.headliners})[1]), ''), ${events.title})`,
+        showTime: events.showTime,
+        manual: events.manual,
+        hidden: events.hiddenFromConsumer,
+      })
+      .from(events)
+      .where(night)
+      .orderBy(...likely, sql`${events.showTime} NULLS LAST`, asc(events.title))
+      .limit(manualOnly ? MANUAL_LIST_LIMIT : DUPLICATE_LIMIT),
+    db.$count(events, night),
+  ]);
+  return { duplicates, total };
 };

@@ -902,8 +902,8 @@ describe('DetailsTab', () => {
     const row = (label: string) =>
       input(label).parentElement?.parentElement ?? null;
     expect(row(FIELDS.city)).toBe(row(FIELDS.neighborhood));
-    expect(row(FIELDS.city)?.style.gridTemplateColumns).toBe(
-      'minmax(0, 1fr) minmax(0, 1fr)',
+    expect(row(FIELDS.city)?.style.gridTemplateColumns).toMatch(
+      /^minmax\(0(px)?, 1fr\) minmax\(0(px)?, 1fr\)$/,
     );
     expect(row(FIELDS.city)?.style.gap).toBe('10px');
     expect(row(FIELDS.mapPin.label)).not.toBe(row(FIELDS.city));

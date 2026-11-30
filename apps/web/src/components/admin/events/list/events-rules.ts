@@ -67,6 +67,12 @@ export interface EventFilters {
   query: string;
   when: When;
   venueIds: string[];
+  /**
+   * One night, a bare `YYYY-MM-DD` venue calendar day (Mountain Time), or ''.
+   * It is `events.date` as stored, so a late show stays on its own date; the
+   * list takes it as both `dateFrom` and `dateTo`.
+   */
+  date: string;
   /** Only the side's own statuses (`statusFilterOptions`). */
   statuses: EventListStatus[];
   noPrice: boolean;
@@ -77,6 +83,7 @@ export const EMPTY_FILTERS: EventFilters = {
   query: '',
   when: 'upcoming',
   venueIds: [],
+  date: '',
   statuses: [],
   noPrice: false,
   hidden: false,
@@ -90,6 +97,17 @@ const csv = (raw: string | null): string[] => [
       .filter((part) => part !== ''),
   ),
 ];
+
+const DAY = /^\d{4}-\d{2}-\d{2}$/;
+
+/** A real calendar day as `YYYY-MM-DD`, else ''; the API refuses anything else. */
+const dayOrEmpty = (raw: string | null): string => {
+  const day = (raw ?? '').trim();
+  if (!DAY.test(day)) return '';
+  return new Date(`${day}T00:00:00Z`).toISOString().slice(0, 10) === day
+    ? day
+    : '';
+};
 
 const flag = (raw: string | null): boolean => raw === '1' || raw === 'true';
 
@@ -120,6 +138,7 @@ export const filtersFromParams = (
     venueIds: csv(params.get('venueIds'))
       .filter((id) => UUID.test(id))
       .slice(0, MAX_VENUE_FILTER),
+    date: dayOrEmpty(params.get('date')),
     statuses: csv(params.get('statuses')).filter(isFilterStatusFor(when)),
     noPrice: !past && flag(params.get('noPrice')),
     hidden: !past && flag(params.get('hidden')),
@@ -133,6 +152,7 @@ export const filtersToParams = (filters: EventFilters): URLSearchParams => {
   if (filters.when === 'past') params.set('when', 'past');
   if (filters.venueIds.length > 0)
     params.set('venueIds', filters.venueIds.join(','));
+  if (filters.date !== '') params.set('date', filters.date);
   if (filters.statuses.length > 0)
     params.set('statuses', filters.statuses.join(','));
   if (filters.when === 'past') return params;
@@ -145,6 +165,10 @@ export const eventsListHref = (filters: EventFilters): string => {
   const search = filtersToParams(filters).toString();
   return search === '' ? '/admin/events' : `/admin/events?${search}`;
 };
+
+/** Events narrowed to one venue's night: Add a show's "See all N on Events". */
+export const eventsNightHref = (venueId: string, date: string): string =>
+  eventsListHref({ ...EMPTY_FILTERS, venueIds: [venueId], date });
 
 /**
  * The filters as `GET /v1/admin/events/list`'s query. The one place the
@@ -161,6 +185,10 @@ export const apiParams = (
   params.set('when', filters.when);
   if (filters.venueIds.length > 0)
     params.set('venueIds', filters.venueIds.join(','));
+  if (filters.date !== '') {
+    params.set('dateFrom', filters.date);
+    params.set('dateTo', filters.date);
+  }
   if (filters.statuses.length > 0)
     params.set('statuses', filters.statuses.join(','));
   if (filters.when === 'upcoming') {
@@ -176,6 +204,7 @@ export const apiParams = (
 export const hasFilters = (filters: EventFilters): boolean =>
   filters.query.trim() !== '' ||
   filters.venueIds.length > 0 ||
+  filters.date !== '' ||
   filters.statuses.length > 0 ||
   filters.noPrice ||
   filters.hidden;

@@ -106,6 +106,16 @@ type DetailBody = { success: boolean; data: CrewDetail };
 type ShowsBody = { success: boolean; data: { shows: CrewShow[] } };
 type GoingBody = { success: boolean; data: EventCrewGoing };
 
+/**
+ * The product says Host where the code says keeper (the identifiers stay). An error string is copy, so it names the
+ * role the way the crew screens do.
+ */
+const expectHostCopy = (body: unknown, message: string): void => {
+  expect(body).toMatchObject({ success: false, error: message });
+  const error: unknown = Reflect.get(Object(body), 'error');
+  expect(String(error).toLowerCase()).not.toContain('keeper');
+};
+
 describe('/v1/crews', () => {
   beforeEach(async () => {
     authState.current = null;
@@ -198,6 +208,7 @@ describe('/v1/crews', () => {
         body: JSON.stringify({ name: 'Renamed' }),
       });
       expect(res.status).toBe(403);
+      expectHostCopy(await res.json(), 'Only the host can do that');
       expect(
         (
           await app.request(`/v1/crews/${crewId}/patch/reroll`, {
@@ -465,6 +476,82 @@ describe('/v1/crews', () => {
           list.data.crews.find((crew) => crew.id === crewId)?.upcomingCount,
         ).toBe(0);
       });
+    });
+
+    it('leaves out a show at an inactive venue, in the lists and the card count', async () => {
+      const venue = await seedVenue({
+        name: 'Closed Hall',
+        slug: 'closed-hall',
+        active: false,
+      });
+      const removed = await seedVenue({
+        name: 'Removed Hall',
+        slug: 'removed-hall',
+        active: false,
+        removedAt: new Date(),
+      });
+      const open = await seedVenue({ name: 'Open Hall', slug: 'open-hall' });
+      const event = await seedEvent(venue.id, { date: dayOffset(5) });
+      const gone = await seedEvent(removed.id, { date: dayOffset(6) });
+      const live = await seedEvent(open.id, { date: dayOffset(7) });
+      for (const eventId of [event.id, gone.id, live.id]) {
+        for (const userId of [KEEPER, MATE]) {
+          await seedUserEvent(userId, eventId, {
+            status: null,
+            attendingAt: new Date(),
+          });
+        }
+      }
+      const crewId = await seedCrew([KEEPER, MATE]);
+      setAuth();
+
+      const detail = (await (
+        await app.request(`/v1/crews/${crewId}`)
+      ).json()) as DetailBody;
+      expect(detail.data.upcoming.map((show) => show.eventId)).toEqual([
+        live.id,
+      ]);
+      const shows = (await (
+        await app.request(`/v1/crews/${crewId}/shows`)
+      ).json()) as ShowsBody;
+      expect(shows.data.shows.map((show) => show.eventId)).toEqual([live.id]);
+      const list = (await (await app.request('/v1/crews')).json()) as ListBody;
+      expect(
+        list.data.crews.find((crew) => crew.id === crewId)?.upcomingCount,
+      ).toBe(1);
+    });
+
+    it('keeps a past night at an inactive venue but drops one at a removed venue', async () => {
+      const seedNight = async (
+        slug: string,
+        overrides: Parameters<typeof seedVenue>[0],
+      ): Promise<string> => {
+        const venue = await seedVenue({
+          name: `Venue ${slug}`,
+          slug,
+          ...overrides,
+        });
+        const event = await seedEvent(venue.id, { date: dayOffset(-5) });
+        for (const userId of [KEEPER, MATE]) {
+          await seedUserEvent(userId, event.id, {
+            status: null,
+            attendingAt: new Date(),
+          });
+        }
+        return event.id;
+      };
+      const inactive = await seedNight('inactive-night', { active: false });
+      await seedNight('removed-night', {
+        active: false,
+        removedAt: new Date(),
+      });
+      const crewId = await seedCrew([KEEPER, MATE]);
+      setAuth();
+
+      const body = (await (
+        await app.request(`/v1/crews/${crewId}`)
+      ).json()) as DetailBody;
+      expect(body.data.nights.map((show) => show.eventId)).toEqual([inactive]);
     });
 
     it('drops a past show with exactly one attendee from both lists', async () => {
@@ -888,6 +975,32 @@ describe('/v1/crews', () => {
         body: JSON.stringify({ newKeeperId: STRANGER }),
       });
       expect(res.status).toBe(400);
+      expectHostCopy(await res.json(), 'That person is not in this crew');
+    });
+
+    it('400s a handoff with no new host named, in the product word', async () => {
+      const crewId = await seedCrew([KEEPER, MATE]);
+      setAuth();
+      const res = await app.request(`/v1/crews/${crewId}/handoff`, {
+        method: 'POST',
+        headers: { 'content-type': 'application/json' },
+        body: JSON.stringify({}),
+      });
+      expect(res.status).toBe(400);
+      expectHostCopy(await res.json(), 'Invalid new host');
+    });
+
+    it('409s the host removing themselves, in the product word', async () => {
+      const crewId = await seedCrew([KEEPER, MATE]);
+      setAuth();
+      const res = await app.request(`/v1/crews/${crewId}/members/${KEEPER}`, {
+        method: 'DELETE',
+      });
+      expect(res.status).toBe(409);
+      expectHostCopy(
+        await res.json(),
+        'The host leaves by handing the crew on',
+      );
     });
   });
 

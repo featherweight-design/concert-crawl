@@ -1,9 +1,6 @@
 import { ImageResponse } from 'next/og';
 import { PassportCard } from '@/components/consumer/passport/PassportCard';
-import {
-  PASSPORT_PRINT_MODE,
-  PASSPORT_PRINT_SCALE,
-} from '@/components/consumer/passport/definitions/modes';
+import { PASSPORT_PRINT_SCALE } from '@/components/consumer/passport/definitions/layout';
 import type {
   HistoryResponse,
   UserProfileResponse,
@@ -23,8 +20,10 @@ import {
   matchesEtag,
   passportCacheKey,
   passportEtag,
+  forgetPassportRender,
   renderOnce,
 } from '@/lib/passport/render-cache';
+import { renderStampImages } from '@/lib/passport/stamp-images';
 import { toAttendedShows } from '@/lib/passport/select-shows';
 import { fetchMe } from '@/lib/users';
 
@@ -71,6 +70,42 @@ const originFontLoader = (request: Request) => async (assetPath: string) => {
   return response.arrayBuffer();
 };
 
+/** A photo that has not come back by now is left out; the initial draws instead. */
+const PHOTO_TIMEOUT_MS = 3000;
+/** Larger than any avatar Clerk serves; a bigger body is not a photo we want to inline. */
+const PHOTO_MAX_BYTES = 2_000_000;
+const PHOTO_TYPES = ['image/png', 'image/jpeg', 'image/webp'];
+
+/**
+ * The profile photo inlined as a data URI, or null. Satori fetches a remote
+ * `<img>` itself with no timeout, and one slow avatar host would hold the whole
+ * render, so the bytes come here, bounded, and the card gets them inline. Any
+ * failure is a card with the initial avatar, never a failed card.
+ */
+const photoDataUri = async (url: string): Promise<string | null> => {
+  try {
+    // Only https, and no redirect: the URL is Clerk's own image host, and a
+    // redirect would send this server somewhere nobody chose.
+    if (new URL(url).protocol !== 'https:') return null;
+    const response = await fetch(url, {
+      redirect: 'error',
+      signal: AbortSignal.timeout(PHOTO_TIMEOUT_MS),
+    });
+    const type = response.headers.get('content-type')?.split(';')[0]?.trim();
+    if (!response.ok || type === undefined || !PHOTO_TYPES.includes(type)) {
+      return null;
+    }
+    const length = Number(response.headers.get('content-length'));
+    if (Number.isFinite(length) && length > PHOTO_MAX_BYTES) return null;
+    const bytes = await response.arrayBuffer();
+    if (bytes.byteLength > PHOTO_MAX_BYTES) return null;
+    return `data:${type};base64,${Buffer.from(bytes).toString('base64')}`;
+  } catch (err) {
+    console.error('[passport card] photo fetch failed', { err });
+    return null;
+  }
+};
+
 export const GET = async (
   request: Request,
   context: PassportRouteContext,
@@ -100,7 +135,7 @@ export const GET = async (
     return problem(502, 'passport data unavailable');
   }
 
-  const { tokens } = resolvePassportTheme({
+  const { theme, tokens } = resolvePassportTheme({
     theme: new URL(request.url).searchParams.get('theme') ?? undefined,
     profileTheme: profile.theme,
   });
@@ -111,6 +146,9 @@ export const GET = async (
     userId: profile.id,
     ratio,
     handle: profile.handle,
+    avatarColor: profile.avatarColor,
+    photoUrl: profile.photoUrl,
+    theme,
     year,
     tokens,
     shows,
@@ -130,21 +168,45 @@ export const GET = async (
   // The cache owns the render: fonts and satori run only on a miss, and once
   // for requests that arrive for the same card together. A failure is never
   // stored.
+  // A photo that was due but did not come back leaves the initial drawn. That
+  // card is served once, never kept or ETagged: a slow moment must not stand
+  // in for the real card.
+  let photoMissed = false;
   try {
     const png = await renderOnce(key, async () => {
-      const fonts = await loadShareFonts(originFontLoader(request));
+      const [fonts, photo] = await Promise.all([
+        loadShareFonts(originFontLoader(request)),
+        profile.photoUrl === null
+          ? Promise.resolve(null)
+          : photoDataUri(profile.photoUrl),
+      ]);
+      photoMissed = profile.photoUrl !== null && photo === null;
+      const stampImages = await renderStampImages(shows, theme, fonts);
       return new ImageResponse(
         <PassportCard
-          mode={PASSPORT_PRINT_MODE}
+          stampImages={stampImages}
           scale={PASSPORT_PRINT_SCALE}
           shows={shows}
           tokens={tokens}
+          theme={theme}
           handle={profile.handle}
+          avatarColor={profile.avatarColor}
+          photo={photo}
           year={year}
         />,
         { ...PASSPORT_DIMENSIONS[ratio], fonts },
       ).arrayBuffer();
     });
+    if (photoMissed) {
+      forgetPassportRender(key);
+      return new Response(png, {
+        headers: {
+          'Cache-Control': 'no-store',
+          Vary: PASSPORT_VARY,
+          'Content-Type': 'image/png',
+        },
+      });
+    }
     return new Response(png, {
       headers: { ...headers, 'Content-Type': 'image/png' },
     });

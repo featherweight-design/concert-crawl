@@ -147,7 +147,7 @@ export function InviteLanding({
       </header>
 
       <main
-        className="flex flex-1 flex-col gap-7 px-[22px] pb-12 pt-6 lg:grid lg:grid-cols-[minmax(0,1fr)_minmax(0,1fr)] lg:items-center lg:gap-x-12 lg:px-12 lg:pt-10"
+        className="flex flex-1 flex-col gap-7 px-[22px] pb-12 pt-6 max-[360px]:px-4 lg:grid lg:grid-cols-[minmax(0,1fr)_minmax(0,1fr)] lg:items-center lg:gap-x-12 lg:px-12 lg:pt-10"
         style={{ position: 'relative' }}
       >
         <div className="flex flex-col gap-4 lg:col-start-1 lg:row-start-1">
@@ -192,7 +192,7 @@ export function InviteLanding({
           </p>
         </div>
 
-        <div className="-mx-[22px] lg:col-start-2 lg:row-span-2 lg:row-start-1 lg:mx-0">
+        <div className="-mx-[22px] max-[360px]:-mx-4 lg:col-start-2 lg:row-span-2 lg:row-start-1 lg:mx-0">
           <ShowFan shows={shows} />
         </div>
 
@@ -240,7 +240,10 @@ export function InviteLanding({
               {/* 6px gaps, as both boards space the row: twelve 30px tiles
                   (426px) fit the 480px column on one line. It still wraps in a
                   narrower column (768-1100), which no board draws. */}
-              <div className="flex flex-wrap justify-center gap-1.5 lg:justify-start">
+              <div
+                data-testid="invite-venue-tiles"
+                className="flex flex-wrap justify-center gap-1.5 lg:justify-start"
+              >
                 {venues.slice(0, DESKTOP_TILES).map((venue, index) => (
                   <span
                     key={venue.slug}

@@ -113,3 +113,83 @@ Concert Crawl's emails redrawn in the B+ language: the invite, the weekly digest
 2. **Code in the subject line?** **DECIDED (Hugh, 2026-11-14): no.** Recommended: no. It's faster to read from a notification, but it puts the code on lock screens; autofill reads it from the body anyway.
 3. **A mailing address in the digest footer.** **Open: Hugh is taking it to engineering.** CAN-SPAM asks for a physical postal address on commercial mail, and a weekly digest that sells tickets may count. Recommended: add Featherweight Design, LLC's mailing address (a PO box or registered agent address is fine) to the digest footer only. The boards show `{mailing address}` until you pick one.
 4. **Reply-to.** **Open: Hugh is taking it to engineering.** Recommended: the invite and the digest reply to a real inbox you read (beta testers reply with feedback); the code emails stay no-reply.
+
+---
+
+## Readiness review (Yellow)
+
+**Verdict:** 🟡 Yellow
+**Audited:** 2026-11-30
+**Related ticket(s):** none named in the handoff
+**Plan:** none; the PR split comes from the lane a6 brief: 1a shell + digest, 1b List-Unsubscribe + unsubscribe page, 2 invite, 3 Clerk runbook.
+
+### Summary
+
+The handoff is buildable as drawn. Every email has light, dark, phone, 320 and plain-text boards plus ported `reference/*.html`. The decisions on light default (Q1) and no code in the subject (Q2) are recorded. Q3 (mailing address) and Q4 (reply-to) are open, and only the digest footer address line depends on Q3. The gaps are eng-side: a few drifted names, a data-contract extension for the digest, and the Clerk paste steps. Nothing needs Design. The plan PR records the clarifications below as decisions.
+
+### Per-dimension findings
+
+#### 🗺️ Scope clarity
+- ✅ Out of scope is stated (admin alerts, billing emails, new emails). Four Clerk templates, the invite, the digest and the unsubscribe page are enumerated.
+- 🟡 Q3 and Q4 are open. Treat the address as a config constant (placeholder until Hugh decides) and Reply-To as one env-driven value, applied to the invite and digest only.
+
+#### 🎭 State coverage
+- ✅ Every email has per-state tables and boards (no expiry, one show, quiet week, images off, Outlook, 320, no device line, unsub failures).
+- 🟡 No boards for the unsubscribe page at 320 or in light-only desktop failure states. Settle from `unsub-off-*` and `unsub-bad-m`.
+
+#### 🔌 Data contract
+- 🟡 `sendInviteCodeEmail(email, code, ip)` has no `expiresAt` or invitee name. The caller in `routes/admin/invite-codes.ts` has `expiresAt`, so thread it through. "No expiry" is reachable (`expiresAt` is nullable).
+- 🟡 `DigestEmailShow` needs `imageUrl`, `genreBucket`, `watching` and `soldOut`. All derivable today (`events.image_url`, `packages/types` `genre-buckets.ts`, watching rows, `lib/sold-out.ts`). This needs a query change in the digest sender, so budget for it.
+- 🟡 The handoff names `lib/invite-code.ts`, which does not exist on main. Custom 4 to 20 character codes are already accepted (`auth/code/actions.ts`, `redeem-code.ts`). The named-code board needs no code fix; verify the admin create path (`invite-codes.ts`) accepts plain codes.
+- 🟡 Resend `headers` are not set anywhere. Adding `List-Unsubscribe` and `List-Unsubscribe-Post` to the digest is a send-path change and needs a test.
+- 🟡 The unsubscribe link is a GET. One-click POST under RFC 8058 needs a POST handler on the same route, or the Post header must be omitted. Decide in the plan.
+- ✅ `/auth/code?code=` prefill and `/me?section=notifications` both exist.
+
+#### 🧱 Codebase fit
+- 🟡 `palette.ts` (`ME`) is replaced by Light and Electric theme tokens as hex constants. Take the values from `em.py` or the reference HTML, not from the app theme at runtime.
+- 🟡 `/email/cc-mark-96.png` does not exist under `apps/web/public/email/`. It ships with the first PR that uses the header. Proxy and known-segment rules apply (`public/` static files need no route, but confirm the middleware 404 logic passes it).
+- 🟡 The invite moves into the registry as `invite_code`, extending `LiveEmailTemplateKey` and `EmailTemplateVars`, with text-parity and fixture tests.
+- 🟡 Copy: all strings are DRAFT and go through `copy-review`. Email copy lives in the template files or a copy definitions file per lint. Treat wording as copy-writer's call, not a Design gap.
+
+#### ♿ Cross-cutting
+- ✅ Alt text, preheader spacers, live-text wordmark, plain-text parts, Outlook fallbacks, and no code in any subject are all covered.
+- 🟡 Telemetry: no analytics expected. The unsubscribe route already logs.
+
+#### ⏰ Drift from reality
+- 🟡 The divergence list in the handoff is accurate against main (`notificationsUrl()` returns `/me`; `ME` dark palette; plain-text invite with an em dash).
+- 🟡 The handoff says "Spotify" digest family; Spotify sync is retired. The `spotify_digest` template key stays as an internal name. Do not rename it in this work.
+
+#### 📝 Decision log
+- ✅ Ten decisions plus Q1 to Q4, with Q1 and Q2 marked DECIDED. Q3 and Q4 are marked open.
+
+### Gaps requiring a Design round-trip
+
+None.
+
+### Eng-side clarifications
+
+1. Q3 address: a constant, placeholder until Hugh decides. Do not ship `{mailing address}` literally to production; gate the digest send on the constant being set, or merge before enabling.
+2. Q4 Reply-To: one env var; invite and digest only.
+3. One-click unsubscribe: add a POST handler or skip the Post header.
+4. Thread `expiresAt` into the invite sender.
+5. Build-vs-design check (screenshots at 390, 320 and 600+, light and dark) is required in each email PR.
+6. Clerk templates are dashboard paste steps, not code. Confirm `{{otp_code}}`, `{{requested_from}}` and `{{requested_at}}` in the Clerk editor first.
+7. Unsubscribe page restyle: render with a self-contained inline-styled page (it must stay dependency-free).
+
+### Decisions inherited
+
+- Light by default, Electric in dark mode (Hugh, 2026-11-14).
+- No code in any subject or preheader (Hugh, 2026-11-14).
+- Codes are shown, never linked; no account-revealing content in code emails (custom-auth rule 2).
+- Invite and digest stay on Resend; Clerk emails stay in the Clerk dashboard.
+- Locked vocabulary: Watching chip; Follow is for artists only.
+
+### Yellow items: engineering decisions (lane a6, 2026-11-30)
+
+1. **Mailing address (Q3).** `MAILING_ADDRESS` in `apps/api/src/emails/layout.ts` is `null`. While it is null the digest footer omits the address line in HTML and text, which keeps today's footer; the `{mailing address}` placeholder never ships. Setting the constant turns the line on. Hugh still picks the address.
+2. **Reply-To (Q4).** One optional env var, read by the invite and digest senders only (emails PR 2).
+3. **One-click unsubscribe.** `List-Unsubscribe` plus `List-Unsubscribe-Post` only with a POST handler on the unsubscribe route; otherwise the Post header is left out (emails PR 1b).
+4. **`expiresAt`** is threaded into the invite sender in emails PR 2.
+5. **Build-vs-design screenshots** (390, 320 and 640, light and dark) go in every email PR body.
+6. **Clerk templates** are a runbook of dashboard paste steps (emails PR 3), no code.
+7. **Unsubscribe page** stays a self-contained, inline-styled page (emails PR 1b).

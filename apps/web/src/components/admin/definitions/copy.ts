@@ -1537,6 +1537,63 @@ export const ADMIN_COPY = {
       saving: 'Saving…',
       skip: 'Skip for now',
     },
+    // Step 4 (`05/step-4-first-timer-guide-optional`, `05/guide-mobile`,
+    // `05/guide-nothing-to-draft-from`). The drafting and failed states are not
+    // drawn; their words follow the Icon step's.
+    guide: {
+      title: 'First-timer guide',
+      sub: 'Optional, but fans rely on it. Edit anything now; it saves as a draft. Accessibility is the one section it can’t publish without.',
+      cardTitle: 'Guide',
+      drafted: (pages: string, cost: string | null) =>
+        `Drafted from ${pages} (allowed by robots.txt)${cost === null ? '' : `, about ${cost}`}. Every field is editable here.`,
+      redraft: 'Redraft',
+      redrafting: 'Drafting…',
+      redraftFailed: 'Couldn’t redraft. Your fields are as you left them.',
+      required: 'Required',
+      surfacedFirst: 'Surfaced first',
+      tags: {
+        drafted: 'Drafted',
+        check: 'Check this',
+        blank: 'Blank',
+        yours: 'Yours',
+      },
+      insiderHint:
+        'Yours to write: the thing you’d tell a friend who’s never been. We don’t draft this one.',
+      insiderPlaceholder:
+        'e.g. Sit at the bar for late sets: no cover after 10.',
+      from: (path: string) => `From ${path}`,
+      fromNote: (path: string, note: string) => `From ${path}. ${note}`,
+      left: (count: number) => `${count} left`,
+      drafting: 'Reading the venue’s pages…',
+      draftingSub:
+        'Only pages robots.txt allows, a few seconds apart. This can take a minute.',
+      failedTitle: 'Couldn’t draft the guide',
+      failedBadge: 'Failed',
+      tapToWrite: 'Tap to write',
+      done: 'Done',
+      failedBody: 'The guide starts blank if you’d rather write it yourself.',
+      // The pages were read and the model call is what failed, so a retry
+      // spends one more call (the page read is free).
+      failedReadBody:
+        'The pages were read; the draft itself didn’t come back. Try again spends one more call.',
+      tryAgain: 'Try again',
+      nothingTitle: 'Nothing to draft from',
+      nothingBadge: 'Blank',
+      nothingBody:
+        'We found no FAQ, policy or accessibility page that robots.txt lets us read. The guide starts blank; every field is still editable here.',
+      writeMyself: 'Write it myself',
+      pageReading: 'Reading…',
+      pageNext: 'Next',
+      pageStatus: {
+        read: 'Read',
+        notFound: 'Not found',
+        disallowed: 'Disallowed by robots.txt',
+        offSite: 'On another site',
+        unreachable: 'Couldn’t reach it',
+        skipped: 'Not tried',
+      },
+      saveFailed: 'Couldn’t save the guide. Try again.',
+    },
     // Step 3 (`05/step-3-icon-optional`, `icon-drafting`,
     // `icon-drafts-failed-the-style-check`, `icon-mobile`). Drafts come from the
     // venue's name and any reference images; the boards' "about $0.03" is left
@@ -1628,6 +1685,7 @@ export const ADMIN_COPY = {
         `Calendar page · test found ${found} ${found === 1 ? 'show' : 'shows'}`,
       sourceNotPassed: 'Hasn’t passed a test',
       skipped: 'Skipped',
+      guideSaved: (count: number) => `${count} of 9 sections written`,
       iconChosen: (label: string, setting: string) =>
         `${label} · ${setting} hero`,
       detailsLine: 'Fill in from Details any time',
@@ -1669,11 +1727,23 @@ export const ADMIN_COPY = {
         'The first-timer guide stayed a draft: Accessibility isn’t written. Add it on the venue page to publish.',
       guideFailed:
         'The first-timer guide didn’t publish. Publish it from the venue page.',
+      // The link after a draft or failed guide line (`03/gone-guide-draft-d`).
+      guideOpen: 'Open the guide ›',
       open: 'Open the venue page',
       fan: 'See it as a fan',
       another: 'Add another',
-      waiting:
-        'Waiting on the venue page: Icon, First-timer guide, Tickets, About.',
+      // The Waiting on line agrees with the guide line: a published guide
+      // leaves it, a draft names why, a failed publish says so.
+      waiting: (guide: 'published' | 'draft' | 'failed' | null) =>
+        `Waiting on the venue page: Icon, ${
+          guide === 'published'
+            ? ''
+            : guide === 'draft'
+              ? 'First-timer guide (Accessibility), '
+              : guide === 'failed'
+                ? 'First-timer guide (not published), '
+                : 'First-timer guide, '
+        }Tickets, About.`,
     },
     basics: {
       title: 'The basics',
@@ -1702,6 +1772,7 @@ export const ADMIN_COPY = {
       test: {
         title: 'Test crawl',
         idle: 'Enter the calendar page link, then test it.',
+        idleFeed: 'Pick a seller and enter the venue ID, then test it.',
         running: 'Running',
         runningTitle: (venue: string) => `Testing ${venue}…`,
         runningSub: 'The real crawler, at the real pace. About 10 seconds.',
@@ -1728,6 +1799,17 @@ export const ADMIN_COPY = {
         timedOut: 'The test is taking longer than usual. Test again.',
       },
       via: { html: 'HTML', jsonLd: 'JSON-LD', haiku: 'Haiku' },
+      // A feed test reads the seller's own data, so it names the seller.
+      viaFeed: (seller: string) => `the ${seller} feed`,
+      feedNone: {
+        badge: 'Test found no shows',
+        sub: (seller: string, ms: number | undefined) =>
+          ms === undefined
+            ? seller
+            : `${seller} · ${Math.max(1, Math.round(ms / 1000))} s`,
+        body: (seller: string, id: string) =>
+          `${seller} has no calendar for venue ID ${id}. Check the ID in the widget, or read the calendar page instead.`,
+      },
       robots: {
         badge: 'Stopped',
         title: 'robots.txt asks us not to read this page',
@@ -4433,6 +4515,9 @@ export const ADMIN_COPY = {
     venueCount: (count: number) =>
       count === 1 ? '1 venue' : `${count} venues`,
     statusesPicked: (count: number) => `${count} statuses`,
+    // One night, from Add a show's "See all N on Events" (admin addendum 8):
+    // the picked chip with its ×.
+    dayClear: (date: string) => `${date}, clear the night`,
     // Past's status menu (`36/past-status-menu-d`).
     pastStatusHint: 'Pick more than one; the chip counts them.',
     // Past's footer (`36/past-d`): the dates the loaded shows span.
@@ -4964,20 +5049,34 @@ export const ADMIN_COPY = {
       suggestions: 'Matching artists',
       addTyped: (name: string) => `Add “${name}” as typed`,
     },
-    // `04/add-show-errors-d`: "Mission Ballroom already has a show on Fri,
-    // Dec 4, from the crawl: KALEO. Open it instead, or add this one anyway."
+    // Admin addendum 8 (`01/warning-spec`, `02/ways-out-spec`): the amber card
+    // under Date, Doors and Show. "Mission Ballroom already has a show on
+    // Fri, Dec 4." with one row per show (up to three) and its own Open it.
     duplicate: {
-      lead: (venue: string, date: string, fromCrawl: boolean) =>
-        `${venue} already has a show on ${date}${fromCrawl ? ', from the crawl' : ''}: `,
-      afterTitle: '. ',
-      open: 'Open it',
-      tail: ' instead, or add this one anyway.',
+      lead: (venue: string) => `${venue} already has `,
+      one: 'a show',
+      many: (count: number) => `${count} shows`,
+      on: ' on ',
+      end: '.',
+      time: (time: string | null) => time ?? 'No show time',
+      crawl: 'From the crawl',
+      byHand: 'Added by hand',
+      hidden: 'Hidden from fans',
+      open: 'Open it ›',
+      openFor: (headliner: string) => `Open it: ${headliner}`,
+      foot: 'Add anyway adds yours as well. Nothing is merged.',
+      footHidden: 'Add anyway adds yours as well. Hidden shows stay hidden.',
+      seeAll: (count: number) => `See all ${count} on Events ›`,
       // The API's 409: a show with this exact venue, date, headliner and
       // show time is already listed, so this one can't be added.
       exact:
-        'This show is already listed, with the same headliner and show time. ',
-      exactTail: ' instead.',
+        'This show is already listed, with the same headliner and show time.',
+      exactFoot: 'Change the headliner or show time to add a second one.',
+      addAnyway: 'Add anyway',
     },
+    // Event edit's toast after a save that cleared the warning.
+    added: (venue: string, count: number, date: string) =>
+      `Added. ${venue} now has ${count} shows on ${date}.`,
     saveFailed: {
       title: 'Couldn’t add the show',
       body: 'Nothing was added. What you typed is still here.',

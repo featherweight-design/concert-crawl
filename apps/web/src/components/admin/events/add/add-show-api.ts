@@ -43,11 +43,19 @@ export type ArtistSuggestion = { id: string; name: string; unsure?: boolean };
 const duplicateSchema = z.object({
   id: z.string(),
   title: z.string(),
+  headliner: z.string(),
   showTime: z.string().nullable(),
   manual: z.boolean(),
   hidden: z.boolean(),
 });
 export type DuplicateShow = z.infer<typeof duplicateSchema>;
+
+const nightSchema = z.object({
+  duplicates: z.array(duplicateSchema),
+  total: z.number().int().nonnegative(),
+});
+/** Up to three shows at the venue that night, plus how many there are. */
+export type DuplicateNight = z.infer<typeof nightSchema>;
 
 const codeSchema = z.enum(ADD_SHOW_ERROR_CODES);
 const issueSchema = z.object({
@@ -172,15 +180,22 @@ const readDuplicates = async (
   getToken: GetToken,
   params: DuplicateParams,
   signal?: AbortSignal,
-): Promise<DuplicateShow[]> => {
-  const query = new URLSearchParams({ ...params });
+  manualOnly = false,
+): Promise<DuplicateNight> => {
+  // The warning's call is capped at three rows. The timeout recovery needs
+  // the night's whole manual list, or an older twin outside the top three
+  // reads as the new show.
+  const query = new URLSearchParams({
+    ...params,
+    ...(manualOnly && { manualOnly: '1' }),
+  });
   const data = await read(
     send(getToken, `/v1/admin/events/duplicate?${query.toString()}`, {
       signal,
     }),
-    z.object({ duplicates: z.array(duplicateSchema) }),
+    nightSchema,
   );
-  return data.duplicates;
+  return data;
 };
 
 const paramsOf = (body: AddShowBody): DuplicateParams => ({
@@ -229,7 +244,7 @@ export const addShowApi = (getToken: GetToken) => ({
   duplicates: (
     params: DuplicateParams,
     signal?: AbortSignal,
-  ): Promise<DuplicateShow[]> => readDuplicates(getToken, params, signal),
+  ): Promise<DuplicateNight> => readDuplicates(getToken, params, signal),
 
   /**
    * The ids of the manual shows already at the body's venue that night, read
@@ -240,7 +255,12 @@ export const addShowApi = (getToken: GetToken) => ({
     body: AddShowBody,
     signal?: AbortSignal,
   ): Promise<ReadonlySet<string>> => {
-    const rows = await readDuplicates(getToken, paramsOf(body), signal);
+    const { duplicates: rows } = await readDuplicates(
+      getToken,
+      paramsOf(body),
+      signal,
+      true,
+    );
     return new Set(rows.filter((row) => row.manual).map((row) => row.id));
   },
 
@@ -294,7 +314,7 @@ export const addShowApi = (getToken: GetToken) => ({
    * After a `timeout` from `create`, the show that POST may have saved: the
    * id of the one NEW show added by hand at that venue that night (not in
    * `before`, from `manualIdsBefore`) with exactly this title and show time,
-   * read through the duplicate warning's call. The read carries no headliner,
+   * read through the duplicate call's manual-only list. The read carries no headliner,
    * so title and time are the match. Null when there is none or several:
    * Save failed with a retry, and the retry's 409 opens a show that did
    * land. Throws when the read itself fails, for Save failed.
@@ -304,7 +324,12 @@ export const addShowApi = (getToken: GetToken) => ({
     before: ReadonlySet<string>,
     signal?: AbortSignal,
   ): Promise<string | null> => {
-    const rows = await readDuplicates(getToken, paramsOf(body), signal);
+    const { duplicates: rows } = await readDuplicates(
+      getToken,
+      paramsOf(body),
+      signal,
+      true,
+    );
     const exact = rows.filter(
       (row) =>
         row.manual &&

@@ -1,8 +1,7 @@
 import {
-  PP_MODES,
-  PASSPORT_PRINT_MODE,
+  PASSPORT_CARD,
   PASSPORT_PRINT_SCALE,
-} from '@/components/consumer/passport/definitions/modes';
+} from '@/components/consumer/passport/definitions/layout';
 import { isThemeName, resolveThemeTokens } from '@/lib/share/theme-tokens';
 import { DENVER_TIME_ZONE, localDateString } from '@/lib/time';
 import type { ThemeName } from '@/theme/themes';
@@ -15,7 +14,7 @@ import type { ThemeName } from '@/theme/themes';
  */
 
 /**
- * The passport is a stamp wall — a 4×4 grid on a square artboard. There is no
+ * The passport is one stamp page on a square artboard. There is no
  * story-ratio or landscape variant yet, so anything else is a hard reject
  * rather than a silent fall back to square: guessing produces a card at
  * dimensions the caller did not ask for.
@@ -38,8 +37,8 @@ export const PASSPORT_DIMENSIONS: Record<
   { width: number; height: number }
 > = {
   square: {
-    width: PP_MODES[PASSPORT_PRINT_MODE].width * PASSPORT_PRINT_SCALE,
-    height: PP_MODES[PASSPORT_PRINT_MODE].height * PASSPORT_PRINT_SCALE,
+    width: PASSPORT_CARD.size * PASSPORT_PRINT_SCALE,
+    height: PASSPORT_CARD.size * PASSPORT_PRINT_SCALE,
   },
 };
 

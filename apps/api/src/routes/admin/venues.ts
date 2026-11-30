@@ -4,6 +4,10 @@ import { zValidator } from '@hono/zod-validator';
 import { validationHook, zodIssuesResponse } from '../../lib/validator.js';
 import { z } from 'zod';
 import { httpUrl } from '../../lib/url-schema.js';
+import {
+  assertPublicHttpUrl,
+  NonPublicUrlError,
+} from '../../lib/public-url.js';
 import { venueSlug } from '../../lib/venue-slug-schema.js';
 import Anthropic from '@anthropic-ai/sdk';
 import {
@@ -603,15 +607,45 @@ venuesAdminRouter.get('/robots-check', async (ctx) => {
     return ctx.json({ success: false, error: 'Invalid URL format' }, 400);
   }
 
-  // The same evaluation the crawler runs, so the admin chip can never disagree
-  // with what the nightly pass will actually do.
-  const verdict = await checkRobots(parsedUrl.href, CRAWLER_USER_AGENT);
-  if (verdict.status === 'unreachable') {
-    return ctx.json({
-      allowed: null,
-      error: 'Could not fetch robots.txt',
-    });
+  // The server fetches this URL, so it must be a public website: http(s), and
+  // a host that resolves only to public addresses. A redirect hop is held to
+  // the same rule before it is followed. A refused address answers exactly as
+  // an unreachable site does, so the check cannot tell an admin which
+  // internal names exist; each refusal is logged.
+  const unknownVerdict = { allowed: null, error: 'Could not fetch robots.txt' };
+  const guard = async (url: string, stage: 'url' | 'redirect') => {
+    try {
+      await assertPublicHttpUrl(url);
+    } catch (err) {
+      if (err instanceof NonPublicUrlError && err.reason !== 'unresolved') {
+        apiLogger.warn(
+          { stage, reason: err.reason, host: new URL(url).host },
+          'robots-check refused a non-public URL',
+        );
+      }
+      throw err;
+    }
+  };
+  try {
+    await guard(parsedUrl.href, 'url');
+  } catch (err) {
+    if (!(err instanceof NonPublicUrlError)) throw err;
+    if (err.reason === 'scheme' || err.reason === 'port') {
+      return ctx.json(
+        { success: false, error: 'URL must be an http or https website' },
+        400,
+      );
+    }
+    return ctx.json(unknownVerdict);
   }
+
+  // The same evaluation the crawler runs, so the admin chip agrees with what
+  // the nightly pass will do (the guard aside: a hop it refuses reads here as
+  // unreachable).
+  const verdict = await checkRobots(parsedUrl.href, CRAWLER_USER_AGENT, {
+    onRedirect: (url) => guard(url, 'redirect'),
+  });
+  if (verdict.status === 'unreachable') return ctx.json(unknownVerdict);
   return ctx.json({
     allowed: verdict.status === 'allowed',
     checkedAt: new Date().toISOString(),
@@ -1331,6 +1365,17 @@ const probePlatformSchema = z.object({
     .transform((val) => (val === '' ? null : val)),
 });
 
+// What the probe tells the admin when the website URL fails the public-address
+// guard. A refused address reads the same as a host that did not resolve, so
+// the answer never says which internal names exist.
+const PROBE_REFUSAL: Record<NonPublicUrlError['reason'], string> = {
+  scheme: 'Not probed: the website URL must be http or https',
+  port: 'Not probed: the website URL must use the default port',
+  address: 'Not probed: the website host did not resolve to a public address',
+  unresolved:
+    'Not probed: the website host did not resolve to a public address',
+};
+
 // POST /v1/admin/venues/:id/probe-platform — dry-run a platform fetch (#665)
 // Probes the proposed platform config from the body when provided, else the
 // venue's saved config. Nothing is written: no crawl_runs row, no events —
@@ -1388,6 +1433,25 @@ venuesAdminRouter.post(
         };
       }
       const startedAt = Date.now();
+      // The probe fetches the venue's website, a URL an admin typed, so it
+      // must be a public website first. The site's robots.txt reads, and
+      // every page the platform fetcher requests from it (each redirect hop
+      // included), are held to the same rule through `guard`. AEG and
+      // VenuePilot call fixed vendor hosts and never read it.
+      try {
+        await assertPublicHttpUrl(candidate.websiteUrl);
+      } catch (err) {
+        if (!(err instanceof NonPublicUrlError)) throw err;
+        apiLogger.warn(
+          { venueId: id, reason: err.reason },
+          'probe-platform refused the website URL',
+        );
+        return {
+          ok: false,
+          reason: 'fetch_error',
+          error: PROBE_REFUSAL[err.reason],
+        };
+      }
       try {
         // Paced exactly as the crawl paces this venue: its stored delay, or
         // the site's robots.txt Crawl-delay when that is longer, never under
@@ -1395,7 +1459,9 @@ venuesAdminRouter.post(
         // Crawl-delay on top, as they do in a crawl.
         const crawlDelayMs = resolveCrawlDelayMs(
           candidate.crawlDelayMs,
-          await getCrawlDelayMs(candidate.websiteUrl, CRAWLER_USER_AGENT),
+          await getCrawlDelayMs(candidate.websiteUrl, CRAWLER_USER_AGENT, {
+            onRedirect: assertPublicHttpUrl,
+          }),
           { venueId: id, url: candidate.websiteUrl },
         );
         if (crawlDelayMs === null) {
@@ -1410,6 +1476,7 @@ venuesAdminRouter.post(
         const result = await fetcher.fetch(candidate, {
           crawlDelayMs,
           perRequestTimeoutMs: PROBE_TIMEOUT_MS,
+          guard: assertPublicHttpUrl,
           overallTimeoutMs: probeBudgetMs(fetcher.source, crawlDelayMs),
           // The budget is sized from crawlDelayMs, so an adapter whose host
           // asks for a longer Crawl-delay widens it rather than breaching.

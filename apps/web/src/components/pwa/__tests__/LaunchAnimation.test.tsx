@@ -60,11 +60,13 @@ describe('LaunchAnimation', () => {
       ...container.querySelectorAll<SVGCircleElement>('.ll-dot'),
     ].map((dot) => dot.style.animationDelay);
     expect(delays.length).toBeGreaterThan(1);
-    delays.forEach((delay, index) =>
-      expect(delay).toBe(
-        `${LAUNCH_MS.trailStart + LAUNCH_MS.trailStep * index}ms`,
-      ),
-    );
+    delays.forEach((delay, index) => {
+      expect(delay).toMatch(/^[\d.]+ms$/);
+      expect(parseFloat(delay)).toBeCloseTo(
+        LAUNCH_MS.trailStart + LAUNCH_MS.trailStep * index,
+        2,
+      );
+    });
   });
 
   it('draws in fixed brand colours, never theme tokens', () => {

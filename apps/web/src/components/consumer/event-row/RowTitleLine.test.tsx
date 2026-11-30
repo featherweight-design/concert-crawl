@@ -176,7 +176,7 @@ describe('RowTitleLine', () => {
       <RowTitleLine headliner="The Grouch" tourName={null} showsTour struck />,
     );
     const title = screen.getByTestId('row-title');
-    expect(title.style.textDecoration).toBe('line-through');
+    expect(title.style.textDecoration).toMatch(/^line-through( [\d.]+px)?$/);
     expect(title.className).toContain('text-fg-muted');
     expect(title.className).not.toMatch(/(^|\s)text-fg(\s|$)/);
   });

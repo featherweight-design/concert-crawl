@@ -34,6 +34,7 @@ import { displayHeadliner, portraitCanonicalName } from './event-billing.js';
 import { MT_TIME_ZONE } from './time.js';
 import { avatarColumns, avatarOf } from './avatar.js';
 import { servableArtistPhotoUrl } from './artist-photo.js';
+import { venueIsActive, venueShowsVisible } from './venue-visibility.js';
 
 /** Addendum 6 item 41: "a cancelled show leaves after a day". */
 const CANCELLED_STAYS_SINCE = sql`now() - interval '1 day'`;
@@ -101,6 +102,7 @@ const selectAttendanceRows = async (
           ? sql`${events.date} >= ${todayMt()}`
           : sql`${events.date} < ${todayMt()}`,
         eq(events.hiddenFromConsumer, false),
+        venueShowsVisible(todayMt()),
         // A cancelled show is not a night anyone went to, and not one anyone
         // is going to. Postponed rows stay in: the surviving date is the one
         // that matters (#1212). The crew page's Coming up list keeps a
@@ -259,12 +261,16 @@ export const loadUpcomingCounts = async (
     .from(crewMembers)
     .innerJoin(userEvents, eq(userEvents.userId, crewMembers.userId))
     .innerJoin(events, eq(userEvents.eventId, events.id))
+    // Same venue rule as the list it opens onto: a show at a venue that is not
+    // active is not counted.
+    .innerJoin(venues, eq(events.venueId, venues.id))
     .where(
       and(
         inArray(crewMembers.crewId, crewIds),
         isNotNull(userEvents.attendingAt),
         sql`${events.date} >= ${todayMt()}`,
         eq(events.hiddenFromConsumer, false),
+        venueIsActive(),
         ne(events.status, 'cancelled'),
       ),
     )

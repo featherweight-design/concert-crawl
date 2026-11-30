@@ -15,9 +15,10 @@ interface CachedEvent {
   artistPhotoUrl?: string | null;
   genre?: string[] | null;
   showTime?: string | null;
-  ticketPriceMin?: string | null;
   // The cheapest corroborated tier's floor, lifted off `priceByTier` at read
-  // time. The price slot prefers it to the scalar, as Browse does (#1365).
+  // time. It is the only price a cached row carries: the event row's
+  // `ticketPriceMin` holds whichever price was written last, so it is never
+  // read, and a row with no tier price reads as "tba".
   headlinePrice?: string;
 }
 
@@ -90,7 +91,6 @@ export const toCachedEvent = (event: CachedEvent): CachedEvent => {
   const imageUrl = readString(event, 'imageUrl');
   const artistPhotoUrl = readString(event, 'artistPhotoUrl');
   const showTime = readString(event, 'showTime');
-  const ticketPriceMin = readString(event, 'ticketPriceMin');
   const headlinePrice = readHeadlinePrice(event);
   const genre: unknown = Reflect.get(event, 'genre');
   return {
@@ -102,7 +102,6 @@ export const toCachedEvent = (event: CachedEvent): CachedEvent => {
     ...(imageUrl === undefined ? {} : { imageUrl }),
     ...(artistPhotoUrl === undefined ? {} : { artistPhotoUrl }),
     ...(showTime === undefined ? {} : { showTime }),
-    ...(ticketPriceMin === undefined ? {} : { ticketPriceMin }),
     ...(headlinePrice === undefined ? {} : { headlinePrice }),
     ...(Array.isArray(genre) && genre.every((item) => typeof item === 'string')
       ? { genre }

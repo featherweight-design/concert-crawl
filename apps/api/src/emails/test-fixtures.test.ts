@@ -38,8 +38,8 @@ describe('test-fixtures', () => {
     for (const key of TEST_EMAIL_KEYS) {
       const built = buildTestEmail(key);
       expect(built.subject.trim(), `subject for ${key}`).not.toBe('');
-      // Resend needs at least one body — html OR text. Operational invite has
-      // html:'' by design, so assert the union is non-empty rather than html.
+      // Resend needs at least one body, html OR text. Some operational
+      // samples could be text-only, so assert the union rather than html.
       const hasBody = built.html.trim() !== '' || built.text.trim() !== '';
       expect(hasBody, `body for ${key}`).toBe(true);
       expect(

@@ -1,3 +1,151 @@
+## [1.604.4](https://github.com/featherweight-design/concert-crawl/compare/v1.604.3...v1.604.4) (2026-11-30)
+
+
+### Bug Fixes
+
+* **deps:** align the vite override with 8 and use oxc jsx in vitest ([590d1c6](https://github.com/featherweight-design/concert-crawl/commit/590d1c6e6d2f6c6e73d3c00779d45237f4d360d8))
+
+## [1.604.3](https://github.com/featherweight-design/concert-crawl/compare/v1.604.2...v1.604.3) (2026-11-30)
+
+
+### Bug Fixes
+
+* **web:** move inline ui strings into copy files ([fd1ac8b](https://github.com/featherweight-design/concert-crawl/commit/fd1ac8bc09ca7ff848c1f706e7c7cf348833ba77))
+
+## [1.604.2](https://github.com/featherweight-design/concert-crawl/compare/v1.604.1...v1.604.2) (2026-11-30)
+
+
+### Bug Fixes
+
+* **admin:** the timeout recovery reads the night's whole manual list ([ebe5653](https://github.com/featherweight-design/concert-crawl/commit/ebe5653a25621a7a4285fed78c0b3ee23d111929))
+
+## [1.604.1](https://github.com/featherweight-design/concert-crawl/compare/v1.604.0...v1.604.1) (2026-11-30)
+
+
+### Bug Fixes
+
+* **ci:** name the vercel message on a real cancel, pin the skipped-deadline case ([efedde1](https://github.com/featherweight-design/concert-crawl/commit/efedde14b3f3d68c315a0af2736ca8199c3b78e5))
+* **ci:** staging wait reads a Vercel ignored-build skip as benign, not cancelled ([4ccb4cd](https://github.com/featherweight-design/concert-crawl/commit/4ccb4cd1fb58cf75305287895129515e1c58d266))
+
+# [1.604.0](https://github.com/featherweight-design/concert-crawl/compare/v1.603.0...v1.604.0) (2026-11-30)
+
+
+### Bug Fixes
+
+* **admin:** left-align the See all link ([abede9b](https://github.com/featherweight-design/concert-crawl/commit/abede9b44e77135383d717776704f8f91dcaf312))
+* **api:** bound the manual list and test it past the cap ([31b6356](https://github.com/featherweight-design/concert-crawl/commit/31b6356261531c3366f65d520d63ec731f3c4b12))
+* **api:** the duplicate check reads a night's whole manual list on request ([6fbc8bd](https://github.com/featherweight-design/concert-crawl/commit/6fbc8bdce8f798a7b6c41d9084b735171ef2a010))
+* **web:** invite landing keeps the eight phone tiles on one row at 320 ([c7fb107](https://github.com/featherweight-design/concert-crawl/commit/c7fb10715d7345d92f691bb818ddf1d4f2b136c5))
+
+
+### Features
+
+* **admin:** the same-night warning card on Add a show ([3f50264](https://github.com/featherweight-design/concert-crawl/commit/3f502642d6166489782acf712290fe55704b103e))
+
+# [1.603.0](https://github.com/featherweight-design/concert-crawl/compare/v1.602.0...v1.603.0) (2026-11-30)
+
+
+### Bug Fixes
+
+* **api:** a blank first headliner falls back to the title ([eae78ba](https://github.com/featherweight-design/concert-crawl/commit/eae78ba88e455c7990c716e83ccd069b5bbfbb49))
+* **api:** going refuses a new mark on an upcoming show at an inactive venue ([dd370cc](https://github.com/featherweight-design/concert-crawl/commit/dd370ccf59f0ded58e46be718f19a540e4154f07))
+* **api:** user lists drop shows at venues that are not available ([2bb8cc8](https://github.com/featherweight-design/concert-crawl/commit/2bb8cc859697694dd4329ad646ffb88cb1121e77))
+
+
+### Features
+
+* **admin:** ticketing feed on the Add a venue Source step ([c10a6c6](https://github.com/featherweight-design/concert-crawl/commit/c10a6c654e20a6549db174923765d8cd74810df7))
+* **api:** the duplicate check returns each show's headliner and the night's total ([d2ae36a](https://github.com/featherweight-design/concert-crawl/commit/d2ae36a7086c60ce616ecf61936400ed33ad28a5))
+
+# [1.602.0](https://github.com/featherweight-design/concert-crawl/compare/v1.601.0...v1.602.0) (2026-11-30)
+
+
+### Bug Fixes
+
+* **emails:** wrap long invite codes, ignore a malformed EMAIL_REPLY_TO ([922f5eb](https://github.com/featherweight-design/concert-crawl/commit/922f5ebdab738023543e8a3d646989f6406a0c0c))
+
+
+### Features
+
+* **emails:** branded invite email from the v2 handoff ([05fa42d](https://github.com/featherweight-design/concert-crawl/commit/05fa42d141b1cd7a84bf9a3ce54f51959bd6778b))
+* **emails:** fill the invite's venue count from the live total at send time ([f5fe88d](https://github.com/featherweight-design/concert-crawl/commit/f5fe88d8bf32f908c377d00aaab2cddd01917909))
+
+# [1.601.0](https://github.com/featherweight-design/concert-crawl/compare/v1.600.0...v1.601.0) (2026-11-30)
+
+
+### Bug Fixes
+
+* **web:** offline shortcuts price from the tier headline only ([71fa467](https://github.com/featherweight-design/concert-crawl/commit/71fa46749acb61b1e5fe05d4edfd4393036a1b1e))
+* **web:** passport card review fixes ([676a90e](https://github.com/featherweight-design/concert-crawl/commit/676a90eab4dd127e0a85612bd317a0e6620462da))
+
+
+### Features
+
+* **admin:** gone-live guide line gets a status mark, a link and an agreeing Waiting on ([9888775](https://github.com/featherweight-design/concert-crawl/commit/9888775ca7cd67f45243e3c3cfc6d9245ca6dcc9))
+* **web:** redraw the passport share image as the booklet card ([6f3fe5c](https://github.com/featherweight-design/concert-crawl/commit/6f3fe5c012d53a5b41342c2e9188761611717878))
+
+# [1.600.0](https://github.com/featherweight-design/concert-crawl/compare/v1.599.0...v1.600.0) (2026-11-30)
+
+
+### Bug Fixes
+
+* **api:** crew error strings say host, not keeper ([60644d4](https://github.com/featherweight-design/concert-crawl/commit/60644d46eac5db5730fcdb5ed68ee4027fd69741))
+* **api:** register guide draft progress in user data, test the write sweep ([71d7480](https://github.com/featherweight-design/concert-crawl/commit/71d74805c796196fadb67d8c43bb3b418900fdc8))
+* **email:** review fixes for one-click unsubscribe ([5256651](https://github.com/featherweight-design/concert-crawl/commit/5256651120b8b03b02fc1c5bf112431ba1aa99ac))
+* **web:** poll guide progress by fetch, sweep on write ([cdb94ad](https://github.com/featherweight-design/concert-crawl/commit/cdb94ad0a149a6bebc8a02d54db86bfeb6f24580))
+
+
+### Features
+
+* **api:** guide draft reports each page as it is read ([224c6a8](https://github.com/featherweight-design/concert-crawl/commit/224c6a8732f7344cb4ec6d770cb1bf88b1cb38e8))
+* **email:** one-click List-Unsubscribe and the restyled unsubscribe page ([5df1736](https://github.com/featherweight-design/concert-crawl/commit/5df1736d7e5907d2a0f7ac8c344828967baae0a5))
+* **web:** guide card ticks off pages as they are read ([7051bce](https://github.com/featherweight-design/concert-crawl/commit/7051bce7cadab69c21d9f239e2e03037df155905))
+
+# [1.599.0](https://github.com/featherweight-design/concert-crawl/compare/v1.598.0...v1.599.0) (2026-11-30)
+
+
+### Bug Fixes
+
+* **api:** the last five public reads join the public read limits ([33addb3](https://github.com/featherweight-design/concert-crawl/commit/33addb34d311a188cc54fd41b9b750a221e57376))
+* **emails:** artist photo stands in for a non-https event image ([93918ba](https://github.com/featherweight-design/concert-crawl/commit/93918baf78abe8a4fbb1abe56c331f177b7f71fe))
+* **emails:** review fixes for the v2 digest ([0c15c4a](https://github.com/featherweight-design/concert-crawl/commit/0c15c4ae2ec3ea027979998e187a6023c0cc3fdb))
+* **web:** allowlist the stored theme and follow the system when storage is blocked ([f98de28](https://github.com/featherweight-design/concert-crawl/commit/f98de28cc90189853ee9e0b91531aba09b469711))
+
+
+### Features
+
+* **emails:** v2 shell, Light and Electric palette, digest restyle ([2f7e525](https://github.com/featherweight-design/concert-crawl/commit/2f7e5255f488a3caee447a46ca2d8f6070f04083))
+* **web:** add venue step 4, the guide ([d537420](https://github.com/featherweight-design/concert-crawl/commit/d537420d67170cca826b26925736cbe5330a5856))
+
+## [1.597.1](https://github.com/featherweight-design/concert-crawl/compare/v1.597.0...v1.597.1) (2026-11-30)
+
+
+### Bug Fixes
+
+* **web:** raise the Clerk script pins to the SDK's release ([550ae33](https://github.com/featherweight-design/concert-crawl/commit/550ae3380b12c8db706f46ad5ee4eae766b54657))
+
+# [1.597.0](https://github.com/featherweight-design/concert-crawl/compare/v1.596.1...v1.597.0) (2026-11-30)
+
+
+### Bug Fixes
+
+* **admin:** merge cards draw on the surface fill, not an undefined token ([98b7719](https://github.com/featherweight-design/concert-crawl/commit/98b7719269122ee0598a64e83139e68732145a84))
+* **api:** limit public detail reads and key signed-in callers by user ([cd77928](https://github.com/featherweight-design/concert-crawl/commit/cd77928e393da1e810e86706628e213dffaa8fb5))
+
+
+### Features
+
+* **api:** rate-limit public reads per IP, time out search queries ([556306c](https://github.com/featherweight-design/concert-crawl/commit/556306c91b0657e2efc497b021e63c6e6ffa2c7c))
+
+## [1.596.1](https://github.com/featherweight-design/concert-crawl/compare/v1.596.0...v1.596.1) (2026-11-30)
+
+
+### Bug Fixes
+
+* **api:** refuse non-public URLs in the admin robots check ([5c94d01](https://github.com/featherweight-design/concert-crawl/commit/5c94d01534bcf61ed130897ad1beb8194e9c10e4))
+* **web,api:** checklist fixes on the robots check guard ([8c12b8a](https://github.com/featherweight-design/concert-crawl/commit/8c12b8a318ea44c71d2dfd793608ec30882cdedb))
+* **web,api:** guard the robots check the Add Venue chip actually calls ([ae8cb5b](https://github.com/featherweight-design/concert-crawl/commit/ae8cb5b57929f737684aa1e3c7caf7823d379147))
+
 # [1.596.0](https://github.com/featherweight-design/concert-crawl/compare/v1.595.1...v1.596.0) (2026-11-30)
 
 

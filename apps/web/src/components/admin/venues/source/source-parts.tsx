@@ -4,7 +4,12 @@
 
 import type { CSSProperties, ReactNode, Ref } from 'react';
 import { ADMIN_COPY } from '@/components/admin/definitions/copy';
-import type { ReadMode } from './source-rules';
+import {
+  FEED_SELLERS,
+  sellerName,
+  type FeedSeller,
+  type ReadMode,
+} from './source-rules';
 
 const COPY = ADMIN_COPY.venueSource;
 
@@ -109,6 +114,7 @@ export const Card = ({
   phone,
   testId,
   warning = false,
+  danger = false,
   headingRef,
   actions,
   id,
@@ -118,6 +124,8 @@ export const Card = ({
   phone: boolean;
   testId: string;
   warning?: boolean;
+  /** A feed test that found no shows: the card goes danger. */
+  danger?: boolean;
   /** Makes the title a focus target (tabIndex -1), for focus after a save. */
   headingRef?: Ref<HTMLHeadingElement>;
   /** Links at the header's right end (`18/source-advanced-d`). */
@@ -142,13 +150,17 @@ export const Card = ({
       style={{
         borderRadius: 14,
         border: `1px solid ${
-          warning
-            ? 'color-mix(in srgb, var(--warning) 45%, transparent)'
-            : 'var(--border)'
+          danger
+            ? 'color-mix(in srgb, var(--danger) 45%, transparent)'
+            : warning
+              ? 'color-mix(in srgb, var(--warning) 45%, transparent)'
+              : 'var(--border)'
         }`,
-        background: warning
-          ? 'color-mix(in srgb, var(--warning) 5%, var(--bg-elevated))'
-          : 'var(--bg-elevated)',
+        background: danger
+          ? 'color-mix(in srgb, var(--danger) 5%, var(--bg-elevated))'
+          : warning
+            ? 'color-mix(in srgb, var(--warning) 5%, var(--bg-elevated))'
+            : 'var(--bg-elevated)',
         padding: phone ? 14 : '16px 18px',
         display: 'flex',
         flexDirection: 'column',
@@ -423,4 +435,70 @@ export const ModeRadio = ({
       </span>
     </span>
   </label>
+);
+
+/**
+ * The ticketing feed's two fields (`04/source-feed-spec`): the Seller chips,
+ * then "<Venue>'s venue ID on <seller>" with its built hint. One component for
+ * the Source tab and Add a venue, so the seller list and hints never drift.
+ */
+export const FeedFields = ({
+  ids,
+  venueName,
+  seller,
+  feedId,
+  error,
+  disabled,
+  onSeller,
+  onFeedId,
+}: {
+  ids: string;
+  venueName: string;
+  seller: FeedSeller | null;
+  feedId: string;
+  error: string | undefined;
+  disabled: boolean;
+  onSeller: (next: FeedSeller) => void;
+  onFeedId: (next: string) => void;
+}) => (
+  <>
+    <div>
+      <span style={{ ...fieldLabel, marginBottom: 8 }}>
+        {COPY.read.seller.label}
+      </span>
+      <Chips
+        name={`${ids}-seller`}
+        label={COPY.read.seller.label}
+        options={FEED_SELLERS.map((value) => ({
+          value,
+          label: sellerName(value),
+        }))}
+        value={seller}
+        disabled={disabled}
+        onChange={onSeller}
+      />
+    </div>
+    {seller !== null && (
+      <div>
+        <label htmlFor={`${ids}-feed-id`} style={fieldLabel}>
+          {COPY.read.feedId.label(venueName, sellerName(seller))}
+        </label>
+        <input
+          id={`${ids}-feed-id`}
+          value={feedId}
+          disabled={disabled}
+          aria-invalid={error !== undefined}
+          onChange={(evt) => onFeedId(evt.target.value)}
+          style={inputStyle(error !== undefined)}
+        />
+        {error === undefined ? (
+          <div style={hintStyle}>{COPY.read.feedId.hints[seller]}</div>
+        ) : (
+          <div role="alert" style={errorStyle}>
+            {error}
+          </div>
+        )}
+      </div>
+    )}
+  </>
 );

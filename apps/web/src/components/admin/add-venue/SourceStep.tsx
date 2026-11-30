@@ -12,11 +12,21 @@ import { ADMIN_COPY } from '@/components/admin/definitions/copy';
 import { AdminButton, StatusBadge } from '@/components/admin/primitives';
 import {
   Card,
+  FeedFields,
+  ModeRadio,
   errorStyle,
   fieldLabel,
   inputStyle,
   linkButton,
 } from '@/components/admin/venues/source/source-parts';
+import {
+  FEED_SELLERS,
+  READ_MODES,
+  feedColumnsOf,
+  sellerName,
+  type FeedSeller,
+  type ReadMode,
+} from '@/components/admin/venues/source/source-rules';
 import {
   readTestCrawl,
   testCrawlVenue,
@@ -28,15 +38,35 @@ import {
   sampleDateLabel,
   viaOf,
 } from './add-venue-rules';
-import { SAMPLE_LIMIT, testStateOf, type TestState } from './source-test-rules';
+import {
+  SAMPLE_LIMIT,
+  feedSellerOfStrategy,
+  testStateOf,
+  type TestState,
+} from './source-test-rules';
 
 const COPY = ADMIN_COPY.addVenue;
 const SOURCE = COPY.source;
+// The radios and feed fields are the venue Source tab's, so the two never drift.
+const READ = ADMIN_COPY.venueSource.read;
+const FEED_KEYS = [
+  'platform',
+  'platformVenueId',
+  'apiProvider',
+  'apiAccountId',
+] as const;
 const POLL_MS = 2000;
 // A test crawl waits its turn in the crawler's queue; past this it is called
 // slow rather than watched forever.
 const POLL_MAX_MS = 180_000;
 const PAGE_ID = 'add-venue-source-page';
+const MODE_NAME = 'add-venue-source-mode';
+
+/** The feed a test reads: its seller and the ID typed for it. */
+interface Feed {
+  seller: FeedSeller;
+  id: string;
+}
 
 const sleep = (ms: number) =>
   new Promise<void>((resolve) => setTimeout(resolve, ms));
@@ -69,16 +99,19 @@ const TestBody = ({
   state,
   pageUrl,
   phone,
+  feed,
   onAsk,
 }: {
   state: TestState;
   pageUrl: string;
   phone: boolean;
+  /** The feed being tested, or null on the calendar page. */
+  feed: Feed | null;
   onAsk: () => void;
 }) => {
   const test = SOURCE.test;
   if (state.kind === 'idle') {
-    return <p style={lineStyle}>{test.idle}</p>;
+    return <p style={lineStyle}>{feed === null ? test.idle : test.idleFeed}</p>;
   }
   if (state.kind === 'running') {
     return (
@@ -92,6 +125,11 @@ const TestBody = ({
   }
   if (state.kind === 'found') {
     const { result } = state;
+    const resultSeller = feedSellerOfStrategy(result.strategy);
+    const via =
+      resultSeller === null
+        ? SOURCE.via[viaOf(result.counts)]
+        : SOURCE.viaFeed(sellerName(resultSeller));
     const samples = result.samples.slice(0, SAMPLE_LIMIT);
     const more = result.found - samples.length;
     // Desktop only: the phone board draws the crawl rules without a duration.
@@ -114,7 +152,11 @@ const TestBody = ({
             <StatusBadge kind="success" dot>
               {test.passedCount(result.found)}
             </StatusBadge>
-            <span style={lineStyle}>{test.rules}</span>
+            <span style={lineStyle}>
+              {resultSeller === null
+                ? test.rules
+                : `${sellerName(resultSeller)} · ${costLabel(result.costUsd)}`}
+            </span>
           </div>
         ) : (
           <>
@@ -122,13 +164,7 @@ const TestBody = ({
               {test.passed}
             </StatusBadge>
             <p style={{ ...lineStyle, color: 'var(--fg)' }}>
-              {took(
-                test.found(
-                  result.found,
-                  SOURCE.via[viaOf(result.counts)],
-                  costLabel(result.costUsd),
-                ),
-              )}
+              {took(test.found(result.found, via, costLabel(result.costUsd)))}
             </p>
           </>
         )}
@@ -155,6 +191,20 @@ const TestBody = ({
           ))}
         </ul>
         {more > 0 && <p style={lineStyle}>{test.more(more)}</p>}
+      </>
+    );
+  }
+  if (state.kind === 'none' && feed !== null) {
+    const seller = sellerName(feed.seller);
+    return (
+      <>
+        <StatusBadge kind="danger" dot>
+          {SOURCE.feedNone.badge}
+        </StatusBadge>
+        <strong style={{ fontSize: 14 }}>
+          {SOURCE.feedNone.sub(seller, state.durationMs)}
+        </strong>
+        <p style={lineStyle}>{SOURCE.feedNone.body(seller, feed.id)}</p>
       </>
     );
   }
@@ -224,6 +274,15 @@ export const SourceStep = ({
   const [page, setPage] = useState(pageUrl);
   const [saved, setSaved] = useState(pageUrl);
   const [pageError, setPageError] = useState<string | null>(null);
+  // The feed fields hold their own draft, so toggling back keeps the page typed.
+  const [mode, setMode] = useState<ReadMode>('page');
+  const [seller, setSeller] = useState<FeedSeller | null>(null);
+  const [feedId, setFeedId] = useState('');
+  const [feedError, setFeedError] = useState<string | null>(null);
+  const feed: Feed | null =
+    mode === 'feed' && seller !== null ? { seller, id: feedId.trim() } : null;
+  // The feed's test needs a seller and an ID before it can run.
+  const feedReady = mode === 'page' || (feed !== null && feed.id !== '');
   const [state, setState] = useState<TestState>(
     // An unusable saved link has nothing to test until the admin fixes it.
     normalizeWebsite(pageUrl) === null ? { kind: 'idle' } : { kind: 'running' },
@@ -233,17 +292,43 @@ export const SourceStep = ({
 
   const run = async () => {
     if (running.current) return;
+    if (mode === 'feed') {
+      if (feed === null || feed.id === '') {
+        setFeedError(
+          seller === null
+            ? READ.seller.required
+            : READ.feedId.required(sellerName(seller)),
+        );
+        setState({ kind: 'idle' });
+        return;
+      }
+    }
     const url = normalizeWebsite(page);
-    if (url === null) {
+    if (url === null && mode === 'page') {
       setPageError(COPY.errors.websiteInvalid);
       setState({ kind: 'idle' });
       return;
     }
     running.current = true;
     setPageError(null);
+    setFeedError(null);
     setState({ kind: 'running' });
     try {
-      if (url !== saved) {
+      if (mode === 'feed' && feed !== null) {
+        // The same columns the venue's Source tab writes, so the test and the
+        // saved venue read one feed.
+        const columns = feedColumnsOf(feed.seller, feed.id);
+        const formData = new FormData();
+        formData.set('websiteUrl', saved);
+        formData.set('extractionStrategy', '');
+        for (const key of FEED_KEYS) formData.set(key, columns[key] ?? '');
+        const outcome = await updateVenue(venueId, formData);
+        if (!outcome.success) {
+          setFeedError(COPY.errors.saveFailed);
+          setState({ kind: 'idle' });
+          return;
+        }
+      } else if (url !== null && url !== saved) {
         const formData = new FormData();
         formData.set('websiteUrl', url);
         const outcome = await updateVenue(venueId, formData);
@@ -317,12 +402,12 @@ export const SourceStep = ({
           <button
             type="button"
             onClick={() => void run()}
-            disabled={busy}
+            disabled={busy || !feedReady}
             data-testid="add-venue-test-again"
             style={{
               ...linkButton,
-              opacity: busy ? 0.5 : 1,
-              cursor: busy ? 'not-allowed' : 'pointer',
+              opacity: busy || !feedReady ? 0.5 : 1,
+              cursor: busy || !feedReady ? 'not-allowed' : 'pointer',
             }}
           >
             {SOURCE.testAgain}
@@ -358,6 +443,62 @@ export const SourceStep = ({
             </div>
           )}
         </div>
+        <div
+          role="radiogroup"
+          aria-label={SOURCE.where}
+          style={{ display: 'flex', flexDirection: 'column', gap: 8 }}
+        >
+          {READ_MODES.map((value) => (
+            <ModeRadio
+              key={value}
+              name={MODE_NAME}
+              mode={value}
+              checked={mode === value}
+              sub={
+                value === 'page'
+                  ? READ.modes.page.sub
+                  : READ.modes.feed.sub(FEED_SELLERS.map(sellerName))
+              }
+              disabled={busy}
+              onPick={(next) => {
+                setMode(next);
+                setFeedError(null);
+                setState({ kind: 'idle' });
+              }}
+            />
+          ))}
+        </div>
+        {mode === 'feed' && (
+          <div
+            data-testid="add-venue-source-feed-fields"
+            style={{
+              display: 'flex',
+              flexDirection: 'column',
+              gap: 12,
+              ...(phone ? {} : { paddingLeft: 30 }),
+            }}
+          >
+            <FeedFields
+              ids="add-venue-source"
+              venueName={venueName.trim() || COPY.rail.unnamed}
+              seller={seller}
+              feedId={feedId}
+              error={feedError ?? undefined}
+              disabled={busy}
+              onSeller={(next) => {
+                setSeller(next);
+                setFeedId('');
+                setFeedError(null);
+                setState({ kind: 'idle' });
+              }}
+              onFeedId={(next) => {
+                setFeedId(next);
+                setFeedError(null);
+                setState({ kind: 'idle' });
+              }}
+            />
+          </div>
+        )}
       </Card>
       <Card
         title={
@@ -368,13 +509,20 @@ export const SourceStep = ({
         phone={phone}
         testId="add-venue-source-test"
         warning={state.kind === 'robots'}
+        danger={state.kind === 'none' && feed !== null}
       >
         <div
           aria-live="polite"
           data-state={state.kind}
           style={{ display: 'flex', flexDirection: 'column', gap: 10 }}
         >
-          <TestBody state={state} pageUrl={saved} phone={phone} onAsk={onAsk} />
+          <TestBody
+            state={state}
+            pageUrl={saved}
+            phone={phone}
+            feed={feed}
+            onAsk={onAsk}
+          />
         </div>
       </Card>
     </>
