@@ -642,30 +642,41 @@ describe('PATCH /v1/admin/prices/submissions/:id', () => {
           .where(eq(notifications.category, 'watch.pricedrop'))
       ).length;
 
+    // One submission's tiers, filed in one INSERT: they share its created_at.
+    const seedSubmissionTiers = async (
+      eventId: string,
+      userId: string,
+      tiers: Array<[Tier, string]>,
+    ) => {
+      const createdAt = new Date('2026-08-01T12:00:00.000Z');
+      const rows = [];
+      for (const [tier, priceMin] of tiers) {
+        rows.push(
+          await seedPriceSubmission(eventId, userId, {
+            tier,
+            priceMin,
+            sourceCategory: 'standard',
+            createdAt,
+          }),
+        );
+      }
+      return rows;
+    };
+
     // Hugh, 2026-11-30 (Noga Erez): a three-tier submission approved highest
-    // tier first. Each approval adds a tier; none lowers one, so no watcher
-    // hears of a drop. The scalar used to read GA's $45 against Reserved's
-    // $80 and call it one.
-    it("does not fire when a submission's tiers are approved high first, then low", async () => {
+    // tier first. Tiers of one submission never compare with each other, so
+    // no watcher hears of a drop, in either order.
+    it("does not fire when one submission's tiers are approved high first, then low", async () => {
       const venue = await seedVenue();
       const event = await seedEvent(venue.id, { date: '2026-09-06' });
       await seedUserEvent('user_tiers_watcher', event.id, {
         status: 'watching',
       });
-      const tiers: Array<[Tier, string]> = [
+      const pending = await seedSubmissionTiers(event.id, 'submitter_tiers', [
         ['VIP', '120'],
         ['Reserved', '80'],
         ['GA', '45'],
-      ];
-      const pending = [];
-      for (const [tier, priceMin] of tiers) {
-        pending.push(
-          await seedPriceSubmission(event.id, 'submitter_tiers', {
-            tier,
-            priceMin,
-          }),
-        );
-      }
+      ]);
 
       for (const submission of pending) {
         expect((await approve(submission.id)).status).toBe(200);
@@ -674,7 +685,26 @@ describe('PATCH /v1/admin/prices/submissions/:id', () => {
       expect(await pricedropCount()).toBe(0);
     });
 
-    it('does not fire when a first community price undercuts a crawled price', async () => {
+    it("does not fire when one submission's tiers are approved low first, then high", async () => {
+      const venue = await seedVenue();
+      const event = await seedEvent(venue.id, { date: '2026-09-08' });
+      await seedUserEvent('user_tiers_rev_watcher', event.id, {
+        status: 'watching',
+      });
+      const pending = await seedSubmissionTiers(event.id, 'submitter_rev', [
+        ['GA', '45'],
+        ['Reserved', '80'],
+        ['VIP', '120'],
+      ]);
+
+      for (const submission of pending) {
+        expect((await approve(submission.id)).status).toBe(200);
+      }
+
+      expect(await pricedropCount()).toBe(0);
+    });
+
+    it('fires once when a first community price undercuts a crawled price', async () => {
       const venue = await seedVenue();
       const event = await seedEvent(venue.id, {
         date: '2026-09-07',
@@ -688,6 +718,55 @@ describe('PATCH /v1/admin/prices/submissions/:id', () => {
       });
 
       expect((await approve(submission.id)).status).toBe(200);
+      expect(await pricedropCount()).toBe(1);
+    });
+
+    it('fires once when a later, separate submission lowers the cheapest price', async () => {
+      const venue = await seedVenue();
+      const event = await seedEvent(venue.id, { date: '2026-09-09' });
+      await seedUserEvent('user_later_watcher', event.id, {
+        status: 'watching',
+      });
+      const first = await seedSubmissionTiers(event.id, 'submitter_first', [
+        ['VIP', '120'],
+        ['GA', '45'],
+      ]);
+      for (const submission of first) {
+        expect((await approve(submission.id)).status).toBe(200);
+      }
+      const later = await seedPriceSubmission(event.id, 'submitter_later', {
+        tier: 'Lawn',
+        priceMin: '35',
+        sourceCategory: 'standard',
+      });
+
+      expect((await approve(later.id)).status).toBe(200);
+      expect(await pricedropCount()).toBe(1);
+    });
+
+    // Known gap, pinned on purpose (orchestrator ruling, 2026-11-30): the
+    // first approval overwrites the crawled scalar and nothing else keeps it,
+    // so a later tier of the same submission that undercuts the crawled price
+    // has no baseline. Missing this one is preferred to a false drop; change
+    // it only with a stored crawled price.
+    it('does not fire when a tier below the crawled price lands after a sibling above it', async () => {
+      const venue = await seedVenue();
+      const event = await seedEvent(venue.id, {
+        date: '2026-09-10',
+        ticketPriceMin: '60',
+      });
+      await seedUserEvent('user_gap_watcher', event.id, {
+        status: 'watching',
+      });
+      const pending = await seedSubmissionTiers(event.id, 'submitter_gap', [
+        ['VIP', '120'],
+        ['GA', '45'],
+      ]);
+
+      for (const submission of pending) {
+        expect((await approve(submission.id)).status).toBe(200);
+      }
+
       expect(await pricedropCount()).toBe(0);
     });
 

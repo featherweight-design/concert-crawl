@@ -2,17 +2,23 @@
 // price (admin corroboration, community confirm promotion, and price-check
 // resolution). Each writer snapshots the price rows it is about to change,
 // makes its writes, locks the event row (`lockEventForPriceWrite`), reads the
-// event's current price rows back, decides with `detectTierPriceDrop`, and
-// calls `fanoutPriceDrop` only AFTER the commit. The rows a writer touches are
-// locked before its snapshot, so no other writer can change them in between.
+// event's current price rows back, decides with `detectPriceDrop`, and calls
+// `fanoutPriceDrop` only AFTER the commit. The rows a writer touches are locked
+// before its snapshot, so no other writer can change them in between.
 //
-// A drop compares like with like (Hugh, 2026-11-30): the tier that changed
-// must already have had a price, and that tier's headline must fall. A tier
-// approved for the first time is new information, never a drop, even when it
-// is cheaper than every tier before it: approving a three-tier submission's
-// tiers high first, then low, once notified watchers of a drop that never
-// happened. `events.ticketPriceMin` is never read here; it holds whichever
-// price was written last, not any tier's price.
+// THE RULE (Hugh, 2026-11-30). A drop is the event's displayed price falling:
+// the cheapest tier's headline, or the crawled price when no tier is live
+// (`resolveDisplayPrice`, the price every list shows). The tiers of one
+// submission never compare with each other: the new price must also be below
+// the displayed price as it stood before that submission's first tier landed.
+// Approving one submission's VIP, Reserved and GA, in any order, once read as
+// a drop; it is one submission adding tiers. A first community price below a
+// crawled price is a drop, since fans see a lower price.
+//
+// One submission is one INSERT, so its tier rows share one
+// statement_timestamp() created_at, the same key the per-act rate limit counts
+// (routes/price-submissions.ts). `readSubmissionRowIds` matches on it in SQL,
+// at full precision.
 //
 // LOCK ORDER. Every price writer takes its row locks in one global order, or
 // two overlapping writers can each hold what the other wants and Postgres
@@ -28,21 +34,22 @@
 // cred award), admin/contests.ts resolve challenger_wins (1, 2, 3) and
 // parent_wins (1 only, no event lock).
 
-import { eq } from 'drizzle-orm';
+import { and, eq, isNull } from 'drizzle-orm';
+import { alias } from 'drizzle-orm/pg-core';
 import {
   db,
   events,
   notifications,
+  priceSubmissions,
   userEvents,
   venues,
 } from '@concert-crawl/db';
 import { fanoutWatchNotification } from '@concert-crawl/push';
-import type { Tier } from '@concert-crawl/types';
 import type { DbExecutor } from './db-executor.js';
 import { selectCurrentPriceRows } from './price-aggregation/load-price-by-tier.js';
 import {
   blocksFromCurrentRows,
-  lowestHeadline,
+  resolveDisplayPrice,
   type CurrentPriceRow,
 } from './price-aggregation/build-price-by-tier.js';
 
@@ -88,18 +95,53 @@ export const readEventPriceRows = (
 ): Promise<CurrentPriceRow[]> => selectCurrentPriceRows(executor, [eventId]);
 
 /**
+ * Every row of the submission `id` belongs to: its own id plus the other tiers
+ * filed in the same INSERT by the same user. A price-check update and an
+ * admin-entered price stand alone.
+ */
+export const readSubmissionRowIds = async (
+  executor: DbExecutor,
+  id: string,
+): Promise<string[]> => {
+  const self = alias(priceSubmissions, 'self');
+  const rows = await executor
+    .select({ id: priceSubmissions.id })
+    .from(priceSubmissions)
+    .innerJoin(
+      self,
+      and(
+        eq(self.eventId, priceSubmissions.eventId),
+        eq(self.userId, priceSubmissions.userId),
+        eq(self.createdAt, priceSubmissions.createdAt),
+      ),
+    )
+    .where(
+      and(
+        eq(self.id, id),
+        isNull(self.disputedSubmissionId),
+        isNull(priceSubmissions.disputedSubmissionId),
+      ),
+    );
+  return [...new Set([id, ...rows.map((row) => row.id)])];
+};
+
+/**
  * Serializes price writers on one event, so each decides its drop on the
  * other's committed rows and one drop notifies once. FOR NO KEY UPDATE, not
  * FOR UPDATE: a concurrent foreign-key check's KEY SHARE lock (a dispute
  * inserting a counter) is left unblocked. Take it last (see LOCK ORDER).
- * Returns the event's price source, or undefined for a missing event.
+ * Returns the event's price source and its price scalar before this write's
+ * projection, or undefined for a missing event.
  */
 export const lockEventForPriceWrite = async (
   executor: DbExecutor,
   eventId: string,
 ) => {
   const [row] = await executor
-    .select({ priceSource: events.priceSource })
+    .select({
+      priceSource: events.priceSource,
+      ticketPriceMin: events.ticketPriceMin,
+    })
     .from(events)
     .where(eq(events.id, eventId))
     .for('no key update')
@@ -107,57 +149,72 @@ export const lockEventForPriceWrite = async (
   return row;
 };
 
-export interface TierPriceDropInput {
+export interface PriceDropInput {
   eventId: string;
-  /** The tier the write changed. */
-  tier: Tier;
   /** `readTouchedPriceRows` before the writes. */
   snapshot: readonly CurrentPriceRow[];
   /** Current rows read after the writes, under the event lock. */
   after: readonly CurrentPriceRow[];
   /** Every submission row this writer changed. */
   touchedIds: readonly string[];
+  /** `readSubmissionRowIds` for the row this write makes live. */
+  submissionIds: readonly string[];
+  /**
+   * `events.ticketPriceMin` before this write, from `lockEventForPriceWrite`.
+   * Lists show it when no tier is live, so it stands for the crawled price.
+   */
+  scalarBefore: string | null;
 }
 
 /**
- * A real price drop: the changed tier already had a headline and it fell,
- * and the event's cheapest headline fell with it. The old and new prices
- * carried out are the cheapest headline before and after, the price every
- * list surface shows.
+ * A real price drop (see THE RULE above): the displayed price after this write
+ * is below both the displayed price just before it and the displayed price
+ * before this submission's first tier landed. The old price carried out is
+ * the one fans saw just before.
  *
  * "Before" is the after-read with this writer's own rows put back as they
  * were: rows another writer committed in between are in both reads, so only
  * this writer's change is measured. Equal prices are a corroboration, not a
- * drop.
+ * drop. Once one of the submission's tiers is live, the scalar holds that
+ * tier's price, not the crawled one, so it is no baseline; with no other
+ * price on the event, nothing fires.
  */
-export const detectTierPriceDrop = ({
+export const detectPriceDrop = ({
   eventId,
-  tier,
   snapshot,
   after,
   touchedIds,
-}: TierPriceDropInput): PriceDrop | undefined => {
+  submissionIds,
+  scalarBefore,
+}: PriceDropInput): PriceDrop | undefined => {
   const touched = new Set(touchedIds);
   const before = [
     ...after.filter((row) => !touched.has(row.id)),
     ...snapshot.filter((row) => touched.has(row.id)),
   ];
-  const blocksBefore = blocksFromCurrentRows(before).get(eventId) ?? [];
-  const blocksAfter = blocksFromCurrentRows(after).get(eventId) ?? [];
+  const ownSubmission = new Set(submissionIds);
+  const submissionAlreadyLive = before.some((row) => ownSubmission.has(row.id));
+  const blocksOf = (rows: readonly CurrentPriceRow[]) =>
+    blocksFromCurrentRows(rows).get(eventId) ?? [];
 
-  const tierBefore = blocksBefore.find((block) => block.tier === tier)?.headline
-    ?.priceMin;
-  const tierAfter = blocksAfter.find((block) => block.tier === tier)?.headline
-    ?.priceMin;
-  if (tierBefore === undefined || tierAfter === undefined) return undefined;
-  if (!isStrictlyLowerNumeric(tierAfter, tierBefore)) return undefined;
-
-  const lowestBefore = lowestHeadline(blocksBefore)?.priceMin;
-  const lowestAfter = lowestHeadline(blocksAfter)?.priceMin;
-  if (lowestBefore === undefined || lowestAfter === undefined) return undefined;
-  if (!isStrictlyLowerNumeric(lowestAfter, lowestBefore)) return undefined;
-
-  return { eventId, oldPriceMin: lowestBefore, newPriceMin: lowestAfter };
+  const shownBefore = resolveDisplayPrice(blocksOf(before), scalarBefore);
+  const shownBeforeSubmission = resolveDisplayPrice(
+    blocksOf(before.filter((row) => !ownSubmission.has(row.id))),
+    submissionAlreadyLive ? null : scalarBefore,
+  );
+  const shownAfter = resolveDisplayPrice(blocksOf(after), null);
+  if (
+    shownBefore === null ||
+    shownBeforeSubmission === null ||
+    shownAfter === null
+  ) {
+    return undefined;
+  }
+  if (!isStrictlyLowerNumeric(shownAfter, shownBefore)) return undefined;
+  if (!isStrictlyLowerNumeric(shownAfter, shownBeforeSubmission)) {
+    return undefined;
+  }
+  return { eventId, oldPriceMin: shownBefore, newPriceMin: shownAfter };
 };
 
 // Fan out watch.pricedrop to status='watching' users. Call AFTER the price

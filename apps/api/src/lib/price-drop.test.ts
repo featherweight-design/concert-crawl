@@ -16,6 +16,7 @@ vi.mock('@concert-crawl/db', () => ({
   db: { name: 'db' },
   events: { name: 'events' },
   notifications: { name: 'notifications' },
+  priceSubmissions: { name: 'priceSubmissions' },
   userEvents: { name: 'userEvents' },
   venues: { name: 'venues' },
 }));
@@ -23,7 +24,7 @@ vi.mock('@concert-crawl/db', () => ({
 import type { Tier } from '@concert-crawl/types';
 import type { CurrentPriceRow } from './price-aggregation/build-price-by-tier.js';
 import {
-  detectTierPriceDrop,
+  detectPriceDrop,
   fanoutPriceDrop,
   isStrictlyLowerNumeric,
 } from './price-drop.js';
@@ -65,47 +66,133 @@ describe('isStrictlyLowerNumeric', () => {
   });
 });
 
-describe('detectTierPriceDrop', () => {
+describe('detectPriceDrop', () => {
+  const base = { eventId: 'evt', scalarBefore: null };
+
   // Hugh, 2026-11-30 (Noga Erez): one submission's three tiers approved
-  // highest first. Each approval adds a tier, so none is a drop, even the
-  // last, which is the cheapest price on the event.
-  it('is never a drop when approving tiers high first, then low', () => {
+  // highest first. One submission adding tiers is never a drop.
+  it('is never a drop when one submission is approved high first, then low', () => {
     const vip = row('vip', 'VIP', '120.00');
     const reserved = row('res', 'Reserved', '80.00');
     const ga = row('ga', 'GA', '45.00');
+    const submissionIds = ['vip', 'res', 'ga'];
 
     expect(
-      detectTierPriceDrop({
-        eventId: 'evt',
-        tier: 'Reserved',
-        snapshot: [vip],
-        after: [vip, reserved],
-        touchedIds: ['res'],
+      detectPriceDrop({
+        ...base,
+        snapshot: [],
+        after: [vip],
+        touchedIds: ['vip'],
+        submissionIds,
       }),
     ).toBeUndefined();
     expect(
-      detectTierPriceDrop({
-        eventId: 'evt',
-        tier: 'GA',
-        snapshot: [vip, reserved],
+      detectPriceDrop({
+        ...base,
+        snapshot: [],
+        after: [vip, reserved],
+        touchedIds: ['res'],
+        submissionIds,
+      }),
+    ).toBeUndefined();
+    expect(
+      detectPriceDrop({
+        ...base,
+        snapshot: [],
         after: [vip, reserved, ga],
         touchedIds: ['ga'],
+        submissionIds,
       }),
     ).toBeUndefined();
   });
 
-  it('is a drop when a tier that had a price gets a lower one and leads', () => {
+  it('ignores the scalar once a tier of the same submission is live', () => {
+    // Crawled $60, then this submission's VIP at $120 was approved, which
+    // wrote $120 into the scalar. The crawled price is gone, so GA at $45 has
+    // no baseline and does not fire: a known gap, pinned on purpose
+    // (orchestrator ruling, 2026-11-30).
+    expect(
+      detectPriceDrop({
+        eventId: 'evt',
+        scalarBefore: '120.00',
+        snapshot: [],
+        after: [row('vip', 'VIP', '120.00'), row('ga', 'GA', '45.00')],
+        touchedIds: ['ga'],
+        submissionIds: ['vip', 'ga'],
+      }),
+    ).toBeUndefined();
+  });
+
+  it('measures one submission against what was shown before it landed', () => {
+    // Lawn at 50 was on the list; a submission's VIP then GA land. GA at 45
+    // undercuts the 50 fans saw, so it is a drop.
+    const lawn = { ...row('lawn', 'Lawn', '50.00'), userId: 'user_2' };
     const vip = row('vip', 'VIP', '120.00');
-    const oldGa = row('ga1', 'GA', '45.00');
-    const newGa = row('ga2', 'GA', '35.00');
+    const ga = row('ga', 'GA', '45.00');
 
     expect(
-      detectTierPriceDrop({
+      detectPriceDrop({
+        ...base,
+        snapshot: [],
+        after: [lawn, vip, ga],
+        touchedIds: ['ga'],
+        submissionIds: ['vip', 'ga'],
+      }),
+    ).toEqual({ eventId: 'evt', oldPriceMin: '50.00', newPriceMin: '45.00' });
+  });
+
+  it('is a drop when a first community price undercuts the crawled price', () => {
+    expect(
+      detectPriceDrop({
         eventId: 'evt',
-        tier: 'GA',
-        snapshot: [vip, oldGa],
-        after: [vip, oldGa, newGa],
-        touchedIds: ['ga2'],
+        scalarBefore: '60.00',
+        snapshot: [],
+        after: [row('ga', 'GA', '45.00')],
+        touchedIds: ['ga'],
+        submissionIds: ['ga'],
+      }),
+    ).toEqual({ eventId: 'evt', oldPriceMin: '60.00', newPriceMin: '45.00' });
+  });
+
+  it('is not a drop when the first community price matches or tops the crawled price', () => {
+    for (const price of ['60', '75.00']) {
+      expect(
+        detectPriceDrop({
+          eventId: 'evt',
+          scalarBefore: '60.00',
+          snapshot: [],
+          after: [row('ga', 'GA', price)],
+          touchedIds: ['ga'],
+          submissionIds: ['ga'],
+        }),
+      ).toBeUndefined();
+    }
+  });
+
+  it('is not a drop for the first price on an event with no price', () => {
+    expect(
+      detectPriceDrop({
+        ...base,
+        snapshot: [],
+        after: [row('ga', 'GA', '45.00')],
+        touchedIds: ['ga'],
+        submissionIds: ['ga'],
+      }),
+    ).toBeUndefined();
+  });
+
+  it('is a drop when a later submission lowers the cheapest price', () => {
+    const vip = row('vip', 'VIP', '120.00');
+    const oldGa = row('ga1', 'GA', '45.00');
+    const lawn = { ...row('lawn', 'Lawn', '35.00'), userId: 'user_2' };
+
+    expect(
+      detectPriceDrop({
+        ...base,
+        snapshot: [],
+        after: [vip, oldGa, lawn],
+        touchedIds: ['lawn'],
+        submissionIds: ['lawn'],
       }),
     ).toEqual({ eventId: 'evt', oldPriceMin: '45.00', newPriceMin: '35.00' });
   });
@@ -115,62 +202,60 @@ describe('detectTierPriceDrop', () => {
     const counter = row('counter', 'GA', '30.00');
 
     expect(
-      detectTierPriceDrop({
-        eventId: 'evt',
-        tier: 'GA',
+      detectPriceDrop({
+        ...base,
         snapshot: [parent],
         after: [counter],
         touchedIds: ['parent', 'counter'],
+        submissionIds: ['counter'],
       }),
     ).toEqual({ eventId: 'evt', oldPriceMin: '45.00', newPriceMin: '30.00' });
   });
 
-  it('is not a drop when the tier fell but the cheapest price did not', () => {
+  it('is not a drop when a tier fell but the cheapest price did not', () => {
     const ga = row('ga', 'GA', '45.00');
     const oldVip = row('vip1', 'VIP', '120.00');
     const newVip = row('vip2', 'VIP', '100.00');
 
     expect(
-      detectTierPriceDrop({
-        eventId: 'evt',
-        tier: 'VIP',
-        snapshot: [ga, oldVip],
+      detectPriceDrop({
+        ...base,
+        snapshot: [],
         after: [ga, oldVip, newVip],
         touchedIds: ['vip2'],
+        submissionIds: ['vip2'],
       }),
     ).toBeUndefined();
   });
 
-  it('is not a drop for an equal or higher price in the same tier', () => {
+  it('is not a drop for an equal cheapest price', () => {
     const ga = row('ga1', 'GA', '45.00');
 
-    for (const price of ['45', '50.00']) {
-      expect(
-        detectTierPriceDrop({
-          eventId: 'evt',
-          tier: 'GA',
-          snapshot: [ga],
-          after: [ga, row('ga2', 'GA', price)],
-          touchedIds: ['ga2'],
-        }),
-      ).toBeUndefined();
-    }
+    expect(
+      detectPriceDrop({
+        ...base,
+        snapshot: [],
+        after: [ga, row('lawn', 'Lawn', '45')],
+        touchedIds: ['lawn'],
+        submissionIds: ['lawn'],
+      }),
+    ).toBeUndefined();
   });
 
   it('measures only its own rows when another writer committed in between', () => {
-    // Another tier landed between this writer's snapshot and its re-read;
-    // it is in both "before" and "after", so it is not this write's change.
+    // Lawn landed between this writer's snapshot and its re-read; it is in
+    // both "before" and "after", so it is not this write's change.
     const ga = row('ga', 'GA', '45.00');
-    const lawn = row('lawn', 'Lawn', '25.00');
+    const lawn = { ...row('lawn', 'Lawn', '25.00'), userId: 'user_2' };
     const vip = row('vip', 'VIP', '120.00');
 
     expect(
-      detectTierPriceDrop({
-        eventId: 'evt',
-        tier: 'VIP',
-        snapshot: [ga],
+      detectPriceDrop({
+        ...base,
+        snapshot: [],
         after: [ga, lawn, vip],
         touchedIds: ['vip'],
+        submissionIds: ['vip'],
       }),
     ).toBeUndefined();
   });
