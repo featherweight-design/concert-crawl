@@ -1,0 +1,27 @@
+{
+  "feature": "B+ addendum 14 \u00b7 3g no-handle profile",
+  "note": "Plan: docs/superpowers/plans/2026-11-29-bplus-addendum-14.md (PR 3 of 7). Boards: addendum-14/screens/07-profile-no-handle (profile-no-handle-m, profile-no-handle-d). One row: /me for an account with no handle, where the avatar wears the neutral ring, the banner stripes are muted and the second line is Pick a handle. Needs a handle-less account on a database the lane owns. Behaviour is the probe's job: apps/e2e/probes/profile-no-handle-card.mjs. /me re-applies the account's saved theme over cc-theme, so the committed sheet is Electric alone (the audit account's theme on the lane DB); Light and Pulse were photographed by setting that account's saved theme on the lane DB first.",
+  "rows": [
+    {
+      "id": "me-no-handle",
+      "label": "/me: no handle, neutral card",
+      "steps": [
+        {
+          "goto": "/me",
+          "wait": "[data-testid=\"profile-banner\"]:visible",
+          "settle": 1500
+        }
+      ]
+    }
+  ],
+  "themes": [
+    {
+      "label": "electric",
+      "dataTheme": "electric",
+      "storage": {
+        "cc-theme": "electric"
+      },
+      "colorScheme": "dark"
+    }
+  ]
+}
