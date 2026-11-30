@@ -266,15 +266,19 @@ priceSubmissionConfirmsRouter.post(
 
           // A drop is the displayed price falling, never one submission's
           // tiers against each other (see lib/price-drop.ts). A promoted
-          // update replaces its parent, so both rows changed.
-          drop = detectPriceDrop({
-            eventId,
-            snapshot: priceRowsBefore,
-            after: await readEventPriceRows(tx, eventId),
-            touchedIds,
-            submissionIds: await readSubmissionRowIds(tx, submissionId),
-            scalarBefore: lockedEvent?.ticketPriceMin ?? null,
-          });
+          // update replaces its parent, so both rows changed. Without the
+          // snapshot (`promotes` disagreeing with the UPDATE), "before" can't
+          // be rebuilt, so a missed drop is preferred to a false one.
+          drop = promotes
+            ? detectPriceDrop({
+                eventId,
+                snapshot: priceRowsBefore,
+                after: await readEventPriceRows(tx, eventId),
+                touchedIds,
+                submissionIds: await readSubmissionRowIds(tx, submissionId),
+                scalarBefore: lockedEvent?.ticketPriceMin ?? null,
+              })
+            : undefined;
 
           // The promotion is the system's act, so it is audited as one. Only
           // the confirm that flips the row from pending is the promotion.
