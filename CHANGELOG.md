@@ -1,3 +1,10 @@
+## [1.604.2](https://github.com/featherweight-design/concert-crawl/compare/v1.604.1...v1.604.2) (2026-11-30)
+
+
+### Bug Fixes
+
+* **admin:** the timeout recovery reads the night's whole manual list ([ebe5653](https://github.com/featherweight-design/concert-crawl/commit/ebe5653a25621a7a4285fed78c0b3ee23d111929))
+
 ## [1.604.1](https://github.com/featherweight-design/concert-crawl/compare/v1.604.0...v1.604.1) (2026-11-30)
 
 
