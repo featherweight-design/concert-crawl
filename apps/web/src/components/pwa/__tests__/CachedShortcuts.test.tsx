@@ -35,7 +35,7 @@ describe('CachedShortcuts', () => {
             artist: 'Jonah Kagen',
             genre: ['folk'],
             showTime: '20:00:00',
-            ticketPriceMin: '22.00',
+            headlinePrice: '22.00',
           },
         ]}
         venues={[]}
@@ -49,14 +49,19 @@ describe('CachedShortcuts', () => {
     );
   });
 
-  it('prefers the cheapest tier to the last-written scalar', () => {
-    render(
-      <CachedShortcuts
-        events={[{ ...base, ticketPriceMin: '95.00', headlinePrice: '25.00' }]}
-        venues={[]}
-      />,
-    );
+  it('shows the cheapest tier, never the last-written scalar', () => {
+    // A row cached before the field was dropped may still carry the scalar.
+    const stale = { ...base, ticketPriceMin: '95.00', headlinePrice: '25.00' };
+    render(<CachedShortcuts events={[stale]} venues={[]} />);
     expect(screen.getByText('$25')).toBeTruthy();
+    expect(screen.queryByText('$95')).toBeNull();
+  });
+
+  it('shows tba, not the scalar, for a row with only ticketPriceMin', () => {
+    const scalarOnly = { ...base, ticketPriceMin: '95.00' };
+    render(<CachedShortcuts events={[scalarOnly]} venues={[]} />);
+    expect(screen.getByText('tba')).toBeTruthy();
+    expect(screen.queryByText('$95')).toBeNull();
   });
 
   it('shows tba for a row with no price, and the title when no artist was cached', () => {
