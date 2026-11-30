@@ -2,7 +2,10 @@ import { Hono } from 'hono';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 // Counts the JWT verifications Clerk's middleware would make.
-const verify = vi.hoisted(() => ({ calls: 0 }));
+const verify = vi.hoisted(() => ({
+  calls: 0,
+  userId: null as string | null,
+}));
 
 vi.mock('@hono/clerk-auth', () => ({
   clerkMiddleware:
@@ -12,17 +15,19 @@ vi.mock('@hono/clerk-auth', () => ({
       next: () => Promise<void>,
     ) => {
       verify.calls += 1;
-      // Signed out is still an object, exactly as the real middleware sets it.
-      ctx.set('clerkAuth', { userId: null });
+      // Signed out is still an object, exactly as the real middleware sets it
+      // (@hono/clerk-auth 2.x: `c.set("clerkAuth", requestState.toAuth())`).
+      ctx.set('clerkAuth', { userId: verify.userId });
       await next();
     },
-  getAuth: () => null,
+  getAuth: (ctx: { get: (key: string) => unknown }) => ctx.get('clerkAuth'),
 }));
 
-import { clerkAuth } from './auth.js';
+import { clerkAuth, getAuthOptional } from './auth.js';
 
 beforeEach(() => {
   verify.calls = 0;
+  verify.userId = null;
 });
 
 // Lane 9d finding 5: four routers share /v1/me and two share /v1/users, each
@@ -47,6 +52,24 @@ describe('clerkAuth', () => {
     const res = await app.request('/v1/me/onboarded', { method: 'POST' });
 
     expect(await res.text()).toBe('onboarded');
+    expect(verify.calls).toBe(1);
+  });
+
+  it('carries a signed-in first verify to the later routers', async () => {
+    verify.userId = 'user_1';
+    const first = new Hono();
+    first.use('*', clerkAuth);
+    first.get('/push', (ctx) => ctx.text('push'));
+    const second = new Hono();
+    second.use('*', clerkAuth);
+    second.get('/invite', (ctx) =>
+      ctx.text(getAuthOptional(ctx)?.userId ?? 'signed out'),
+    );
+    const app = new Hono().route('/v1/me', first).route('/v1/me', second);
+
+    const res = await app.request('/v1/me/invite');
+
+    expect(await res.text()).toBe('user_1');
     expect(verify.calls).toBe(1);
   });
 

@@ -1324,21 +1324,28 @@ describe('proxy — a new account owes the tour (onboarding required)', () => {
 
   // Lane 9d finding 3: a client-side navigation's RSC fetch, and the admin
   // console, are never answered with the tour.
-  it('never redirects an RSC fetch, by header or by query', async () => {
+  it('never redirects an RSC fetch', async () => {
     const { middlewareHandler } = await import('./proxy');
-    const requests = [
-      new NextRequest('http://localhost/events', {
+    const result = await middlewareHandler(
+      signedIn({ created_at: NEW }),
+      new NextRequest('http://localhost/events?_rsc=abc12', {
         headers: { rsc: '1', 'sec-fetch-dest': 'empty' },
       }),
-      new NextRequest('http://localhost/events?_rsc=abc12'),
-    ];
-    for (const req of requests) {
-      const result = await middlewareHandler(
-        signedIn({ created_at: NEW }),
-        req,
-      );
-      expect(result).toBeUndefined();
-    }
+    );
+    expect(result).toBeUndefined();
+  });
+
+  // The `_rsc` query alone is not an RSC fetch: anyone can type it onto a URL,
+  // and the page load that follows must still go to the tour.
+  it('still sends a page load carrying only the _rsc query to the tour', async () => {
+    const { middlewareHandler } = await import('./proxy');
+    const result = await middlewareHandler(
+      signedIn({ created_at: NEW }),
+      new NextRequest('http://localhost/events?_rsc=abc12', {
+        headers: { 'sec-fetch-dest': 'document' },
+      }),
+    );
+    expect(result?.headers.get('location')).toContain('/onboarding');
   });
 
   it('never sends an admin route to the tour', async () => {
