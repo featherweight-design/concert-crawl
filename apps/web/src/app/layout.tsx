@@ -19,6 +19,8 @@ import { siteOrigin } from '@/lib/share/site-origin';
 import { BRAND_PAPER } from '@/lib/definitions/brand';
 import { startupImageLinks } from '@/lib/pwa/startup-images';
 import { LAUNCH_DETECT } from '@/lib/pwa/launch';
+import { adminEnvironment } from '@/lib/admin/environment';
+import { CopyEditorMount } from '@/components/admin/copy-editor/CopyEditorMount';
 
 const inter = Inter({
   subsets: ['latin'],
@@ -156,7 +158,13 @@ export default function RootLayout({ children }: RootLayoutProps) {
           <ServiceWorkerRegistration />
           <QueryProvider>
             <PostHogProvider>
-              <ThemeProvider>{children}</ThemeProvider>
+              <ThemeProvider>
+                {adminEnvironment() === 'staging' ? (
+                  <CopyEditorMount>{children}</CopyEditorMount>
+                ) : (
+                  children
+                )}
+              </ThemeProvider>
             </PostHogProvider>
           </QueryProvider>
           <Toaster position="bottom-center" richColors />

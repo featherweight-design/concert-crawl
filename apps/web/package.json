@@ -40,6 +40,7 @@
   },
   "devDependencies": {
     "@concert-crawl/config": "workspace:*",
+    "@fwd-stack/copy-editor": "github:featherweight-design/fwd-stack#copy-editor-v0.1.0&path:/packages/copy-editor",
     "@fwd-stack/eslint-config": "github:featherweight-design/fwd-stack#path:/packages/eslint-config",
     "@tailwindcss/postcss": "^4.3.5",
     "@testing-library/jest-dom": "^7.0.1",
