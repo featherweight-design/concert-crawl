@@ -746,7 +746,10 @@ export function PhoneFilterSheet({
               </div>
             ) : (
               <div
-                className="flex flex-wrap gap-x-[7px] gap-y-[7px] pt-[18px]"
+                // The bottom 7px holds the last row's tap area (each chip's
+                // ::before reaches 7px past it); without it the body scrolls
+                // by that much and the fade shows over a list that fits.
+                className="flex flex-wrap gap-x-[7px] gap-y-[7px] pt-[18px] pb-[7px]"
                 data-testid="vibe-full-list"
               >
                 {VIBE_ORDER.map((genre) => (

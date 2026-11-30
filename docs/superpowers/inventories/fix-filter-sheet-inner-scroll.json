@@ -1,0 +1,68 @@
+{
+  "feature": "Filters sheet (phone) · the full Vibe list lays out at full height with no scroll (Hugh's bug report, 2026-11-30)",
+  "note": "Phone only: the sheet is hidden from lg up, where Vibe is a popover (not drawn here and untouched). Rows show the sheet's main view, the full Vibe list and the full Where list at 320 and 390. The probe apps/e2e/probes/filter-sheet-no-inner-scroll.mjs measures the scroll: the Vibe body has scrollHeight equal to clientHeight and no second scroller sits inside any view.",
+  "widths": [
+    { "label": "phone-320", "width": 320, "height": 640, "touch": true },
+    { "label": "phone", "width": 390, "height": 844, "touch": true }
+  ],
+  "rows": [
+    {
+      "id": "sheet-main",
+      "label": "Filters sheet, main view",
+      "steps": [
+        {
+          "goto": "/events",
+          "wait": "[data-testid=\"event-row\"] >> nth=0",
+          "settle": 1500
+        },
+        {
+          "click": "[data-testid=\"filters-button\"]",
+          "wait": "[data-testid=\"filter-sheet-body\"]",
+          "settle": 600
+        }
+      ]
+    },
+    {
+      "id": "sheet-vibe",
+      "label": "Filters sheet, full Vibe list",
+      "steps": [
+        {
+          "goto": "/events",
+          "wait": "[data-testid=\"event-row\"] >> nth=0",
+          "settle": 1500
+        },
+        {
+          "click": "[data-testid=\"filters-button\"]",
+          "wait": "[data-testid=\"filter-sheet-body\"]",
+          "settle": 600
+        },
+        {
+          "click": "[data-testid=\"filter-sheet-all-vibe\"]",
+          "wait": "[data-testid=\"vibe-full-list\"]",
+          "settle": 600
+        }
+      ]
+    },
+    {
+      "id": "sheet-where",
+      "label": "Filters sheet, full Where list",
+      "steps": [
+        {
+          "goto": "/events",
+          "wait": "[data-testid=\"event-row\"] >> nth=0",
+          "settle": 1500
+        },
+        {
+          "click": "[data-testid=\"filters-button\"]",
+          "wait": "[data-testid=\"filter-sheet-body\"]",
+          "settle": 600
+        },
+        {
+          "click": "[data-testid=\"filter-sheet-all-where\"]",
+          "wait": "[data-testid=\"venue-option\"] >> nth=0",
+          "settle": 600
+        }
+      ]
+    }
+  ]
+}
