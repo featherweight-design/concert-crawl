@@ -114,7 +114,7 @@ export function MergeCompareCard({
         ...(kept
           ? gradientBorder('var(--surface-2)')
           : {
-              background: 'var(--surface)',
+              background: 'var(--surface-1)',
               border: '1px solid var(--border)',
             }),
         cursor: disabled ? 'default' : 'pointer',

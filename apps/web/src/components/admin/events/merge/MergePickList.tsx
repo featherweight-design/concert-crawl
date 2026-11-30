@@ -53,7 +53,7 @@ const ROW: CSSProperties = {
   width: '100%',
   padding: 12,
   borderRadius: 12,
-  background: 'var(--surface)',
+  background: 'var(--surface-1)',
   border: '1px solid var(--border)',
   color: 'var(--fg)',
   font: 'inherit',
