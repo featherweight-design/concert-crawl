@@ -1,3 +1,19 @@
+# [1.599.0](https://github.com/featherweight-design/concert-crawl/compare/v1.598.0...v1.599.0) (2026-11-30)
+
+
+### Bug Fixes
+
+* **api:** the last five public reads join the public read limits ([33addb3](https://github.com/featherweight-design/concert-crawl/commit/33addb34d311a188cc54fd41b9b750a221e57376))
+* **emails:** artist photo stands in for a non-https event image ([93918ba](https://github.com/featherweight-design/concert-crawl/commit/93918baf78abe8a4fbb1abe56c331f177b7f71fe))
+* **emails:** review fixes for the v2 digest ([0c15c4a](https://github.com/featherweight-design/concert-crawl/commit/0c15c4ae2ec3ea027979998e187a6023c0cc3fdb))
+* **web:** allowlist the stored theme and follow the system when storage is blocked ([f98de28](https://github.com/featherweight-design/concert-crawl/commit/f98de28cc90189853ee9e0b91531aba09b469711))
+
+
+### Features
+
+* **emails:** v2 shell, Light and Electric palette, digest restyle ([2f7e525](https://github.com/featherweight-design/concert-crawl/commit/2f7e5255f488a3caee447a46ca2d8f6070f04083))
+* **web:** add venue step 4, the guide ([d537420](https://github.com/featherweight-design/concert-crawl/commit/d537420d67170cca826b26925736cbe5330a5856))
+
 ## [1.597.1](https://github.com/featherweight-design/concert-crawl/compare/v1.597.0...v1.597.1) (2026-11-30)
 
 
