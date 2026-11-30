@@ -55,7 +55,7 @@ describe('requireFlag', () => {
     );
   });
 
-  // The gate runs before the router's clerkMiddleware, so it has to find out who
+  // The gate runs before the router's clerkAuth, so it has to find out who
   // is asking itself when the flag is at Me or Beta rather than Everyone.
   it('asks again with the viewer when the flag is not on for everyone', async () => {
     auth.current = {
