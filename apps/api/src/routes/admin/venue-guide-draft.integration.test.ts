@@ -387,7 +387,7 @@ describe('admin guide drafting (3d-2)', () => {
     expect(await testDb.select().from(venueGuideDraftProgress)).toEqual([]);
   });
 
-  it('clears the row when the draft fails, and sweeps one a dead call left', async () => {
+  it('clears the row when the draft fails, and the next draft sweeps one a dead call left', async () => {
     const venue = await seedVenue({ websiteUrl: 'https://dazzledenver.com' });
     mockReadPages.mockResolvedValue(twoPages);
     mockCreate.mockRejectedValueOnce(new Error('overloaded'));
@@ -400,9 +400,23 @@ describe('admin guide drafting (3d-2)', () => {
       attempts: [{ url: FAQ, status: 'read' }],
       updatedAt: new Date(Date.now() - 11 * 60_000),
     });
+    // A read never sweeps: it finds the old run's row only by its own run id.
     expect(
-      (await (await progress(venue.id, 'run-dead')).json()).data.sources,
+      (await (await progress(venue.id, 'run-other')).json()).data.sources,
     ).toBeNull();
+    // The next draft's first write sweeps the dead call's row.
+    mockReadPages.mockImplementationOnce(
+      async (
+        _url: string,
+        _delay: number,
+        onAttempt: (a: GuidePagesResult['attempts']) => Promise<void>,
+      ) => {
+        await onAttempt(twoPages.attempts);
+        return twoPages;
+      },
+    );
+    mockCreate.mockRejectedValueOnce(new Error('overloaded'));
+    expect((await draft(venue.id, 'run-3')).status).toBe(503);
     expect(await testDb.select().from(venueGuideDraftProgress)).toEqual([]);
   });
 
