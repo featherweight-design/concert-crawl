@@ -17,8 +17,8 @@ interface CustomNeonHeroProps {
 
 /**
  * The venue page hero for a venue whose glyph is its own (not one of the drawn
- * 21): the glyph in neon, one colour per stroke from `CUSTOM_NEON`, over the
- * backdrop for its setting. The Icon step previews it before the glyph is
+ * 21): the glyph in neon, in the palette of the backdrop it hangs
+ * in (`CUSTOM_NEON[setting]`). The Icon step previews it before the glyph is
  * saved. Fills its positioned parent. Decorative.
  */
 export function CustomNeonHero({
@@ -29,7 +29,7 @@ export function CustomNeonHero({
   const uid = useId().replace(/:/g, '');
   const glowId = `cn${uid}f`;
   const checked = useMemo(() => validateGlyphSvg(glyphSvg), [glyphSvg]);
-  const { ground, from, to, halo } = CUSTOM_NEON;
+  const { ground, from, to, halo } = CUSTOM_NEON[setting];
   return (
     <div
       aria-hidden="true"
@@ -100,7 +100,7 @@ export function CustomNeonHero({
               strokeLinejoin="round"
             >
               {checked.shapes.map((shape, i) => (
-                <g key={i} stroke={customStrokeColour(i)}>
+                <g key={i} stroke={customStrokeColour(setting, i)}>
                   <CustomShape shape={shape} />
                 </g>
               ))}

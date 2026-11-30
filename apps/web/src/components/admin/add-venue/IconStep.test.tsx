@@ -41,6 +41,16 @@ beforeEach(() => {
 afterEach(cleanup);
 
 describe('IconStep', () => {
+  it('says the hero setting is the Street default when Basics has no type', () => {
+    render(<Harness capacity="" />);
+    expect(screen.getByText(COPY.hero.fromDefault)).toBeTruthy();
+    expect(
+      screen
+        .getByTestId('add-venue-icon-setting-street')
+        .getAttribute('aria-checked'),
+    ).toBe('true');
+  });
+
   it('drafts, lists the drafts and previews the hero on the guessed setting', async () => {
     mockDraft.mockResolvedValue({
       ok: true,
@@ -61,7 +71,9 @@ describe('IconStep', () => {
         .getAttribute('aria-checked'),
     ).toBe('true');
     expect(screen.getByTestId('add-venue-icon-hero')).toBeTruthy();
+    expect(screen.getByText(COPY.hero.fromBasics)).toBeTruthy();
     fireEvent.click(screen.getByTestId('add-venue-icon-setting-arena'));
+    expect(screen.queryByText(COPY.hero.fromBasics)).toBeNull();
     expect(
       screen
         .getByTestId('add-venue-icon-setting-arena')
