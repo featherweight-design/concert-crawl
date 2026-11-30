@@ -19,8 +19,11 @@ import { describe, expect, it } from 'vitest';
 const SRC = join(import.meta.dirname, '..', '..', '..');
 const APP = join(SRC, 'app');
 
-/** Literals that are not links. Each names why. (None today.) */
-const NOT_LINKS = new Set<string>([]);
+/** Literals that are not links. Each names why. */
+const NOT_LINKS = new Set<string>([
+  // proxy.ts: a route-matcher pattern for every admin sub-path, not a link.
+  '/admin/(.*)',
+]);
 
 const DYNAMIC = ':param';
 
