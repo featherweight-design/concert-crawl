@@ -56,6 +56,7 @@ import type { DigestEmailShow } from '../emails/types.js';
 import { MAX_FEATURED_SHOWS } from '../emails/templates/spotify-digest.js';
 import { sendTransactionalEmail } from '../lib/email.js';
 import { servableArtistPhotoUrl } from '../lib/artist-photo.js';
+import { venueIsActive } from '../lib/venue-visibility.js';
 import {
   billsAnyCanonicalName,
   displayHeadliner,
@@ -176,6 +177,9 @@ const windowFilter = (windowStart: string, windowEnd: string) =>
     lte(events.date, windowEnd),
     eq(events.status, 'upcoming'),
     eq(events.hiddenFromConsumer, false),
+    // The event page 404s a show at an inactive venue, so a digest row there
+    // links to nothing. Both callers join venues.
+    venueIsActive(),
   );
 
 // Rewrites each row's price to the cheapest tier. events.ticketPriceMin holds

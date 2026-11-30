@@ -117,6 +117,7 @@ const loadEventContext = async (
       title: deps.events.title,
       artist: deps.events.artist,
       venueName: deps.venues.name,
+      venueActive: deps.venues.active,
       date: deps.events.date,
     })
     .from(deps.events)
@@ -125,6 +126,9 @@ const loadEventContext = async (
     .limit(1);
 
   if (!row) return null;
+  // An inactive venue's show 404s on its event page, so a watcher notification
+  // about it would link to nothing. A missing venue row is not inactive.
+  if (row.venueActive === false) return null;
   return {
     title: row.title,
     artist: row.artist,
