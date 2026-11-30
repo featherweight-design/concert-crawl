@@ -4,6 +4,7 @@ import { createClerkClient } from '@clerk/backend';
 import * as Sentry from '@sentry/hono/node';
 import { db, emailSendLog, emailTemplateConfig } from '@concert-crawl/db';
 import { getTemplateRenderer } from '../emails/registry.js';
+import { renderInviteCode } from '../emails/templates/invite-code.js';
 import type {
   EmailTemplateVars,
   LiveEmailTemplateKey,
@@ -26,6 +27,16 @@ const ADMIN_EMAIL_FROM = 'Concert Crawl Alerts <alerts@concertcrawl.app>';
 const TRANSACTIONAL_EMAIL_FROM = 'Concert Crawl <hello@concertcrawl.app>';
 const TRANSACTIONAL_REPLY_TO = 'support@concertcrawl.app';
 const INVITE_EMAIL_FROM = 'Concert Crawl <noreply@concertcrawl.app>';
+
+/**
+ * Where replies to the digest and the invite go. EMAIL_REPLY_TO (optional)
+ * overrides; unset, the digest keeps support@ and the invite sets no Reply-To,
+ * as before. Alerts never take it: they go to admins.
+ */
+const emailReplyTo = (): string | undefined => {
+  const configured = process.env.EMAIL_REPLY_TO?.trim();
+  return configured ? configured : undefined;
+};
 
 function testEmailFrom(category: TestEmailFromCategory): string {
   if (category === 'transactional') return TRANSACTIONAL_EMAIL_FROM;
@@ -291,7 +302,7 @@ export async function sendTransactionalEmail<
     const resend = new Resend(apiKey);
     const response = await resend.emails.send({
       from: TRANSACTIONAL_EMAIL_FROM,
-      replyTo: TRANSACTIONAL_REPLY_TO,
+      replyTo: emailReplyTo() ?? TRANSACTIONAL_REPLY_TO,
       to: recipient,
       subject: rendered.subject,
       html: rendered.html,
@@ -410,8 +421,8 @@ export async function sendTestEmail(
       to: adminEmail,
       subject: testEmailSubject(built.subject),
       text: built.text,
-      // Omit html entirely for text-only samples (e.g. invite_code) — sending
-      // the plain text as html collapses whitespace/newlines in many clients.
+      // Omit html entirely for a text-only sample: sending the plain text as
+      // html collapses whitespace/newlines in many clients.
       ...(built.html.trim() === '' ? {} : { html: built.html }),
     });
 
@@ -456,6 +467,7 @@ export type InviteEmailOutcome = 'sent' | 'refused' | 'failed';
 export async function sendInviteCodeEmail(
   recipientEmail: string,
   code: string,
+  expiresAt: Date | null,
   ip: string,
 ): Promise<InviteEmailOutcome> {
   const apiKey = process.env.RESEND_API_KEY;
@@ -488,17 +500,19 @@ export async function sendInviteCodeEmail(
     const resend = new Resend(apiKey);
     let response: Awaited<ReturnType<typeof resend.emails.send>>;
     try {
+      const rendered = renderInviteCode({
+        code,
+        email: recipientEmail,
+        expiresAt,
+      });
+      const replyTo = emailReplyTo();
       response = await resend.emails.send({
         from: INVITE_EMAIL_FROM,
+        ...(replyTo ? { replyTo } : {}),
         to: recipientEmail,
-        subject: "You're invited to Concert Crawl",
-        text: [
-          "You've been invited to join Concert Crawl — Denver's live music calendar.",
-          '',
-          `Your invite code: ${code}`,
-          '',
-          'Use it at: https://concertcrawl.app/auth/code',
-        ].join('\n'),
+        subject: rendered.subject,
+        html: rendered.html,
+        text: rendered.text,
       });
     } catch (err) {
       await unsent();

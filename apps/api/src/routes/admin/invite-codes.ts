@@ -561,6 +561,7 @@ inviteCodesAdminRouter.post(
       const email = await sendInviteCodeEmail(
         recipientEmail,
         code.code,
+        code.expiresAt,
         clientIp(ctx),
       );
       return ctx.json({ success: true, data: code, email }, 201);

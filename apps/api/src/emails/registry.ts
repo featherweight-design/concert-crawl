@@ -1,24 +1,27 @@
 // apps/api/src/emails/registry.ts
 //
 // Typed template registry (eng infra spec Part 2 §4.2). Only templates with a
-// live sender are registered; the billing and lifecycle set was retired
+// live sender are registered (the digest, and the invite, which sends outside
+// the per-user log); the billing and lifecycle set was retired
 // 2026-11-10 with the go-free ruling. The send pipeline treats an unregistered
 // key as log-and-skip WITHOUT consuming the dedupe key.
 
+import { renderInviteCode } from './templates/invite-code.js';
 import { renderSpotifyDigest } from './templates/spotify-digest.js';
 import type {
   EmailTemplateVars,
-  LiveEmailTemplateKey,
+  RegisteredEmailTemplateKey,
   TemplateRenderer,
 } from './types.js';
 
 const templateRegistry: {
-  [K in LiveEmailTemplateKey]?: TemplateRenderer<EmailTemplateVars[K]>;
+  [K in RegisteredEmailTemplateKey]?: TemplateRenderer<EmailTemplateVars[K]>;
 } = {
+  invite_code: renderInviteCode,
   spotify_digest: renderSpotifyDigest,
 };
 
-export const getTemplateRenderer = <K extends LiveEmailTemplateKey>(
+export const getTemplateRenderer = <K extends RegisteredEmailTemplateKey>(
   templateKey: K,
 ): TemplateRenderer<EmailTemplateVars[K]> | null =>
   templateRegistry[templateKey] ?? null;

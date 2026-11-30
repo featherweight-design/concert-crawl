@@ -34,6 +34,10 @@ export interface EmailPalette {
   buttonTo: string;
   /** The amber of a warning mark (the unsubscribe page's failures). */
   warn: string;
+  /** A panel set into the card (the invite's ticket). */
+  inset: string;
+  /** The filled circle behind a step number (the invite's next steps). */
+  stepFill: string;
 }
 
 export const LIGHT: EmailPalette = {
@@ -51,6 +55,8 @@ export const LIGHT: EmailPalette = {
   buttonFrom: '#0080A0',
   buttonTo: '#A8457F',
   warn: '#8A5200',
+  inset: '#F2F5FB',
+  stepFill: '#E8EDF6',
 };
 
 export const ELECTRIC: EmailPalette = {
@@ -68,6 +74,8 @@ export const ELECTRIC: EmailPalette = {
   buttonFrom: '#7AE6FF',
   buttonTo: '#DDA1E0',
   warn: '#FFD27A',
+  inset: '#11162E',
+  stepFill: '#171D3A',
 };
 
 /**

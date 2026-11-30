@@ -22,7 +22,7 @@ import { Resend } from 'resend';
 import { getTemplateRenderer } from './registry.js';
 import type {
   EmailTemplateVars,
-  LiveEmailTemplateKey,
+  RegisteredEmailTemplateKey,
   RenderedEmail,
 } from './types.js';
 
@@ -39,10 +39,17 @@ const OUTPUT_DIR = join(
 // One representative vars set per template, based on the fixtures in
 // src/emails/templates/templates.test.ts so the preview closely tracks what the
 // suite asserts.
-// Exhaustive (non-optional) by design: adding a new LiveEmailTemplateKey breaks
+// Exhaustive (non-optional) by design: adding a new RegisteredEmailTemplateKey breaks
 // this at compile time until its sample vars are supplied here, so the harness
 // can never silently drop a template.
-const sampleVars: { [K in LiveEmailTemplateKey]: EmailTemplateVars[K] } = {
+const sampleVars: {
+  [K in RegisteredEmailTemplateKey]: EmailTemplateVars[K];
+} = {
+  invite_code: {
+    code: 'BETA-7KQ2-M9XD',
+    email: 'sam@example.com',
+    expiresAt: new Date('2026-12-01T19:00:00Z'),
+  },
   spotify_digest: {
     weekLabel: 'Jul 17–23',
     shows: [
@@ -125,7 +132,7 @@ const escapeHtml = (value: string): string =>
     .replace(/"/g, '&quot;')
     .replace(/'/g, '&#39;');
 
-const renderOne = <K extends LiveEmailTemplateKey>(
+const renderOne = <K extends RegisteredEmailTemplateKey>(
   templateKey: K,
 ): RenderedEmail | null => {
   const renderer = getTemplateRenderer(templateKey);
@@ -133,7 +140,7 @@ const renderOne = <K extends LiveEmailTemplateKey>(
   return renderer(sampleVars[templateKey]);
 };
 
-const writePreviews = (keys: LiveEmailTemplateKey[]): void => {
+const writePreviews = (keys: RegisteredEmailTemplateKey[]): void => {
   mkdirSync(OUTPUT_DIR, { recursive: true });
   const indexRows: string[] = [];
   for (const templateKey of keys) {
@@ -162,7 +169,7 @@ const writePreviews = (keys: LiveEmailTemplateKey[]): void => {
 };
 
 const sendPreviews = async (
-  keys: LiveEmailTemplateKey[],
+  keys: RegisteredEmailTemplateKey[],
   sendTo: string,
 ): Promise<void> => {
   const apiKey = process.env.RESEND_API_KEY;
@@ -207,7 +214,7 @@ const sendPreviews = async (
 
 const main = async (): Promise<void> => {
   const { sendTo, only } = parseArgs(process.argv.slice(2));
-  const allKeys = Object.keys(sampleVars) as LiveEmailTemplateKey[];
+  const allKeys = Object.keys(sampleVars) as RegisteredEmailTemplateKey[];
   const keys =
     only === null
       ? allKeys
