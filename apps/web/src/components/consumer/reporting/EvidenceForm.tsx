@@ -250,7 +250,7 @@ export const EvidenceForm = ({
     try {
       const token = await getToken();
       if (!token) {
-        setErrorMsg('You must be signed in to file a report.');
+        setErrorMsg(copy.signedOutError);
         setSubmitting(false);
         return;
       }
@@ -277,9 +277,7 @@ export const EvidenceForm = ({
         setAlreadyReported(true);
         return;
       }
-      setErrorMsg(
-        err instanceof Error ? err.message : 'Something went wrong. Try again.',
-      );
+      setErrorMsg(err instanceof Error ? err.message : copy.genericError);
     } finally {
       setSubmitting(false);
     }
@@ -334,7 +332,7 @@ export const EvidenceForm = ({
     <ModalShell
       open={open}
       onClose={onClose}
-      ariaLabel="Add evidence for your report"
+      ariaLabel={copy.ariaLabel}
       sheetHeight="tall"
       header={
         <>

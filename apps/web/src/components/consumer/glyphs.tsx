@@ -1,6 +1,7 @@
 'use client';
 
 import React from 'react';
+import { CONSUMER_COPY } from '@/components/consumer/definitions/copy';
 
 // PendingDot
 export const PendingDot = ({
@@ -167,12 +168,13 @@ export const TrustPill = ({
 }) => {
   const { tone, text } = TRUST_TOKENS[kind];
   const isBox = kind === 'boxoffice';
+  const pill = CONSUMER_COPY.watching.sourcePill;
   const label =
     kind === 'boxoffice'
-      ? 'Box office'
+      ? pill.boxofficeLabel
       : kind === 'resale'
-        ? 'Resale'
-        : 'Community';
+        ? pill.resaleLabel
+        : pill.standardLabel;
   return (
     <span
       data-testid={`trust-pill-${kind}`}

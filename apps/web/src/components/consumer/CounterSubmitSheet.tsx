@@ -19,9 +19,9 @@ const copy = CONSUMER_COPY.counterSubmitSheet;
 type HowFound = 'bought_myself' | 'saw_listing' | 'at_the_venue';
 
 const HOW_FOUND_OPTIONS: { value: HowFound; label: string }[] = [
-  { value: 'bought_myself', label: 'Bought it myself' },
-  { value: 'saw_listing', label: 'Saw the listing' },
-  { value: 'at_the_venue', label: 'At the venue' },
+  { value: 'bought_myself', label: copy.howFoundBoughtMyself },
+  { value: 'saw_listing', label: copy.howFoundSawListing },
+  { value: 'at_the_venue', label: copy.howFoundAtVenue },
 ];
 
 const isValidHowFound = (value: string): value is HowFound =>
@@ -74,17 +74,17 @@ const validateForm = (floor: string, ceiling: string): FormErrors => {
   const floorNum = Number(floor);
 
   if (!floor || isNaN(floorNum) || floorNum < SP_POLICY.floorMin) {
-    errors.floor = 'Has to be at least $1.';
+    errors.floor = CONSUMER_COPY.disputeForm.floorErrorMin;
   } else if (floorNum > SP_POLICY.floorMax) {
-    errors.floor = 'Cap is $2,000.';
+    errors.floor = CONSUMER_COPY.disputeForm.floorErrorMax;
   }
 
   if (ceiling) {
     const ceilingNum = Number(ceiling);
     if (isNaN(ceilingNum) || ceilingNum > SP_POLICY.ceilingMax) {
-      errors.ceiling = 'Cap is $2,000.';
+      errors.ceiling = CONSUMER_COPY.disputeForm.ceilingErrorMax;
     } else if (!errors.floor && ceilingNum < floorNum) {
-      errors.ceiling = "Ceiling can't be below floor.";
+      errors.ceiling = CONSUMER_COPY.disputeForm.ceilingErrorBelowFloor;
     }
   }
 

@@ -187,13 +187,19 @@ export default async function VenueProfilePage({
                 data-testid="venue-stats"
                 className="grid grid-cols-3 gap-4 py-4"
               >
-                <StatPill label="Capacity" value={capacityFormatted} />
                 <StatPill
-                  label="Upcoming"
+                  label={copy.venueProfile.statCapacity}
+                  value={capacityFormatted}
+                />
+                <StatPill
+                  label={copy.venueProfile.statUpcoming}
                   value={String(venue.upcomingCount)}
                   signal
                 />
-                <StatPill label="Type" value={venue.venueType ?? '—'} />
+                <StatPill
+                  label={copy.venueProfile.statType}
+                  value={venue.venueType ?? '—'}
+                />
               </div>
               <div className="h-px bg-border" />
             </div>
@@ -244,8 +250,8 @@ export default async function VenueProfilePage({
           {/* Upcoming shows */}
           <div className="mt-8">
             <SectionHeader
-              title="Upcoming"
-              count={`${venue.upcomingCount} show${venue.upcomingCount !== 1 ? 's' : ''}`}
+              title={copy.venueProfile.upcomingHeading}
+              count={copy.venueProfile.showCount(venue.upcomingCount)}
             />
 
             {upcomingEvents.length === 0 ? (

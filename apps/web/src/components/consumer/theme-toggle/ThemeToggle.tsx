@@ -1,7 +1,7 @@
 'use client';
 
 import { cn } from '@/lib/utils';
-import { THEME_NAMES, type ThemeName } from '@/theme/themes';
+import { THEME_META, THEME_NAMES, type ThemeName } from '@/theme/themes';
 import { useTheme } from '@/theme';
 import { CONSUMER_COPY } from '@/components/consumer/definitions/copy';
 
@@ -15,18 +15,6 @@ const THEME_ICONS: Record<ThemeName, string> = {
   drip: '●',
   cedar: '◇',
   gloss: '★',
-};
-
-const THEME_LABELS: Record<ThemeName, string> = {
-  electric: 'Electric',
-  jade: 'Jade',
-  light: 'Light',
-  pulse: 'Pulse',
-  forge: 'Forge',
-  bluenote: 'Blue Note',
-  drip: 'Drip',
-  cedar: 'Cedar',
-  gloss: 'Gloss',
 };
 
 export function ThemeToggle() {
@@ -46,8 +34,8 @@ export function ThemeToggle() {
             type="button"
             role="radio"
             aria-checked={isSelected}
-            aria-label={THEME_LABELS[name]}
-            title={THEME_LABELS[name]}
+            aria-label={THEME_META[name].label}
+            title={THEME_META[name].label}
             onClick={() => setTheme(name)}
             className={cn(
               'h-6 w-6 rounded-md text-xs transition-all',

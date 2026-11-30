@@ -4,6 +4,7 @@ import { SignInRedirect } from '@/components/consumer/SignInRedirect';
 import { useState } from 'react';
 import { useAuth } from '@clerk/nextjs';
 import { CONSUMER_COPY } from '@/components/consumer/definitions/copy';
+import { VENUE_BOX_OFFICE_LABEL } from '@/components/consumer/vendor-display';
 import { Users } from 'lucide-react';
 import { CheckGlyph, PendingTrustPill } from './glyphs';
 import { PriceRailMark } from './price-rail/PriceRailMark';
@@ -13,7 +14,7 @@ const copy = CONSUMER_COPY.corroborationSheet;
 
 // ── Helpers ──────────────────────────────────────────────────────
 const vendorDisplayName = (vendor: string): string =>
-  vendor === 'VenueBoxOffice' ? 'Venue box office' : vendor;
+  vendor === 'VenueBoxOffice' ? VENUE_BOX_OFFICE_LABEL : vendor;
 
 const formatTimeAgo = (isoDate: string): string => {
   const diffMs = Date.now() - new Date(isoDate).getTime();
@@ -476,7 +477,7 @@ export const CorroborationSheet = ({
       desktopTopEdge
       open={open}
       onClose={onClose}
-      ariaLabel="Corroborate price submission"
+      ariaLabel={copy.ariaLabel}
       sheetHeight="tall"
       header={
         <>

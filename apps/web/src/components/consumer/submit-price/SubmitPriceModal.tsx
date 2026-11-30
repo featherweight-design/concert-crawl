@@ -223,9 +223,15 @@ const TIER_OPTIONS = [
 ];
 
 const SOURCE_CATEGORY_OPTIONS = [
-  { value: 'boxoffice', label: 'Box office' },
-  { value: 'standard', label: 'Standard ticket' },
-  { value: 'resale', label: 'Resale' },
+  {
+    value: 'boxoffice',
+    label: CONSUMER_COPY.submitPriceV2.sourceOptionBoxoffice,
+  },
+  {
+    value: 'standard',
+    label: CONSUMER_COPY.submitPriceV2.sourceOptionStandard,
+  },
+  { value: 'resale', label: CONSUMER_COPY.submitPriceV2.sourceOptionResale },
 ];
 
 // One repeatable tier panel of the bundle form (#832). Bundle-level fields
