@@ -11,6 +11,11 @@
       "import": "./dist/index.js",
       "default": "./dist/index.js"
     },
+    "./union-bill": {
+      "types": "./dist/union-bill.d.ts",
+      "import": "./dist/union-bill.js",
+      "default": "./dist/union-bill.js"
+    },
     "./event-merge-fill": {
       "types": "./dist/event-merge-fill.d.ts",
       "import": "./dist/event-merge-fill.js",

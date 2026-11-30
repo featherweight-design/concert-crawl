@@ -15,7 +15,13 @@
  *   donor's names.
  */
 
-import { unionBill, changedBillFields, type BillField } from './union-bill.js';
+import {
+  addedNames,
+  changedBillFields,
+  joinMergedNames,
+  unionBill,
+  type BillField,
+} from './union-bill.js';
 import type { events } from './schema/index.js';
 
 type EventRow = typeof events.$inferSelect;
@@ -73,7 +79,13 @@ export const mergeFillsFrom = (
       const bill = unionBill(keeper, donors);
       if (bill !== null) {
         fields.push(...changedBillFields(keeper, bill));
-        Object.assign(values, bill);
+        Object.assign(values, bill, {
+          // Recorded so the keeper's next crawl puts these names back.
+          billMergedNames: joinMergedNames(
+            keeper.billMergedNames,
+            addedNames(keeper, bill),
+          ),
+        });
       }
     } else if (keeper.headliners === null) {
       // The rows name different artists: a donor's names may belong to
