@@ -1,3 +1,10 @@
+# [1.591.0](https://github.com/featherweight-design/concert-crawl/compare/v1.590.0...v1.591.0) (2026-11-30)
+
+
+### Features
+
+* **web:** page glow on every theme ([8d40baf](https://github.com/featherweight-design/concert-crawl/commit/8d40baffe6c257226b31c56e0207d2dfd5357190))
+
 # [1.590.0](https://github.com/featherweight-design/concert-crawl/compare/v1.589.0...v1.590.0) (2026-11-30)
 
 
