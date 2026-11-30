@@ -356,6 +356,37 @@ describe('POST /v1/admin/events', () => {
     expect(night.total).toBe(5);
   });
 
+  it('reads the whole manual list uncapped with manualOnly, so a twin outside the top three still shows', async () => {
+    const venue = await seedVenue();
+    const date = dayOffset(20);
+    // Four crawled shows sort ahead of the manual twin by show time, so the
+    // capped warning (three rows) never returns it.
+    for (const [artist, showTime] of [
+      ['Crawled A', '18:00'],
+      ['Crawled B', '18:30'],
+      ['Crawled C', '19:00'],
+      ['Crawled D', '19:30'],
+    ] as const) {
+      await seedEvent(venue.id, { artist, date, showTime });
+    }
+    const twin = await seedEvent(venue.id, {
+      artist: 'Open Mic',
+      date,
+      showTime: '20:00',
+      manual: true,
+    });
+
+    const capped = await getNight(`venueId=${venue.id}&date=${date}`);
+    expect(capped.duplicates.some((row) => row.id === twin.id)).toBe(false);
+    expect(capped.total).toBe(5);
+
+    const manual = await getNight(
+      `venueId=${venue.id}&date=${date}&manualOnly=1`,
+    );
+    expect(manual.duplicates.map((row) => row.id)).toEqual([twin.id]);
+    expect(manual.total).toBe(1);
+  });
+
   it('leaves cancelled shows and other nights and venues out of the warning', async () => {
     const venue = await seedVenue();
     const other = await seedVenue({ name: 'Other', slug: 'other' });

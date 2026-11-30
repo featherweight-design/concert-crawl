@@ -163,6 +163,12 @@ export const duplicateQuerySchema = z.object({
   venueId: idSchema,
   date: z.string().refine(isCalendarDate, { error: 'date_required' }),
   title: z.string().trim().max(TITLE_MAX).optional(),
+  /**
+   * `1` reads the night's whole manual list, uncapped, for the timeout
+   * recovery that must tell a new show from an older twin. `total` then counts
+   * the manual shows only.
+   */
+  manualOnly: z.literal('1').optional(),
 });
 
 /** The four artist arrays, written together as the crawl writes them. */
@@ -564,10 +570,12 @@ export const findDuplicates = async (
             sql<boolean>`(${events.canonicalTitle} = ${canonicalizeTitle(typed)} OR ${events.canonicalArtist} = ${canonicalizeArtist(typed)})`,
           ),
         ];
+  const manualOnly = query.manualOnly === '1';
   const night = and(
     eq(events.venueId, query.venueId),
     eq(events.date, query.date),
     ne(events.status, 'cancelled'),
+    manualOnly ? eq(events.manual, true) : undefined,
   );
   const [duplicates, total] = await Promise.all([
     db
@@ -582,7 +590,7 @@ export const findDuplicates = async (
       .from(events)
       .where(night)
       .orderBy(...likely, sql`${events.showTime} NULLS LAST`, asc(events.title))
-      .limit(DUPLICATE_LIMIT),
+      .limit(manualOnly ? Number.MAX_SAFE_INTEGER : DUPLICATE_LIMIT),
     db.$count(events, night),
   ]);
   return { duplicates, total };
