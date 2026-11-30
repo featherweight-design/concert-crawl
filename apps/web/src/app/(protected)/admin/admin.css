@@ -453,6 +453,12 @@
   gap: 14px;
   align-items: start;
 }
+.health-col-main,
+.health-col-side {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
 .health-cells {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
@@ -490,6 +496,22 @@
   .health-columns {
     grid-template-columns: minmax(0, 1fr);
   }
+  /* One column in desktop order (G14): grid, chart, Artists, Email, then Done
+     for you. The two column wrappers dissolve so their children can interleave;
+     the phone's `.health-desk` rule below, being later, still hides the side. */
+  .health-col-main,
+  .health-col-side {
+    display: contents;
+  }
+  .health-col-main > :nth-child(3) {
+    order: 5;
+  }
+  .health-col-side > :nth-child(1) {
+    order: 3;
+  }
+  .health-col-side > :nth-child(2) {
+    order: 4;
+  }
 }
 @media (max-width: 720px) {
   /* Panel's phoneCompact variant: 03/health-mobile, 04/venue-mobile. */
@@ -498,7 +520,8 @@
     --panel-head-pad: 14px 14px 0;
     --panel-body-pad: 10px 14px 14px;
   }
-  .health-desk {
+  .health-desk,
+  .health-skeleton-title {
     display: none;
   }
   .health-phone {

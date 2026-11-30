@@ -5,7 +5,10 @@ import type { AdminEmailDelivery, AdminSettings } from '@concert-crawl/types';
 import { ADMIN_COPY } from '@/components/admin/definitions/copy';
 import { SectionHead, StatusBadge } from '@/components/admin/primitives';
 import type { StatusKind } from '@/components/admin/primitives/utils';
+import { ArtistRows } from './ArtistSync';
 import { LlmBudgetControl } from './LlmBudgetControl';
+import { EmailRows } from './SiteCard';
+import { TileSheet } from './TileSheet';
 import {
   crawlTileState,
   formatMonth,
@@ -13,6 +16,7 @@ import {
   formatMtTime,
   formatUsd,
   type CostTileState,
+  type ArtistCounts,
   type CrawlSummary,
 } from './health-model';
 
@@ -179,6 +183,8 @@ const COST_PILLS: Record<
 export interface HealthTilesProps {
   crawl: CrawlSummary;
   artists: { matched: number; noMatch: number; soon: number | null };
+  /** The Artists panel's rows, opened as a sheet from the phone's Artists tile. */
+  artistCounts: ArtistCounts;
   cost: {
     month: number;
     mtdUsd: number;
@@ -250,6 +256,7 @@ const emailTile = (
 export const HealthTiles = ({
   crawl,
   artists,
+  artistCounts,
   cost,
   settings,
   lastMonthUsd,
@@ -322,26 +329,32 @@ export const HealthTiles = ({
           ) : null
         }
       />
-      <Tile
-        testId="health-tile-artists"
-        label={copy.tiles.artists.label}
-        value={count(artists.matched)}
-        detail={
-          <>
-            <Dual
-              desk={copy.tiles.artists.matched(count(artists.noMatch))}
-              phone={copy.tiles.artists.matchedPhone(count(artists.noMatch))}
-            />
-            {artists.soon !== null && (
+      <TileSheet
+        testId="health-tile-artists-trigger"
+        title={ADMIN_COPY.health.artistSync.title}
+        sheet={<ArtistRows counts={artistCounts} />}
+      >
+        <Tile
+          testId="health-tile-artists"
+          label={copy.tiles.artists.label}
+          value={count(artists.matched)}
+          detail={
+            <>
               <Dual
-                desk={copy.tiles.artists.soon(count(artists.soon))}
-                phone={copy.tiles.artists.soonPhone(count(artists.soon))}
+                desk={copy.tiles.artists.matched(count(artists.noMatch))}
+                phone={copy.tiles.artists.matchedPhone(count(artists.noMatch))}
               />
-            )}
-          </>
-        }
-        // `03/g3-artists`: counts only, no pill (there is no sync state).
-      />
+              {artists.soon !== null && (
+                <Dual
+                  desk={copy.tiles.artists.soon(count(artists.soon))}
+                  phone={copy.tiles.artists.soonPhone(count(artists.soon))}
+                />
+              )}
+            </>
+          }
+          // `03/g3-artists`: counts only, no pill (there is no sync state).
+        />
+      </TileSheet>
       <LlmBudgetControl
         settings={settings}
         spentUsd={cost.mtdUsd}
@@ -396,17 +409,23 @@ export const HealthTiles = ({
           }
         />
       </LlmBudgetControl>
-      <Tile
-        testId={`health-tile-email-${delivery.state}`}
-        label={copy.tiles.email.label}
-        value={email.value}
-        detail={email.detail}
-        pill={
-          <StatusBadge kind={email.kind} dot size="tile">
-            {email.pill}
-          </StatusBadge>
-        }
-      />
+      <TileSheet
+        testId="health-tile-email-trigger"
+        title={ADMIN_COPY.health.email.title}
+        sheet={<EmailRows delivery={delivery} />}
+      >
+        <Tile
+          testId={`health-tile-email-${delivery.state}`}
+          label={copy.tiles.email.label}
+          value={email.value}
+          detail={email.detail}
+          pill={
+            <StatusBadge kind={email.kind} dot size="tile">
+              {email.pill}
+            </StatusBadge>
+          }
+        />
+      </TileSheet>
     </div>
   );
 };

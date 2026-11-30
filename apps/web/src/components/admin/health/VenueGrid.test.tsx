@@ -68,6 +68,19 @@ describe('VenueGrid', () => {
     expect(link.parentElement).toHaveClass('health-desk');
   });
 
+  it('keeps a small Runs link on the phone, chevron after', () => {
+    render(
+      <VenueGrid
+        crawlRunsHref="/admin/crawl"
+        groups={groups({ ok: [cell('Ogden')] })}
+      />,
+    );
+    const link = screen.getByTestId('venue-grid-runs-phone');
+    expect(link).toHaveAttribute('href', '/admin/crawl');
+    expect(link).toHaveTextContent('Runs');
+    expect(link.parentElement).toHaveClass('health-phone');
+  });
+
   it('draws each group with its count, line and link', () => {
     render(
       <VenueGrid
