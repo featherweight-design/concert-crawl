@@ -348,7 +348,7 @@ Each section keeps its row numbers in source order.
 | 4 | Mobile fields | **Ruling:** the caption wins: every field, stacked. Cancelled opens the drawn mobile sheet. |
 | 5 | No longer listed in the selector | **Ruling:** not settable. It shows as read-only status text with "Listed again" as the way back. |
 | 6 | Postponed dialog | `10/postponed-d`, `10/postponed-m`. |
-| 7 | Refund info | Hugh. |
+| 7 | Refund info | **Ruling (Hugh, 2026-11-30):** no refund field; the fan page keeps the vendor link as "Refund info from the vendor". Redrawn in admin addendum 9. |
 | 8 | Hidden row status | **Ruling:** the status chip stays, and Hidden is a second chip with its reason (rule 3). The reasons are Copy. |
 | 9 | Hide and Delete dialogs | **Ruling:** Hide reuses `04/hide-from-site` (event wording is Copy). Delete reuses `04/delete-venue`. The edit-page toggle opens the same dialog. |
 | 10 | Delete only manual | Eng / Hugh. Design: only manual rows get the line, otherwise Hide. |

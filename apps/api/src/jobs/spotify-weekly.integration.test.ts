@@ -279,6 +279,38 @@ describe('runSpotifyWeekly — digest phase (§8.1 phase 1)', () => {
     expect(summaries[1]?.metadata).toContain('"digestSent":0');
   });
 
+  it('leaves a show at an inactive venue out of the digest', async () => {
+    await seedConnection(USER);
+    clerkState.emails.set(USER, 'weekly@example.com');
+    await seedSpotifyFollow(USER, [
+      { id: 'sp1', name: 'Sleep Token' },
+      { id: 'sp2', name: 'Closed Hall Act' },
+    ]);
+    const open = await seedVenue({ slug: `venue-open-${USER}` });
+    const closed = await seedVenue({
+      slug: `venue-closed-${USER}`,
+      active: false,
+    });
+    await seedEvent(open.id, {
+      artist: 'Sleep Token',
+      canonicalArtist: 'sleep token',
+      date: '2026-07-22',
+    });
+    await seedEvent(closed.id, {
+      artist: 'Closed Hall Act',
+      canonicalArtist: 'closed hall act',
+      date: '2026-07-23',
+    });
+
+    await runSpotifyWeekly(NOW);
+
+    expect(resendState.sends).toHaveLength(1);
+    const send = resendState.sends[0];
+    expect(send?.subject).toBe('1 show this week by an artist you follow');
+    expect(send?.html).toContain('Sleep Token');
+    expect(send?.html).not.toContain('Closed Hall Act');
+  });
+
   it('carries the Emails v2 row data: photo, genre, tour, time and Watching', async () => {
     await seedConnection(USER);
     clerkState.emails.set(USER, 'weekly@example.com');

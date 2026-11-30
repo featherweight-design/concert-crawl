@@ -1,0 +1,82 @@
+[
+ {
+  "section": "01-mark-cancelled",
+  "name": "change-spec",
+  "title": "What changed",
+  "note": "The field goes; a read-only fan-page box takes its place.",
+  "w": 1280,
+  "h": 540
+ },
+ {
+  "section": "01-mark-cancelled",
+  "name": "mark-cancelled-d",
+  "title": "Mark cancelled, desktop",
+  "note": "Replaces 06/event-edit-mark-cancelled-desktop.",
+  "w": 1280,
+  "h": 900
+ },
+ {
+  "section": "01-mark-cancelled",
+  "name": "mark-cancelled-390-m",
+  "title": "Mark cancelled, phone 390",
+  "note": "Replaces 06/mark-cancelled-mobile.",
+  "w": 390,
+  "h": 844
+ },
+ {
+  "section": "01-mark-cancelled",
+  "name": "mark-cancelled-320-m",
+  "title": "Mark cancelled, phone 320",
+  "note": "Same sheet; the fan-page line wraps.",
+  "w": 320,
+  "h": 700
+ },
+ {
+  "section": "02-link-cases",
+  "name": "link-cases",
+  "title": "The three link cases",
+  "note": "Ticket link, venue site only, no link: the box follows EventTicketCta.",
+  "w": 1280,
+  "h": 620
+ },
+ {
+  "section": "02-link-cases",
+  "name": "venue-only-390-m",
+  "title": "Venue site only, phone 390",
+  "note": "The box when the show has no ticket link.",
+  "w": 390,
+  "h": 844
+ },
+ {
+  "section": "03-fan-side",
+  "name": "fan-spec",
+  "title": "Fan side, what changes",
+  "note": "One refund line in every case; the ticket button names the vendor, not refund info.",
+  "w": 1280,
+  "h": 520
+ },
+ {
+  "section": "03-fan-side",
+  "name": "fan-ticket-link-m",
+  "title": "Ticket link, phone",
+  "note": "Patches A2 13/event-cancelled-by-crawler-m and 08/more-st-ev_canc_m: Visit ticket vendor ›.",
+  "w": 390,
+  "h": 1000
+ },
+ {
+  "section": "03-fan-side",
+  "name": "fan-venue-site-m",
+  "title": "Venue site only, phone",
+  "note": "Patches A2 13/event-cancelled-venue-link-m: the vendor line replaces check with the venue.",
+  "w": 390,
+  "h": 1000
+ },
+ {
+  "section": "03-fan-side",
+  "name": "fan-no-link-m",
+  "title": "No link, phone",
+  "note": "A2 13/event-cancelled-no-link-m, unchanged.",
+  "w": 390,
+  "h": 1000
+ }
+]

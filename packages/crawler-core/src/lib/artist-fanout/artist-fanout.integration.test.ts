@@ -487,6 +487,38 @@ describe('runArtistFanout — matching + idempotency', () => {
       pushesClaimed: 1,
     });
   });
+
+  it('ignores a show at an inactive venue: no pair, no push, no tray row', async () => {
+    const venueId = await seedVenue('Closed Hall');
+    await db
+      .update(venues)
+      .set({ active: false })
+      .where(eq(venues.id, venueId));
+    const eventId = await seedEvent({
+      venueId,
+      artist: 'Big Head Todd',
+      canonicalArtist: 'big head todd',
+    });
+    await seedFollower({
+      userId: FREE_USER,
+      canonicalName: 'big head todd',
+      autoWatch: true,
+    });
+    const sendPush = makeSendPush();
+
+    const summary = await runArtistFanout([eventId], {
+      sendPush,
+      getRole: noRole,
+    });
+
+    expect(summary).toMatchObject({
+      newEvents: 0,
+      matchedPairs: 0,
+      pushesClaimed: 0,
+    });
+    expect(sendPush).not.toHaveBeenCalled();
+    expect(await db.select().from(notifications)).toHaveLength(0);
+  });
 });
 
 // A nightly crawl can claim eight pairs for one user inside ninety seconds.

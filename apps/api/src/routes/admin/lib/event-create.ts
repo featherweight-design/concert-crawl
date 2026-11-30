@@ -518,7 +518,13 @@ export const saveLineup = async (
     const now = new Date();
     await tx
       .update(events)
-      .set({ ...bill, lineupEditedAt: now, updatedAt: now })
+      .set({
+        ...bill,
+        lineupEditedAt: now,
+        // The saved bill is the admin's; names a merge recorded no longer apply.
+        billMergedNames: null,
+        updatedAt: now,
+      })
       .where(eq(events.id, id));
     await syncEventArtists(tx, [id]);
     return {

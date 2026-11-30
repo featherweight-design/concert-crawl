@@ -26,6 +26,12 @@ export type TicketLink = {
   url: string;
 };
 
+/** Display names a merge folded into a bill from a row that is now deleted. */
+export type MergedBillNames = {
+  headliners: string[];
+  supportingArtists: string[];
+};
+
 export const eventStatusEnum = pgEnum('event_status', [
   'upcoming',
   'cancelled',
@@ -198,6 +204,12 @@ export const events = pgTable(
     // bill (the crawl upsert, Repair event artists, merge-duplicate-nights)
     // may overwrite the four artist arrays.
     lineupEditedAt: timestamp('lineup_edited_at', { withTimezone: true }),
+    // Names a duplicate-night merge folded into this bill from a row that is
+    // now gone: { headliners, supportingArtists }. The crawl unions them back
+    // into the bill it writes, so a re-crawl of this row's own source does not
+    // drop a name only the deleted row carried. NULL when nothing was merged
+    // in; cleared when an admin saves the lineup (which locks the bill).
+    billMergedNames: jsonb('bill_merged_names').$type<MergedBillNames>(),
     // search_vector is a generated column managed via raw SQL in migration
     createdAt: timestamp('created_at', { withTimezone: true })
       .notNull()

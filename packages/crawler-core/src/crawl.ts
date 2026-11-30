@@ -31,6 +31,9 @@ import type {
   TestCrawlResult,
   TicketLink,
 } from '@concert-crawl/db';
+// The pure bill union on its own subpath, which a mock of the db barrel does
+// not replace.
+import { withMergedNames } from '@concert-crawl/db/union-bill';
 import { reportFailure } from '@concert-crawl/logger';
 import { CRAWLER_USER_AGENT, showTimeKey } from '@concert-crawl/types';
 import {
@@ -1508,6 +1511,7 @@ export async function crawlVenue(
         updatedAt: events.updatedAt,
         manual: events.manual,
         lineupEditedAt: events.lineupEditedAt,
+        billMergedNames: events.billMergedNames,
       })
       .from(events)
       .where(and(eq(events.venueId, venueId), eq(events.status, 'upcoming')));
@@ -1799,6 +1803,28 @@ export async function crawlVenue(
             showTime: showTimeKey(evt.showTime),
           }),
         }))
+        // A duplicate-night merge folded names into this row's bill from a
+        // row it deleted; the listing never names them, so put them back
+        // before the bill is compared or written. Compared with the stored
+        // bill they are no change, so a stable listing still skips the write.
+        .map((evt) => {
+          const stored = existingMap.get(
+            dedupKey(evt.canonicalArtist, evt.date, evt.showTime),
+          );
+          if (!stored || stored.manual || stored.lineupEditedAt !== null) {
+            return evt;
+          }
+          const bill = withMergedNames(
+            {
+              headliners: evt.headliners,
+              supportingArtists: evt.supportingArtists ?? null,
+              canonicalHeadliners: evt.canonicalHeadliners,
+              canonicalSupporting: evt.canonicalSupporting,
+            },
+            stored.billMergedNames,
+          );
+          return bill === null ? evt : { ...evt, ...bill };
+        })
         .filter((evt) => {
           const key = dedupKey(evt.canonicalArtist, evt.date, evt.showTime);
           if (seenEventKeys.has(key)) return false;

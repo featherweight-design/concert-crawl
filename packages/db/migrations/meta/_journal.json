@@ -932,6 +932,13 @@
       "when": 1797300000000,
       "tag": "0134_venue_guide_draft_progress",
       "breakpoints": true
+    },
+    {
+      "idx": 135,
+      "version": "7",
+      "when": 1797400000000,
+      "tag": "0135_events_bill_merged_names",
+      "breakpoints": true
     }
   ]
 }

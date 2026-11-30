@@ -1,0 +1,114 @@
+[
+ {
+  "section": "01-signed-in",
+  "name": "about-new-d",
+  "title": "Signed in, About is new (desktop)",
+  "note": "First open after release. Feedback pill already gone on this device.",
+  "w": 1280,
+  "h": 900
+ },
+ {
+  "section": "01-signed-in",
+  "name": "about-seen-d",
+  "title": "Signed in, About seen (desktop)",
+  "note": "After the first visit to /about. Row stays; pill gone. Hover shown on the row.",
+  "w": 1280,
+  "h": 900
+ },
+ {
+  "section": "01-signed-in",
+  "name": "about-focus-admin-d",
+  "title": "Signed in admin, keyboard focus on About (desktop)",
+  "note": "Tab order follows the list: How Concert Crawl works, About, Settings. Focus ring is the usual signal outline.",
+  "w": 1280,
+  "h": 900
+ },
+ {
+  "section": "01-signed-in",
+  "name": "about-new-m",
+  "title": "Signed in, About is new (phone)",
+  "note": "Bottom sheet at 390. Same row, same pill.",
+  "w": 390,
+  "h": 844
+ },
+ {
+  "section": "01-signed-in",
+  "name": "both-new-m",
+  "title": "Signed in, both pills (phone)",
+  "note": "A device that has never opened feedback either. Both New pills show; each goes on its own first open.",
+  "w": 390,
+  "h": 844
+ },
+ {
+  "section": "01-signed-in",
+  "name": "about-320-m",
+  "title": "Signed in at 320 \u00d7 568, scrolled to the end",
+  "note": "Short phone: the sheet scrolls, as today. Label fits at 320 with room to spare beside the pill.",
+  "w": 320,
+  "h": 568
+ },
+ {
+  "section": "02-signed-out",
+  "name": "guest-new-d",
+  "title": "Guest, About is new (desktop)",
+  "note": "After How Concert Crawl works, before Terms. Guests get the tile too, so it is the one row with art below Theme.",
+  "w": 1280,
+  "h": 900
+ },
+ {
+  "section": "02-signed-out",
+  "name": "guest-new-m",
+  "title": "Guest, About is new (phone, app open to the public)",
+  "note": "Share row first, as built once public browse is on.",
+  "w": 390,
+  "h": 844
+ },
+ {
+  "section": "02-signed-out",
+  "name": "guest-prelaunch-m",
+  "title": "Guest, About seen (phone, before launch)",
+  "note": "No Share row before launch, as built. Pill gone after a visit.",
+  "w": 390,
+  "h": 844
+ },
+ {
+  "section": "03-footer",
+  "name": "footer-spec",
+  "title": "Version footer, before and after",
+  "note": "Menu and Settings both render this footer, so both change.",
+  "w": 1280,
+  "h": 500
+ },
+ {
+  "section": "03-footer",
+  "name": "flag-off-m",
+  "title": "release-notes flag off (phone)",
+  "note": "The flag still 404s /about, so the row hides with it, as the footer link does today. Footer shows the build either way.",
+  "w": 390,
+  "h": 844
+ },
+ {
+  "section": "04-option-b",
+  "name": "alt-footer-d",
+  "title": "Option B: About takes What\u2019s new\u2019s exact spot (desktop)",
+  "note": "No new row. The footer\u2019s right slot reads About in accent pink with the old pulsing dot while new, grey once seen.",
+  "w": 1280,
+  "h": 900
+ },
+ {
+  "section": "04-option-b",
+  "name": "alt-footer-m",
+  "title": "Option B, phone, new then seen",
+  "note": "Shown new: pink label, pulsing dot. Once seen it falls back to today\u2019s grey \u201cAbout \u203a\u201d.",
+  "w": 390,
+  "h": 844
+ },
+ {
+  "section": "05-spec",
+  "name": "about-row-spec",
+  "title": "About row, anatomy and rules",
+  "note": "Measurements, tokens, seen rule, order and gate.",
+  "w": 1280,
+  "h": 560
+ }
+]
