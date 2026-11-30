@@ -1365,6 +1365,17 @@ const probePlatformSchema = z.object({
     .transform((val) => (val === '' ? null : val)),
 });
 
+// What the probe tells the admin when the website URL fails the public-address
+// guard. A refused address reads the same as a host that did not resolve, so
+// the answer never says which internal names exist.
+const PROBE_REFUSAL: Record<NonPublicUrlError['reason'], string> = {
+  scheme: 'Not probed: the website URL must be http or https',
+  port: 'Not probed: the website URL must use the default port',
+  address: 'Not probed: the website host did not resolve to a public address',
+  unresolved:
+    'Not probed: the website host did not resolve to a public address',
+};
+
 // POST /v1/admin/venues/:id/probe-platform — dry-run a platform fetch (#665)
 // Probes the proposed platform config from the body when provided, else the
 // venue's saved config. Nothing is written: no crawl_runs row, no events —
@@ -1431,16 +1442,14 @@ venuesAdminRouter.post(
         await assertPublicHttpUrl(candidate.websiteUrl);
       } catch (err) {
         if (!(err instanceof NonPublicUrlError)) throw err;
-        if (err.reason !== 'unresolved') {
-          apiLogger.warn(
-            { venueId: id, reason: err.reason },
-            'probe-platform refused a non-public website URL',
-          );
-        }
+        apiLogger.warn(
+          { venueId: id, reason: err.reason },
+          'probe-platform refused the website URL',
+        );
         return {
           ok: false,
           reason: 'fetch_error',
-          error: 'Not probed: the website URL is not a public http(s) site',
+          error: PROBE_REFUSAL[err.reason],
         };
       }
       try {
