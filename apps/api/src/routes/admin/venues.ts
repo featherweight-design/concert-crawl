@@ -1422,6 +1422,27 @@ venuesAdminRouter.post(
         };
       }
       const startedAt = Date.now();
+      // The probe fetches the venue's website, a URL an admin typed, so it
+      // must be a public website first, and the site's robots.txt read holds
+      // each of its redirects to the same rule. The platform fetchers keep
+      // their own redirect rules: the detail-page fetcher refuses a redirect
+      // off the venue's origin, and the others call fixed vendor hosts.
+      try {
+        await assertPublicHttpUrl(candidate.websiteUrl);
+      } catch (err) {
+        if (!(err instanceof NonPublicUrlError)) throw err;
+        if (err.reason !== 'unresolved') {
+          apiLogger.warn(
+            { venueId: id, reason: err.reason },
+            'probe-platform refused a non-public website URL',
+          );
+        }
+        return {
+          ok: false,
+          reason: 'fetch_error',
+          error: 'Not probed: the website URL is not a public http(s) site',
+        };
+      }
       try {
         // Paced exactly as the crawl paces this venue: its stored delay, or
         // the site's robots.txt Crawl-delay when that is longer, never under
@@ -1429,7 +1450,9 @@ venuesAdminRouter.post(
         // Crawl-delay on top, as they do in a crawl.
         const crawlDelayMs = resolveCrawlDelayMs(
           candidate.crawlDelayMs,
-          await getCrawlDelayMs(candidate.websiteUrl, CRAWLER_USER_AGENT),
+          await getCrawlDelayMs(candidate.websiteUrl, CRAWLER_USER_AGENT, {
+            onRedirect: assertPublicHttpUrl,
+          }),
           { venueId: id, url: candidate.websiteUrl },
         );
         if (crawlDelayMs === null) {

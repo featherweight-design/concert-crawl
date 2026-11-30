@@ -213,7 +213,7 @@ describe('robots.ts', () => {
       expect(fetchSpy).toHaveBeenCalledTimes(21);
     });
 
-    it('neither reads nor writes the cache', async () => {
+    it('keeps a cache per guard, apart from the unguarded one', async () => {
       const url = 'https://guard-cache.example/events';
       const fetchSpy = vi
         .spyOn(globalThis, 'fetch')
@@ -222,16 +222,31 @@ describe('robots.ts', () => {
         )
         .mockResolvedValueOnce(
           new Response('User-agent: *\nDisallow: /', { status: 200 }),
+        )
+        .mockResolvedValueOnce(
+          new Response('User-agent: *\nDisallow: /events', { status: 200 }),
         );
-      // An unguarded read fills the cache.
+      const guard = () => undefined;
+      // An unguarded read fills the unguarded cache.
       expect((await checkRobots(url, USER_AGENT)).status).toBe('allowed');
-      // A guarded read fetches afresh and leaves that entry alone.
-      const guarded = await checkRobots(url, USER_AGENT, {
-        onRedirect: () => undefined,
-      });
-      expect(guarded.status).toBe('disallowed');
+      // A guarded read never inherits it: it fetches afresh, under its guard.
+      expect(
+        (await checkRobots(url, USER_AGENT, { onRedirect: guard })).status,
+      ).toBe('disallowed');
+      // The same guard reuses its own entry, getCrawlDelayMs included, and
+      // the unguarded entry is left alone.
+      expect(
+        (await checkRobots(url, USER_AGENT, { onRedirect: guard })).status,
+      ).toBe('disallowed');
+      await getCrawlDelayMs(url, USER_AGENT, { onRedirect: guard });
       expect((await checkRobots(url, USER_AGENT)).status).toBe('allowed');
       expect(fetchSpy).toHaveBeenCalledTimes(2);
+      // Another guard function has a cache of its own.
+      expect(
+        (await checkRobots(url, USER_AGENT, { onRedirect: () => undefined }))
+          .status,
+      ).toBe('disallowed');
+      expect(fetchSpy).toHaveBeenCalledTimes(3);
     });
   });
 
