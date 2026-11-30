@@ -1,3 +1,18 @@
+# [1.603.0](https://github.com/featherweight-design/concert-crawl/compare/v1.602.0...v1.603.0) (2026-11-30)
+
+
+### Bug Fixes
+
+* **api:** a blank first headliner falls back to the title ([eae78ba](https://github.com/featherweight-design/concert-crawl/commit/eae78ba88e455c7990c716e83ccd069b5bbfbb49))
+* **api:** going refuses a new mark on an upcoming show at an inactive venue ([dd370cc](https://github.com/featherweight-design/concert-crawl/commit/dd370ccf59f0ded58e46be718f19a540e4154f07))
+* **api:** user lists drop shows at venues that are not available ([2bb8cc8](https://github.com/featherweight-design/concert-crawl/commit/2bb8cc859697694dd4329ad646ffb88cb1121e77))
+
+
+### Features
+
+* **admin:** ticketing feed on the Add a venue Source step ([c10a6c6](https://github.com/featherweight-design/concert-crawl/commit/c10a6c654e20a6549db174923765d8cd74810df7))
+* **api:** the duplicate check returns each show's headliner and the night's total ([d2ae36a](https://github.com/featherweight-design/concert-crawl/commit/d2ae36a7086c60ce616ecf61936400ed33ad28a5))
+
 # [1.602.0](https://github.com/featherweight-design/concert-crawl/compare/v1.601.0...v1.602.0) (2026-11-30)
 
 
