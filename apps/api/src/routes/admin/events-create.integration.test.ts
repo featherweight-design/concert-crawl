@@ -369,22 +369,42 @@ describe('POST /v1/admin/events', () => {
     ] as const) {
       await seedEvent(venue.id, { artist, date, showTime });
     }
-    const twin = await seedEvent(venue.id, {
-      artist: 'Open Mic',
+    // Four manual shows, one more than the cap, plus a cancelled manual one.
+    const manualIds: string[] = [];
+    for (const [artist, showTime] of [
+      ['Open Mic', '20:00'],
+      ['Open Mic Two', '20:30'],
+      ['Open Mic Three', '21:00'],
+      ['Open Mic Four', '21:30'],
+    ] as const) {
+      const row = await seedEvent(venue.id, {
+        artist,
+        date,
+        showTime,
+        manual: true,
+      });
+      manualIds.push(row.id);
+    }
+    await seedEvent(venue.id, {
+      artist: 'Open Mic Gone',
       date,
-      showTime: '20:00',
+      showTime: '22:00',
       manual: true,
+      status: 'cancelled',
     });
 
     const capped = await getNight(`venueId=${venue.id}&date=${date}`);
-    expect(capped.duplicates.some((row) => row.id === twin.id)).toBe(false);
-    expect(capped.total).toBe(5);
+    expect(capped.duplicates).toHaveLength(3);
+    expect(capped.duplicates.some((row) => row.manual)).toBe(false);
+    expect(capped.total).toBe(8);
 
     const manual = await getNight(
-      `venueId=${venue.id}&date=${date}&manualOnly=1`,
+      `venueId=${venue.id}&date=${date}&title=Open%20Mic&manualOnly=1`,
     );
-    expect(manual.duplicates.map((row) => row.id)).toEqual([twin.id]);
-    expect(manual.total).toBe(1);
+    expect(manual.duplicates.map((row) => row.id).sort()).toEqual(
+      [...manualIds].sort(),
+    );
+    expect(manual.total).toBe(4);
   });
 
   it('leaves cancelled shows and other nights and venues out of the warning', async () => {
