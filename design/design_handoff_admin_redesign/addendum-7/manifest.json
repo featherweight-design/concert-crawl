@@ -1,0 +1,74 @@
+[
+ {
+  "section": "01-blocked",
+  "name": "blocked-spec",
+  "title": "1 · What a Blocked row says",
+  "note": "Four cases, from the block, never from last night.",
+  "w": 1280,
+  "h": 480
+ },
+ {
+  "section": "01-blocked",
+  "name": "blocked-no-run",
+  "title": "1 · Blocked, with no run last night",
+  "note": "Globe Hall has a code; The Ogden does not.",
+  "w": 1300,
+  "h": 1240
+ },
+ {
+  "section": "02-hidden",
+  "name": "hidden-expanded",
+  "title": "2 · Hidden, expanded",
+  "note": "The dashed row opens in place; hide ⌃ closes it.",
+  "w": 1300,
+  "h": 1420
+ },
+ {
+  "section": "03-phone-320",
+  "name": "narrow-320-spec",
+  "title": "3 · Group lines at 320",
+  "note": "Stack, then truncate before the last “·”.",
+  "w": 1280,
+  "h": 1290
+ },
+ {
+  "section": "03-phone-320",
+  "name": "groups-320-m",
+  "title": "3 · Venue groups at 320",
+  "note": "The ruling on its own at 320.",
+  "w": 320,
+  "h": 1250
+ },
+ {
+  "section": "04-email-failing",
+  "name": "email-failing-spec",
+  "title": "4 · Email Failing in Needs you",
+  "note": "Title, fact, actions, links, and how it clears.",
+  "w": 1280,
+  "h": 680
+ },
+ {
+  "section": "04-email-failing",
+  "name": "needs-you-email-d",
+  "title": "4 · Needs you with Email Failing, desktop",
+  "note": "First in the list and open on the right.",
+  "w": 1280,
+  "h": 1120
+ },
+ {
+  "section": "04-email-failing",
+  "name": "needs-you-email-m",
+  "title": "4 · Needs you with Email Failing, phone",
+  "note": "The card first.",
+  "w": 390,
+  "h": 1080
+ },
+ {
+  "section": "04-email-failing",
+  "name": "email-item-m",
+  "title": "4 · Email Failing, phone item",
+  "note": "Full screen; answers in the fixed footer.",
+  "w": 390,
+  "h": 900
+ }
+]
