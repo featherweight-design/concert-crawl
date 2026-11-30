@@ -33,6 +33,7 @@ import { apiLogger } from '../lib/logger.js';
 import { activeSoldOutWhere } from '../lib/sold-out.js';
 import { redactReportRow } from '../lib/report-privacy.js';
 import { markViewerScopedRead } from '../lib/edge-cache.js';
+import { publicReadLimit } from '../middleware/public-read-limit.js';
 
 const REPORT_STATUSES = [
   'sold-out',
@@ -178,118 +179,123 @@ eventReportsRouter.post(
 );
 
 // GET /v1/events/:id/reports
-eventReportsRouter.get('/:id/reports', clerkAuth, async (ctx) => {
-  const { id: eventId } = ctx.req.param();
-  const authUser = getAuthOptional(ctx);
-  const userId = authUser?.userId ?? null;
+eventReportsRouter.get(
+  '/:id/reports',
+  clerkAuth,
+  publicReadLimit('detail'),
+  async (ctx) => {
+    const { id: eventId } = ctx.req.param();
+    const authUser = getAuthOptional(ctx);
+    const userId = authUser?.userId ?? null;
 
-  // Fetch the event date for imminence check (hidden events 404 here too).
-  const [event] = await db
-    .select({ id: events.id, date: events.date })
-    .from(events)
-    .where(and(eq(events.id, eventId), eq(events.hiddenFromConsumer, false)))
-    .limit(1);
+    // Fetch the event date for imminence check (hidden events 404 here too).
+    const [event] = await db
+      .select({ id: events.id, date: events.date })
+      .from(events)
+      .where(and(eq(events.id, eventId), eq(events.hiddenFromConsumer, false)))
+      .limit(1);
 
-  if (!event) {
-    return ctx.json({ success: false, error: 'Event not found' }, 404);
-  }
+    if (!event) {
+      return ctx.json({ success: false, error: 'Event not found' }, 404);
+    }
 
-  const imminent = isImminent(event.date);
-  const confirmsNeeded = imminent
-    ? ER_POLICY.confirmsRequiredImminent
-    : ER_POLICY.confirmsRequired;
+    const imminent = isImminent(event.date);
+    const confirmsNeeded = imminent
+      ? ER_POLICY.confirmsRequiredImminent
+      : ER_POLICY.confirmsRequired;
 
-  const reportRows = await db
-    .select({
-      id: eventReports.id,
-      eventId: eventReports.eventId,
-      reporterId: eventReports.reporterId,
-      status: eventReports.status,
-      evidenceMethod: eventReports.evidenceMethod,
-      evidenceUrl: eventReports.evidenceUrl,
-      note: eventReports.note,
-      createdAt: eventReports.createdAt,
-    })
-    .from(eventReports)
-    .where(
-      and(eq(eventReports.eventId, eventId), isNull(eventReports.resolvedAt)),
+    const reportRows = await db
+      .select({
+        id: eventReports.id,
+        eventId: eventReports.eventId,
+        reporterId: eventReports.reporterId,
+        status: eventReports.status,
+        evidenceMethod: eventReports.evidenceMethod,
+        evidenceUrl: eventReports.evidenceUrl,
+        note: eventReports.note,
+        createdAt: eventReports.createdAt,
+      })
+      .from(eventReports)
+      .where(
+        and(eq(eventReports.eventId, eventId), isNull(eventReports.resolvedAt)),
+      );
+
+    // The answer differs by viewer (handles, ids, isReporter, userHasConfirmed):
+    // a signed-in one is held by no shared cache, an anonymous one may be. Set
+    // on every 2xx, after the reads, never on the 404 above.
+    markViewerScopedRead(ctx, userId !== null);
+
+    if (reportRows.length === 0) {
+      return ctx.json({ success: true, data: [] });
+    }
+
+    const reportIds = reportRows.map((rpt) => rpt.id);
+
+    // Fetch confirm counts for all reports in one batch query — avoids correlated
+    // subqueries in Drizzle sql<> which have parameterization edge cases in tests.
+    const confirmCountRows = await db
+      .select({ reportId: eventReportConfirms.reportId, total: count() })
+      .from(eventReportConfirms)
+      .where(inArray(eventReportConfirms.reportId, reportIds))
+      .groupBy(eventReportConfirms.reportId);
+
+    const confirmCountMap = new Map(
+      confirmCountRows.map((row) => [row.reportId, row.total]),
     );
 
-  // The answer differs by viewer (handles, ids, isReporter, userHasConfirmed):
-  // a signed-in one is held by no shared cache, an anonymous one may be. Set
-  // on every 2xx, after the reads, never on the 404 above.
-  markViewerScopedRead(ctx, userId !== null);
-
-  if (reportRows.length === 0) {
-    return ctx.json({ success: true, data: [] });
-  }
-
-  const reportIds = reportRows.map((rpt) => rpt.id);
-
-  // Fetch confirm counts for all reports in one batch query — avoids correlated
-  // subqueries in Drizzle sql<> which have parameterization edge cases in tests.
-  const confirmCountRows = await db
-    .select({ reportId: eventReportConfirms.reportId, total: count() })
-    .from(eventReportConfirms)
-    .where(inArray(eventReportConfirms.reportId, reportIds))
-    .groupBy(eventReportConfirms.reportId);
-
-  const confirmCountMap = new Map(
-    confirmCountRows.map((row) => [row.reportId, row.total]),
-  );
-
-  // Fetch which reports the current user has confirmed
-  const confirmedByUser = new Set<string>();
-  if (userId !== null) {
-    const confirmRows = await db
-      .select({ reportId: eventReportConfirms.reportId })
-      .from(eventReportConfirms)
-      .where(
-        and(
-          eq(eventReportConfirms.userId, userId),
-          inArray(eventReportConfirms.reportId, reportIds),
-        ),
-      );
-    for (const row of confirmRows) {
-      confirmedByUser.add(row.reportId);
-    }
-  }
-
-  // Batch-lookup reporter handles for attribution display
-  const reporterIds = [...new Set(reportRows.map((rpt) => rpt.reporterId))];
-  const handleMap = new Map<string, string>();
-  // An anonymous caller never sees a handle (redactReportRow), so don't read them.
-  if (userId !== null && reporterIds.length > 0) {
-    const profiles = await db
-      .select({ userId: userProfiles.userId, handle: userProfiles.handle })
-      .from(userProfiles)
-      .where(inArray(userProfiles.userId, reporterIds));
-    for (const profile of profiles) {
-      if (profile.handle != null) {
-        handleMap.set(profile.userId, profile.handle);
+    // Fetch which reports the current user has confirmed
+    const confirmedByUser = new Set<string>();
+    if (userId !== null) {
+      const confirmRows = await db
+        .select({ reportId: eventReportConfirms.reportId })
+        .from(eventReportConfirms)
+        .where(
+          and(
+            eq(eventReportConfirms.userId, userId),
+            inArray(eventReportConfirms.reportId, reportIds),
+          ),
+        );
+      for (const row of confirmRows) {
+        confirmedByUser.add(row.reportId);
       }
     }
-  }
 
-  // The verified session decides what identity leaves: no handle and no one
-  // else's Clerk id for an anonymous caller (redactReportRow).
-  const isAuthed = userId !== null;
-  const enrichedReports = reportRows.map((report) =>
-    redactReportRow(
-      {
-        ...report,
-        confirmsCount: confirmCountMap.get(report.id) ?? 0,
-        confirmsNeeded,
-        isReporter: report.reporterId === userId,
-        userHasConfirmed: confirmedByUser.has(report.id),
-        reporterHandle: handleMap.get(report.reporterId) ?? null,
-      },
-      isAuthed,
-    ),
-  );
+    // Batch-lookup reporter handles for attribution display
+    const reporterIds = [...new Set(reportRows.map((rpt) => rpt.reporterId))];
+    const handleMap = new Map<string, string>();
+    // An anonymous caller never sees a handle (redactReportRow), so don't read them.
+    if (userId !== null && reporterIds.length > 0) {
+      const profiles = await db
+        .select({ userId: userProfiles.userId, handle: userProfiles.handle })
+        .from(userProfiles)
+        .where(inArray(userProfiles.userId, reporterIds));
+      for (const profile of profiles) {
+        if (profile.handle != null) {
+          handleMap.set(profile.userId, profile.handle);
+        }
+      }
+    }
 
-  return ctx.json({ success: true, data: enrichedReports });
-});
+    // The verified session decides what identity leaves: no handle and no one
+    // else's Clerk id for an anonymous caller (redactReportRow).
+    const isAuthed = userId !== null;
+    const enrichedReports = reportRows.map((report) =>
+      redactReportRow(
+        {
+          ...report,
+          confirmsCount: confirmCountMap.get(report.id) ?? 0,
+          confirmsNeeded,
+          isReporter: report.reporterId === userId,
+          userHasConfirmed: confirmedByUser.has(report.id),
+          reporterHandle: handleMap.get(report.reporterId) ?? null,
+        },
+        isAuthed,
+      ),
+    );
+
+    return ctx.json({ success: true, data: enrichedReports });
+  },
+);
 
 // POST /v1/events/:id/reports/:reportId/confirm
 eventReportsRouter.post(

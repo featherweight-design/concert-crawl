@@ -17,6 +17,7 @@ import {
 import { moderateNote } from '../lib/moderate-note.js';
 import { pendingCounterViolation } from '../lib/pg-errors.js';
 import { idSchema } from '../lib/id-schema.js';
+import { publicReadLimit } from '../middleware/public-read-limit.js';
 import {
   OTHER_UPDATE_PENDING_ERROR,
   OWN_UPDATE_PENDING_ERROR,
@@ -144,99 +145,105 @@ const countRecentActs = async (
 export const priceSubmissionsRouter = new Hono();
 
 // GET /v1/events/:id/price-submissions — optional auth; returns all non-stale submissions
-priceSubmissionsRouter.get('/:id/price-submissions', clerkAuth, async (ctx) => {
-  const { id: eventId } = ctx.req.param();
-  const authUser = getAuthOptional(ctx);
-  const userId = authUser?.userId ?? null;
+priceSubmissionsRouter.get(
+  '/:id/price-submissions',
+  clerkAuth,
+  publicReadLimit('detail'),
+  async (ctx) => {
+    const { id: eventId } = ctx.req.param();
+    const authUser = getAuthOptional(ctx);
+    const userId = authUser?.userId ?? null;
 
-  const subRows = await db
-    .select({
-      id: priceSubmissions.id,
-      eventId: priceSubmissions.eventId,
-      userId: priceSubmissions.userId,
-      priceMin: priceSubmissions.priceMin,
-      priceMax: priceSubmissions.priceMax,
-      tier: priceSubmissions.tier,
-      vendor: priceSubmissions.vendor,
-      howFound: priceSubmissions.howFound,
-      sourceCategory: priceSubmissions.sourceCategory,
-      disputedSubmissionId: priceSubmissions.disputedSubmissionId,
-      status: priceSubmissions.status,
-      corroborationCount: priceSubmissions.corroborationCount,
-      createdAt: priceSubmissions.createdAt,
-      updatedAt: priceSubmissions.updatedAt,
-      confirms: sql<number>`(
+    const subRows = await db
+      .select({
+        id: priceSubmissions.id,
+        eventId: priceSubmissions.eventId,
+        userId: priceSubmissions.userId,
+        priceMin: priceSubmissions.priceMin,
+        priceMax: priceSubmissions.priceMax,
+        tier: priceSubmissions.tier,
+        vendor: priceSubmissions.vendor,
+        howFound: priceSubmissions.howFound,
+        sourceCategory: priceSubmissions.sourceCategory,
+        disputedSubmissionId: priceSubmissions.disputedSubmissionId,
+        status: priceSubmissions.status,
+        corroborationCount: priceSubmissions.corroborationCount,
+        createdAt: priceSubmissions.createdAt,
+        updatedAt: priceSubmissions.updatedAt,
+        confirms: sql<number>`(
           SELECT COUNT(*)::int FROM submission_confirms
           WHERE submission_confirms.submission_id = ${priceSubmissions.id}
         )`,
-      byYou: sql<boolean>`EXISTS (
+        byYou: sql<boolean>`EXISTS (
           SELECT 1 FROM submission_confirms sc
           WHERE sc.submission_id = ${priceSubmissions.id}
             AND sc.user_id = ${userId}
         )`,
-    })
-    .from(priceSubmissions)
-    .where(
-      and(
-        eq(priceSubmissions.eventId, eventId),
-        ne(priceSubmissions.status, 'stale'),
-      ),
-    )
-    .orderBy(desc(priceSubmissions.createdAt));
+      })
+      .from(priceSubmissions)
+      .where(
+        and(
+          eq(priceSubmissions.eventId, eventId),
+          ne(priceSubmissions.status, 'stale'),
+        ),
+      )
+      .orderBy(desc(priceSubmissions.createdAt));
 
-  // #794 opened this route to anonymous callers. The only thing that reads
-  // `userId` is the caller's own "yours" affordance, so a caller sees their own
-  // Clerk id and null on every other row — nobody, signed in or not, needs a
-  // stable identifier for another submitter.
-  const submissions = subRows.map((row) => ({
-    ...row,
-    userId: userId != null && row.userId === userId ? row.userId : null,
-    confirms: Number(row.confirms),
-    byYou: Boolean(row.byYou),
-  }));
+    // #794 opened this route to anonymous callers. The only thing that reads
+    // `userId` is the caller's own "yours" affordance, so a caller sees their own
+    // Clerk id and null on every other row — nobody, signed in or not, needs a
+    // stable identifier for another submitter.
+    const submissions = subRows.map((row) => ({
+      ...row,
+      userId: userId != null && row.userId === userId ? row.userId : null,
+      confirms: Number(row.confirms),
+      byYou: Boolean(row.byYou),
+    }));
 
-  const userSubmission =
-    userId != null
-      ? (submissions.find(
-          (sub) => sub.userId === userId && sub.status === 'pending',
-        ) ?? null)
-      : null;
+    const userSubmission =
+      userId != null
+        ? (submissions.find(
+            (sub) => sub.userId === userId && sub.status === 'pending',
+          ) ?? null)
+        : null;
 
-  // Block resubmission if the user has any non-stale submission within the last 24h,
-  // including approved (corroborated) ones. This prevents the submit form from
-  // reappearing after an admin approves the user's price.
-  const rateLimitCutoff = new Date(
-    Date.now() - SP_POLICY.rateLimitHours * 60 * 60 * 1000,
-  );
-  const recentSubmission =
-    userId != null
-      ? (submissions.find(
-          (sub) =>
-            sub.userId === userId &&
-            (sub.status === 'pending' || sub.status === 'corroborated') &&
-            new Date(sub.createdAt) > rateLimitCutoff,
-        ) ?? null)
-      : null;
+    // Block resubmission if the user has any non-stale submission within the last 24h,
+    // including approved (corroborated) ones. This prevents the submit form from
+    // reappearing after an admin approves the user's price.
+    const rateLimitCutoff = new Date(
+      Date.now() - SP_POLICY.rateLimitHours * 60 * 60 * 1000,
+    );
+    const recentSubmission =
+      userId != null
+        ? (submissions.find(
+            (sub) =>
+              sub.userId === userId &&
+              (sub.status === 'pending' || sub.status === 'corroborated') &&
+              new Date(sub.createdAt) > rateLimitCutoff,
+          ) ?? null)
+        : null;
 
-  // #876 — how many contribution acts the caller has left for this event.
-  // Separate count query: the list above excludes stale rows, but stale acts
-  // still consume allowance. Anonymous callers get the full allowance.
-  const actsUsed = userId != null ? await countRecentActs(eventId, userId) : 0;
-  const submissionsRemaining = Math.max(
-    0,
-    SP_POLICY.rateLimitMaxSubmissions - actsUsed,
-  );
+    // #876 — how many contribution acts the caller has left for this event.
+    // Separate count query: the list above excludes stale rows, but stale acts
+    // still consume allowance. Anonymous callers get the full allowance.
+    const actsUsed =
+      userId != null ? await countRecentActs(eventId, userId) : 0;
+    const submissionsRemaining = Math.max(
+      0,
+      SP_POLICY.rateLimitMaxSubmissions - actsUsed,
+    );
 
-  return ctx.json({
-    success: true,
-    data: {
-      submissions,
-      alreadySubmitted: recentSubmission != null,
-      submissionsRemaining,
-      userSubmission,
-    },
-  });
-});
+    return ctx.json({
+      success: true,
+      data: {
+        submissions,
+        alreadySubmitted: recentSubmission != null,
+        submissionsRemaining,
+        userSubmission,
+      },
+    });
+  },
+);
 
 // POST /v1/events/:id/price-submissions — authenticated users submit price data.
 // @deprecated for the consumer submit form — SubmitPriceModal now posts to

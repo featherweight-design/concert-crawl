@@ -19,6 +19,7 @@ import { billsCanonicalName } from '../lib/event-billing.js';
 import { servableArtistPhotoUrl } from '../lib/artist-photo.js';
 import { markPublicRead } from '../lib/edge-cache.js';
 import { resolveWikimediaInfo } from '../lib/artist-info.js';
+import { publicReadLimit } from '../middleware/public-read-limit.js';
 
 export const artistInfoRouter = new Hono();
 
@@ -44,6 +45,7 @@ const notFound = { success: false, error: 'Artist not found' } as const;
 // minutes at most), so an artist hidden after a 200 stops answering within it.
 artistInfoRouter.get(
   '/:slug/info',
+  publicReadLimit('detail'),
   zValidator('param', slugParamSchema, (result, ctx) => {
     if (!result.success) return ctx.json(notFound, 404);
   }),

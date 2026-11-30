@@ -33,7 +33,7 @@ export const catalogRouter = new Hono();
 // 60 s cache, and a second cache window here would stack staleness to two
 // minutes. A run row is inserted when a venue's crawl finishes, after its events
 // are written, so a read that sees the new stamp sees the new events.
-catalogRouter.get('/generation', async (ctx) => {
+catalogRouter.get('/generation', publicReadLimit('list'), async (ctx) => {
   const [[crawl], [audit], [price]] = await Promise.all([
     db.select({ latest: max(crawlRuns.createdAt) }).from(crawlRuns),
     db.select({ latest: max(auditLog.createdAt) }).from(auditLog),

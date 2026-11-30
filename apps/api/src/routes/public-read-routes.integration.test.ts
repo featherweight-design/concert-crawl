@@ -100,6 +100,23 @@ describe('public read routes', () => {
     ).toEqual([`public-read:detail:${IP}`]);
   });
 
+  it('puts the per-show, artist info, catalog and flag reads in their tiers', async () => {
+    const show = '00000000-0000-0000-0000-000000000000';
+    expect(await tierOf(`/v1/events/${show}/reports`)).toEqual([
+      `public-read:detail:${IP}`,
+    ]);
+    expect(await tierOf(`/v1/events/${show}/price-submissions`)).toEqual([
+      `public-read:detail:${IP}`,
+    ]);
+    expect(await tierOf('/v1/artists/no-such-artist/info')).toEqual([
+      `public-read:detail:${IP}`,
+    ]);
+    expect(await tierOf('/v1/catalog/generation')).toEqual([
+      `public-read:list:${IP}`,
+    ]);
+    expect(await tierOf('/v1/flags')).toEqual([`public-read:list:${IP}`]);
+  });
+
   it('answers 503 when an events text search is cancelled by its timeout', async () => {
     state.timeOut = true;
     const res = await app.request('/v1/events?search=wolf');
