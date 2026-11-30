@@ -669,7 +669,7 @@ export function PhoneFilterSheet({
         onTransitionEnd={drag.onSheetTransitionEnd}
       >
         {/* The handle and the header are the drag-down grab zone. */}
-        <div {...zone}>
+        <div {...zone} className="shrink-0">
           <SheetGrabber dragging={drag.dragging} />
         </div>
 

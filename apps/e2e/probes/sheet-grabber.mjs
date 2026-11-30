@@ -6,12 +6,10 @@ async function measure(page, dialog, label, check) {
   const grabber = dialog.locator('[data-sheet-grabber]').first();
   await grabber.waitFor();
   await page.waitForTimeout(400);
-  const seen = await page.evaluate(() => {
-    const strip = document.querySelector(
-      '[role="dialog"] [data-sheet-grabber]',
-    );
+  // Measure inside the dialog under test, so a second dialog cannot be read.
+  const seen = await dialog.evaluate((dialogEl) => {
+    const strip = dialogEl.querySelector('[data-sheet-grabber]');
     const bar = strip.firstElementChild;
-    const dialogEl = strip.closest('[role="dialog"]');
     const b = bar.getBoundingClientRect();
     const d = dialogEl.getBoundingClientRect();
     return {
