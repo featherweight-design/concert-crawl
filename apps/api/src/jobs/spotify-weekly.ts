@@ -375,6 +375,7 @@ const digestForUser = async (
     // Only the rows the email draws can carry the Watching chip.
     [...matched.slice(0, MAX_FEATURED_SHOWS), ...picks].map((row) => row.id),
   );
+  const unsubscribeUrl = buildUnsubscribeUrl(userId, 'digest');
   const sendOutcome = await sendTransactionalEmail({
     templateKey: 'spotify_digest',
     userId,
@@ -383,8 +384,13 @@ const digestForUser = async (
       weekLabel: formatWeekRange(summary.windowStart, summary.windowEnd),
       shows: matched.map((row) => toDigestShow(row, watched)),
       tastePicks: picks.map((row) => toDigestShow(row, watched)),
-      unsubscribeUrl: buildUnsubscribeUrl(userId, 'digest') ?? null,
+      unsubscribeUrl: unsubscribeUrl ?? null,
     },
+    // Unset secret: no signed URL, so no one-click header either; the footer
+    // falls back to Settings.
+    ...(unsubscribeUrl === undefined
+      ? {}
+      : { listUnsubscribeUrl: unsubscribeUrl }),
   });
   // Only a real Resend delivery counts toward digestSent — the pipeline can
   // no-op (dedupe on cron retry, kill switch, missing env) without throwing.

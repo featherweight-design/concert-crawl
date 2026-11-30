@@ -303,6 +303,24 @@ describe('sendTransactionalEmail', () => {
     process.env = originalEnv;
   });
 
+  // Gmail and Yahoo expect one-click unsubscribe on subscribed mail (RFC 8058).
+  it('sends List-Unsubscribe and List-Unsubscribe-Post with an unsubscribe URL', async () => {
+    const url =
+      'https://api.example.com/v1/email/unsubscribe?uid=u&family=digest&token=t';
+    await expect(
+      sendTransactionalEmail({ ...sendParams, listUnsubscribeUrl: url }),
+    ).resolves.toBe('sent');
+    expect(mockSend.mock.calls[0]?.[0]?.headers).toEqual({
+      'List-Unsubscribe': `<${url}>`,
+      'List-Unsubscribe-Post': 'List-Unsubscribe=One-Click',
+    });
+  });
+
+  it('sends no List-Unsubscribe headers without an unsubscribe URL', async () => {
+    await expect(sendTransactionalEmail(sendParams)).resolves.toBe('sent');
+    expect(mockSend.mock.calls[0]?.[0]).not.toHaveProperty('headers');
+  });
+
   // Staging crons run the same schedule against their own database, so without
   // this gate a user present in both environments gets every email twice.
   it.each(['staging', 'STAGING', ' preview '])(

@@ -19,6 +19,7 @@ import { createApp } from '../app.js';
 import { testDb } from '../test/helpers/db.js';
 import { clearTables } from '../test/helpers/seed.js';
 import { buildUnsubscribeToken } from '../lib/email-unsubscribe.js';
+import { UNSUBSCRIBE_COPY } from '../emails/unsubscribe-page.js';
 
 const app = createApp();
 
@@ -58,7 +59,7 @@ describe('GET /v1/email/unsubscribe — integration', () => {
     expect(res.status).toBe(200);
     expect(res.headers.get('content-type')).toContain('text/html');
     const html = await res.text();
-    expect(html).toContain('weekly digest');
+    expect(html).toContain(UNSUBSCRIBE_COPY.off.digest.title);
     expect(await getDigestEnabled('user_unsub_1')).toBe(false);
   });
 
@@ -134,14 +135,14 @@ describe('GET /v1/email/unsubscribe — integration', () => {
     );
     expect(res.status).toBe(400);
     expect(res.headers.get('content-type')).toContain('text/html');
-    expect(await res.text()).toContain('didn’t work');
+    expect(await res.text()).toContain(UNSUBSCRIBE_COPY.badTitle);
   });
 
   it('rejects missing params with a 400 HTML page', async () => {
     const res = await app.request('/v1/email/unsubscribe?family=digest');
     expect(res.status).toBe(400);
     expect(res.headers.get('content-type')).toContain('text/html');
-    expect(await res.text()).toContain('didn’t work');
+    expect(await res.text()).toContain(UNSUBSCRIBE_COPY.badTitle);
   });
 
   it('returns 503 when EMAIL_UNSUBSCRIBE_SECRET is not configured', async () => {
@@ -167,7 +168,7 @@ describe('GET /v1/email/unsubscribe — integration', () => {
       );
       expect(res.status).toBe(500);
       expect(res.headers.get('content-type')).toContain('text/html');
-      expect(await res.text()).toContain('Something went wrong');
+      expect(await res.text()).toContain(UNSUBSCRIBE_COPY.downTitle);
     } finally {
       updateSpy.mockRestore();
     }
@@ -196,7 +197,7 @@ describe('GET /v1/email/unsubscribe — integration', () => {
     );
     expect(res.status).toBe(200);
     const body = await res.text();
-    expect(body).toContain('Product emails are off');
+    expect(body).toContain(UNSUBSCRIBE_COPY.off.product.title);
     // Concert Crawl is free: no billing email exists to promise.
     expect(body).not.toMatch(/billing|receipt/i);
     const rows = await testDb
@@ -221,5 +222,78 @@ describe('GET /v1/email/unsubscribe — integration', () => {
       .from(userNotificationPreferences)
       .where(eq(userNotificationPreferences.userId, 'user_product_2'));
     expect(rows).toHaveLength(0);
+  });
+});
+
+// RFC 8058 one-click: the mail client POSTs `List-Unsubscribe=One-Click` to
+// the URL from the digest's List-Unsubscribe header and reads only the status.
+describe('POST /v1/email/unsubscribe (one-click) — integration', () => {
+  const ONE_CLICK = 'List-Unsubscribe=One-Click';
+
+  const postOneClick = (query: string, body: string | null = ONE_CLICK) =>
+    app.request(`/v1/email/unsubscribe?${query}`, {
+      method: 'POST',
+      headers: { 'content-type': 'application/x-www-form-urlencoded' },
+      ...(body === null ? {} : { body }),
+    });
+
+  beforeEach(async () => {
+    process.env['EMAIL_UNSUBSCRIBE_SECRET'] = 'integration-secret';
+    await clearTables();
+  });
+
+  afterEach(() => {
+    delete process.env['EMAIL_UNSUBSCRIBE_SECRET'];
+  });
+
+  it('turns the digest off with a valid token and returns 200', async () => {
+    await seedConnection('user_oneclick_1');
+    const token = buildUnsubscribeToken('user_oneclick_1', 'digest');
+    const res = await postOneClick(
+      `uid=user_oneclick_1&family=digest&token=${token}`,
+    );
+    expect(res.status).toBe(200);
+    expect(await getDigestEnabled('user_oneclick_1')).toBe(false);
+    const rows = await testDb
+      .select()
+      .from(userNotificationPreferences)
+      .where(eq(userNotificationPreferences.userId, 'user_oneclick_1'));
+    expect(rows[0]?.weeklyDigestEnabled).toBe(false);
+  });
+
+  it('rejects a bad token with 400 and leaves the digest on', async () => {
+    await seedConnection('user_oneclick_2');
+    const res = await postOneClick(
+      'uid=user_oneclick_2&family=digest&token=deadbeef',
+    );
+    expect(res.status).toBe(400);
+    expect(await getDigestEnabled('user_oneclick_2')).toBe(true);
+  });
+
+  it('rejects a POST without the one-click body', async () => {
+    await seedConnection('user_oneclick_3');
+    const token = buildUnsubscribeToken('user_oneclick_3', 'digest');
+    const query = `uid=user_oneclick_3&family=digest&token=${token}`;
+    expect((await postOneClick(query, null)).status).toBe(400);
+    expect(
+      (await postOneClick(query, 'List-Unsubscribe=Something-Else')).status,
+    ).toBe(400);
+    expect(await getDigestEnabled('user_oneclick_3')).toBe(true);
+  });
+
+  it('rejects missing params with 400', async () => {
+    const res = await postOneClick('family=digest');
+    expect(res.status).toBe(400);
+  });
+
+  it('returns 503 when EMAIL_UNSUBSCRIBE_SECRET is not configured', async () => {
+    await seedConnection('user_oneclick_4');
+    const token = buildUnsubscribeToken('user_oneclick_4', 'digest');
+    delete process.env['EMAIL_UNSUBSCRIBE_SECRET'];
+    const res = await postOneClick(
+      `uid=user_oneclick_4&family=digest&token=${token}`,
+    );
+    expect(res.status).toBe(503);
+    expect(await getDigestEnabled('user_oneclick_4')).toBe(true);
   });
 });
