@@ -401,9 +401,11 @@ describe('POST /v1/admin/venues/:id/probe-platform — integration (#665)', () =
     crawlDelayMock.mockResolvedValue(8_000);
     const { opts } = await probeOptions({ crawlDelayMs: 3_000 });
     expect(opts).toMatchObject({ crawlDelayMs: 8_000 });
+    // The Crawl-delay read is held to the public-address guard too.
     expect(crawlDelayMock).toHaveBeenCalledWith(
       'https://testvenue.example.com',
       'ConcertCrawl/1.0 (+https://concertcrawl.app/bot)',
+      { onRedirect: assertPublicHttpUrl },
     );
   });
 
