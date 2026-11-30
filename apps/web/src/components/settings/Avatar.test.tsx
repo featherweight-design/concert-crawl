@@ -34,4 +34,22 @@ describe('Avatar edge', () => {
     expect(disc?.getAttribute('data-avatar-state')).toBe('loading');
     expect(disc?.textContent).toBe('');
   });
+
+  it('draws the person glyph, not an initial, with no handle', () => {
+    const { container } = render(
+      <Avatar handle={null} avatarColor={null} size={36} />,
+    );
+    expect(
+      container.querySelector('[data-avatar-glyph="person"]'),
+    ).not.toBeNull();
+    expect(container.firstElementChild?.textContent).toBe('');
+  });
+
+  it('draws the initial and no glyph with a handle', () => {
+    const { container } = render(
+      <Avatar handle="hugh" avatarColor="accent" size={36} />,
+    );
+    expect(container.querySelector('[data-avatar-glyph]')).toBeNull();
+    expect(container.firstElementChild?.textContent).toBe('H');
+  });
 });
