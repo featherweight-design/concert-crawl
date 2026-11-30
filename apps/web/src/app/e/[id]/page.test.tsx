@@ -68,10 +68,10 @@ describe('/e/[id] — public event mirror (#72)', () => {
     expect(mockPublicGet).not.toHaveBeenCalled();
   });
 
-  it('carries the seam params across that redirect (#1284)', async () => {
-    // The post-signup seam lands here holding a pending watch and a pending
-    // tier. Dropping them at this hop is indistinguishable from never having
-    // seeded them: neither the replay nor the picker would ever run.
+  it('carries the query across that redirect', async () => {
+    // The post-signup seam lands here holding a pending watch. Dropping it at
+    // this hop is indistinguishable from never having seeded it: the replay
+    // would never run.
     mockAuth.mockResolvedValue({ userId: 'user_1' });
     const Page = await loadPage();
 
@@ -81,13 +81,13 @@ describe('/e/[id] — public event mirror (#72)', () => {
         searchParams: Promise.resolve({
           intent: `watch:${EVENT_ID}`,
           label: 'Geese',
-          tier: 'premium',
+          tab: 'prices',
         }),
       }),
     ).rejects.toThrow('NEXT_REDIRECT');
 
     expect(mockRedirect).toHaveBeenCalledWith(
-      `/events/${EVENT_ID}?intent=watch%3A${EVENT_ID}&label=Geese&tier=premium`,
+      `/events/${EVENT_ID}?intent=watch%3A${EVENT_ID}&label=Geese&tab=prices`,
     );
   });
 

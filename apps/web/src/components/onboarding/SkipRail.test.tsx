@@ -142,7 +142,7 @@ describe('SkipRail — three weights, one position (#794)', () => {
   // once the stamp is sent); a new-tab click keeps the browser's own handling.
   describe('skipping records the tour as done (onboarding required)', () => {
     it('leaves through leaveTour on a plain click, after the stamp is sent', () => {
-      render(<SkipRail mode={{ kind: 'default', href: '/events?tier=x' }} />);
+      render(<SkipRail mode={{ kind: 'default', href: '/events?tab=x' }} />);
       const link = screen.getByRole('link', { name: /^skip$/i });
       const event = new MouseEvent('click', {
         bubbles: true,
@@ -153,7 +153,7 @@ describe('SkipRail — three weights, one position (#794)', () => {
       // The component holds the navigation so the unload waits for the send.
       expect(event.defaultPrevented).toBe(true);
       expect(leaveTour).toHaveBeenCalledWith(
-        new URL('/events?tier=x', window.location.origin).href,
+        new URL('/events?tab=x', window.location.origin).href,
         sent,
       );
     });

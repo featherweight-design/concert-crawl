@@ -127,10 +127,10 @@ const PublicEventPage = async ({
   // mirror of an event they can already see in full.
   //
   // The query comes along. A visitor sent here by the post-signup seam is
-  // carrying the watch they tapped or the tier they picked, and dropping it
-  // here is indistinguishable from never having seeded it. The fragment needs
-  // no handling: browsers reapply it across a redirect, and it never reaches
-  // the server to be carried by hand.
+  // carrying the watch they tapped, and dropping it here is indistinguishable
+  // from never having seeded it. The fragment needs no handling: browsers
+  // reapply it across a redirect, and it never reaches the server to be
+  // carried by hand.
   if (userId) redirect(`/events/${id}${await forwardedQuery(searchParams)}`);
 
   // Same parallel shape as the protected page (#833), minus the reports fetch —

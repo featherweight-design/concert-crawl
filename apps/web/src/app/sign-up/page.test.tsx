@@ -59,11 +59,10 @@ const visit = async (params: Record<string, string | string[]> = {}) =>
 describe('/sign-up', () => {
   it('sends a signed-in visitor to the same /auth/complete target as the stock page', async () => {
     mocks.auth.mockResolvedValue({ userId: 'user_1' });
+    // A stored `?tier=` link from before the app went free is not forwarded.
     await expect(
       visit({ redirect_url: '/e/abc', tier: 'premium' }),
-    ).rejects.toThrow(
-      'NEXT_REDIRECT:/auth/complete?return=%2Fe%2Fabc&tier=premium',
-    );
+    ).rejects.toThrow('NEXT_REDIRECT:/auth/complete?return=%2Fe%2Fabc');
   });
 
   it('before launch, reads the invite code from the signed cookie', async () => {
