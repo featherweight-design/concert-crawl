@@ -30,6 +30,8 @@ const REQUIRED_TOKENS = [
   'image-tint',
   'shadow-soft',
   'shadow-strong',
+  'glow-1',
+  'glow-2',
   // Derived by contrast in `withDerived`, not hand-listed.
   'toast-action',
   // Item 38: defaulted from signal / warning / danger in `withDerived`.

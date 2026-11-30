@@ -28,7 +28,7 @@ export default function MainLayout({
     // BottomNav/overlays are positioned against the viewport, so an ancestor
     // overflow:clip never hides them.
     // `page-ambient` (globals.css) is the B+ page glow: a fixed layer behind
-    // every page in this shell, `--bg` where a theme has no drawn glow.
+    // every page in this shell, tinted per theme (`--glow-1`, `--glow-2`).
     // Viewport sizing and safe-area padding: see PHONE_SHELL_CLASS.
     <div data-testid="phone-shell" className={PHONE_SHELL_CLASS}>
       {/* Wraps header and bottom nav so their two account triggers share one

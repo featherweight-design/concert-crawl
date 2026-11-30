@@ -1,0 +1,91 @@
+{
+  "feature": "B+ addendum 14 \u00b7 3b page glow",
+  "note": "Plan: docs/superpowers/plans/2026-11-29-bplus-addendum-14.md (PR 4 of 7). Boards: addendum-14/screens/02-page-glow (page-glow-m, page-glow-d). One row: /events, the Browse shell, photographed on all nine themes (the sheet's own theme set is replaced) at every width. Behaviour (each theme's tints, fixed behind and inert) is the probe's job: apps/e2e/probes/page-glow-all-themes.mjs.",
+  "themes": [
+    {
+      "label": "electric",
+      "dataTheme": "electric",
+      "storage": {
+        "cc-theme": "electric"
+      },
+      "colorScheme": "dark"
+    },
+    {
+      "label": "light",
+      "dataTheme": "light",
+      "storage": {
+        "cc-theme": "light"
+      },
+      "colorScheme": "light"
+    },
+    {
+      "label": "jade",
+      "dataTheme": "jade",
+      "storage": {
+        "cc-theme": "jade"
+      },
+      "colorScheme": "dark"
+    },
+    {
+      "label": "pulse",
+      "dataTheme": "pulse",
+      "storage": {
+        "cc-theme": "pulse"
+      },
+      "colorScheme": "dark"
+    },
+    {
+      "label": "forge",
+      "dataTheme": "forge",
+      "storage": {
+        "cc-theme": "forge"
+      },
+      "colorScheme": "dark"
+    },
+    {
+      "label": "bluenote",
+      "dataTheme": "bluenote",
+      "storage": {
+        "cc-theme": "bluenote"
+      },
+      "colorScheme": "dark"
+    },
+    {
+      "label": "drip",
+      "dataTheme": "drip",
+      "storage": {
+        "cc-theme": "drip"
+      },
+      "colorScheme": "dark"
+    },
+    {
+      "label": "cedar",
+      "dataTheme": "cedar",
+      "storage": {
+        "cc-theme": "cedar"
+      },
+      "colorScheme": "dark"
+    },
+    {
+      "label": "gloss",
+      "dataTheme": "gloss",
+      "storage": {
+        "cc-theme": "gloss"
+      },
+      "colorScheme": "dark"
+    }
+  ],
+  "rows": [
+    {
+      "id": "events-glow",
+      "label": "/events: page glow",
+      "steps": [
+        {
+          "goto": "/events",
+          "wait": "[data-testid=\"event-row\"]",
+          "settle": 800
+        }
+      ]
+    }
+  ]
+}

@@ -184,8 +184,7 @@ export function SettingsRouteDesktop({
 
   return (
     // `page-ambient`: the one soft glow per screen (more-s-d_profile), the same
-    // fixed layer Browse and the other pages use. Electric only until Design
-    // supplies the other themes' values.
+    // fixed layer Browse and the other pages use, tinted on every theme.
     <div className="page-ambient flex min-h-screen flex-col">
       {/* Topbar */}
       <header className="sticky top-0 z-30 flex h-14 items-center justify-between border-b border-border bg-bg-elevated px-6">
