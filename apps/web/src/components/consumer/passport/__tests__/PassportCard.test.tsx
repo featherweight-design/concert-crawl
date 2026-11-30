@@ -77,9 +77,17 @@ describe('<PassportCard /> the booklet card', () => {
   it('prints the stats derived from every night, not the drawn ones', () => {
     mount({
       shows: [
-        show(1, { venueSlug: 'bluebird-theater', genre: 'punk' }),
-        show(2, { venueSlug: 'bluebird-theater', genre: 'punk' }),
-        show(3, { venueSlug: 'ogden-theatre', genre: 'jazz' }),
+        show(1, {
+          venue: 'Bluebird',
+          venueSlug: 'bluebird-theater',
+          genre: 'punk',
+        }),
+        show(2, {
+          venue: 'Bluebird',
+          venueSlug: 'bluebird-theater',
+          genre: 'punk',
+        }),
+        show(3, { venue: 'Ogden', venueSlug: 'ogden-theatre', genre: 'jazz' }),
       ],
     });
     // A digit in an artist's arc letters is also a lone "3": read each stat
