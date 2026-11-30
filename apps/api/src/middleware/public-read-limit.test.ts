@@ -82,6 +82,17 @@ describe('publicReadLimit', () => {
     );
   });
 
+  it('holds the whole-catalog sitemap read to the tightest bucket', () => {
+    const others = [
+      PUBLIC_READ_LIMITS.search,
+      PUBLIC_READ_LIMITS.list,
+      PUBLIC_READ_LIMITS.detail,
+    ];
+    for (const tier of others) {
+      expect(PUBLIC_READ_LIMITS.sitemap.max).toBeLessThan(tier.max);
+    }
+  });
+
   it('keys a signed-in caller by user, so people sharing an address keep their own budgets', async () => {
     await get('/search', {
       'x-vercel-forwarded-for': '203.0.113.7',
