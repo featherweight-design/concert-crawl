@@ -13,6 +13,7 @@ const SAMPLE = {
   code: 'BETA-7KQ2-M9XD',
   email: 'sam@example.com',
   expiresAt: new Date('2026-12-01T19:00:00Z'),
+  venueCount: 21,
 };
 
 describe('invite_code template', () => {
@@ -59,6 +60,13 @@ describe('invite_code template', () => {
     expect(codeDiv?.[1]).not.toContain('white-space:nowrap');
   });
 
+  it('prints the live venue count it is given', () => {
+    const { html, text } = renderInviteCode({ ...SAMPLE, venueCount: 24 });
+    expect(html).toContain(INVITE_COPY.body(24).split('.')[0]);
+    expect(text).toContain(INVITE_COPY.body(24));
+    expect(text).not.toContain(INVITE_COPY.body(21));
+  });
+
   it('escapes the code and the address', () => {
     const { html } = renderInviteCode({
       ...SAMPLE,
@@ -88,7 +96,7 @@ describe('invite_code template', () => {
         '',
         INVITE_COPY.subject,
         '',
-        INVITE_COPY.body,
+        INVITE_COPY.body(21),
         '',
         `${INVITE_COPY.textCodeLabel}: BETA-7KQ2-M9XD`,
         INVITE_COPY.stubExpires('Dec 1'),

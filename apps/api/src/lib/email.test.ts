@@ -33,7 +33,13 @@ vi.mock('./email-limits.js', () => ({
     mockCheckRecipientLimits(...args),
   countAlertSend: () => mockCountAlertSend(),
 }));
+// The invite's live venue count (live-venue-count.ts): steered per test.
+const mockCountLiveVenues = vi.fn();
+vi.mock('./live-venue-count.js', () => ({
+  countLiveVenues: () => mockCountLiveVenues(),
+}));
 beforeEach(() => {
+  mockCountLiveVenues.mockResolvedValue(21);
   mockClaimDailySend.mockResolvedValue({
     allowed: true,
     release: mockRelease,
@@ -127,6 +133,13 @@ describe('sendInviteCodeEmail', () => {
     expect(call.html).toContain(INVITE_COPY.stubExpires('Dec 1'));
     expect(call.text).toContain('/auth/code?code=BETA-7KQ2-M9XD');
     expect(call).not.toHaveProperty('replyTo');
+  });
+
+  it('prints the live venue count read at send time', async () => {
+    mockCountLiveVenues.mockResolvedValueOnce(24);
+    mockSend.mockResolvedValueOnce({ data: { id: 'e1' }, error: null });
+    await sendInviteCodeEmail('fan@example.com', 'CODE', null, '203.0.113.9');
+    expect(mockSend.mock.calls[0]![0].text).toContain(INVITE_COPY.body(24));
   });
 
   it('sets Reply-To on the invite when EMAIL_REPLY_TO is set', async () => {

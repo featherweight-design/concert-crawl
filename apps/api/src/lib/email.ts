@@ -18,6 +18,7 @@ import {
 } from '../emails/test-fixtures.js';
 import type { AdminTestEmailFailureReason } from '@concert-crawl/types';
 import { apiLogger } from './logger.js';
+import { countLiveVenues } from './live-venue-count.js';
 import {
   checkRecipientLimits,
   claimDailySend,
@@ -512,6 +513,7 @@ export async function sendInviteCodeEmail(
         code,
         email: recipientEmail,
         expiresAt,
+        venueCount: await countLiveVenues(),
       });
       const replyTo = emailReplyTo();
       response = await resend.emails.send({

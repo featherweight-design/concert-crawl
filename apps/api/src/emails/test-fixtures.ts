@@ -221,6 +221,7 @@ function buildInviteCodeSample(): BuiltTestEmail {
     code: 'BETA-7KQ2-M9XD',
     email: 'sam@example.com',
     expiresAt: new Date('2026-12-01T19:00:00Z'),
+    venueCount: 21,
   });
   return {
     fromCategory: 'invite',
