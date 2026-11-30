@@ -41,9 +41,20 @@ beforeEach(() => {
 afterEach(cleanup);
 
 describe('IconStep', () => {
-  it('says the hero setting is the Street default when Basics has no type', () => {
+  it('says the hero setting is the Street default when Basics has no type', async () => {
+    mockDraft.mockResolvedValue({
+      ok: true,
+      data: {
+        drafts: [{ label: 'Glass', source: { kind: 'name' }, svg: SVG }],
+        hidden: { fill: 0, offGrid: 0, invalid: 0, total: 1 },
+        asked: 1,
+      },
+    });
     render(<Harness capacity="" />);
-    expect(screen.getByText(COPY.hero.fromDefault)).toBeTruthy();
+    fireEvent.click(screen.getByTestId('add-venue-icon-draft-button'));
+    await waitFor(() =>
+      expect(screen.getByText(COPY.hero.fromDefault)).toBeTruthy(),
+    );
     expect(
       screen
         .getByTestId('add-venue-icon-setting-street')
