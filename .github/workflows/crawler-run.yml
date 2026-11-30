@@ -254,6 +254,9 @@ jobs:
           put EMAIL_DAILY_SEND_CAP "$EMAIL_DAILY_SEND_CAP"
           put SENTRY_ENVIRONMENT "$SENTRY_ENVIRONMENT"
           put LOG_LEVEL "$LOG_LEVEL"
+          # Keep each fetched page's gzipped HTML for 14 days (admin Inspect reads
+          # it; the daily sweep drops it). Any other value stores nothing.
+          put CRAWL_PAGE_BODIES on
           # The deployed commit, read by apps/crawler/src/instrument.ts as the
           # Sentry release.
           put GIT_SHA "$GIT_SHA"
