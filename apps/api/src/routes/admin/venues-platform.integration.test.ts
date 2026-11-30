@@ -1,17 +1,21 @@
 import { describe, it, expect, beforeEach, vi } from 'vitest';
 
-const { authState, dispatchMock, crawlDelayMock } = vi.hoisted(() => ({
-  authState: {
-    current: null as {
-      userId: string;
-      sessionClaims: { metadata?: { role?: string } };
-    } | null,
-  },
-  dispatchMock: vi.fn(),
-  // The site's robots.txt Crawl-delay the probe reads; none unless a test
-  // says otherwise, and never a network request.
-  crawlDelayMock: vi.fn(async (): Promise<number | null> => null),
-}));
+const { authState, dispatchMock, crawlDelayMock, lookupMock } = vi.hoisted(
+  () => ({
+    // Host lookups for the public-address guard: public unless a test says not.
+    lookupMock: vi.fn(async () => [{ address: '93.184.216.34', family: 4 }]),
+    authState: {
+      current: null as {
+        userId: string;
+        sessionClaims: { metadata?: { role?: string } };
+      } | null,
+    },
+    dispatchMock: vi.fn(),
+    // The site's robots.txt Crawl-delay the probe reads; none unless a test
+    // says otherwise, and never a network request.
+    crawlDelayMock: vi.fn(async (): Promise<number | null> => null),
+  }),
+);
 
 vi.mock('@concert-crawl/crawler-core/robots', async (importOriginal) => ({
   ...(await importOriginal<
@@ -19,6 +23,8 @@ vi.mock('@concert-crawl/crawler-core/robots', async (importOriginal) => ({
   >()),
   getCrawlDelayMs: crawlDelayMock,
 }));
+
+vi.mock('node:dns/promises', () => ({ lookup: lookupMock }));
 
 vi.mock('@hono/clerk-auth', () => ({
   clerkMiddleware: () => async (_c: unknown, next: () => Promise<void>) =>
@@ -342,6 +348,19 @@ describe('POST /v1/admin/venues/:id/probe-platform — integration (#665)', () =
     dispatchMock.mockReset();
     crawlDelayMock.mockReset();
     crawlDelayMock.mockResolvedValue(null);
+    lookupMock.mockReset();
+    lookupMock.mockResolvedValue([{ address: '93.184.216.34', family: 4 }]);
+  });
+
+  it('does not probe a venue whose website is not on the public internet', async () => {
+    lookupMock.mockResolvedValue([{ address: '169.254.169.254', family: 4 }]);
+    const { fetchMock, res } = await probeOptions({});
+    expect(crawlDelayMock).not.toHaveBeenCalled();
+    expect(fetchMock).not.toHaveBeenCalled();
+    const body = (await res.json()) as {
+      data: { ok: boolean; reason?: string };
+    };
+    expect(body.data).toMatchObject({ ok: false, reason: 'fetch_error' });
   });
 
   // Runs a probe against a stand-in adapter and returns the options it got.

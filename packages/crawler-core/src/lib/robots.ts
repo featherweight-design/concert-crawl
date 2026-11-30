@@ -17,6 +17,26 @@ type CacheEntry = { result: RobotsFetch; fetchedAt: number };
 
 const robotsCache = new Map<string, CacheEntry>();
 
+// A guarded read is cached per guard, apart from the unguarded cache: an
+// unguarded entry may have followed a redirect the guard would refuse, and a
+// guarded refusal is not a verdict the unguarded callers should inherit. Keyed
+// on the guard function itself, so a caller shares entries only by passing
+// the same function (a module-level one, not an arrow made per call).
+const guardedRobotsCaches = new WeakMap<
+  RedirectGuard,
+  Map<string, CacheEntry>
+>();
+
+function robotsCacheFor(onRedirect?: RedirectGuard): Map<string, CacheEntry> {
+  if (!onRedirect) return robotsCache;
+  let cache = guardedRobotsCaches.get(onRedirect);
+  if (!cache) {
+    cache = new Map();
+    guardedRobotsCaches.set(onRedirect, cache);
+  }
+  return cache;
+}
+
 // The crawler runs as short-lived cron processes, where every pass starts with
 // an empty cache. The API process is long-lived and also evaluates robots.txt
 // (admin probes, price checks), so entries expire rather than living for the
@@ -358,11 +378,9 @@ async function fetchRobotsTxt(
   userAgent: string,
   onRedirect?: RedirectGuard,
 ): Promise<RobotsFetch> {
-  // A guarded read never touches the cache. An entry written by an unguarded
-  // caller may have followed a redirect the guard would refuse, and a guarded
-  // refusal is not a verdict the unguarded callers should inherit.
+  const cache = robotsCacheFor(onRedirect);
   const cacheKey = `${domain}::${userAgent}`;
-  const cached = onRedirect ? undefined : robotsCache.get(cacheKey);
+  const cached = cache.get(cacheKey);
   if (cached && Date.now() - cached.fetchedAt < ROBOTS_CACHE_TTL_MS) {
     return cached.result;
   }
@@ -407,7 +425,7 @@ async function fetchRobotsTxt(
     );
   }
 
-  if (!onRedirect) robotsCache.set(cacheKey, { result, fetchedAt: Date.now() });
+  cache.set(cacheKey, { result, fetchedAt: Date.now() });
   return result;
 }
 
@@ -436,8 +454,9 @@ export class CrawlSkipError extends Error {
 export async function isAllowedOrSkip(
   url: string,
   userAgent: string,
+  options: { onRedirect?: RedirectGuard } = {},
 ): Promise<boolean> {
-  const verdict = await checkRobots(url, userAgent);
+  const verdict = await checkRobots(url, userAgent, options);
   if (verdict.status === 'unreachable') {
     throw new CrawlSkipError(
       `robots.txt unreachable for ${url} (${verdict.reason}); not crawled`,
@@ -458,7 +477,8 @@ export type RobotsVerdict =
  *
  * `onRedirect` is for a caller fetching a URL it was handed rather than one
  * it trusts: each redirect target passes through it before it is requested,
- * and a refused hop reads as `unreachable`. A guarded check skips the cache.
+ * and a refused hop reads as `unreachable`. Each guard has its own cache, so a
+ * guarded check never reads an entry an unguarded fetch wrote, or the reverse.
  */
 export async function checkRobots(
   url: string,
@@ -536,12 +556,19 @@ export async function isAiUseAllowed(
  * Reuses the robots.txt cache, so calling this after the `isAllowed` gate that
  * already ran for the same host and user-agent costs no extra network request.
  * The cache is keyed on both, so a differing user-agent refetches.
+ * `onRedirect` guards each robots.txt redirect as in `checkRobots`, on that
+ * guard's own cache.
  */
 export async function getCrawlDelayMs(
   url: string,
   userAgent: string,
+  options: { onRedirect?: RedirectGuard } = {},
 ): Promise<number | null> {
-  const robots = await fetchRobotsTxt(getDomain(url), userAgent);
+  const robots = await fetchRobotsTxt(
+    getDomain(url),
+    userAgent,
+    options.onRedirect,
+  );
   if (robots.kind !== 'text') return null;
 
   const groups = parseGroups(robots.text);

@@ -153,6 +153,58 @@ describe('fetchFollowingRobots under a deadline', () => {
   });
 });
 
+describe('fetchFollowingRobots with a guard', () => {
+  const FROM = 'https://a.example/from';
+  const TO = 'http://169.254.169.254/latest/meta-data/';
+
+  beforeEach(() => {
+    vi.useFakeTimers();
+  });
+  afterEach(() => {
+    vi.useRealTimers();
+    vi.unstubAllGlobals();
+  });
+
+  it('refuses a hop the guard throws on before its robots.txt or the hop is requested', async () => {
+    const isAllowedSpy = vi
+      .spyOn(robots, 'isAllowedOrSkip')
+      .mockResolvedValue(true);
+    const fetchMock = stubRedirect(FROM, TO);
+    const guard = vi.fn(async (url: string) => {
+      if (url === TO) throw new Error('non-public');
+    });
+    await expect(
+      fetchFollowingRobots(FROM, { crawlDelayMs: 3_000, guard }),
+    ).rejects.toThrow('non-public');
+    expect(guard).toHaveBeenCalledWith(TO);
+    expect(isAllowedSpy).not.toHaveBeenCalled();
+    expect(fetchMock.mock.calls.map(([url]) => url)).toEqual([FROM]);
+  });
+
+  it("passes the guard on to the hop's robots.txt reads", async () => {
+    const hop = 'https://www.a.example/to';
+    const isAllowedSpy = vi
+      .spyOn(robots, 'isAllowedOrSkip')
+      .mockResolvedValue(true);
+    const delaySpy = vi
+      .spyOn(robots, 'getCrawlDelayMs')
+      .mockResolvedValue(null);
+    const fetchMock = stubRedirect(FROM, hop);
+    const guard = vi.fn(async () => undefined);
+    const run = fetchFollowingRobots(FROM, { crawlDelayMs: 3_000, guard });
+    await vi.runAllTimersAsync();
+    await expect(run).resolves.toMatchObject({ finalUrl: hop });
+    expect(guard).toHaveBeenCalledWith(hop);
+    expect(isAllowedSpy).toHaveBeenCalledWith(hop, expect.any(String), {
+      onRedirect: guard,
+    });
+    expect(delaySpy).toHaveBeenCalledWith(hop, expect.any(String), {
+      onRedirect: guard,
+    });
+    expect(fetchMock.mock.calls.map(([url]) => url)).toEqual([FROM, hop]);
+  });
+});
+
 describe('raceSignal', () => {
   // Driven directly rather than through clearRedirect: a vi spy records how
   // its returned promise settles, which handles the rejection and would
