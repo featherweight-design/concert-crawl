@@ -47,6 +47,18 @@ describe('invite_code template', () => {
     expect(html).toContain('concertcrawl.app/auth/code</span>');
   });
 
+  it('lets a long custom code wrap inside the ticket instead of overflowing', () => {
+    const { html } = renderInviteCode({
+      ...SAMPLE,
+      code: 'ABCDEFGHIJKLMNOPQRST',
+    });
+    const codeDiv = html.match(
+      /<div style="([^"]*)"[^>]*cc-code[^>]*>ABCDEFGHIJKLMNOPQRST</,
+    );
+    expect(codeDiv?.[1]).toContain('word-break:break-all');
+    expect(codeDiv?.[1]).not.toContain('white-space:nowrap');
+  });
+
   it('escapes the code and the address', () => {
     const { html } = renderInviteCode({
       ...SAMPLE,

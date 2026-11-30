@@ -1,4 +1,5 @@
 import { Resend } from 'resend';
+import { z } from 'zod';
 import { eq, sql } from 'drizzle-orm';
 import { createClerkClient } from '@clerk/backend';
 import * as Sentry from '@sentry/hono/node';
@@ -35,7 +36,14 @@ const INVITE_EMAIL_FROM = 'Concert Crawl <noreply@concertcrawl.app>';
  */
 const emailReplyTo = (): string | undefined => {
   const configured = process.env.EMAIL_REPLY_TO?.trim();
-  return configured ? configured : undefined;
+  if (!configured) return undefined;
+  // A malformed value would make Resend reject every digest and invite, so it
+  // is ignored (with a warning) and the sends fall back to their defaults.
+  if (!z.email().safeParse(configured).success) {
+    apiLogger.warn('EMAIL_REPLY_TO is not a valid email address; ignoring it');
+    return undefined;
+  }
+  return configured;
 };
 
 function testEmailFrom(category: TestEmailFromCategory): string {
