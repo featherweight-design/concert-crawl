@@ -232,6 +232,8 @@ export const KNOWN_TOP_LEVEL_SEGMENTS = new Set([
   'crew',
   'crews',
   'e',
+  // public/email/: images hosted for email clients (the CCMark tile in the shell).
+  'email',
   'events',
   'following',
   'fonts',

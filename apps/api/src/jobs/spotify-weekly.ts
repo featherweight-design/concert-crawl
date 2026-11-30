@@ -39,22 +39,33 @@
 
 import { pathToFileURL } from 'node:url';
 import * as Sentry from '@sentry/hono/node';
-import { and, eq, gte, lte, ne } from 'drizzle-orm';
+import { and, eq, gte, inArray, lte, ne, sql } from 'drizzle-orm';
 import {
+  artists,
   costTracking,
   db,
   events,
   userArtistFollows,
+  userEvents,
   userNotificationPreferences,
   venues,
 } from '@concert-crawl/db';
+import { bucketsPresentIn } from '@concert-crawl/types';
 import { appUrl } from '../emails/layout.js';
 import type { DigestEmailShow } from '../emails/types.js';
 import { sendTransactionalEmail } from '../lib/email.js';
+import { servableArtistPhotoUrl } from '../lib/artist-photo.js';
 import {
   billsAnyCanonicalName,
   displayHeadliner,
+  portraitCanonicalName,
 } from '../lib/event-billing.js';
+import { isSoldOutForFansSql } from '../lib/sold-out.js';
+import {
+  formatShowDate,
+  formatShowTime,
+  formatWeekRange,
+} from '../emails/templates/format.js';
 import { buildUnsubscribeUrl } from '../lib/email-unsubscribe.js';
 import { apiLogger } from '../lib/logger.js';
 import {
@@ -114,24 +125,6 @@ const isoWeekKey = (dayUtcMs: number): string => {
   return `${date.getUTCFullYear()}-W${String(week).padStart(2, '0')}`;
 };
 
-const DATE_LABEL_FORMAT = new Intl.DateTimeFormat('en-US', {
-  timeZone: 'UTC',
-  weekday: 'short',
-  month: 'short',
-  day: 'numeric',
-});
-
-// '2026-07-17' → 'Fri · Jul 17' (mock format). The date string is already
-// Denver-local, so it is formatted as a plain calendar date in UTC.
-const dateLabel = (dateStr: string): string => {
-  const parsed = Date.parse(`${dateStr}T00:00:00Z`);
-  if (Number.isNaN(parsed)) return dateStr;
-  const parts = DATE_LABEL_FORMAT.formatToParts(new Date(parsed));
-  const part = (type: string): string =>
-    parts.find((entry) => entry.type === type)?.value ?? '';
-  return `${part('weekday')} · ${part('month')} ${part('day')}`;
-};
-
 const priceLabel = (min: string | null): string | null => {
   if (min === null) return null;
   const value = Number(min);
@@ -149,6 +142,12 @@ interface MatchedEventRow {
   date: string;
   ticketPriceMin: string | null;
   venueName: string;
+  showTime: string | null;
+  tourName: string | null;
+  // events.imageUrl, else the artist's servable photo (what Browse shows).
+  imageUrl: string | null;
+  genre: string[] | null;
+  soldOut: boolean;
 }
 
 // A factory, not a constant: `displayHeadliner()` builds a drizzle `sql`
@@ -160,6 +159,13 @@ const eventSelection = () => ({
   date: events.date,
   ticketPriceMin: events.ticketPriceMin,
   venueName: venues.name,
+  showTime: events.showTime,
+  tourName: events.tourName,
+  imageUrl: sql<
+    string | null
+  >`coalesce(${events.imageUrl}, ${servableArtistPhotoUrl()})`,
+  genre: events.genre,
+  soldOut: isSoldOutForFansSql(),
 });
 
 const windowFilter = (windowStart: string, windowEnd: string) =>
@@ -200,6 +206,7 @@ const matchedShows = async (
     .select(eventSelection())
     .from(events)
     .innerJoin(venues, eq(events.venueId, venues.id))
+    .leftJoin(artists, eq(portraitCanonicalName(), artists.canonicalName))
     .where(
       and(
         windowFilter(windowStart, windowEnd),
@@ -220,6 +227,7 @@ const tastePicks = async (
     .select(eventSelection())
     .from(events)
     .innerJoin(venues, eq(events.venueId, venues.id))
+    .leftJoin(artists, eq(portraitCanonicalName(), artists.canonicalName))
     .where(windowFilter(windowStart, windowEnd))
     .orderBy(events.date, displayHeadliner())
     .limit(TASTE_PICK_COUNT)
@@ -238,15 +246,41 @@ const lazyTastePicks = (
   };
 };
 
-// tourName stays null — events carry no tour metadata yet; the template
-// collapses the line when absent.
-const toDigestShow = (row: MatchedEventRow): DigestEmailShow => ({
+// One lookup for all of a user's listed shows (no per-row query): the ids
+// the user is Watching.
+const watchedEventIds = async (
+  userId: string,
+  eventIds: string[],
+): Promise<Set<string>> => {
+  if (eventIds.length === 0) return new Set();
+  const rows = await db
+    .select({ eventId: userEvents.eventId })
+    .from(userEvents)
+    .where(
+      and(
+        eq(userEvents.userId, userId),
+        eq(userEvents.status, 'watching'),
+        inArray(userEvents.eventId, eventIds),
+      ),
+    );
+  return new Set(rows.map((row) => row.eventId));
+};
+
+const toDigestShow = (
+  row: MatchedEventRow,
+  watched: ReadonlySet<string>,
+): DigestEmailShow => ({
   artist: row.artist,
-  tourName: null,
+  tourName: row.tourName,
   venue: row.venueName,
-  dateLabel: dateLabel(row.date),
+  dateLabel: formatShowDate(row.date),
+  timeLabel: formatShowTime(row.showTime),
   priceLabel: priceLabel(row.ticketPriceMin),
   url: `${appUrl()}/events/${row.id}`,
+  imageUrl: row.imageUrl,
+  genreBucket: bucketsPresentIn(row.genre ?? [])[0] ?? null,
+  watching: watched.has(row.id),
+  soldOut: row.soldOut,
 });
 
 // ---------------------------------------------------------------------------
@@ -310,13 +344,18 @@ const digestForUser = async (
     return 'sent';
   }
 
+  const watched = await watchedEventIds(
+    userId,
+    [...matched, ...picks].map((row) => row.id),
+  );
   const sendOutcome = await sendTransactionalEmail({
     templateKey: 'spotify_digest',
     userId,
     dedupeKey,
     vars: {
-      shows: matched.map(toDigestShow),
-      tastePicks: picks.map(toDigestShow),
+      weekLabel: formatWeekRange(summary.windowStart, summary.windowEnd),
+      shows: matched.map((row) => toDigestShow(row, watched)),
+      tastePicks: picks.map((row) => toDigestShow(row, watched)),
       unsubscribeUrl: buildUnsubscribeUrl(userId, 'digest') ?? null,
     },
   });
