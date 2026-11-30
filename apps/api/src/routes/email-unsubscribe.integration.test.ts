@@ -60,6 +60,8 @@ describe('GET /v1/email/unsubscribe — integration', () => {
     expect(res.headers.get('content-type')).toContain('text/html');
     const html = await res.text();
     expect(html).toContain(UNSUBSCRIBE_COPY.off.digest.title);
+    // The URL carries the signed token: no Referer may leave the page.
+    expect(html).toContain('<meta name="referrer" content="no-referrer">');
     expect(await getDigestEnabled('user_unsub_1')).toBe(false);
   });
 

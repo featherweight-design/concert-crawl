@@ -134,13 +134,7 @@ const isNonProductionEnvironment = (): boolean => {
   return environment !== 'production';
 };
 
-/**
- * Transactional send pipeline (eng infra spec Part 2 §4.3): non-production
- * suppression → registry lookup → per-template kill switch → dedupe-key
- * idempotency → Clerk recipient resolution → Resend send.
- * NEVER throws — callers are jobs whose runs must not depend on email
- * delivery.
- */
+// RFC 2369 List-Unsubscribe plus RFC 8058 one-click, for subscribed mail.
 export const listUnsubscribeHeaders = (
   url: string,
 ): Record<string, string> => ({
@@ -148,6 +142,13 @@ export const listUnsubscribeHeaders = (
   'List-Unsubscribe-Post': 'List-Unsubscribe=One-Click',
 });
 
+/**
+ * Transactional send pipeline (eng infra spec Part 2 §4.3): non-production
+ * suppression → registry lookup → per-template kill switch → dedupe-key
+ * idempotency → Clerk recipient resolution → Resend send.
+ * NEVER throws — callers are jobs whose runs must not depend on email
+ * delivery.
+ */
 export async function sendTransactionalEmail<
   K extends LiveEmailTemplateKey,
 >(params: {

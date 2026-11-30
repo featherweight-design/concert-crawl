@@ -67,17 +67,21 @@ const applyUnsubscribe = async (
         // Both homes. The digest reads only the preferences table now, but
         // the legacy column is still exposed by the Spotify connection API,
         // so it keeps agreeing until the contract migration drops it.
-        await db
-          .update(userSpotifyConnections)
-          .set({ digestEnabled: false })
-          .where(eq(userSpotifyConnections.userId, uid));
-        await db
-          .insert(userNotificationPreferences)
-          .values({ userId: uid, weeklyDigestEnabled: false })
-          .onConflictDoUpdate({
-            target: userNotificationPreferences.userId,
-            set: { weeklyDigestEnabled: false, updatedAt: new Date() },
-          });
+        // One transaction, so a failure never leaves the legacy column off
+        // while the preferences row (the one the digest reads) stays on.
+        await db.transaction(async (tx) => {
+          await tx
+            .update(userSpotifyConnections)
+            .set({ digestEnabled: false })
+            .where(eq(userSpotifyConnections.userId, uid));
+          await tx
+            .insert(userNotificationPreferences)
+            .values({ userId: uid, weeklyDigestEnabled: false })
+            .onConflictDoUpdate({
+              target: userNotificationPreferences.userId,
+              set: { weeklyDigestEnabled: false, updatedAt: new Date() },
+            });
+        });
         break;
       case 'product':
         // Only the preferences table. There is no legacy column for this
