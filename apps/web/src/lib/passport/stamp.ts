@@ -1,3 +1,6 @@
+import type { CSSProperties } from 'react';
+import type { ThemeName } from '@/theme';
+
 import { ia_hashName } from '@/components/consumer/identity-art/IdentityArt';
 import { PASSPORT_COPY } from '@/components/consumer/passport/definitions/copy';
 import { VENUE_GLYPHS } from '@/components/consumer/venue-glyph/definitions/glyphs';
@@ -16,13 +19,33 @@ export const STAMP_ACCENTS = [
   '#5DD4D6',
 ] as const;
 
+export type StampAccent = (typeof STAMP_ACCENTS)[number];
+
+/**
+ * The same accents inked for the Light theme (addendum 14, 3a): ring 3:1 and
+ * text 4.5:1 on Light `--bg` and `--surface-1`. Values are Design's
+ * (`stamps-light-ink.json`).
+ */
+export const STAMP_LIGHT_INK: Record<
+  StampAccent,
+  { lightRing: string; lightText: string }
+> = {
+  '#7AE6FF': { lightRing: '#5197AD', lightText: '#3E7488' },
+  '#FF7BD4': { lightRing: '#D267B3', lightText: '#A65291' },
+  '#FFE36B': { lightRing: '#9C8C4B', lightText: '#796E3F' },
+  '#A075FF': { lightRing: '#9D73FA', lightText: '#7B5BC8' },
+  '#C9F26E': { lightRing: '#7B954C', lightText: '#607541' },
+  '#FFB838': { lightRing: '#B5842F', lightText: '#8D682A' },
+  '#5DD4D6': { lightRing: '#43979E', lightText: '#357780' },
+};
+
 /**
  * An accent from the palette above, stable per seed. The event page's going
  * stub hashes the artist through it; a stamp uses it only for a venue that has
  * no glyph yet (see `stampColorsFor`). The `stamp-accent` namespace keeps it
  * independent of the going button's glyph stream.
  */
-export const stampAccentFor = (seed: string): string =>
+export const stampAccentFor = (seed: string): StampAccent =>
   STAMP_ACCENTS[ia_hashName(seed, 'stamp-accent') % STAMP_ACCENTS.length]!;
 
 export interface StampColors {
@@ -30,6 +53,10 @@ export interface StampColors {
   ring: string;
   /** The venue glyph at the centre. */
   glyph: string;
+  /** `ring` on the Light theme: darker, so it holds 3:1 on a pale ground. */
+  lightRing: string;
+  /** The inscriptions on the Light theme: 4.5:1. The glyph keeps its colours. */
+  lightText: string;
 }
 
 /**
@@ -47,11 +74,33 @@ export const stampColorsFor = (venueSlug: string): StampColors => {
   const key = venueGlyphKey(venueSlug);
   if (key === null) {
     const accent = stampAccentFor(venueSlug);
-    return { ring: accent, glyph: accent };
+    const light = STAMP_LIGHT_INK[accent];
+    return { ring: accent, glyph: accent, ...light };
   }
-  const { from, to } = VENUE_GLYPHS[key];
-  return { ring: to, glyph: from };
+  const { from, to, lightRing, lightText } = VENUE_GLYPHS[key];
+  return { ring: to, glyph: from, lightRing, lightText };
 };
+
+/**
+ * A stamp's ring colour for a theme, for the surfaces that fill with it (the
+ * going stub, the went pill) and so cannot take the CSS variable pair below.
+ */
+export const stampRingFor = (colors: StampColors, theme: ThemeName): string =>
+  theme === 'light' ? colors.lightRing : colors.ring;
+
+/**
+ * The CSS variable pair a stamp's element carries: the dark-theme hex and the
+ * Light ink. `[data-stamp-ink]` (globals.css) resolves them to
+ * `--stamp-ring-ink` and `--stamp-text-ink` by theme, so a stamp needs no
+ * theme hook and never flashes the wrong ink. The share PNG routes do not use
+ * this: they draw `ring` and `glyph` hex on their own dark ground.
+ */
+export const stampInkVars = (colors: StampColors): CSSProperties =>
+  ({
+    '--stamp-ring': colors.ring,
+    '--stamp-ring-light': colors.lightRing,
+    '--stamp-text-light': colors.lightText,
+  }) as CSSProperties;
 
 /**
  * The boards' stamp glow, `drop-shadow(0 0 Npx <ring> at 30%)`. The ring is

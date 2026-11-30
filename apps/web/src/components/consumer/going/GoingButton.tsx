@@ -20,7 +20,7 @@
 import { useEffect, useRef, useState } from 'react';
 import type { CSSProperties } from 'react';
 import { VenueStamp } from '@/components/consumer/venue-stamp/VenueStamp';
-import { stampColorsFor } from '@/lib/passport/stamp';
+import { stampColorsFor, stampRingFor } from '@/lib/passport/stamp';
 import { useThemeName } from '@/theme';
 import { GOING_COPY } from './definitions/copy';
 import { pillInkFor } from './lib/pill-ink';
@@ -138,10 +138,11 @@ export const GoingButton = ({
   const sizes = GOING_BUTTON_SIZES[size];
   // The venue's ring colour, never the artist's: the stub is the stamp the
   // night becomes, and a stamp is its venue's (B+ rule 4).
-  const accent = stampColorsFor(show.venueSlug).ring;
+  const theme = useThemeName();
+  const accent = stampRingFor(stampColorsFor(show.venueSlug), theme);
   // The board draws dark ink on the fill. On Light the pale venue colours
   // fall under AA with `--bg`, so the ink is picked by contrast (#220).
-  const ink = pillInkFor(accent, useThemeName());
+  const ink = pillInkFor(accent, theme);
 
   const isOn = state === 'going' || state === 'past-yes';
   // A stamped night reads as a fact; the way back out is the "Remove it" line

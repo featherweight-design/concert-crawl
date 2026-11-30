@@ -6,6 +6,7 @@ import { VenueTile, venueGlyphKey } from '@/components/consumer/venue-glyph';
 import { GlyphShapes } from '@/components/consumer/venue-glyph/VenueGlyph';
 import {
   stampColorsFor,
+  stampInkVars,
   stampDateParts,
   stampGlowFor,
 } from '@/lib/passport/stamp';
@@ -87,7 +88,10 @@ export function BookletStamp({ show, size, tilt = 0 }: BookletStampProps) {
       role="img"
       aria-label={`${show.artist}, ${show.venueName}, ${show.dateLabel}`}
       data-booklet-stamp={show.eventId}
+      data-stamp-ink=""
+      data-stamp-glow=""
       style={{
+        ...stampInkVars(colors),
         position: 'relative',
         display: 'inline-block',
         width: size,
@@ -138,7 +142,7 @@ export function BookletStamp({ show, size, tilt = 0 }: BookletStampProps) {
           cy={CENTRE}
           r={OUTER_RADIUS}
           fill="none"
-          stroke={colors.ring}
+          stroke="var(--stamp-ring-ink)"
           strokeWidth={OUTER_STROKE}
         />
         <circle
@@ -147,13 +151,13 @@ export function BookletStamp({ show, size, tilt = 0 }: BookletStampProps) {
           cy={CENTRE}
           r={INNER_RADIUS}
           fill="none"
-          stroke={colors.ring}
+          stroke="var(--stamp-ring-ink)"
           strokeWidth={INNER_STROKE}
           strokeDasharray={BOOKLET_INNER_DASH}
         />
         <text
           data-booklet-artist=""
-          fill={colors.ring}
+          fill="var(--stamp-text-ink)"
           fontFamily="var(--font-mono)"
           fontSize={9.3}
           fontWeight={700}
@@ -185,7 +189,7 @@ export function BookletStamp({ show, size, tilt = 0 }: BookletStampProps) {
             x={CENTRE}
             y={DATE_Y}
             textAnchor="middle"
-            fill={colors.ring}
+            fill="var(--stamp-text-ink)"
             fontFamily="var(--font-mono)"
             fontSize={10.5}
             fontWeight={700}

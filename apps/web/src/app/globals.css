@@ -238,6 +238,25 @@
     linear-gradient(180deg, #fff, var(--bg));
 }
 
+/* A venue stamp's ink by theme (addendum 14, 3a). The stamp's element carries
+   `--stamp-ring` (the board hex) and the two Light values inline, from
+   `stampInkVars`; rings take `--stamp-ring-ink`, inscriptions
+   `--stamp-text-ink`. Light gets the darker ink and no glow: the Light boards
+   draw the rings flat. The glyph keeps its colours everywhere. */
+[data-stamp-ink] {
+  --stamp-ring-ink: var(--stamp-ring);
+  --stamp-text-ink: var(--stamp-ring);
+}
+
+:root[data-theme='light'] [data-stamp-ink] {
+  --stamp-ring-ink: var(--stamp-ring-light);
+  --stamp-text-ink: var(--stamp-text-light);
+}
+
+:root[data-theme='light'] [data-stamp-glow] {
+  filter: none !important;
+}
+
 @keyframes fbPulse {
   0%,
   100% {

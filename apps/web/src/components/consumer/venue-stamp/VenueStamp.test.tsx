@@ -73,8 +73,13 @@ describe('VenueStamp', () => {
     const { container } = render(<VenueStamp {...KNOWN} />);
     const svg = outerSvg(container);
     for (const circle of svg.querySelectorAll(':scope > circle')) {
-      expect(circle.getAttribute('stroke')).toBe('#FFB838');
+      expect(circle.getAttribute('stroke')).toBe('var(--stamp-ring-ink)');
     }
+    // The ink pair the ring resolves from, by theme (globals.css): Cervantes'
+    // `to` on dark themes, its darker Light ring on Light.
+    const span = container.querySelector<HTMLElement>('[data-venue-stamp]');
+    expect(span?.style.getPropertyValue('--stamp-ring')).toBe('#FFB838');
+    expect(span?.style.getPropertyValue('--stamp-ring-light')).toBe('#B5842F');
     const glyph = container.querySelector('[data-venue-glyph="cervantes"] > g');
     expect(glyph?.getAttribute('stroke')).toBe('#FF6A3D');
     expect(container.innerHTML).not.toContain('color-mix');
@@ -100,7 +105,7 @@ describe('VenueStamp', () => {
       <VenueStamp {...KNOWN} variant="dashed" size={58} tinted />,
     );
     const ring = ringOf(container).getAttribute('stroke');
-    expect(ring).not.toBe('var(--border-strong)');
+    expect(ring).toBe('var(--stamp-ring-ink)');
     expect(ringOf(container).getAttribute('stroke-dasharray')).toBe(
       DASHED_RING,
     );
@@ -150,8 +155,11 @@ describe('VenueStamp', () => {
     expect(art?.style.borderRadius).toBe('50%');
     expect(art?.style.overflow).toBe('hidden');
     const ring = ringOf(container).getAttribute('stroke');
-    expect(STAMP_ACCENTS).toContain(ring);
-    expect(ring).toBe(stampColorsFor(UNKNOWN.venueSlug).ring);
+    expect(ring).toBe('var(--stamp-ring-ink)');
+    const span = container.querySelector<HTMLElement>('[data-venue-stamp]');
+    const accent = span?.style.getPropertyValue('--stamp-ring') ?? '';
+    expect(STAMP_ACCENTS).toContain(accent);
+    expect(accent).toBe(stampColorsFor(UNKNOWN.venueSlug).ring);
   });
 
   it('never renders "??" for a venue with no name', () => {

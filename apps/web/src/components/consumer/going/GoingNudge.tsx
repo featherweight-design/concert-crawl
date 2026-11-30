@@ -15,7 +15,11 @@
 import type { CSSProperties } from 'react';
 import type { WatchingShow } from '@concert-crawl/types';
 import { GOING_COPY } from './definitions/copy';
-import { VenueStamp, stampColorsFor } from '@/components/consumer/venue-stamp';
+import {
+  VenueStamp,
+  stampColorsFor,
+  stampRingFor,
+} from '@/components/consumer/venue-stamp';
 import { daysUntilLabel } from '@/lib/going/nudge-window';
 import { useThemeName } from '@/theme';
 import { pillInkFor } from './lib/pill-ink';
@@ -91,11 +95,12 @@ export const GoingNudge = ({ show, onYes, onDismiss }: GoingNudgeProps) => {
   // colour the stamp takes once the night is attended. Pure hex, as the stamp
   // boards draw it. The same colour is the panel's left bar; the panel itself
   // is neutral.
-  const accent = stampColorsFor(show.venueSlug).ring;
+  const theme = useThemeName();
+  const accent = stampRingFor(stampColorsFor(show.venueSlug), theme);
   // The boards draw `--bg` ink on that fill, all on dark themes. On Light the
   // pale venue colours fall to about 1.2:1 with `--bg`, so the ink is picked
   // by contrast: `--bg` where it reaches AA, else `--fg` (`pillInkFor`).
-  const ink = pillInkFor(accent, useThemeName());
+  const ink = pillInkFor(accent, theme);
 
   return (
     <div

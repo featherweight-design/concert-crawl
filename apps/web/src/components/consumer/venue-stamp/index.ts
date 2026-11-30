@@ -11,5 +11,6 @@ export {
   stampAccentFor,
   stampColorsFor,
   stampGlowFor,
+  stampRingFor,
   type StampColors,
 } from '@/lib/passport/stamp';
