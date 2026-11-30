@@ -1,3 +1,11 @@
+## [1.604.5](https://github.com/featherweight-design/concert-crawl/compare/v1.604.4...v1.604.5) (2026-11-30)
+
+
+### Bug Fixes
+
+* **notifications:** skip crew.going rows for shows at inactive venues ([6ca6b21](https://github.com/featherweight-design/concert-crawl/commit/6ca6b21ace9b8573781da9e82427eb7244f1a934))
+* **notifications:** skip shows at inactive venues in digest, push and tray ([204f499](https://github.com/featherweight-design/concert-crawl/commit/204f499dc148d6dd8d689caa075ac2ab29fd2c17))
+
 ## [1.604.4](https://github.com/featherweight-design/concert-crawl/compare/v1.604.3...v1.604.4) (2026-11-30)
 
 
