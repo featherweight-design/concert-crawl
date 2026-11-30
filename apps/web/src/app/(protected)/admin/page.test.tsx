@@ -37,6 +37,8 @@ const fixtures: Record<string, unknown> = {
     recentBounced: 0,
     recentTotal: 0,
     lastFailedAt: null,
+    lastFailureReason: null,
+    recentSends: [],
     sentToday: 0,
     bouncedToday: 0,
   },

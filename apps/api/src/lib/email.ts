@@ -154,6 +154,8 @@ export async function sendTransactionalEmail<
   // The day's cap claim while it is unspent: handed back unless Resend
   // accepts the send.
   let unspent: (() => Promise<void>) | null = null;
+  // The claimed send-log row, once there is one, so a failure can say why.
+  let claimedId: string | null = null;
 
   try {
     if (isNonProductionEnvironment()) {
@@ -231,6 +233,7 @@ export async function sendTransactionalEmail<
       );
       return 'deduped';
     }
+    claimedId = claimedRow.id;
 
     const apiKey = process.env.RESEND_API_KEY;
     if (!apiKey) {
@@ -238,6 +241,7 @@ export async function sendTransactionalEmail<
         logContext,
         'sendTransactionalEmail: RESEND_API_KEY not set — send-log row left failed',
       );
+      await recordSendFailure(claimedId, 'Resend API key not set');
       return 'failed';
     }
 
@@ -247,6 +251,7 @@ export async function sendTransactionalEmail<
         logContext,
         'sendTransactionalEmail: CLERK_SECRET_KEY not set — send-log row left failed',
       );
+      await recordSendFailure(claimedId, 'Clerk secret key not set');
       return 'failed';
     }
 
@@ -264,6 +269,7 @@ export async function sendTransactionalEmail<
         logContext,
         'sendTransactionalEmail: no Clerk email address — send-log row left failed',
       );
+      await recordSendFailure(claimedId, 'No email address on the account');
       return 'failed';
     }
 
@@ -282,6 +288,7 @@ export async function sendTransactionalEmail<
         { ...logContext, resendError: response.error },
         'sendTransactionalEmail: Resend rejected send — send-log row left failed',
       );
+      await recordSendFailure(claimedId, resendFailureReason(response.error));
       return 'failed';
     }
 
@@ -297,9 +304,48 @@ export async function sendTransactionalEmail<
       { err, ...logContext },
       'sendTransactionalEmail: send failed — send-log row (if claimed) left failed',
     );
+    if (claimedId !== null) {
+      const kind = err instanceof Error ? err.name : 'unknown error';
+      await recordSendFailure(claimedId, `Send threw (${kind})`);
+    }
     return 'failed';
   } finally {
     if (unspent) await unspent();
+  }
+}
+
+// The longest reason `email_send_log.error_reason` keeps.
+export const SEND_FAILURE_REASON_MAX = 200;
+
+/**
+ * Why Resend refused a send, for the admin Health tile ("Resend said 429").
+ * Only the status code and Resend's error name: its `message` can quote the
+ * recipient's address back, and the log row is read on an admin page.
+ */
+export function resendFailureReason(error: {
+  name: string;
+  statusCode: number | null;
+}): string {
+  if (error.statusCode === null) return `Resend refused (${error.name})`;
+  return `Resend said ${error.statusCode} (${error.name})`;
+}
+
+/**
+ * Write why a claimed send failed onto its send-log row. Best effort: the row
+ * already reads `failed`, so a write that fails here is logged and dropped
+ * rather than masking the send's own outcome.
+ */
+async function recordSendFailure(rowId: string, reason: string): Promise<void> {
+  try {
+    await db
+      .update(emailSendLog)
+      .set({ errorReason: reason.slice(0, SEND_FAILURE_REASON_MAX) })
+      .where(eq(emailSendLog.id, rowId));
+  } catch (err) {
+    apiLogger.error(
+      { err, rowId },
+      'sendTransactionalEmail: could not record the failure reason',
+    );
   }
 }
 
