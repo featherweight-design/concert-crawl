@@ -59,6 +59,15 @@ const props: HealthTilesProps = {
     added: 38,
   },
   artists: { matched: 1842, noMatch: 177, soon: 9 },
+  artistCounts: {
+    matched: 1000,
+    auto_matched: 842,
+    to_check: 23,
+    to_check_soon: 9,
+    to_check_later: 10,
+    to_check_none: 4,
+    no_match: 177,
+  },
   cost: {
     month: 11,
     mtdUsd: 4.12,

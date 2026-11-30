@@ -129,6 +129,7 @@ export default async function AdminHealthPage() {
       <HealthTiles
         crawl={summarizeCrawl(status, lastNight, venues)}
         artists={artistsTile(artists)}
+        artistCounts={artists}
         cost={{
           month: month.month,
           mtdUsd,
@@ -142,7 +143,7 @@ export default async function AdminHealthPage() {
         newInNeedsYou={newFailuresInNeedsYou(groups.failed, inNeedsYou)}
       />
       <div className="health-columns">
-        <div style={{ display: 'flex', flexDirection: 'column', gap: 14 }}>
+        <div className="health-col-main">
           <VenueGrid
             groups={groups}
             crawlRunsHref={navItem('crawl-runs').href}
@@ -161,11 +162,9 @@ export default async function AdminHealthPage() {
             }
           />
         </div>
-        {/* Artists and Email panels: desktop only (gap G12). */}
-        <div
-          className="health-desk"
-          style={{ display: 'flex', flexDirection: 'column', gap: 14 }}
-        >
+        {/* Artists and Email panels: off the phone page, opened as sheets from
+            their tiles (G12). */}
+        <div className="health-col-side health-desk">
           <ArtistSync counts={artists} artistsHref={navItem('artists').href} />
           <SiteCard delivery={delivery} />
         </div>

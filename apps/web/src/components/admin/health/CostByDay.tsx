@@ -54,12 +54,17 @@ export const CostByDay = ({
       title={copy.title}
       phoneCompact
       action={
-        // The phone board has no "$x a day" or footnote (gap G12).
+        // The phone adds the daily budget beside it and drops the footnote
+        // (G12).
         <span
-          className="health-desk"
           style={{ fontSize: 12.5, fontWeight: 400, color: 'var(--fg-muted)' }}
         >
-          {copy.perDay(formatUsd(mean))}
+          <span className="health-desk">{copy.perDay(formatUsd(mean))}</span>
+          <span className="health-phone">
+            {daily === null
+              ? copy.perDay(formatUsd(mean))
+              : copy.perDayBudgetPhone(formatUsd(mean), formatUsd(daily))}
+          </span>
         </span>
       }
     >

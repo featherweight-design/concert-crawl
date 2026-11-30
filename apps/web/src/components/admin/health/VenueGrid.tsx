@@ -217,28 +217,52 @@ export const VenueGrid = ({
         padding="14px 18px 16px"
         phoneCompact
         action={
-          // The phone board has no Crawl runs link or footer (gap G12).
-          <span className="health-desk">
-            <Link
-              href={crawlRunsHref}
-              style={{
-                display: 'inline-flex',
-                alignItems: 'center',
-                gap: 6,
-                fontSize: 12.5,
-                fontWeight: 600,
-                color: 'var(--fg-muted)',
-                textDecoration: 'none',
-              }}
-            >
-              <ChevronRight
-                size={12}
-                aria-hidden="true"
-                style={{ flex: 'none' }}
-              />
-              {copy.crawlRuns}
-            </Link>
-          </span>
+          // The phone keeps the link in a small form and has no footer (G12).
+          <>
+            <span className="health-desk">
+              <Link
+                href={crawlRunsHref}
+                style={{
+                  display: 'inline-flex',
+                  alignItems: 'center',
+                  gap: 6,
+                  fontSize: 12.5,
+                  fontWeight: 600,
+                  color: 'var(--fg-muted)',
+                  textDecoration: 'none',
+                }}
+              >
+                <ChevronRight
+                  size={12}
+                  aria-hidden="true"
+                  style={{ flex: 'none' }}
+                />
+                {copy.crawlRuns}
+              </Link>
+            </span>
+            <span className="health-phone">
+              <Link
+                href={crawlRunsHref}
+                data-testid="venue-grid-runs-phone"
+                style={{
+                  display: 'inline-flex',
+                  alignItems: 'center',
+                  gap: 4,
+                  fontSize: 12.5,
+                  fontWeight: 600,
+                  color: 'var(--fg-muted)',
+                  textDecoration: 'none',
+                }}
+              >
+                {copy.crawlRunsPhone}
+                <ChevronRight
+                  size={12}
+                  aria-hidden="true"
+                  style={{ flex: 'none' }}
+                />
+              </Link>
+            </span>
+          </>
         }
       >
         <div style={{ display: 'flex', flexDirection: 'column', gap: 14 }}>

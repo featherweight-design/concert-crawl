@@ -150,6 +150,8 @@ export const ADMIN_COPY = {
     grid: {
       title: 'Last night, venue by venue',
       crawlRuns: 'Crawl runs',
+      // `03/g12-health-m`: the phone's small form of the same link.
+      crawlRunsPhone: 'Runs',
       groups: {
         failed: 'Failed',
         blocked: 'Blocked',
@@ -209,6 +211,9 @@ export const ADMIN_COPY = {
     cost: {
       title: 'LLM cost by day',
       perDay: (amount: string) => `${amount} a day`,
+      // `03/g12-health-m`: the phone label sits beside the daily budget.
+      perDayBudgetPhone: (amount: string, budget: string) =>
+        `${amount} a day · budget ${budget}`,
       dailyBudget: (amount: string) => `Daily budget ${amount}`,
       footnote: 'Haiku only runs when HTML and JSON-LD fail.',
       // `03/g5-no-budget`: replaces the footnote while no budget is set.

@@ -23,8 +23,8 @@ const PanelSkeleton = () => (
 
 /**
  * `07/loading-health`: the header, four tiles and the two columns. The board
- * is desktop only (gap G14); the phone gets the same blocks, reflowed by the
- * Health grid classes.
+ * draws the desktop; the phone (`g14-loading-m`) gets the same blocks, tiles
+ * 2 by 2, with the title left to the shell, reflowed by the Health grid classes.
  */
 export default function AdminHealthLoading() {
   return (
@@ -34,7 +34,10 @@ export default function AdminHealthLoading() {
       style={{ display: 'flex', flexDirection: 'column', gap: 16 }}
     >
       <div style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
-        <SkeletonBlock width={200} height={28} radius={8} />
+        {/* The phone's title is the shell's, real from the first paint (G14). */}
+        <div className="health-skeleton-title">
+          <SkeletonBlock width={200} height={28} radius={8} />
+        </div>
         <SkeletonBlock width="min(380px, 100%)" height={12} radius={6} />
       </div>
       <div className="health-tiles">
