@@ -71,19 +71,20 @@ describe('GET /v1/admin/venues/robots-check', () => {
     expect(mockCheckRobots).not.toHaveBeenCalled();
   });
 
-  it.each(['file:///etc/passwd', 'ftp://example.com/'])(
-    'refuses %s with a 400 and fetches nothing',
-    async (url) => {
-      const res = await check(url);
-      expect(res.status).toBe(400);
-      expect(mockCheckRobots).not.toHaveBeenCalled();
-    },
-  );
+  it.each([
+    'file:///etc/passwd',
+    'ftp://example.com/',
+    'https://example.com:6379/',
+  ])('refuses %s with a 400 and fetches nothing', async (url) => {
+    const res = await check(url);
+    expect(res.status).toBe(400);
+    expect(mockCheckRobots).not.toHaveBeenCalled();
+  });
 
   // A refused address answers as an unreachable site does, so the check is
   // no oracle for which internal names exist.
   it.each([
-    'http://127.0.0.1:3001/',
+    'http://127.0.0.1/',
     'http://169.254.169.254/latest/meta-data/',
     'http://[::1]/',
     'http://10.0.0.5/',

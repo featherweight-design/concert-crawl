@@ -611,7 +611,7 @@ venuesAdminRouter.get('/robots-check', async (ctx) => {
   // a host that resolves only to public addresses. A redirect hop is held to
   // the same rule before it is followed. A refused address answers exactly as
   // an unreachable site does, so the check cannot tell an admin which
-  // internal names exist; the log keeps the difference.
+  // internal names exist; each refusal is logged.
   const unknownVerdict = { allowed: null, error: 'Could not fetch robots.txt' };
   const guard = async (url: string, stage: 'url' | 'redirect') => {
     try {
@@ -630,7 +630,7 @@ venuesAdminRouter.get('/robots-check', async (ctx) => {
     await guard(parsedUrl.href, 'url');
   } catch (err) {
     if (!(err instanceof NonPublicUrlError)) throw err;
-    if (err.reason === 'scheme') {
+    if (err.reason === 'scheme' || err.reason === 'port') {
       return ctx.json(
         { success: false, error: 'URL must be an http or https website' },
         400,

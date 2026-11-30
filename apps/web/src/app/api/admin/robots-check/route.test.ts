@@ -67,6 +67,15 @@ describe('GET /api/admin/robots-check', () => {
       /\/v1\/admin\/venues\/robots-check\?url=https%3A%2F%2Fwww\.ogdentheatre\.com%2F%3Fa%3D1%26b%3D2$/,
     );
     expect(init).toMatchObject({ headers: { Authorization: 'Bearer tok' } });
+    expect(init).toHaveProperty('signal');
+  });
+
+  it('answers 502 when the API does not answer', async () => {
+    signedIn('admin');
+    vi.spyOn(console, 'error').mockImplementation(() => undefined);
+    fetchMock.mockRejectedValue(new TypeError('fetch failed'));
+    const res = await call('https://www.ogdentheatre.com');
+    expect(res.status).toBe(502);
   });
 
   it('passes the API refusal through', async () => {
