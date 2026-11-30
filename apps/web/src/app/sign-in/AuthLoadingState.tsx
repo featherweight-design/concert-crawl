@@ -3,10 +3,12 @@
 import { useCallback, useEffect, useState } from 'react';
 import { SIGN_IN_COPY } from './definitions/copy';
 
-// Clerk's script is fetched from clerk.concertcrawl.app. A blocker such as
-// Brave Shields drops that request without ever erroring, so the flow never
-// mounts and nothing reports a failure. This timeout is the only signal we get
-// that it is never arriving.
+// Without the Clerk proxy (lib/clerk-proxy.ts), Clerk's script is fetched from
+// clerk.concertcrawl.app. A blocker such as Brave Shields drops that request
+// without ever erroring, so the flow never mounts and nothing reports a
+// failure. The proxy serves the script from our own origin, which removes that
+// cause; the timeout stays for any other load that never arrives, since it is
+// the only signal we get.
 export const AUTH_LOAD_TIMEOUT_MS = 10000;
 
 export const AuthLoadingState = () => {

@@ -5,6 +5,7 @@ import {
   type NextRequest,
 } from 'next/server';
 import { isPublicBrowseEnabled } from '@/lib/launch-mode';
+import { clerkProxyOptions } from '@/lib/clerk-proxy';
 import {
   DEFAULT_RETURN_PATH,
   isSafeReturnPath,
@@ -443,7 +444,12 @@ export const middlewareHandler = async (
   await auth.protect({ unauthenticatedUrl: signInUrl.toString() });
 };
 
-const clerk = clerkMiddleware(middlewareHandler);
+// With NEXT_PUBLIC_CLERK_PROXY_URL set, requests under `/__clerk` are forwarded to Clerk before the
+// handler runs, so they never meet the auth gate or the unknown-route 404 (lib/clerk-proxy.ts).
+const clerk = clerkMiddleware(
+  middlewareHandler,
+  clerkProxyOptions(process.env.NEXT_PUBLIC_CLERK_PROXY_URL),
+);
 
 export default function proxy(req: NextRequest, event: NextFetchEvent) {
   return inviteShortLinkRedirect(req) ?? clerk(req, event);
@@ -451,9 +457,12 @@ export default function proxy(req: NextRequest, event: NextFetchEvent) {
 
 // `relay(?:/|$)` is the Sentry tunnel (SENTRY_TUNNEL_ROUTE): its events reach the rewrite without meeting Clerk or the
 // auth gate. The matcher must be a literal, so the path is spelled out; proxy.test.ts checks it against the constant.
+// `/__clerk/(.*)` is the Clerk proxy (CLERK_PROXY_PATH): its script files end in `.js`, which the first entry skips, and
+// every one of them must reach the middleware to be forwarded. proxy.test.ts checks that path against the constant too.
 export const config = {
   matcher: [
     '/((?!_next|relay(?:/|$)|[^?]*\\.(?:html?|css|js(?!on)|jpe?g|webp|png|gif|svg|ttf|woff2?|ico|csv|docx?|xlsx?|zip|webmanifest)).*)',
     '/(api|trpc)(.*)',
+    '/__clerk/(.*)',
   ],
 };
