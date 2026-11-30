@@ -1,9 +1,10 @@
 // #1107: shared helpers for the three writers that can lower an event's
 // price (admin corroboration, community confirm promotion, and price-check
 // resolution). Each writer snapshots the price rows it is about to change,
-// makes its writes, locks the event row, reads the event's current price rows
-// back, decides with `detectTierPriceDrop`, and calls `fanoutPriceDrop` only
-// AFTER the commit.
+// makes its writes, locks the event row (`lockEventForPriceWrite`), reads the
+// event's current price rows back, decides with `detectTierPriceDrop`, and
+// calls `fanoutPriceDrop` only AFTER the commit. The rows a writer touches are
+// locked before its snapshot, so no other writer can change them in between.
 //
 // A drop compares like with like (Hugh, 2026-11-30): the tier that changed
 // must already have had a price, and that tier's headline must fall. A tier
@@ -27,6 +28,7 @@
 // cred award), admin/contests.ts resolve challenger_wins (1, 2, 3) and
 // parent_wins (1 only, no event lock).
 
+import { eq } from 'drizzle-orm';
 import {
   db,
   events,
@@ -65,20 +67,51 @@ export const isStrictlyLowerNumeric = (
 };
 
 /**
+ * The snapshot: the current price rows among those this writer is about to
+ * change, read before its writes. Primary-key lookups, so a writer that ends
+ * up not lowering anything pays little for it. Lock the rows first.
+ */
+export const readTouchedPriceRows = (
+  executor: DbExecutor,
+  eventId: string,
+  touchedIds: readonly string[],
+): Promise<CurrentPriceRow[]> =>
+  selectCurrentPriceRows(executor, [eventId], touchedIds);
+
+/**
  * The event's current price rows, read through the writer's transaction so
- * its own uncommitted writes show. Call it once before the writes (for the
- * snapshot of the rows the writer touches) and once after the event lock.
+ * its own uncommitted writes show. Read after `lockEventForPriceWrite`.
  */
 export const readEventPriceRows = (
   executor: DbExecutor,
   eventId: string,
 ): Promise<CurrentPriceRow[]> => selectCurrentPriceRows(executor, [eventId]);
 
+/**
+ * Serializes price writers on one event, so each decides its drop on the
+ * other's committed rows and one drop notifies once. FOR NO KEY UPDATE, not
+ * FOR UPDATE: a concurrent foreign-key check's KEY SHARE lock (a dispute
+ * inserting a counter) is left unblocked. Take it last (see LOCK ORDER).
+ * Returns the event's price source, or undefined for a missing event.
+ */
+export const lockEventForPriceWrite = async (
+  executor: DbExecutor,
+  eventId: string,
+) => {
+  const [row] = await executor
+    .select({ priceSource: events.priceSource })
+    .from(events)
+    .where(eq(events.id, eventId))
+    .for('no key update')
+    .limit(1);
+  return row;
+};
+
 export interface TierPriceDropInput {
   eventId: string;
   /** The tier the write changed. */
   tier: Tier;
-  /** Current rows read before the writes; only `touchedIds` are used. */
+  /** `readTouchedPriceRows` before the writes. */
   snapshot: readonly CurrentPriceRow[];
   /** Current rows read after the writes, under the event lock. */
   after: readonly CurrentPriceRow[];

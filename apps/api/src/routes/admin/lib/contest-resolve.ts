@@ -9,7 +9,9 @@ import {
 import {
   detectTierPriceDrop,
   fanoutPriceDrop,
+  lockEventForPriceWrite,
   readEventPriceRows,
+  readTouchedPriceRows,
   type PriceDrop,
 } from '../../../lib/price-drop.js';
 
@@ -184,9 +186,14 @@ export const resolveContest = async (
     let pricedrop: PriceDrop | undefined;
 
     if (resolution === 'challenger_wins') {
-      // The event's price rows before the swap, for the drop decision. Only
-      // the parent and challenger are read from it, both locked above.
-      const priceRowsBefore = await readEventPriceRows(tx, parent.eventId);
+      // The parent and challenger before the swap, for the drop decision.
+      // Both are locked above.
+      const touchedIds = [parent.id, challenger.id];
+      const priceRowsBefore = await readTouchedPriceRows(
+        tx,
+        parent.eventId,
+        touchedIds,
+      );
 
       // Winner = challenger → corroborated. Loser = parent → archived.
       // Clearing lastAdminActionKind/At on BOTH rows ensures any prior
@@ -224,12 +231,7 @@ export const resolveContest = async (
       // community contest resolves on the same slot. #1107: FOR NO KEY
       // UPDATE serializes this against the other price writers without
       // blocking foreign-key KEY SHARE checks on the event.
-      const [eventRow] = await tx
-        .select({ priceSource: events.priceSource })
-        .from(events)
-        .where(eq(events.id, parent.eventId))
-        .for('no key update')
-        .limit(1);
+      const eventRow = await lockEventForPriceWrite(tx, parent.eventId);
       const projectionAllowed =
         eventRow !== undefined &&
         (eventRow.priceSource === null || eventRow.priceSource === 'community');
@@ -245,13 +247,14 @@ export const resolveContest = async (
           .where(eq(events.id, parent.eventId));
         eventPriceUpdated = true;
         // A drop compares the tier with itself (see lib/price-drop.ts): the
-        // challenger replaces the parent in the parent's tier.
+        // challenger replaces the parent in the parent's tier. Like the
+        // projection, it stays off for an event a non-community source owns.
         pricedrop = detectTierPriceDrop({
           eventId: parent.eventId,
           tier: parent.tier,
           snapshot: priceRowsBefore,
           after: await readEventPriceRows(tx, parent.eventId),
-          touchedIds: [parent.id, challenger.id],
+          touchedIds,
         });
       }
     } else {

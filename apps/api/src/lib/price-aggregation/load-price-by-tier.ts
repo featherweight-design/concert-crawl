@@ -13,6 +13,8 @@ import { currentPriceCondition, underCheckSql } from '../price-check.js';
 export function selectCurrentPriceRows(
   executor: DbExecutor,
   eventIds: string[],
+  /** Narrow to these submission rows (a writer's own touched rows). */
+  onlyIds?: readonly string[],
 ) {
   return executor
     .select({
@@ -33,7 +35,13 @@ export function selectCurrentPriceRows(
     })
     .from(priceSubmissions)
     .where(
-      and(inArray(priceSubmissions.eventId, eventIds), currentPriceCondition()),
+      and(
+        inArray(priceSubmissions.eventId, eventIds),
+        onlyIds === undefined
+          ? undefined
+          : inArray(priceSubmissions.id, [...onlyIds]),
+        currentPriceCondition(),
+      ),
     );
 }
 

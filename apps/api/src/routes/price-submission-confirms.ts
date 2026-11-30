@@ -24,7 +24,9 @@ import {
 import {
   detectTierPriceDrop,
   fanoutPriceDrop,
+  lockEventForPriceWrite,
   readEventPriceRows,
+  readTouchedPriceRows,
   type PriceDrop,
 } from '../lib/price-drop.js';
 
@@ -192,9 +194,17 @@ priceSubmissionConfirmsRouter.post(
           submission.disputedSubmissionId === null &&
           (await readApprovePricesMyself(tx));
 
-        // The event's price rows before this confirm, for the drop decision.
-        // Only this row and its parent are read from it, both locked above.
-        const priceRowsBefore = await readEventPriceRows(tx, eventId);
+        // This row and its parent before the confirm, for the drop decision.
+        // Both are locked above.
+        const touchedIds =
+          submission.disputedSubmissionId === null
+            ? [submissionId]
+            : [submissionId, submission.disputedSubmissionId];
+        const priceRowsBefore = await readTouchedPriceRows(
+          tx,
+          eventId,
+          touchedIds,
+        );
 
         const [updatedRow] = await tx
           .update(priceSubmissions)
@@ -235,12 +245,7 @@ priceSubmissionConfirmsRouter.post(
           // the event lock below.
           await settleCheckOnCounterPromotion(tx, submission);
 
-          await tx
-            .select({ id: events.id })
-            .from(events)
-            .where(eq(events.id, eventId))
-            .for('no key update')
-            .limit(1);
+          await lockEventForPriceWrite(tx, eventId);
 
           await tx
             .update(events)
@@ -259,10 +264,7 @@ priceSubmissionConfirmsRouter.post(
             tier: submission.tier,
             snapshot: priceRowsBefore,
             after: await readEventPriceRows(tx, eventId),
-            touchedIds:
-              submission.disputedSubmissionId === null
-                ? [submissionId]
-                : [submissionId, submission.disputedSubmissionId],
+            touchedIds,
           });
 
           // The promotion is the system's act, so it is audited as one. Only

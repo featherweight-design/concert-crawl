@@ -4,7 +4,9 @@ import { awardPriceCred } from '../../../lib/award-price-cred.js';
 import {
   detectTierPriceDrop,
   fanoutPriceDrop,
+  lockEventForPriceWrite,
   readEventPriceRows,
+  readTouchedPriceRows,
   type PriceDrop,
 } from '../../../lib/price-drop.js';
 
@@ -119,9 +121,13 @@ export const setSubmissionStatus = async (
       return { ok: 'contest_lockout' as const };
     }
 
-    // The event's price rows before this write, for the drop decision. Only
-    // this submission's own row is read from it, and that row is locked.
-    const priceRowsBefore = await readEventPriceRows(tx, existing.eventId);
+    // This row's current price before the write, for the drop decision. Only
+    // an approval can lower a price, so nothing else reads it.
+    const approving =
+      status === 'corroborated' && existing.status !== 'corroborated';
+    const priceRowsBefore = approving
+      ? await readTouchedPriceRows(tx, existing.eventId, [id])
+      : [];
 
     const [updated] = await tx
       .update(priceSubmissions)
@@ -138,25 +144,16 @@ export const setSubmissionStatus = async (
     if (!updated) return { ok: false };
 
     let pricedropForFanout: PriceDrop | undefined;
-    if (status === 'corroborated' && existing.status !== 'corroborated') {
+    if (approving) {
       // Award cred to the submitter
       if (existing.userId !== null) {
         await awardPriceCred(tx, existing.userId);
       }
 
-      // #1107: FOR NO KEY UPDATE locks the event row so two admins
-      // corroborating different submissions for the same event serialize:
-      // the second tx waits, then reads the first one's committed rows, so
-      // one drop notifies once. NO KEY UPDATE leaves foreign-key KEY SHARE
-      // checks (e.g. a concurrent dispute insert) unblocked. Lock order:
-      // submission row first (FOR UPDATE above), event row second, as in
-      // every price writer.
-      await tx
-        .select({ id: events.id })
-        .from(events)
-        .where(eq(events.id, existing.eventId))
-        .for('no key update')
-        .limit(1);
+      // #1107: two admins approving prices for one event serialize here, so
+      // one drop notifies once. Lock order: submission row first (FOR UPDATE
+      // above), then cred, then the event, as in every price writer.
+      await lockEventForPriceWrite(tx, existing.eventId);
 
       // Propagate the approved community price to the event
       await tx
