@@ -711,6 +711,13 @@ describe('PUT /v1/admin/events/:id/lineup', () => {
     });
     const fresh = await seedArtist({ name: 'New Headliner' });
     const opener = await seedArtist({ name: 'Known Opener' });
+    // A duplicate-night merge folded a name into this bill.
+    await testDb
+      .update(events)
+      .set({
+        billMergedNames: { headliners: [], supportingArtists: ['Old Opener'] },
+      })
+      .where(eq(events.id, crawled.id));
 
     const res = await putLineup(crawled.id, [
       { name: 'New Headliner', role: 'headliner' },
@@ -737,6 +744,8 @@ describe('PUT /v1/admin/events/:id/lineup', () => {
     });
     expect(row.canonicalSupporting).toHaveLength(2);
     expect(row.lineupEditedAt).not.toBeNull();
+    // The admin's bill is final: the merge record no longer applies.
+    expect(row.billMergedNames).toBeNull();
     expect(await linkedRows(crawled.id)).toEqual([
       { artistId: fresh.id, role: 'headliner', position: 0 },
       { artistId: opener.id, role: 'support', position: 2 },

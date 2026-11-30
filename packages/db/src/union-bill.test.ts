@@ -163,6 +163,15 @@ describe('merged-in names: recorded by a merge, put back into a crawled bill', (
     ).toBeNull();
   });
 
+  it('withMergedNames never fills a side the crawl has no verdict on', () => {
+    expect(
+      withMergedNames(bill(['Rossi'], null), {
+        headliners: [],
+        supportingArtists: ['Late Add'],
+      }),
+    ).toBeNull();
+  });
+
   it('withMergedNames leaves a crawl with no verdict, and an unmarked row, alone', () => {
     const marked = { headliners: [], supportingArtists: ['Late Add'] };
     expect(withMergedNames(bill(null, null), marked)).toBeNull();

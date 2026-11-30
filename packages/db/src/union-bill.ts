@@ -178,12 +178,19 @@ export const joinMergedNames = (
 /**
  * A crawled bill with the names earlier merges folded in put back: the bill
  * the crawl would write, or null when it adds nothing. A crawl with no verdict
- * (NULL headliners) keeps the stored bill, so it gets none of these either.
+ * on a side (NULL array) keeps that side of the stored bill, so that side gets
+ * none of these either: filling a NULL side would replace the stored one.
  */
 export const withMergedNames = (
   crawled: Bill,
   merged: MergedBillNames | null,
-): Bill | null =>
-  merged === null || crawled.headliners === null
-    ? null
-    : unionBill(crawled, [merged]);
+): Bill | null => {
+  if (merged === null || crawled.headliners === null) return null;
+  return unionBill(crawled, [
+    {
+      headliners: merged.headliners,
+      supportingArtists:
+        crawled.supportingArtists === null ? null : merged.supportingArtists,
+    },
+  ]);
+};
