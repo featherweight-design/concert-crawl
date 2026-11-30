@@ -49,10 +49,34 @@
  },
  {
   "section": "03-fan-side",
-  "name": "fan-check",
-  "title": "Fan side check",
-  "note": "The drawn and built cancelled page already reads Refund info from the vendor.",
+  "name": "fan-spec",
+  "title": "Fan side, what changes",
+  "note": "One refund line in every case; the ticket button names the vendor, not refund info.",
   "w": 1280,
-  "h": 760
+  "h": 520
+ },
+ {
+  "section": "03-fan-side",
+  "name": "fan-ticket-link-m",
+  "title": "Ticket link, phone",
+  "note": "Patches A2 13/event-cancelled-by-crawler-m and 08/more-st-ev_canc_m: Visit ticket vendor ›.",
+  "w": 390,
+  "h": 1000
+ },
+ {
+  "section": "03-fan-side",
+  "name": "fan-venue-site-m",
+  "title": "Venue site only, phone",
+  "note": "Patches A2 13/event-cancelled-venue-link-m: the vendor line replaces check with the venue.",
+  "w": 390,
+  "h": 1000
+ },
+ {
+  "section": "03-fan-side",
+  "name": "fan-no-link-m",
+  "title": "No link, phone",
+  "note": "A2 13/event-cancelled-no-link-m, unchanged.",
+  "w": 390,
+  "h": 1000
  }
 ]
