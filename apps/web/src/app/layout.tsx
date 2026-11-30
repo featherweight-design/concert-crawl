@@ -3,7 +3,7 @@ import { ClerkProvider } from '@clerk/nextjs';
 import './globals.css';
 import { Inter, JetBrains_Mono, Caveat } from 'next/font/google';
 import { ThemeProvider } from '@/theme';
-import { THEMES } from '@/theme/themes';
+import { themeScript } from '@/theme/theme-script';
 import { cn } from '@/lib/utils';
 import { QueryProvider } from '@/components/QueryProvider';
 // Imported directly, not via the analytics barrel: the barrel also re-exports
@@ -37,25 +37,6 @@ const caveat = Caveat({
   variable: '--font-handwriting',
   weight: ['400', '600', '700'],
 });
-
-const themeScript = `
-  (function() {
-    var themes = ${JSON.stringify(THEMES)};
-    var root = document.documentElement;
-    try {
-      var stored = localStorage.getItem('cc-theme');
-      var system = window.matchMedia('(prefers-color-scheme: dark)').matches ? 'electric' : 'light';
-      var theme = (stored && stored in themes) ? stored : system;
-      var tokens = themes[theme];
-      Object.keys(tokens).forEach(function(k) { root.style.setProperty('--' + k, tokens[k]); });
-      root.setAttribute('data-theme', theme);
-    } catch (e) {
-      var fallback = themes['light'];
-      Object.keys(fallback).forEach(function(k) { root.style.setProperty('--' + k, fallback[k]); });
-      root.setAttribute('data-theme', 'light');
-    }
-  })();
-`;
 
 export const metadata: Metadata = {
   // Absolute URLs for every relative one below. Without it Next resolves them
