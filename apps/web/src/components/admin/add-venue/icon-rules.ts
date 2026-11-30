@@ -135,6 +135,17 @@ export const uploadChoice = (
 export const heroSettingGuess = (capacityType: string): VenueHeroSetting =>
   nearestCapacityType(capacityType) ?? 'street';
 
+/** Where the selected hero chip came from: the admin's pick, Basics, or the default. */
+export type HeroSettingSource = 'picked' | 'basics' | 'default';
+
+export const heroSettingSource = (
+  picked: VenueHeroSetting | null,
+  capacityType: string,
+): HeroSettingSource => {
+  if (picked !== null) return 'picked';
+  return nearestCapacityType(capacityType) === null ? 'default' : 'basics';
+};
+
 /** The picker's order on the desktop board and on the phone board. */
 export const HERO_SETTINGS_DESKTOP: readonly VenueHeroSetting[] = [
   'street',

@@ -399,6 +399,12 @@ const PhoneDraft = ({
 
 const HeroPicker = ({ phone, icon }: { phone: boolean; icon: IconDrafts }) => {
   const order = phone ? HERO_SETTINGS_PHONE : HERO_SETTINGS_DESKTOP;
+  const note =
+    icon.settingSource === 'basics'
+      ? COPY.hero.fromBasics
+      : icon.settingSource === 'default'
+        ? COPY.hero.fromDefault
+        : null;
   return (
     <div
       role="radiogroup"
@@ -418,6 +424,9 @@ const HeroPicker = ({ phone, icon }: { phone: boolean; icon: IconDrafts }) => {
           {capacityTypeLabel(setting)}
         </button>
       ))}
+      {note !== null && (
+        <p style={{ ...lineStyle, flexBasis: '100%', margin: 0 }}>{note}</p>
+      )}
     </div>
   );
 };

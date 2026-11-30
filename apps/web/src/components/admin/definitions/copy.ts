@@ -1599,6 +1599,9 @@ export const ADMIN_COPY = {
         note: 'The real hero: the glyph in neon over the backdrop for its setting. The setting is guessed from the venue; change it here.',
         backdrop: 'Backdrop',
         setting: 'Hero setting',
+        // Draft wording, copy-review: where the guess came from (addendum 6, item 2).
+        fromBasics: 'Guessed from the capacity type in Basics.',
+        fromDefault: 'Street until Basics has a capacity type.',
       },
       use: (label: string) => `Use ${label}`,
       saveFailed: 'The icon didn’t save. Try again.',
