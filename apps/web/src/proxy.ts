@@ -182,8 +182,10 @@ const isPreAuth = createRouteMatcher(['/auth/code(.*)', '/sign-up(.*)']);
 /**
  * Where a signed-in account that still owes the tour may go without being
  * sent to it: the tour itself, the auth funnel that leads there, the app's
- * own API routes (a fetch must never be answered with a page), and every
- * always-public page (legal, /bot, the offline fallback and the rest).
+ * own API routes (a fetch must never be answered with a page), the admin
+ * console (staff work there, and an admin account owing the tour is never a
+ * reason to lock it out: lane 9d finding 3), and every always-public page
+ * (legal, /bot, the offline fallback and the rest).
  */
 const isOnboardingRoute = createRouteMatcher([
   // The tour and its sub-paths only: `/onboardingxyz` is a different route.
@@ -193,6 +195,8 @@ const isOnboardingRoute = createRouteMatcher([
   '/sign-in(.*)',
   '/sign-up(.*)',
   '/api/(.*)',
+  '/admin',
+  '/admin/(.*)',
 ]);
 export const isOnboardingExempt = (req: NextRequest): boolean =>
   isOnboardingRoute(req) || isAlwaysPublic(req);
@@ -333,15 +337,21 @@ export const middlewareHandler = async (
     // Skip link prefetches its destination, and a cached redirect would send
     // the click back here after the tour was marked done. A subresource (an
     // image such as /apple-icon or a share card, a font) is never answered
-    // with the tour's HTML; a page load, an RSC fetch (`empty`) or a client
-    // that sends no Sec-Fetch-Dest at all still is.
+    // with the tour's HTML; a page load or a client that sends no
+    // Sec-Fetch-Dest at all still is. Nor is an RSC fetch (a client-side
+    // navigation, marked by the `rsc` header or the `_rsc` query): a redirect
+    // there hands the router the tour's flight payload under the destination's
+    // URL (lane 9d finding 3). The next full page load still sends it on.
     const fetchDest = req.headers.get('sec-fetch-dest');
     const isSubresource =
       fetchDest !== null && fetchDest !== 'document' && fetchDest !== 'empty';
+    const isRscFetch =
+      req.headers.get('rsc') !== null || req.nextUrl.searchParams.has('_rsc');
     if (
       (req.method === 'GET' || req.method === 'HEAD') &&
       req.headers.get('next-router-prefetch') === null &&
       !isSubresource &&
+      !isRscFetch &&
       !isOnboardingExempt(req) &&
       needsOnboarding(
         sessionClaims,

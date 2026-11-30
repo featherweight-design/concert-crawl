@@ -7,7 +7,8 @@
 // already there. Two first calls racing (two tabs) may both write; the later
 // time wins, which is harmless since only the stamp's presence is read.
 import { Hono } from 'hono';
-import { clerkMiddleware, getAuth } from '@hono/clerk-auth';
+import { getAuth } from '@hono/clerk-auth';
+import { clerkAuth } from '../middleware/auth.js';
 import { createClerkClient } from '@clerk/backend';
 import { zValidator } from '@hono/zod-validator';
 import { z } from 'zod';
@@ -25,17 +26,34 @@ const RATE_LIMIT = { limit: 10, windowMs: 10 * 60 * 1000 } as const;
 
 const storedStampSchema = z.iso.datetime();
 
+// The session token carries the stamp once it has refreshed after the write.
+const claimedStampSchema = z.object({
+  metadata: z.object({ onboardedAt: storedStampSchema }),
+});
+
 export const meOnboardedRouter = new Hono();
 
-meOnboardedRouter.use('*', clerkMiddleware());
+meOnboardedRouter.use('*', clerkAuth);
 
 meOnboardedRouter.post(
   '/onboarded',
   zValidator('json', onboardedBodySchema, validationHook),
   async (ctx) => {
-    const userId = getAuth(ctx)?.userId ?? null;
+    const auth = getAuth(ctx);
+    const userId = auth?.userId ?? null;
     if (!userId) {
       return ctx.json({ success: false, error: 'Unauthorized' }, 401);
+    }
+    // A token that already carries the stamp answers with no Clerk call at
+    // all. Otherwise it is a read, then a write only when nothing is stored:
+    // the read is what keeps the first stamp, so the two do not collapse into
+    // one unconditional write (lane 9d finding 6).
+    const claimed = claimedStampSchema.safeParse(auth?.sessionClaims);
+    if (claimed.success) {
+      return ctx.json({
+        success: true,
+        data: { onboardedAt: claimed.data.metadata.onboardedAt },
+      });
     }
     const secretKey = process.env['CLERK_SECRET_KEY'];
     if (!secretKey) {

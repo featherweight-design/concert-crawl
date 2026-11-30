@@ -1322,7 +1322,37 @@ describe('proxy — a new account owes the tour (onboarding required)', () => {
     }
   });
 
-  it('still sends a page load or an RSC navigation to the tour', async () => {
+  // Lane 9d finding 3: a client-side navigation's RSC fetch, and the admin
+  // console, are never answered with the tour.
+  it('never redirects an RSC fetch, by header or by query', async () => {
+    const { middlewareHandler } = await import('./proxy');
+    const requests = [
+      new NextRequest('http://localhost/events', {
+        headers: { rsc: '1', 'sec-fetch-dest': 'empty' },
+      }),
+      new NextRequest('http://localhost/events?_rsc=abc12'),
+    ];
+    for (const req of requests) {
+      const result = await middlewareHandler(
+        signedIn({ created_at: NEW }),
+        req,
+      );
+      expect(result).toBeUndefined();
+    }
+  });
+
+  it('never sends an admin route to the tour', async () => {
+    const { middlewareHandler } = await import('./proxy');
+    for (const path of ['/admin', '/admin/venues']) {
+      const result = await middlewareHandler(
+        signedIn({ created_at: NEW, metadata: { role: 'admin' } }),
+        new NextRequest(`http://localhost${path}`),
+      );
+      expect(redirectLocation(result) ?? '').not.toContain('/onboarding');
+    }
+  });
+
+  it('still sends a page load or a plain fetch to the tour', async () => {
     const { middlewareHandler } = await import('./proxy');
     for (const dest of ['document', 'empty']) {
       const result = await middlewareHandler(

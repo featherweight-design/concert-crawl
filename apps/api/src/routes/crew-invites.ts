@@ -13,7 +13,8 @@
 
 import { Hono } from 'hono';
 import type { Context } from 'hono';
-import { clerkMiddleware, getAuth } from '@hono/clerk-auth';
+import { getAuth } from '@hono/clerk-auth';
+import { clerkAuth } from '../middleware/auth.js';
 import { and, eq, sql, type SQL } from 'drizzle-orm';
 import {
   crewInvites,
@@ -85,7 +86,7 @@ export const crewInvitesRouter = new Hono();
 // indistinguishable from an unrouted path.
 crewInvitesRouter.use('*', requireFlag('crews'));
 
-crewInvitesRouter.use('*', clerkMiddleware());
+crewInvitesRouter.use('*', clerkAuth);
 
 /**
  * Expiry is decided by the database clock, never the API instance's, matching

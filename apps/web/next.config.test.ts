@@ -56,3 +56,20 @@ describe('next.config redirects', () => {
     ]);
   });
 });
+
+describe('next.config server action body limit', () => {
+  // Lane 9d finding 4: the limit is global, so it stays the smallest whole
+  // size that fits the Icon step's glyph-drafts request (Next reads `mb` as
+  // MiB). The API caps that
+  // body at three 1,000,000-character references plus 16,000 bytes
+  // (venue-glyph.ts, GLYPH_DRAFT_MAX_BODY_BYTES).
+  it('fits the glyph-drafts request and no more', async () => {
+    const { default: config } = await import('./next.config');
+    const glyphDraftMaxBytes = 3 * 1_000_000 + 16_000;
+    const limit = config.experimental?.serverActions?.bodySizeLimit;
+    expect(limit).toBe('3mb');
+    const mebibyte = 1024 * 1024;
+    expect(3 * mebibyte).toBeGreaterThan(glyphDraftMaxBytes);
+    expect(2 * mebibyte).toBeLessThan(glyphDraftMaxBytes);
+  });
+});
