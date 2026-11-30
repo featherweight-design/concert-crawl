@@ -43,6 +43,8 @@ export default async function ({ goto, page, check }) {
 
   const starts = await page.evaluate(() => window.__starts);
   check(starts === 1, 'the harness delivered the touch', `starts=${starts}`);
+  const moves = await page.evaluate(() => window.__moves.length);
+  check(moves > 0, 'the harness delivered the drag', `touchmoves=${moves}`);
   const prevented = await page.evaluate(() => window.__moves.some(Boolean));
   check(
     !zoneSeen,
