@@ -34,7 +34,8 @@
 //   1. price_submissions rows (FOR UPDATE reads, status updates, and the
 //      box-office corroborated unique-index entry those updates claim)
 //   2. user_cred (awardPriceCred's upsert)
-//   3. events (FOR NO KEY UPDATE pre-read, then the price update)
+//   3. events (FOR NO KEY UPDATE lock via lockEventForPriceWrite, which also
+//      returns the scalar before the projection, then the price update)
 // FOR NO KEY UPDATE rather than FOR UPDATE on events: it still serializes
 // price writers but does not block the KEY SHARE lock a concurrent
 // foreign-key check (e.g. a dispute inserting a counter) takes on the event.
