@@ -517,23 +517,29 @@ describe('EventsList on desktop', () => {
     it('goes to the next row’s ⋯', async () => {
       render(<Page initial={SHOWS} />);
       await deleteShow('Middle');
-      expect(
-        screen.getByRole('button', { name: COPY.menu.label('Last') }),
-      ).toHaveFocus();
+      await waitFor(() =>
+        expect(
+          screen.getByRole('button', { name: COPY.menu.label('Last') }),
+        ).toHaveFocus(),
+      );
     });
 
     it('goes to the previous row’s ⋯ when the last row went', async () => {
       render(<Page initial={SHOWS} />);
       await deleteShow('Last');
-      expect(
-        screen.getByRole('button', { name: COPY.menu.label('Middle') }),
-      ).toHaveFocus();
+      await waitFor(() =>
+        expect(
+          screen.getByRole('button', { name: COPY.menu.label('Middle') }),
+        ).toHaveFocus(),
+      );
     });
 
     it('goes to the heading when no row is left', async () => {
       render(<Page initial={SHOWS.slice(0, 1)} />);
       await deleteShow('First');
-      expect(screen.getByRole('heading', { name: COPY.title })).toHaveFocus();
+      await waitFor(() =>
+        expect(screen.getByRole('heading', { name: COPY.title })).toHaveFocus(),
+      );
     });
 
     it('drops the target when the reload fails, so a later reload moves nothing', async () => {
@@ -579,9 +585,11 @@ describe('EventsList on desktop', () => {
       );
       await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
       // The row is still there, and focus is back on its own ⋯.
-      expect(
-        screen.getByRole('button', { name: COPY.menu.label('Middle') }),
-      ).toHaveFocus();
+      await waitFor(() =>
+        expect(
+          screen.getByRole('button', { name: COPY.menu.label('Middle') }),
+        ).toHaveFocus(),
+      );
       // Somewhere else, focus moves on; then a later reload drops the row.
       const elsewhere = screen.getByRole('button', { name: 'Later reload' });
       elsewhere.focus();

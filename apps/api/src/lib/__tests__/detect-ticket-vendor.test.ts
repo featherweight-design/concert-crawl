@@ -1,4 +1,8 @@
-import { describe, it, expect, vi, afterEach } from 'vitest';
+import { describe, it, expect, vi, afterEach, beforeEach } from 'vitest';
+
+// Host lookups for the public-address guard: public unless a test says not.
+const { lookupMock } = vi.hoisted(() => ({ lookupMock: vi.fn() }));
+vi.mock('node:dns/promises', () => ({ lookup: lookupMock }));
 
 vi.mock('@concert-crawl/crawler-core/robots', () => ({
   checkRobots: vi.fn().mockResolvedValue({ status: 'allowed' }),
@@ -23,11 +27,15 @@ import {
   DETECT_MAX_REDIRECTS,
   detectTicketVendor,
 } from '../detect-ticket-vendor.js';
+import { assertPublicHttpUrl } from '../public-url.js';
 
 const { jitter: realJitter } = await vi.importActual<
   typeof import('@concert-crawl/crawler-core/jitter')
 >('@concert-crawl/crawler-core/jitter');
 
+beforeEach(() => {
+  lookupMock.mockResolvedValue([{ address: '93.184.216.34', family: 4 }]);
+});
 afterEach(() => vi.clearAllMocks());
 
 const mockFetch = (html: string) =>
@@ -42,6 +50,43 @@ const mockFetch = (html: string) =>
   );
 
 describe('detectTicketVendor', () => {
+  it('fetches nothing from a site whose host is not on the public internet', async () => {
+    lookupMock.mockResolvedValue([{ address: '127.0.0.1', family: 4 }]);
+    const fetchMock = vi.fn();
+    vi.stubGlobal('fetch', fetchMock);
+    expect(await detectTicketVendor('https://venue.example')).toBe('unknown');
+    expect(checkRobots).not.toHaveBeenCalled();
+    expect(fetchMock).not.toHaveBeenCalled();
+  });
+
+  it('does not follow a redirect to a non-public address', async () => {
+    lookupMock.mockImplementation(async (host: string) => [
+      {
+        address: host === 'internal.example' ? '10.0.0.5' : '93.184.216.34',
+        family: 4,
+      },
+    ]);
+    const fetchMock = vi.fn().mockResolvedValueOnce({
+      ok: false,
+      status: 302,
+      headers: new Headers({ location: 'https://internal.example/admin' }),
+      body: null,
+    });
+    vi.stubGlobal('fetch', fetchMock);
+    expect(await detectTicketVendor('https://venue.example')).toBe('unknown');
+    expect(fetchMock).toHaveBeenCalledTimes(1);
+  });
+
+  it('holds its robots.txt reads to the public-address guard', async () => {
+    mockFetch('<p>nothing</p>');
+    await detectTicketVendor('https://venue.example');
+    expect(checkRobots).toHaveBeenCalledWith(
+      'https://venue.example',
+      expect.any(String),
+      { onRedirect: assertPublicHttpUrl },
+    );
+  });
+
   it('does not fetch a site whose robots.txt disallows us', async () => {
     vi.mocked(checkRobots).mockResolvedValueOnce({ status: 'disallowed' });
     const fetchMock = vi.fn();

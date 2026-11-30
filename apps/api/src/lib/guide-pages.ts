@@ -15,6 +15,7 @@ import {
 } from '@concert-crawl/crawler-core/robots-fetch';
 import { CRAWLER_USER_AGENT } from '@concert-crawl/types';
 import { apiLogger } from './logger.js';
+import { assertPublicHttpUrl } from './public-url.js';
 
 // Admin 3e guide drafting (plan decision 11): the pages a first-timer guide is
 // drafted from. Only the venue's own site, only what robots.txt allows, paced
@@ -133,13 +134,18 @@ export async function readGuidePages(
     overallTimeoutMs: GUIDE_PAGES_BUDGET_MS,
   });
 
+  // The server fetches a URL an admin typed: it must be a public website
+  // before anything goes out, and every redirect (robots.txt's included) is
+  // held to the same rule. A refusal reads as unreachable.
+  const guard = { onRedirect: assertPublicHttpUrl };
   let delayMs: number | null;
   try {
+    await assertPublicHttpUrl(websiteUrl);
     const robotsDelayMs = await deadline.run(
       'robots.txt crawl-delay',
       (_timeoutMs, budget) =>
         raceSignal(
-          getCrawlDelayMs(websiteUrl, CRAWLER_USER_AGENT),
+          getCrawlDelayMs(websiteUrl, CRAWLER_USER_AGENT, guard),
           budget?.signal,
         ),
     );
@@ -158,7 +164,7 @@ export async function readGuidePages(
     try {
       const robots = await deadline.run('robots.txt', (_timeoutMs, budget) =>
         raceSignal(
-          checkRobots(attempt.url, CRAWLER_USER_AGENT),
+          checkRobots(attempt.url, CRAWLER_USER_AGENT, guard),
           budget?.signal,
         ),
       );
@@ -181,6 +187,7 @@ export async function readGuidePages(
             {
               crawlDelayMs: pageDelayMs,
               maxRedirects: PAGE_MAX_REDIRECTS,
+              guard: assertPublicHttpUrl,
               onRedirect: (_from, to) => {
                 if (siteHost(new URL(to)) !== host) {
                   throw new OffSiteRedirectError(to);

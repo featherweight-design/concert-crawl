@@ -1,6 +1,6 @@
 {
   "name": "concert-crawl",
-  "version": "1.596.0",
+  "version": "1.597.1",
   "private": true,
   "scripts": {
     "dev": "pnpm db:migrate && turbo run dev",
@@ -23,8 +23,8 @@
     "prepare": "husky"
   },
   "devDependencies": {
-    "@anthropic-ai/sdk": "^1.8.0",
-    "@clerk/backend": "^3.27.0",
+    "@anthropic-ai/sdk": "^1.14.0",
+    "@clerk/backend": "^3.33.1",
     "@commitlint/cli": "21.2.4",
     "@concert-crawl/crawler-core": "workspace:*",
     "@concert-crawl/db": "workspace:*",

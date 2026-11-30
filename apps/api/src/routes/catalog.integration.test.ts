@@ -10,6 +10,7 @@ vi.mock('@hono/clerk-auth', () => ({
 import { createApp } from '../app.js';
 import {
   clearTables,
+  seedArtist,
   seedCrawlRun,
   seedEvent,
   seedPriceSubmission,
@@ -77,5 +78,120 @@ describe('GET /v1/catalog/generation — integration', () => {
       createdAt: new Date('2026-11-12T12:15:00Z'),
     });
     expect(await generation()).toBe(String(Date.parse('2026-11-12T12:15:00Z')));
+  });
+});
+
+interface SitemapBody {
+  data: {
+    events: { id: string; updatedAt: string }[];
+    venues: { slug: string; updatedAt: string }[];
+    artists: { slug: string; updatedAt: string }[];
+  };
+}
+
+const readSitemap = async (): Promise<SitemapBody['data']> => {
+  const res = await app.request('/v1/catalog/sitemap');
+  expect(res.status).toBe(200);
+  const body: SitemapBody = await res.json();
+  return body.data;
+};
+
+describe('GET /v1/catalog/sitemap — integration', () => {
+  const FUTURE = '2099-01-01';
+
+  beforeEach(async () => {
+    await clearTables();
+  });
+
+  it('lists upcoming visible shows, active venues and the artists they bill', async () => {
+    const venue = await seedVenue({ slug: 'bluebird' });
+    const closed = await seedVenue({
+      name: 'Closed Room',
+      slug: 'closed-room',
+      active: false,
+    });
+    const listed = await seedEvent(venue.id, {
+      artist: 'Listed Band',
+      date: FUTURE,
+    });
+    await seedEvent(venue.id, { artist: 'Past Band', date: '2020-01-01' });
+    await seedEvent(venue.id, {
+      artist: 'Hidden Show',
+      date: FUTURE,
+      hiddenFromConsumer: true,
+    });
+    await seedEvent(venue.id, {
+      artist: 'Missing Show',
+      date: FUTURE,
+      firstMissingAt: new Date(),
+    });
+    await seedEvent(closed.id, { artist: 'Closed Band', date: FUTURE });
+    const hiddenArtistShow = await seedEvent(venue.id, {
+      artist: 'Hidden Artist',
+      date: FUTURE,
+      showTime: '21:00',
+    });
+    await seedEvent(venue.id, {
+      artist: 'Bass Bingo',
+      date: FUTURE,
+      showTime: '22:00',
+    });
+    const billed = await seedArtist({ name: 'Listed Band' });
+    await seedArtist({ name: 'Bass Bingo', matchStatus: 'not_an_artist' });
+    await seedArtist({ name: 'Past Band' });
+    await seedArtist({ name: 'Closed Band' });
+    await seedArtist({ name: 'Hidden Show' });
+    await seedArtist({ name: 'Missing Show' });
+    await seedArtist({ name: 'Hidden Artist', hidden: true });
+    await seedArtist({ name: 'Unbilled Band' });
+
+    const data = await readSitemap();
+
+    // A hidden artist hides only their own page; the show stays listed.
+    expect(data.events.map((row) => row.id)).toEqual(
+      expect.arrayContaining([listed.id, hiddenArtistShow.id]),
+    );
+    expect(data.events).toHaveLength(3);
+    expect(data.venues.map((row) => row.slug)).toEqual(['bluebird']);
+    expect(data.artists.map((row) => row.slug)).toEqual([billed.slug]);
+  });
+
+  // The detail page keeps rendering a cancelled or postponed show.
+  it('lists cancelled and postponed shows, and the artists they bill', async () => {
+    const venue = await seedVenue();
+    const cancelled = await seedEvent(venue.id, {
+      artist: 'Called Off',
+      date: FUTURE,
+      status: 'cancelled',
+    });
+    const postponed = await seedEvent(venue.id, {
+      artist: 'Moved Later',
+      date: FUTURE,
+      status: 'postponed',
+    });
+    const artist = await seedArtist({ name: 'Called Off' });
+
+    const data = await readSitemap();
+
+    expect(data.events.map((row) => row.id)).toEqual(
+      expect.arrayContaining([cancelled.id, postponed.id]),
+    );
+    expect(data.artists.map((row) => row.slug)).toEqual([artist.slug]);
+  });
+
+  it('names each artist once, however many shows bill them', async () => {
+    const venue = await seedVenue();
+    await seedEvent(venue.id, { artist: 'Twice', date: FUTURE });
+    await seedEvent(venue.id, { artist: 'Twice', date: '2099-02-01' });
+    const artist = await seedArtist({ name: 'Twice' });
+
+    expect((await readSitemap()).artists.map((row) => row.slug)).toEqual([
+      artist.slug,
+    ]);
+  });
+
+  it('may be held by a shared cache when no token is sent', async () => {
+    const res = await app.request('/v1/catalog/sitemap');
+    expect(res.headers.get('cache-control')).toContain('s-maxage');
   });
 });

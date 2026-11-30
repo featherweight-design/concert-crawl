@@ -1,17 +1,21 @@
 import { describe, it, expect, beforeEach, vi } from 'vitest';
 
-const { authState, dispatchMock, crawlDelayMock } = vi.hoisted(() => ({
-  authState: {
-    current: null as {
-      userId: string;
-      sessionClaims: { metadata?: { role?: string } };
-    } | null,
-  },
-  dispatchMock: vi.fn(),
-  // The site's robots.txt Crawl-delay the probe reads; none unless a test
-  // says otherwise, and never a network request.
-  crawlDelayMock: vi.fn(async (): Promise<number | null> => null),
-}));
+const { authState, dispatchMock, crawlDelayMock, lookupMock } = vi.hoisted(
+  () => ({
+    // Host lookups for the public-address guard: public unless a test says not.
+    lookupMock: vi.fn(async () => [{ address: '93.184.216.34', family: 4 }]),
+    authState: {
+      current: null as {
+        userId: string;
+        sessionClaims: { metadata?: { role?: string } };
+      } | null,
+    },
+    dispatchMock: vi.fn(),
+    // The site's robots.txt Crawl-delay the probe reads; none unless a test
+    // says otherwise, and never a network request.
+    crawlDelayMock: vi.fn(async (): Promise<number | null> => null),
+  }),
+);
 
 vi.mock('@concert-crawl/crawler-core/robots', async (importOriginal) => ({
   ...(await importOriginal<
@@ -19,6 +23,8 @@ vi.mock('@concert-crawl/crawler-core/robots', async (importOriginal) => ({
   >()),
   getCrawlDelayMs: crawlDelayMock,
 }));
+
+vi.mock('node:dns/promises', () => ({ lookup: lookupMock }));
 
 vi.mock('@hono/clerk-auth', () => ({
   clerkMiddleware: () => async (_c: unknown, next: () => Promise<void>) =>
@@ -49,6 +55,7 @@ import {
   detailPageFetcher,
 } from '@concert-crawl/crawler-core/fetchers';
 import { createApp } from '../../app.js';
+import { assertPublicHttpUrl } from '../../lib/public-url.js';
 import { clearTables, seedVenue } from '../../test/helpers/seed.js';
 import { testDb } from '../../test/helpers/db.js';
 import { auditLog, venues } from '@concert-crawl/db';
@@ -342,6 +349,19 @@ describe('POST /v1/admin/venues/:id/probe-platform — integration (#665)', () =
     dispatchMock.mockReset();
     crawlDelayMock.mockReset();
     crawlDelayMock.mockResolvedValue(null);
+    lookupMock.mockReset();
+    lookupMock.mockResolvedValue([{ address: '93.184.216.34', family: 4 }]);
+  });
+
+  it('does not probe a venue whose website is not on the public internet', async () => {
+    lookupMock.mockResolvedValue([{ address: '169.254.169.254', family: 4 }]);
+    const { fetchMock, res } = await probeOptions({});
+    expect(crawlDelayMock).not.toHaveBeenCalled();
+    expect(fetchMock).not.toHaveBeenCalled();
+    const body = (await res.json()) as {
+      data: { ok: boolean; reason?: string };
+    };
+    expect(body.data).toMatchObject({ ok: false, reason: 'fetch_error' });
   });
 
   // Runs a probe against a stand-in adapter and returns the options it got.
@@ -381,9 +401,11 @@ describe('POST /v1/admin/venues/:id/probe-platform — integration (#665)', () =
     crawlDelayMock.mockResolvedValue(8_000);
     const { opts } = await probeOptions({ crawlDelayMs: 3_000 });
     expect(opts).toMatchObject({ crawlDelayMs: 8_000 });
+    // The Crawl-delay read is held to the public-address guard too.
     expect(crawlDelayMock).toHaveBeenCalledWith(
       'https://testvenue.example.com',
       'ConcertCrawl/1.0 (+https://concertcrawl.app/bot)',
+      { onRedirect: assertPublicHttpUrl },
     );
   });
 
@@ -656,6 +678,9 @@ describe('POST /v1/admin/venues/:id/probe-platform — integration (#665)', () =
       {
         crawlDelayMs: 3_000,
         perRequestTimeoutMs: 15_000,
+        // Every request the adapter makes of the admin-typed site passes the
+        // public-address guard.
+        guard: assertPublicHttpUrl,
         // The probe's budget is a ceiling on the whole fetch, not on each
         // of an adapter's sequential requests (#1184). AEG's one request,
         // which never redirects: its paced wait (3 s + up to 1 s of jitter)

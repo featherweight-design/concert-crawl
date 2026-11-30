@@ -12,6 +12,7 @@ import {
 import { CRAWLER_USER_AGENT, MIN_CRAWL_DELAY_MS } from '@concert-crawl/types';
 import type { TicketVendor } from '@concert-crawl/types';
 import { apiLogger } from './logger.js';
+import { assertPublicHttpUrl } from './public-url.js';
 
 const VENDOR_SIGNALS: Array<{ pattern: RegExp; vendor: TicketVendor }> = [
   { pattern: /axs\.com/i, vendor: 'axs' },
@@ -57,6 +58,13 @@ export async function detectTicketVendor(
   venueCrawlDelayMs: number = MIN_CRAWL_DELAY_MS,
 ): Promise<TicketVendor> {
   try {
+    // The server fetches a URL an admin typed, so it must be a public website
+    // before anything goes out, and every redirect (robots.txt's included)
+    // is held to the same rule. A refusal reads as 'unknown', like any other
+    // failure. The guard is the function itself, so its robots.txt reads
+    // share one cache.
+    await assertPublicHttpUrl(websiteUrl);
+    const guard = { onRedirect: assertPublicHttpUrl };
     const deadline = createDeadline({
       perRequestTimeoutMs: DETECT_TIMEOUT_MS,
       overallTimeoutMs: detectBudgetMs(venueCrawlDelayMs),
@@ -65,14 +73,17 @@ export async function detectTicketVendor(
     // the venue's own site, right after we read its robots.txt. It runs in
     // the background after the venue is created, so the wait blocks no one.
     const robots = await deadline.run('robots.txt', (_timeoutMs, budget) =>
-      raceSignal(checkRobots(websiteUrl, CRAWLER_USER_AGENT), budget?.signal),
+      raceSignal(
+        checkRobots(websiteUrl, CRAWLER_USER_AGENT, guard),
+        budget?.signal,
+      ),
     );
     if (robots.status !== 'allowed') return 'unknown';
     const robotsDelayMs = await deadline.run(
       'robots.txt crawl-delay',
       (_timeoutMs, budget) =>
         raceSignal(
-          getCrawlDelayMs(websiteUrl, CRAWLER_USER_AGENT),
+          getCrawlDelayMs(websiteUrl, CRAWLER_USER_AGENT, guard),
           budget?.signal,
         ),
     );
@@ -94,6 +105,7 @@ export async function detectTicketVendor(
       const { response } = await fetchFollowingRobots(websiteUrl, {
         crawlDelayMs: delayMs,
         maxRedirects: DETECT_MAX_REDIRECTS,
+        guard: assertPublicHttpUrl,
         ...(timeoutMs !== undefined ? { timeoutMs } : {}),
         ...(budget !== undefined ? { budget } : {}),
       });

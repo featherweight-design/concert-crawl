@@ -14,6 +14,19 @@ export function serviceKeyHeaders(): Record<string, string> {
   return serviceKey ? { 'x-service-key': serviceKey } : {};
 }
 
+/**
+ * The header an anonymous catalog read carries instead of `x-service-key`:
+ * the same secret, read by nothing on the API but the public-read rate
+ * limiter. Every visitor's cached catalog read leaves from this server's
+ * addresses, so without it they would all share one per-IP budget. It never
+ * changes what a route answers, which is what keeps the cache anonymous.
+ * Server-side only, like `serviceKeyHeaders`.
+ */
+export function catalogReadKeyHeaders(): Record<string, string> {
+  const serviceKey = process.env['INTERNAL_API_SECRET'];
+  return serviceKey ? { 'x-catalog-read-key': serviceKey } : {};
+}
+
 export interface ZodIssue {
   path: (string | number)[];
   message: string;
@@ -123,8 +136,9 @@ async function request<T>(
 /**
  * A read with NO identity: no `Authorization`, and no `x-service-key` either
  * (the key vouches for this server, so an answer fetched with it could differ
- * from an anonymous visitor's). The only way into the shared catalog cache
- * (lib/catalog-cache.ts), which is why it lives beside `request()` and not
+ * from an anonymous visitor's). It does carry `catalogReadKeyHeaders`, which
+ * only exempts it from the API's per-IP limits. It is the only way into the
+ * shared catalog cache (lib/catalog-cache.ts), which is why it lives beside `request()` and not
  * behind an option on it: a flag could be passed true by mistake, a separate
  * function cannot.
  */
@@ -140,6 +154,7 @@ export async function anonymousRequest<T>(
         method: 'GET',
         headers: {
           'Content-Type': 'application/json',
+          ...catalogReadKeyHeaders(),
           ...options.headers,
         },
       }),

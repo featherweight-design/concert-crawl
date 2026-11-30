@@ -838,6 +838,27 @@ describe('detailPageFetcher.fetch', () => {
     ).toBe(false);
   });
 
+  it('holds every robots.txt read and every page request to the guard it is handed', async () => {
+    const robots = await import('../robots.js');
+    const allowed = vi.spyOn(robots, 'isAllowed');
+    const allowedOrSkip = vi.spyOn(robots, 'isAllowedOrSkip');
+    const fetchMock = mockSiteFetch({ listing: '<a href="/e/show-0">0</a>' });
+    const guard = vi.fn(async (_url: string) => undefined);
+    await detailPageFetcher.fetch(makeVenue(), { crawlDelayMs: 0, guard });
+    expect(allowedOrSkip).toHaveBeenCalled();
+    expect(allowed).toHaveBeenCalled();
+    for (const call of [...allowedOrSkip.mock.calls, ...allowed.mock.calls]) {
+      expect(call[2]).toEqual({ onRedirect: guard });
+    }
+    // Every page the adapter requested passed the guard before it went out.
+    const guarded = new Set(guard.mock.calls.map((call) => String(call[0])));
+    const pages = fetchMock.mock.calls
+      .map(([url]) => String(url))
+      .filter((url) => !url.endsWith('/robots.txt'));
+    expect(pages.length).toBeGreaterThan(1);
+    for (const page of pages) expect(guarded).toContain(page);
+  });
+
   it('stops checking robots.txt once the cap is reached', async () => {
     const robots = await import('../robots.js');
     const spy = vi.spyOn(robots, 'isAllowed');

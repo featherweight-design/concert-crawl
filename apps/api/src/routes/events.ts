@@ -90,6 +90,15 @@ import {
   eventFilterShape,
 } from '../lib/event-filters.js';
 import { servableArtistPhotoUrl } from '../lib/artist-photo.js';
+import { publicReadLimit } from '../middleware/public-read-limit.js';
+import {
+  bothOrTimeout,
+  isStatementTimeout,
+  SEARCH_STATEMENT_TIMEOUT_MS,
+  SEARCH_TIMED_OUT_ERROR,
+  withStatementTimeout,
+} from '../lib/statement-timeout.js';
+import type { QueryExecutor } from '../lib/statement-timeout.js';
 
 // The schema's keys are pinned to EVENTS_QUERY_KEYS by `satisfies`, so a key
 // added on one side without the other fails to compile.
@@ -149,6 +158,11 @@ export const eventsRouter = new Hono();
 eventsRouter.get(
   '/',
   clerkAuth,
+  // A text search takes the tighter search budget; a filter read the list one.
+  // Trimmed as the schema trims it, so a blank `?search=` reads as a list.
+  publicReadLimit((ctx) =>
+    ctx.req.query('search')?.trim() ? 'search' : 'list',
+  ),
   zValidator('query', listEventsSchema, validationHook),
   async (ctx) => {
     const {
@@ -232,71 +246,93 @@ eventsRouter.get(
 
     const where = and(...conditions);
 
-    // The count and the page do not depend on each other, so they run together:
-    // one round trip of latency instead of two (perf audit rec 6).
-    const countQuery = db
-      .select({ total: count() })
-      .from(events)
-      .innerJoin(
-        venues,
-        and(eq(events.venueId, venues.id), eq(venues.active, true)),
-      )
-      .where(where);
+    // The count and the page do not depend on each other, so a filter read
+    // runs them together on the pool: one round trip of latency instead of two
+    // (perf audit rec 6). A text search runs them in one transaction, which is
+    // one connection, so there they queue, each under its own timeout.
+    // Built against an executor so a text search can run inside a statement
+    // timeout (its ILIKE scans are the one unbounded cost here) and a filter
+    // read keeps its plain round trip.
+    const loadPage = async (exec: QueryExecutor) => {
+      const countQuery = exec
+        .select({ total: count() })
+        .from(events)
+        .innerJoin(
+          venues,
+          and(eq(events.venueId, venues.id), eq(venues.active, true)),
+        )
+        .where(where);
 
-    const rowsQuery = db
-      .select({
-        id: events.id,
-        isSoldOut: isSoldOutForFansSql(),
-        venueId: events.venueId,
-        title: events.title,
-        artist: displayHeadliner(),
-        supportingArtists: events.supportingArtists,
-        tourName: events.tourName,
-        date: events.date,
-        doorsTime: events.doorsTime,
-        showTime: events.showTime,
-        ticketUrl: events.ticketUrl,
-        ticketLinks: events.ticketLinks,
-        eventUrl: events.eventUrl,
-        ticketPriceMin: events.ticketPriceMin,
-        ticketPriceMax: events.ticketPriceMax,
-        priceSource: events.priceSource,
-        description: events.description,
-        imageUrl: events.imageUrl,
-        genre: events.genre,
-        status: events.status,
-        confidenceScore: events.confidenceScore,
-        verified: events.verified,
-        sourceUrl: events.sourceUrl,
-        createdAt: events.createdAt,
-        updatedAt: events.updatedAt,
-        artistPhotoUrl: servableArtistPhotoUrl(),
-        venue: {
-          id: venues.id,
-          name: venues.name,
-          slug: venues.slug,
-          city: venues.city,
-          timezone: venues.timezone,
-          websiteUrl: venues.websiteUrl,
-        },
-      })
-      .from(events)
-      .innerJoin(
-        venues,
-        and(eq(events.venueId, venues.id), eq(venues.active, true)),
-      )
-      // Headliner portrait. There is no event_artists table and no foreign
-      // key: `artists` is a projection keyed on canonicalName, which carries a
-      // unique index. That index is what keeps this join cardinality-preserving
-      // — drop it and every event row with a duplicated canonical name fans out
-      // silently, past the pagination count that does not join here.
-      .leftJoin(artists, eq(portraitCanonicalName(), artists.canonicalName))
-      .where(where)
-      .orderBy(asc(events.date), asc(events.showTime))
-      .limit(limit)
-      .offset(offset);
+      const rowsQuery = exec
+        .select({
+          id: events.id,
+          isSoldOut: isSoldOutForFansSql(),
+          venueId: events.venueId,
+          title: events.title,
+          artist: displayHeadliner(),
+          supportingArtists: events.supportingArtists,
+          tourName: events.tourName,
+          date: events.date,
+          doorsTime: events.doorsTime,
+          showTime: events.showTime,
+          ticketUrl: events.ticketUrl,
+          ticketLinks: events.ticketLinks,
+          eventUrl: events.eventUrl,
+          ticketPriceMin: events.ticketPriceMin,
+          ticketPriceMax: events.ticketPriceMax,
+          priceSource: events.priceSource,
+          description: events.description,
+          imageUrl: events.imageUrl,
+          genre: events.genre,
+          status: events.status,
+          confidenceScore: events.confidenceScore,
+          verified: events.verified,
+          sourceUrl: events.sourceUrl,
+          createdAt: events.createdAt,
+          updatedAt: events.updatedAt,
+          artistPhotoUrl: servableArtistPhotoUrl(),
+          venue: {
+            id: venues.id,
+            name: venues.name,
+            slug: venues.slug,
+            city: venues.city,
+            timezone: venues.timezone,
+            websiteUrl: venues.websiteUrl,
+          },
+        })
+        .from(events)
+        .innerJoin(
+          venues,
+          and(eq(events.venueId, venues.id), eq(venues.active, true)),
+        )
+        // Headliner portrait. There is no event_artists table and no foreign
+        // key: `artists` is a projection keyed on canonicalName, which carries a
+        // unique index. That index is what keeps this join cardinality-preserving
+        // — drop it and every event row with a duplicated canonical name fans out
+        // silently, past the pagination count that does not join here.
+        .leftJoin(artists, eq(portraitCanonicalName(), artists.canonicalName))
+        .where(where)
+        .orderBy(asc(events.date), asc(events.showTime))
+        .limit(limit)
+        .offset(offset);
 
-    const [countResult, rows] = await Promise.all([countQuery, rowsQuery]);
+      return bothOrTimeout(countQuery, rowsQuery);
+    };
+
+    let page: Awaited<ReturnType<typeof loadPage>>;
+    try {
+      page = search
+        ? await withStatementTimeout(SEARCH_STATEMENT_TIMEOUT_MS, loadPage)
+        : await loadPage(db);
+    } catch (err) {
+      if (!isStatementTimeout(err)) throw err;
+      apiLogger.warn(
+        { searchLength: search?.length },
+        'GET /v1/events: search cancelled by its statement timeout',
+      );
+      return ctx.json({ success: false, error: SEARCH_TIMED_OUT_ERROR }, 503);
+    }
+    const [countResult, rows] = page;
     const total = countResult[0]?.total ?? 0;
 
     // Batch-fetch corroborated submission vendor for community-priced events so the
@@ -387,7 +423,7 @@ eventsRouter.get(
 // Row-shape parsing + the drop-signal (apiLogger.warn + Sentry.captureMessage
 // tagged `genres_parse_drop`) live in lib/parse-genre-rows so the drop-path
 // is unit-testable without mocking the ORM (#1108).
-eventsRouter.get('/genres', async (ctx) => {
+eventsRouter.get('/genres', publicReadLimit('list'), async (ctx) => {
   const rows = await db.execute(
     sql`SELECT DISTINCT unnest(genre) AS genre FROM ${events} WHERE status = 'upcoming' AND first_missing_at IS NULL AND genre IS NOT NULL`,
   );
@@ -402,7 +438,7 @@ eventsRouter.get('/genres', async (ctx) => {
 // Registered AFTER /genres and BEFORE /:id so the `/:id` param route does not
 // swallow the literal `/availability` path. Projection-only GROUP BY date query
 // backed by events_date_status_idx (date, status).
-eventsRouter.get('/availability', async (ctx) => {
+eventsRouter.get('/availability', publicReadLimit('list'), async (ctx) => {
   const parsed = availabilitySchema.safeParse({
     from: ctx.req.query('from'),
     to: ctx.req.query('to'),
@@ -471,7 +507,7 @@ function markViewerScoped(ctx: Context, isAuthed: boolean): void {
 }
 
 // GET /v1/events/:id — single event with venue and watching count
-eventsRouter.get('/:id', clerkAuth, async (ctx) => {
+eventsRouter.get('/:id', clerkAuth, publicReadLimit('detail'), async (ctx) => {
   const rawId = ctx.req.param('id');
   const parsed = idSchema.safeParse(rawId);
   if (!parsed.success)
@@ -1194,131 +1230,136 @@ eventsRouter.get('/:id', clerkAuth, async (ctx) => {
 // Returns up to 3 events excluding the source event, ordered by date asc.
 // Optional auth, matching the sibling '/:id' handler: signed-out callers get the
 // same panel, minus the per-row watch state.
-eventsRouter.get('/:id/related', clerkAuth, async (ctx) => {
-  const rawId = ctx.req.param('id');
-  const parsed = idSchema.safeParse(rawId);
-  if (!parsed.success)
-    return ctx.json({ success: false, error: 'Event not found' }, 404);
-  const eventId = parsed.data;
+eventsRouter.get(
+  '/:id/related',
+  clerkAuth,
+  publicReadLimit('detail'),
+  async (ctx) => {
+    const rawId = ctx.req.param('id');
+    const parsed = idSchema.safeParse(rawId);
+    if (!parsed.success)
+      return ctx.json({ success: false, error: 'Event not found' }, 404);
+    const eventId = parsed.data;
 
-  const [sourceEvent] = await db
-    .select({ venueId: events.venueId })
-    .from(events)
-    .where(
-      and(
-        eq(events.id, eventId),
-        eq(events.hiddenFromConsumer, false),
-        listedOrDelisted(),
-      ),
-    )
-    .limit(1);
-
-  if (!sourceEvent || sourceEvent.venueId === null) {
-    // venueId is nullable on the events row (draft events or admin-entered
-    // rows pending venue assignment). Without a venue we have nothing to
-    // group related shows by — treat the same as "not found" rather than
-    // returning every venueless event in the system.
-    return ctx.json({ success: false, error: 'Event not found' }, 404);
-  }
-
-  // Slim same-venue query — mirrors the list endpoint shape but skips the
-  // priceByTier batch + the price_submissions-based priceVendor lookup
-  // the list endpoint runs. The related panel's EventCard renders without
-  // the vendor pill (priceVendor is intentionally undefined here) and
-  // falls back to the ticketPriceMin/priceSource fields that ARE on the
-  // events row. Keeping the related payload slim is the whole point —
-  // the panel is decorative, not the primary price surface.
-  const relatedConditions: SQL[] = [
-    eq(events.venueId, sourceEvent.venueId),
-    ...upcomingEventConditions({
-      from: todayInDenver(),
-      statuses: SCHEDULED_STATUSES,
-    }),
-    sql`${events.id} != ${eventId}`,
-  ];
-
-  const relatedRows = await db
-    .select({
-      id: events.id,
-      isSoldOut: isSoldOutForFansSql(),
-      venueId: events.venueId,
-      title: events.title,
-      artist: displayHeadliner(),
-      supportingArtists: events.supportingArtists,
-      tourName: events.tourName,
-      date: events.date,
-      doorsTime: events.doorsTime,
-      showTime: events.showTime,
-      ticketUrl: events.ticketUrl,
-      ticketLinks: events.ticketLinks,
-      // eventUrl and pipelineExhaustedAt are required on the shared Event
-      // interface, so omitting them here made the response a lie about its own
-      // type. Slim means no side-table aggregation, not missing base columns.
-      eventUrl: events.eventUrl,
-      ticketPriceMin: events.ticketPriceMin,
-      ticketPriceMax: events.ticketPriceMax,
-      priceSource: events.priceSource,
-      pipelineExhaustedAt: events.pipelineExhaustedAt,
-      description: events.description,
-      imageUrl: events.imageUrl,
-      genre: events.genre,
-      status: events.status,
-      confidenceScore: events.confidenceScore,
-      verified: events.verified,
-      sourceUrl: events.sourceUrl,
-      createdAt: events.createdAt,
-      updatedAt: events.updatedAt,
-      artistPhotoUrl: servableArtistPhotoUrl(),
-      venue: {
-        id: venues.id,
-        name: venues.name,
-        slug: venues.slug,
-        city: venues.city,
-        timezone: venues.timezone,
-        websiteUrl: venues.websiteUrl,
-      },
-    })
-    .from(events)
-    .innerJoin(
-      venues,
-      and(eq(events.venueId, venues.id), eq(venues.active, true)),
-    )
-    .leftJoin(artists, eq(portraitCanonicalName(), artists.canonicalName))
-    .where(and(...relatedConditions))
-    .orderBy(asc(events.date), asc(events.showTime))
-    .limit(3);
-
-  // One batched read for the whole panel rather than a query per row. The set is
-  // empty for an anonymous caller, so every row reports not-watching — which is
-  // also what the service worker's public cache stores, since it refuses to cache
-  // any request carrying an Authorization header.
-  const authInfo = getAuth(ctx);
-  const watchedIds = new Set<string>();
-  if (authInfo?.userId && relatedRows.length > 0) {
-    const watchRows = await db
-      .select({ eventId: userEvents.eventId })
-      .from(userEvents)
+    const [sourceEvent] = await db
+      .select({ venueId: events.venueId })
+      .from(events)
       .where(
         and(
-          eq(userEvents.userId, authInfo.userId),
-          eq(userEvents.status, 'watching'),
-          inArray(
-            userEvents.eventId,
-            relatedRows.map((row) => row.id),
-          ),
+          eq(events.id, eventId),
+          eq(events.hiddenFromConsumer, false),
+          listedOrDelisted(),
         ),
-      );
-    for (const row of watchRows) watchedIds.add(row.eventId);
-  }
+      )
+      .limit(1);
 
-  const related = relatedRows.map((row) => ({
-    ...row,
-    isWatching: watchedIds.has(row.id),
-  }));
+    if (!sourceEvent || sourceEvent.venueId === null) {
+      // venueId is nullable on the events row (draft events or admin-entered
+      // rows pending venue assignment). Without a venue we have nothing to
+      // group related shows by — treat the same as "not found" rather than
+      // returning every venueless event in the system.
+      return ctx.json({ success: false, error: 'Event not found' }, 404);
+    }
 
-  markViewerScoped(ctx, authInfo?.userId != null);
-  return ctx.json({ success: true, data: { data: related } });
-});
+    // Slim same-venue query — mirrors the list endpoint shape but skips the
+    // priceByTier batch + the price_submissions-based priceVendor lookup
+    // the list endpoint runs. The related panel's EventCard renders without
+    // the vendor pill (priceVendor is intentionally undefined here) and
+    // falls back to the ticketPriceMin/priceSource fields that ARE on the
+    // events row. Keeping the related payload slim is the whole point —
+    // the panel is decorative, not the primary price surface.
+    const relatedConditions: SQL[] = [
+      eq(events.venueId, sourceEvent.venueId),
+      ...upcomingEventConditions({
+        from: todayInDenver(),
+        statuses: SCHEDULED_STATUSES,
+      }),
+      sql`${events.id} != ${eventId}`,
+    ];
+
+    const relatedRows = await db
+      .select({
+        id: events.id,
+        isSoldOut: isSoldOutForFansSql(),
+        venueId: events.venueId,
+        title: events.title,
+        artist: displayHeadliner(),
+        supportingArtists: events.supportingArtists,
+        tourName: events.tourName,
+        date: events.date,
+        doorsTime: events.doorsTime,
+        showTime: events.showTime,
+        ticketUrl: events.ticketUrl,
+        ticketLinks: events.ticketLinks,
+        // eventUrl and pipelineExhaustedAt are required on the shared Event
+        // interface, so omitting them here made the response a lie about its own
+        // type. Slim means no side-table aggregation, not missing base columns.
+        eventUrl: events.eventUrl,
+        ticketPriceMin: events.ticketPriceMin,
+        ticketPriceMax: events.ticketPriceMax,
+        priceSource: events.priceSource,
+        pipelineExhaustedAt: events.pipelineExhaustedAt,
+        description: events.description,
+        imageUrl: events.imageUrl,
+        genre: events.genre,
+        status: events.status,
+        confidenceScore: events.confidenceScore,
+        verified: events.verified,
+        sourceUrl: events.sourceUrl,
+        createdAt: events.createdAt,
+        updatedAt: events.updatedAt,
+        artistPhotoUrl: servableArtistPhotoUrl(),
+        venue: {
+          id: venues.id,
+          name: venues.name,
+          slug: venues.slug,
+          city: venues.city,
+          timezone: venues.timezone,
+          websiteUrl: venues.websiteUrl,
+        },
+      })
+      .from(events)
+      .innerJoin(
+        venues,
+        and(eq(events.venueId, venues.id), eq(venues.active, true)),
+      )
+      .leftJoin(artists, eq(portraitCanonicalName(), artists.canonicalName))
+      .where(and(...relatedConditions))
+      .orderBy(asc(events.date), asc(events.showTime))
+      .limit(3);
+
+    // One batched read for the whole panel rather than a query per row. The set is
+    // empty for an anonymous caller, so every row reports not-watching — which is
+    // also what the service worker's public cache stores, since it refuses to cache
+    // any request carrying an Authorization header.
+    const authInfo = getAuth(ctx);
+    const watchedIds = new Set<string>();
+    if (authInfo?.userId && relatedRows.length > 0) {
+      const watchRows = await db
+        .select({ eventId: userEvents.eventId })
+        .from(userEvents)
+        .where(
+          and(
+            eq(userEvents.userId, authInfo.userId),
+            eq(userEvents.status, 'watching'),
+            inArray(
+              userEvents.eventId,
+              relatedRows.map((row) => row.id),
+            ),
+          ),
+        );
+      for (const row of watchRows) watchedIds.add(row.eventId);
+    }
+
+    const related = relatedRows.map((row) => ({
+      ...row,
+      isWatching: watchedIds.has(row.id),
+    }));
+
+    markViewerScoped(ctx, authInfo?.userId != null);
+    return ctx.json({ success: true, data: { data: related } });
+  },
+);
 
 // GET /v1/events/:id/watchers — the social-proof roster for event detail.
 //
@@ -1327,38 +1368,43 @@ eventsRouter.get('/:id/related', clerkAuth, async (ctx) => {
 // returns 401 without one, so the surface renders nothing (#794 owns relaxing
 // this). The response is viewer-specific — the caller is excluded from their own
 // roster — so it must never land in a shared cache.
-eventsRouter.get('/:id/watchers', clerkAuth, async (ctx) => {
-  const parsed = idSchema.safeParse(ctx.req.param('id'));
-  if (!parsed.success)
-    return ctx.json({ success: false, error: 'Event not found' }, 404);
-  const eventId = parsed.data;
+eventsRouter.get(
+  '/:id/watchers',
+  clerkAuth,
+  publicReadLimit('detail'),
+  async (ctx) => {
+    const parsed = idSchema.safeParse(ctx.req.param('id'));
+    if (!parsed.success)
+      return ctx.json({ success: false, error: 'Event not found' }, 404);
+    const eventId = parsed.data;
 
-  const authInfo = getAuth(ctx);
-  if (!authInfo?.userId)
-    return ctx.json({ success: false, error: 'Unauthorized' }, 401);
+    const authInfo = getAuth(ctx);
+    if (!authInfo?.userId)
+      return ctx.json({ success: false, error: 'Unauthorized' }, 401);
 
-  // Same visibility predicate as '/:id' so a hidden event's roster isn't
-  // readable when its detail page 404s.
-  const [visibleEvent] = await db
-    .select({ id: events.id })
-    .from(events)
-    .where(
-      and(
-        eq(events.id, eventId),
-        eq(events.hiddenFromConsumer, false),
-        listedOrDelisted(),
-      ),
-    )
-    .limit(1);
+    // Same visibility predicate as '/:id' so a hidden event's roster isn't
+    // readable when its detail page 404s.
+    const [visibleEvent] = await db
+      .select({ id: events.id })
+      .from(events)
+      .where(
+        and(
+          eq(events.id, eventId),
+          eq(events.hiddenFromConsumer, false),
+          listedOrDelisted(),
+        ),
+      )
+      .limit(1);
 
-  if (!visibleEvent)
-    return ctx.json({ success: false, error: 'Event not found' }, 404);
+    if (!visibleEvent)
+      return ctx.json({ success: false, error: 'Event not found' }, 404);
 
-  const data = await getEventWatchers(eventId, authInfo.userId);
+    const data = await getEventWatchers(eventId, authInfo.userId);
 
-  ctx.header('Cache-Control', 'private, no-store');
-  return ctx.json({ success: true, data });
-});
+    ctx.header('Cache-Control', 'private, no-store');
+    return ctx.json({ success: true, data });
+  },
+);
 
 // POST /v1/events/:id/watch — opt in to watching
 eventsRouter.post('/:id/watch', clerkAuth, async (ctx) => {

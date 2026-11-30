@@ -44,6 +44,7 @@ import { loadPriceByTierByEventId } from '../lib/price-aggregation/index.js';
 import { currentPriceCondition, underCheckSql } from '../lib/price-check.js';
 import { MT_TIME_ZONE, todayInDenver, todayInTimezone } from '../lib/time.js';
 import { servableArtistPhotoUrl } from '../lib/artist-photo.js';
+import { publicReadLimit } from '../middleware/public-read-limit.js';
 
 export const venuesPublicRouter = new Hono();
 
@@ -53,7 +54,7 @@ export const venuesPublicRouter = new Hono();
 venuesPublicRouter.use('*', clerkAuth);
 
 // GET /v1/venues — list active venues with upcoming event counts (public)
-venuesPublicRouter.get('/', async (ctx) => {
+venuesPublicRouter.get('/', publicReadLimit('list'), async (ctx) => {
   const rows = await db
     .select({
       id: venues.id,
@@ -114,6 +115,7 @@ const slugParamSchema = z.object({ slug: venueSlug() });
 // GET /v1/venues/:slug — venue detail + upcoming events (public)
 venuesPublicRouter.get(
   '/:slug',
+  publicReadLimit('detail'),
   zValidator('param', slugParamSchema, (result, ctx) => {
     if (!result.success) {
       return ctx.json({ success: false, error: 'Venue not found' }, 404);
