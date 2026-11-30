@@ -312,6 +312,15 @@ describe('the beta funnel carries a crew link across Clerk', () => {
     expect(landing).toBe(pendingWatch);
   });
 
+  it('treats a return argument that is not a string as no param', async () => {
+    // An action's arguments are whatever the caller posts, not the page's own.
+    const before = redirectCalls.length;
+    await expect(completeSignup({ toString: () => '/e/abc' })).rejects.toThrow(
+      /NEXT_REDIRECT/,
+    );
+    expect(redirectCalls[before]).toBe(tourTo('/events'));
+  });
+
   it("still wraps a route that merely starts with the tour's name", async () => {
     const landing = await completePage({ return: '/onboardingxyz' });
     expect(landing).toBe(tourTo('/onboardingxyz'));
@@ -414,8 +423,8 @@ describe('/auth/complete clears its cookies in a Server Action', () => {
 });
 
 // Lane 9d finding 7: /auth/complete was a GET Route Handler that redeemed the
-// invite, so a link prefetch, a preview unfurl or a scanner that fetched the
-// URL spent the visitor's code before they got there. A GET of the page now
+// invite, so a prefetch of the URL in the visitor's own signed-in browser
+// spent their code before they got there. A GET of the page now
 // only renders; the redeem waits for the page's script to call the action.
 describe('/auth/complete has no GET side effect', () => {
   it('renders without redeeming, redirecting or touching cookies', async () => {

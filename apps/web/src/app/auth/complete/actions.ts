@@ -11,6 +11,10 @@ import {
 } from '@/lib/invite-cookie';
 import { DEFAULT_RETURN_PATH, sanitizeReturnPath } from '@/lib/auth/intent';
 import { reportSignupServerTiming } from '@/lib/auth/signup-timing-server';
+import { z } from 'zod';
+
+/** The `?return=` param as the page passes it; anything else is no param. */
+const returnParamSchema = z.string().nullable();
 
 /**
  * Whether a sanitized destination already points at the tour. Compared as a
@@ -29,17 +33,22 @@ const isOnboardingPath = (destination: string): boolean => {
  *
  * A Server Action, called by the `/auth/complete` page once it has loaded in a
  * browser, so the redeem rides a POST. It was a GET Route Handler, and a GET
- * must be safe: a link prefetch, a preview unfurl or a scanner following the
- * URL would have spent the visitor's code (lane 9d finding 7). None of those
- * runs the page's script. It is still not a Server Component, because it
+ * must be safe: a prefetch of the URL in the visitor's own signed-in browser
+ * (a Link prefetch, a speculation rule) would have spent their code (lane 9d
+ * finding 7). A prefetch never runs the page's script. A bot fetching the URL
+ * has no session, so it is sent to sign in and spends nothing, then as now.
+ * It is still not a Server Component, because it
  * clears cookies and Next only lets a Server Action or Route Handler modify
  * them (Sentry CONCERT-CRAWL-WEB-E: as a page, the first `cookies().delete`
  * threw after the invite had already been redeemed).
  *
- * `rawReturn` is the page's `?return=` param. Anyone can append one, so it is
- * sanitised here, and the signed cookie outranks it.
+ * `rawReturn` is the page's `?return=` param. Anyone can append one, and an
+ * action's arguments are whatever the caller posts, so it is parsed here,
+ * sanitised, and outranked by the signed cookie.
  */
-export async function completeSignup(rawReturn: string | null): Promise<void> {
+export async function completeSignup(rawReturn: unknown): Promise<void> {
+  const parsedReturn = returnParamSchema.safeParse(rawReturn);
+  const returnParam = parsedReturn.success ? parsedReturn.data : null;
   // TEMPORARY (2026-11-28) timing, removed with the fix it measures. Sent only
   // from the hand-off's own end below; the early redirects are not a sign-up.
   const started = performance.now();
@@ -115,7 +124,7 @@ export async function completeSignup(rawReturn: string | null): Promise<void> {
   // destination rides along as `?return=`, and the tour's own finish CTA
   // spends it, so the walkthrough is a stop on the way rather than a detour
   // that loses where the visitor was headed.
-  const destination = sanitizeReturnPath(pendingReturn?.code ?? rawReturn);
+  const destination = sanitizeReturnPath(pendingReturn?.code ?? returnParam);
 
   // A destination that IS the tour is passed through rather than wrapped. The
   // signed-out Watch and Follow buttons build their own

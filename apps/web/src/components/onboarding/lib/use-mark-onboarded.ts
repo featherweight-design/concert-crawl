@@ -43,7 +43,10 @@ export const useMarkOnboarded = (): (() => Promise<void>) => {
     }
     try {
       const token = await getToken();
-      if (!token) return;
+      if (!token) {
+        console.error('[onboarding] no session token to record the tour with');
+        return;
+      }
       await apiClient.post('/v1/me/onboarded', token, {}, { keepalive: true });
       setOnboardedCookie(userId);
     } catch (err) {
