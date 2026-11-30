@@ -193,7 +193,10 @@ describe('VenueGrid', () => {
           groups={groups({ blocked: [cell('Globe Hall', 0, false, patch)] })}
         />,
       );
-      const text = screen.getByTestId('venue-grid-blocked').textContent ?? '';
+      // The line keeps its tail whole with a non-breaking space.
+      const text = (
+        screen.getByTestId('venue-grid-blocked').textContent ?? ''
+      ).replaceAll('\u00a0', ' ');
       unmount();
       return text;
     };
