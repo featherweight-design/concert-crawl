@@ -1,3 +1,11 @@
+## [1.586.1](https://github.com/featherweight-design/concert-crawl/compare/v1.586.0...v1.586.1) (2026-11-30)
+
+
+### Bug Fixes
+
+* **web:** drop dead rn keyframes, lint About card copy, relabel flag ([08009a6](https://github.com/featherweight-design/concert-crawl/commit/08009a63e0e7a50492f925d6dbc28dcd1a699625))
+* **web:** retire releases.ts, the unread dot and the release-draft script ([b60d973](https://github.com/featherweight-design/concert-crawl/commit/b60d973802451031bc0d7fdaa49932174394379e))
+
 # [1.586.0](https://github.com/featherweight-design/concert-crawl/compare/v1.585.0...v1.586.0) (2026-11-29)
 
 
