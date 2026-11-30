@@ -37,10 +37,11 @@ const isOnboardingPath = (destination: string): boolean => {
  * (a Link prefetch, a speculation rule) would have spent their code (lane 9d
  * finding 7). A prefetch never runs the page's script. A bot fetching the URL
  * has no session, so it is sent to sign in and spends nothing, then as now.
- * It is still not a Server Component, because it
- * clears cookies and Next only lets a Server Action or Route Handler modify
- * them (Sentry CONCERT-CRAWL-WEB-E: as a page, the first `cookies().delete`
- * threw after the invite had already been redeemed).
+ *
+ * The hand-off cannot run in the page's Server Component instead: it clears
+ * cookies, and Next only lets a Server Action or Route Handler modify them
+ * (Sentry CONCERT-CRAWL-WEB-E: as a page, the first `cookies().delete` threw
+ * after the invite had already been redeemed).
  *
  * `rawReturn` is the page's `?return=` param. Anyone can append one, and an
  * action's arguments are whatever the caller posts, so it is parsed here,
