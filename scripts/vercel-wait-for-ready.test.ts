@@ -46,9 +46,16 @@ afterAll(() => rmSync(workDir, { recursive: true, force: true }));
 function run(list: Deployment[]): { status: number | null; stderr: string } {
   const fixture = path.join(workDir, 'deployments.json');
   writeFileSync(fixture, deploymentsJson(list));
-  const stub = path.join(workDir, 'curl');
-  writeFileSync(stub, `#!/usr/bin/env bash\ncat "${fixture}"\n`);
-  chmodSync(stub, 0o755);
+  // `sleep` is stubbed so a case that polls until the 1s deadline does not wait
+  // out the script's 10s poll interval.
+  for (const [name, body] of [
+    ['curl', `cat "${fixture}"`],
+    ['sleep', 'exit 0'],
+  ] as const) {
+    const stub = path.join(workDir, name);
+    writeFileSync(stub, `#!/usr/bin/env bash\n${body}\n`);
+    chmodSync(stub, 0o755);
+  }
   const result = spawnSync('bash', [SCRIPT, PROJECT, PUSHED, '1'], {
     env: {
       ...process.env,
@@ -88,6 +95,14 @@ describe('vercel-wait-for-ready.sh', () => {
     expect(result.status).toBe(124);
   });
 
+  it('exits 124 at the deadline when the SHA has no deployment and the newest is a skip', () => {
+    const result = run([
+      { state: 'CANCELED', sha: NEWER, errorMessage: SKIPPED_MESSAGE },
+      { state: 'READY', sha: OLDER },
+    ]);
+    expect(result.status).toBe(124);
+  });
+
   it('exits 125 when the SHA was skipped but the newest real build failed', () => {
     const result = run([
       { state: 'CANCELED', sha: PUSHED, errorMessage: SKIPPED_MESSAGE },
@@ -103,6 +118,7 @@ describe('vercel-wait-for-ready.sh', () => {
     ]);
     expect(result.status).toBe(125);
     expect(result.stderr).toContain('CANCELED');
+    expect(result.stderr).toContain('no message');
   });
 
   it('still exits 125 for a failed build of the SHA', () => {

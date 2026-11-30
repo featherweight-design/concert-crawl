@@ -126,7 +126,7 @@ while :; do
   # deployment created outside a git push — a CLI deploy has no meta — from
   # aborting the filter, and the trailing select keeps a present-but-empty
   # value from matching.
-  skipped_def='def skipped: ((.state // .readyState) == "CANCELED") and ((.errorMessage // "") | test("affect this project"));'
+  skipped_def='def skipped: ((.state // .readyState) == "CANCELED") and ((.errorMessage // "" | tostring) | test("affect this project"));'
   state=$(echo "$response" | jq -r --arg sha "$expected_sha" "$skipped_def"'
     [
       .deployments[]
@@ -175,7 +175,12 @@ while :; do
       exit 124
       ;;
     ERROR | CANCELED)
-      echo "✗ The Vercel deployment for $expected_sha ended in state $state" >&2
+      # Name the message Vercel gave, so a reworded "skipped" message that this
+      # script no longer recognises shows up in the log instead of hiding.
+      reason=$(echo "$response" | jq -r --arg sha "$expected_sha" '
+        [.deployments[] | select(((.meta // {}).githubCommitSha // empty) == $sha)][0]
+        | (.errorMessage // "no message" | tostring)')
+      echo "✗ The Vercel deployment for $expected_sha ended in state $state ($reason)" >&2
       exit 125
       ;;
     '')
