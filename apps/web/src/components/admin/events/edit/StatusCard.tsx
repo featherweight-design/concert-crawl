@@ -191,6 +191,7 @@ export const HideEventDialog = ({
 export const EventConfirm = ({
   title,
   confirmLabel,
+  cancelLabel,
   confirmIcon,
   danger,
   failedWhat,
@@ -202,6 +203,8 @@ export const EventConfirm = ({
 }: {
   title: string;
   confirmLabel: string;
+  /** Left out where the board draws the plain Cancel. */
+  cancelLabel?: string;
   /** Left out where the board draws a bare label (Mark postponed). */
   confirmIcon?: LucideIcon;
   danger: boolean;
@@ -220,6 +223,7 @@ export const EventConfirm = ({
     <ConfirmDialog
       title={title}
       confirmLabel={confirmLabel}
+      {...(cancelLabel !== undefined && { cancelLabel })}
       {...(confirmIcon !== undefined && { confirmIcon })}
       tone={danger ? 'danger' : 'default'}
       confirmVariant={danger ? 'dangerOutline' : 'gradient'}
@@ -610,6 +614,7 @@ export const StatusCard = ({
         <EventConfirm
           title={COPY.cancelled.title(detail.artist)}
           confirmLabel={COPY.cancelled.confirm}
+          cancelLabel={COPY.cancelled.keep}
           danger
           failedWhat={COPY.cancelled.failed}
           failedSaved={COPY.statusSaved(
