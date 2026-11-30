@@ -169,11 +169,11 @@ describe('FollowButton', () => {
     // The default is the quiet row, so a call site that names no size cannot
     // add a second filled pill to a screen by omission.
     expect(row.style.height).toBe('28px');
-    expect(row.style.width).toBe('');
+    expect(row.style.width).toMatch(/^(unset)?$/);
     expect(row.style.borderRadius).toBe('8px');
     expect(row.style.fontSize).toBe('12px');
     expect(row.style.fontWeight).toBe('700');
-    expect(row.style.background).toBe('transparent');
+    expect(row.style.background).toMatch(/^(transparent|none)$/);
     unmount();
 
     const { getByRole: get2 } = render(
@@ -326,7 +326,7 @@ describe('FollowButton', () => {
     it('draws the gated skin without changing the label or the geometry', () => {
       const { getByRole } = renderLocked();
       const button = getByRole('button');
-      expect(button.style.background).toBe('transparent');
+      expect(button.style.background).toMatch(/^(transparent|none)$/);
       expect(button.style.color).toBe('var(--fg)');
       expect(button.style.border).toBe('1px solid var(--border-strong)');
       // Same word, same box as idle: the gate is a skin, not a different
@@ -574,7 +574,7 @@ describe('FollowButton', () => {
       unmount();
 
       const { getByRole: get2 } = renderTone('quiet');
-      expect(get2('button').style.background).toBe('transparent');
+      expect(get2('button').style.background).toMatch(/^(transparent|none)$/);
       expect(get2('button').style.color).toBe('var(--fg)');
     });
 

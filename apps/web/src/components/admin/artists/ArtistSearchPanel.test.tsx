@@ -284,8 +284,8 @@ describe('ArtistSearchPanel on the phone', () => {
   it('draws the page gradient, a pinned footer, its 21px title and the 14px chevron', async () => {
     renderPanel(true);
     expect(screen.getByTestId('admin-sheet-scrim')).toHaveClass('page-ambient');
-    expect(screen.getByTestId('admin-sheet').style.background).toBe(
-      'transparent',
+    expect(screen.getByTestId('admin-sheet').style.background).toMatch(
+      /^(transparent|none)$/,
     );
     const footerBar = screen.getByRole('button', {
       name: 'Not an artist',

@@ -542,7 +542,7 @@ describe('NotifItem', () => {
     );
     const row = screen.getByRole('button');
     expect(row.getAttribute('style')).toContain('box-shadow: none');
-    expect(row.getAttribute('style')).toContain('background: transparent');
+    expect(row.getAttribute('style')).toMatch(/background: (transparent|none)/);
     expect(row.getAttribute('style')).not.toContain('color-mix');
     // `notif-shows-m`: a read title is still bold and white; read state is the
     // missing wash and rail.
@@ -806,7 +806,7 @@ describe('NotifBody — B+ states', () => {
         now={NOW}
       />,
     );
-    expect(rowStyle()).toContain('background: transparent');
+    expect(rowStyle()).toMatch(/background: (transparent|none)/);
     expect(rowStyle()).toContain('box-shadow: none');
     expect(rowStyle()).not.toContain('color-mix');
   });

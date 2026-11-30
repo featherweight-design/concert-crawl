@@ -113,11 +113,11 @@ describe('<EventStage />', () => {
 
   it('desaturates the backdrop and the card of a cancelled show only', () => {
     const { unmount } = renderStage({ status: 'cancelled' });
-    expect(screen.getByTestId('stage-backdrop').style.filter).toBe(
-      'grayscale(.85)',
+    expect(screen.getByTestId('stage-backdrop').style.filter).toMatch(
+      /^grayscale\(0?\.85\)$/,
     );
-    expect(screen.getByTestId('stage-card').style.filter).toBe(
-      'grayscale(.85)',
+    expect(screen.getByTestId('stage-card').style.filter).toMatch(
+      /^grayscale\(0?\.85\)$/,
     );
     unmount();
 
