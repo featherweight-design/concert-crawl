@@ -1092,9 +1092,9 @@ export const CONSUMER_COPY = {
     noTicketsAriaLabel: 'No tickets available',
     soldOut: 'Sold out',
     soldOutAriaLabel: 'Sold out',
-    // Cancelled: the ticket link stays, relabelled, since the vendor is who
-    // handles the refund.
-    refundInfo: 'Refund info from the vendor',
+    // Cancelled: the ticket link stays, neutral. It opens the vendor's page;
+    // it never promises that page holds a refund (admin addendum 9).
+    visitTicketVendor: 'Visit Ticket Vendor',
     // No longer listed card (B+ A5). The chip is the shared
     // `noLongerListedLabel` and the headline the shared `noLongerListedLine`,
     // as drawn in addendum 2 item 12 (no separate heading).

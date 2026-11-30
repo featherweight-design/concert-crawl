@@ -970,6 +970,9 @@ async function loadEventDetail(id: string, actorId: string) {
       firstMissingAt: events.firstMissingAt,
       venueId: events.venueId,
       venueName: venues.name,
+      // The venue's homepage: the last link the fan page's button can fall
+      // back to, which the Mark cancelled box mirrors (admin addendum 9).
+      venueWebsiteUrl: venues.websiteUrl,
       // Admin-editable (#992): the tour kicker is only ever auto-populated
       // by the LLM extractor, so JSON-LD venues need a manual entry path.
       tourName: events.tourName,
