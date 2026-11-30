@@ -108,7 +108,7 @@ const ticket = (code: string, expiryLabel: string): string =>
   `<table ${TABLE} ${styled(RULES.ticket, 'border-collapse:separate;border-radius:14px;')}>` +
   `<tr><td align="center" style="padding:24px 16px 20px">` +
   `<div ${styled(THEME.muted, `${MONO_LABEL}letter-spacing:0.2em;`)}>${escapeHtml(INVITE_COPY.codeLabel)}</div>` +
-  `<div style="margin-top:10px;font-family:${EMAIL_MONO};font-size:30px;font-weight:700;letter-spacing:0.06em;white-space:nowrap;${declStyle(THEME.fg.light)}" class="${THEME.fg.cls} cc-code">${escapeHtml(code)}</div>` +
+  `<div style="margin-top:10px;font-family:${EMAIL_MONO};font-size:30px;font-weight:700;letter-spacing:0.06em;word-break:break-all;${declStyle(THEME.fg.light)}" class="${THEME.fg.cls} cc-code">${escapeHtml(code)}</div>` +
   `</td></tr>` +
   `<tr><td style="padding:0"><table ${TABLE} style="border-collapse:collapse;"><tr>${notch('left')}<td style="padding:0 4px"><div ${styled(RULES.perforation, 'height:0;line-height:0;font-size:0;')}>&nbsp;</div></td>${notch('right')}</tr></table></td></tr>` +
   `<tr><td style="padding:14px 20px 16px"><table ${TABLE} style="border-collapse:collapse;"><tr>` +
