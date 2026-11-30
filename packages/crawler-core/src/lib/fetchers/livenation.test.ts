@@ -273,6 +273,28 @@ describe('liveNationFetcher.fetch', () => {
     vi.restoreAllMocks();
   });
 
+  it('holds every robots.txt read and every page request to the guard it is handed', async () => {
+    const robots = await import('../robots.js');
+    const allowed = vi.spyOn(robots, 'isAllowed');
+    const allowedOrSkip = vi.spyOn(robots, 'isAllowedOrSkip');
+    const fetchMock = mockSiteFetch();
+    const guard = vi.fn(async (_url: string) => undefined);
+    await liveNationFetcher.fetch(makeVenue(), { crawlDelayMs: 0, guard });
+    const robotsCalls = [...allowedOrSkip.mock.calls, ...allowed.mock.calls];
+    expect(allowedOrSkip).toHaveBeenCalled();
+    expect(allowed).toHaveBeenCalled();
+    for (const call of robotsCalls) {
+      expect(call[2]).toEqual({ onRedirect: guard });
+    }
+    // Every page the adapter requested passed the guard before it went out.
+    const guarded = new Set(guard.mock.calls.map((call) => String(call[0])));
+    const pages = fetchMock.mock.calls
+      .map(([url]) => String(url))
+      .filter((url) => !url.endsWith('/robots.txt'));
+    expect(pages.length).toBeGreaterThan(0);
+    for (const page of pages) expect(guarded).toContain(page);
+  });
+
   it('walks every month in the sitemap and returns the venue calendar as sourceUrl', async () => {
     const fetchMock = mockSiteFetch();
     const result = await liveNationFetcher.fetch(makeVenue(), {

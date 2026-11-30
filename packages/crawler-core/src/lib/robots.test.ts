@@ -213,22 +213,30 @@ describe('robots.ts', () => {
       expect(fetchSpy).toHaveBeenCalledTimes(21);
     });
 
-    it('keeps no unreachable answer for a guarded read, so the next one tries again', async () => {
-      const url = 'https://guard-retry.example/events';
-      const fetchSpy = vi
-        .spyOn(globalThis, 'fetch')
-        .mockResolvedValueOnce(new Response('', { status: 503 }))
-        .mockResolvedValueOnce(
-          new Response('User-agent: *\nAllow: /', { status: 200 }),
-        );
-      const guard = () => undefined;
-      expect(
-        (await checkRobots(url, USER_AGENT, { onRedirect: guard })).status,
-      ).toBe('unreachable');
-      expect(
-        (await checkRobots(url, USER_AGENT, { onRedirect: guard })).status,
-      ).toBe('allowed');
-      expect(fetchSpy).toHaveBeenCalledTimes(2);
+    it('keeps a guarded unreachable answer for a minute, not an hour', async () => {
+      vi.useFakeTimers();
+      try {
+        const url = 'https://guard-retry.example/events';
+        const fetchSpy = vi
+          .spyOn(globalThis, 'fetch')
+          .mockResolvedValueOnce(new Response('', { status: 503 }))
+          .mockResolvedValueOnce(
+            new Response('User-agent: *\nAllow: /', { status: 200 }),
+          );
+        const guard = () => undefined;
+        const read = async () =>
+          (await checkRobots(url, USER_AGENT, { onRedirect: guard })).status;
+        expect(await read()).toBe('unreachable');
+        // The next page of the same read reuses it: no second request.
+        expect(await read()).toBe('unreachable');
+        expect(fetchSpy).toHaveBeenCalledTimes(1);
+        // A minute later, the site is asked again.
+        vi.advanceTimersByTime(60_001);
+        expect(await read()).toBe('allowed');
+        expect(fetchSpy).toHaveBeenCalledTimes(2);
+      } finally {
+        vi.useRealTimers();
+      }
     });
 
     it('keeps a cache per guard, apart from the unguarded one', async () => {

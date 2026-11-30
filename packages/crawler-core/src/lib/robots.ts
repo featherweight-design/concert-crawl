@@ -13,7 +13,7 @@ type RobotsFetch =
   | { kind: 'none'; status: number }
   | { kind: 'unreachable'; reason: string };
 
-type CacheEntry = { result: RobotsFetch; fetchedAt: number };
+type CacheEntry = { result: RobotsFetch; fetchedAt: number; ttlMs: number };
 
 const robotsCache = new Map<string, CacheEntry>();
 
@@ -42,6 +42,13 @@ function robotsCacheFor(onRedirect?: RedirectGuard): Map<string, CacheEntry> {
 // (admin probes, price checks), so entries expire rather than living for the
 // life of the process: an edit a site makes is in force within the hour.
 const ROBOTS_CACHE_TTL_MS = 60 * 60 * 1000;
+
+// How long a guarded read keeps an unreachable answer. A guarded read runs in
+// the long-lived API on a URL an admin is working with now, so a timeout or a
+// refused redirect is not replayed for an hour. It is still kept for a minute,
+// so the pages one probe or guide read tries next reuse it rather than asking
+// the site again with no gap between the requests.
+const GUARDED_UNREACHABLE_TTL_MS = 60 * 1000;
 
 // robots.txt is a small static file on the same host we're about to crawl, so a
 // slow one signals a sick origin rather than a big payload. Bounded because this
@@ -381,7 +388,7 @@ async function fetchRobotsTxt(
   const cache = robotsCacheFor(onRedirect);
   const cacheKey = `${domain}::${userAgent}`;
   const cached = cache.get(cacheKey);
-  if (cached && Date.now() - cached.fetchedAt < ROBOTS_CACHE_TTL_MS) {
+  if (cached && Date.now() - cached.fetchedAt < cached.ttlMs) {
     return cached.result;
   }
 
@@ -425,13 +432,14 @@ async function fetchRobotsTxt(
     );
   }
 
-  // A guarded read runs in the long-lived API, on a URL an admin is working
-  // with right now: an unreachable answer (a timeout, or the guard refusing a
-  // redirect) is not kept, so the next try reads the site again rather than
-  // replaying the failure for an hour.
-  if (!(onRedirect && result.kind === 'unreachable')) {
-    cache.set(cacheKey, { result, fetchedAt: Date.now() });
-  }
+  cache.set(cacheKey, {
+    result,
+    fetchedAt: Date.now(),
+    ttlMs:
+      onRedirect && result.kind === 'unreachable'
+        ? GUARDED_UNREACHABLE_TTL_MS
+        : ROBOTS_CACHE_TTL_MS,
+  });
   return result;
 }
 
