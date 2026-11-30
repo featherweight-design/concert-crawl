@@ -109,7 +109,10 @@ export const SkipRail = ({ mode }: { mode: SkipMode }) => {
     leaving.current = true;
     void leaveTour(event.currentTarget.href, mark());
   };
-  const markOnly = (): void => {
+  // `auxclick` also fires for the right button, which opens a context menu and
+  // leaves the tour: only the middle button (1) opens a new tab.
+  const markOnly = (event: MouseEvent<HTMLAnchorElement>): void => {
+    if (event.button !== 1) return;
     void mark();
   };
   if (mode.kind === 'mid-intent') {

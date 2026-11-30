@@ -197,6 +197,15 @@ describe('SkipRail — three weights, one position (#794)', () => {
       expect(markOnboarded).toHaveBeenCalledTimes(1);
     });
 
+    it('does not mark it on a right-click', () => {
+      render(<SkipRail mode={{ kind: 'default', href: '/events' }} />);
+      fireEvent(
+        screen.getByRole('link', { name: /^skip$/i }),
+        new MouseEvent('auxclick', { bubbles: true, button: 2 }),
+      );
+      expect(markOnboarded).not.toHaveBeenCalled();
+    });
+
     it('marks it from the menu entry and the mid-intent link too', () => {
       render(<SkipRail mode={{ kind: 'menu' }} />);
       fireEvent.click(screen.getByRole('link', { name: /^close$/i }));
