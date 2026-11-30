@@ -461,6 +461,28 @@
 .health-cells[data-group='ok'] {
   grid-template-columns: repeat(3, minmax(0, 1fr));
 }
+/* A cell's name and line share a row on desktop and stack under 720 (addendum
+   7, item 3); the dot and chevron stay at the row's ends. */
+.health-cell {
+  align-items: center;
+}
+.health-cell-body {
+  display: flex;
+  flex: 1;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
+}
+.health-cell-line {
+  flex: 1;
+}
+/* The Hidden toggle: label, summary, toggle on one line. */
+.health-hidden-head {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: center;
+  column-gap: 8px;
+}
 @media (max-width: 1100px) {
   .health-tiles {
     grid-template-columns: repeat(2, minmax(0, 1fr));
@@ -481,6 +503,28 @@
   }
   .health-phone {
     display: inline;
+  }
+  .health-cell {
+    align-items: flex-start;
+  }
+  .health-cell > :first-child {
+    margin-top: 5px;
+  }
+  .health-cell-body {
+    flex-direction: column;
+    align-items: stretch;
+    gap: 2px;
+  }
+  .health-cell-line {
+    flex: none;
+  }
+  .health-hidden-summary {
+    grid-column: 1 / -1;
+    grid-row: 2;
+  }
+  .health-hidden-toggle {
+    grid-column: 3;
+    grid-row: 1;
   }
   /* 03/health-mobile draws the summary 2px under the title and the tiles 12px
      under the summary. The shell header ends 12px under its title and the

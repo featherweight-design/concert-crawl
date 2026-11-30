@@ -168,18 +168,33 @@ export const ADMIN_COPY = {
       },
       pausedLine: (reason: string, when: string, resumes: boolean) =>
         resumes ? `${reason} · back ${when}` : `${reason} · ${when}`,
+      // Addendum 7, item 1: the line reads the block, not last night's run.
+      // A code only when the blocking run kept one; else the date; else bare.
       blockedLine: (status: number | null, when: string | null) =>
-        [status === null ? 'Blocked' : `Answered ${status}`, when]
-          .filter(Boolean)
-          .join(' · '),
+        status === null
+          ? when === null
+            ? 'Blocked'
+            : `Blocked since ${when}`
+          : [`Answered ${status}`, when].filter(Boolean).join(' · '),
       robotsLine: (checked: string | null) =>
         checked === null ? 'Disallows us' : `Disallows us · checked ${checked}`,
       pageUnchanged: 'Page unchanged',
       hiddenLabel: 'Hidden',
       hiddenSummary: (count: number) =>
         count === 1 ? '1 venue you took down' : `${count} venues you took down`,
-      hiddenShow: 'show ›',
-      hiddenHide: 'hide ›',
+      hiddenShow: 'show',
+      hiddenHide: 'hide',
+      // Addendum 7, item 2: reason first so the date survives truncation.
+      hiddenReasons: {
+        venue_closed: 'Venue closed',
+        not_music_venue: 'Not a music venue',
+      },
+      hiddenNoReason: 'Hidden',
+      takenDownLine: 'Taken down',
+      hiddenLine: (reason: string, when: string | null) =>
+        [reason, when].filter(Boolean).join(' · '),
+      hiddenNote:
+        'Not crawled, so never counted as failing or in “N venues crawled”.',
       footer: 'Worst first. Every venue opens its own page on the Runs tab.',
       // The board draws one venue ("Only Junkyard is in Needs you."); two and
       // more are copy-review's. None drops the sentence.

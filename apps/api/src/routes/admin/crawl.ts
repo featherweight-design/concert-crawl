@@ -680,9 +680,40 @@ crawlAdminRouter.get('/status', async (ctx) => {
 
   const runsByVenueId = new Map(latestRuns.map((run) => [run.venueId, run]));
 
+  // A blocked venue is skipped every night, so its newest run is not the one
+  // that blocked it. Health's Blocked line reads the code of the newest
+  // `blocked_http` run (admin addendum 7, item 1).
+  const blockedIds = venueList
+    .filter((venue) => venue.blockedAt !== null)
+    .map((venue) => venue.id);
+  const blockRuns =
+    blockedIds.length > 0
+      ? await db
+          .selectDistinctOn([crawlRuns.venueId], {
+            venueId: crawlRuns.venueId,
+            httpStatusCode: crawlRuns.httpStatusCode,
+          })
+          .from(crawlRuns)
+          .where(
+            and(
+              inArray(crawlRuns.venueId, blockedIds),
+              eq(crawlRuns.reason, 'blocked_http'),
+              eq(crawlRuns.trial, false),
+            ),
+          )
+          .orderBy(crawlRuns.venueId, desc(crawlRuns.createdAt))
+      : [];
+  const blockCodeByVenueId = new Map(
+    blockRuns.map((run) => [run.venueId, run.httpStatusCode]),
+  );
+
   const data = venueList.map((venue) => {
     const lastRun = runsByVenueId.get(venue.id) ?? null;
-    return { ...venue, lastRun };
+    return {
+      ...venue,
+      lastRun,
+      blockStatusCode: blockCodeByVenueId.get(venue.id) ?? null,
+    };
   });
 
   return ctx.json({ success: true, data });

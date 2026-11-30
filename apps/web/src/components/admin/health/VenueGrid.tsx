@@ -32,7 +32,11 @@ const Dot = ({ group }: { group: GridGroup }) => (
       height: group === 'ok' ? 6 : 7,
       borderRadius: '50%',
       flex: 'none',
-      background: TONES[group],
+      boxSizing: 'border-box',
+      // Hidden venues are not crawled: a hollow dot, not a status.
+      ...(group === 'hidden'
+        ? { border: '1.5px solid var(--fg-subtle)', background: 'transparent' }
+        : { background: TONES[group] }),
     }}
   />
 );
@@ -85,48 +89,100 @@ const cellLine = (group: GridGroup, cell: GridCell): string => {
   }
 };
 
-/** Every cell opens its venue's page on the Runs tab (`03/health-desktop`). */
-const Cell = ({ group, cell }: { group: GridGroup; cell: GridCell }) =>
-  group === 'ok' || group === 'hidden' ? (
-    <Link
-      href={venueTabHref(cell.id, 'runs')}
-      style={{
-        display: 'flex',
-        alignItems: 'center',
-        gap: 8,
-        padding: '5px 10px',
-        minWidth: 0,
-        fontSize: 12.5,
-        color: 'var(--fg-muted)',
-        textDecoration: 'none',
-      }}
+/** A taken-down venue reads "Taken down", a hidden one its reason, both with a date. */
+const hiddenLine = (cell: GridCell): string => {
+  if (cell.removedAt) {
+    return copy.hiddenLine(copy.takenDownLine, formatMtDate(cell.removedAt));
+  }
+  const reason =
+    cell.hiddenReason === 'other'
+      ? cell.hiddenNote
+      : cell.hiddenReason === null
+        ? null
+        : copy.hiddenReasons[cell.hiddenReason];
+  return copy.hiddenLine(
+    reason || copy.hiddenNoReason,
+    cell.hiddenAt ? formatMtDate(cell.hiddenAt) : null,
+  );
+};
+
+/**
+ * Addendum 7, item 3: the part after the last "·" stays whole and the words
+ * before it take the ellipsis, so a date or "auto-paused" is never cut.
+ */
+const Line = ({ text, color }: { text: string; color: string }) => {
+  const at = text.lastIndexOf(' · ');
+  const head = at < 0 ? text : text.slice(0, at);
+  const tail = at < 0 ? '' : text.slice(at);
+  return (
+    <span
+      className="health-cell-line"
+      style={{ display: 'flex', minWidth: 0, fontSize: 12, color }}
     >
-      <Dot group={group} />
-      <span style={ellipsis}>{cell.name}</span>
-    </Link>
-  ) : (
+      <span style={{ minWidth: 0, ...ellipsis }}>{head}</span>
+      {tail && (
+        <span style={{ flex: 'none', whiteSpace: 'nowrap' }}>
+          {'\u00a0'}
+          {tail.trimStart()}
+        </span>
+      )}
+    </span>
+  );
+};
+
+/**
+ * Every cell opens its venue's page on the Runs tab (`03/health-desktop`); a
+ * hidden venue opens the page itself, not a Runs tab it has no night on
+ * (addendum 7, item 2). Under 720 the line stacks under the name.
+ */
+const Cell = ({ group, cell }: { group: GridGroup; cell: GridCell }) => {
+  if (group === 'ok') {
+    return (
+      <Link
+        href={venueTabHref(cell.id, 'runs')}
+        style={{
+          display: 'flex',
+          alignItems: 'center',
+          gap: 8,
+          padding: '5px 10px',
+          minWidth: 0,
+          fontSize: 12.5,
+          color: 'var(--fg-muted)',
+          textDecoration: 'none',
+        }}
+      >
+        <Dot group={group} />
+        <span style={ellipsis}>{cell.name}</span>
+      </Link>
+    );
+  }
+  const hidden = group === 'hidden';
+  return (
     <Link
-      href={venueTabHref(cell.id, 'runs')}
+      className="health-cell"
+      href={venueTabHref(cell.id, hidden ? 'overview' : 'runs')}
       style={{
         display: 'flex',
-        alignItems: 'center',
         gap: 10,
         padding: '8px 10px',
         borderRadius: 9,
-        background: 'var(--surface-1)',
+        background: hidden
+          ? 'color-mix(in oklab, var(--surface-1) 45%, transparent)'
+          : 'var(--surface-1)',
         minWidth: 0,
-        color: 'var(--fg)',
+        color: hidden ? 'var(--fg-muted)' : 'var(--fg)',
         textDecoration: 'none',
       }}
     >
       <Dot group={group} />
-      <span style={{ ...ellipsis, fontSize: 13, fontWeight: 600 }}>
-        {cell.name}
-      </span>
-      <span
-        style={{ ...ellipsis, flex: 1, fontSize: 12, color: 'var(--fg-muted)' }}
-      >
-        {cellLine(group, cell)}
+      <span className="health-cell-body">
+        <span style={{ ...ellipsis, fontSize: 13, fontWeight: 600 }}>
+          {cell.name}
+        </span>
+        <Line
+          text={hidden ? hiddenLine(cell) : cellLine(group, cell)}
+          color={hidden ? 'var(--fg-subtle)' : 'var(--fg-muted)'}
+        />
       </span>
       <ChevronRight
         size={12}
@@ -135,6 +191,7 @@ const Cell = ({ group, cell }: { group: GridGroup; cell: GridCell }) =>
       />
     </Link>
   );
+};
 
 export const VenueGrid = ({
   groups,
