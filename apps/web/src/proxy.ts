@@ -339,14 +339,15 @@ export const middlewareHandler = async (
     // image such as /apple-icon or a share card, a font) is never answered
     // with the tour's HTML; a page load or a client that sends no
     // Sec-Fetch-Dest at all still is. Nor is an RSC fetch (a client-side
-    // navigation, marked by the `rsc` header or the `_rsc` query): a redirect
+    // navigation, which the router marks with the `rsc` header): a redirect
     // there hands the router the tour's flight payload under the destination's
-    // URL (lane 9d finding 3). The next full page load still sends it on.
+    // URL (lane 9d finding 3). The next full page load still sends it on. Only
+    // the header counts: the `_rsc` query is a cache key the router adds beside
+    // it, and a page load with `?_rsc=` typed onto its URL is still a page.
     const fetchDest = req.headers.get('sec-fetch-dest');
     const isSubresource =
       fetchDest !== null && fetchDest !== 'document' && fetchDest !== 'empty';
-    const isRscFetch =
-      req.headers.get('rsc') !== null || req.nextUrl.searchParams.has('_rsc');
+    const isRscFetch = req.headers.get('rsc') !== null;
     if (
       (req.method === 'GET' || req.method === 'HEAD') &&
       req.headers.get('next-router-prefetch') === null &&
