@@ -1,0 +1,35 @@
+{
+  "feature": "B+ addendum 14 \u00b7 3a Light stamp ink",
+  "note": "Plan: docs/superpowers/plans/2026-11-29-bplus-addendum-14.md (PR 5 of 7). Boards: addendum-14/screens/01-light-stamps (stamps-light-m, -d, -spec). One row: /about, whose stamp card draws three booklet stamps, on Light and Electric (the sheet's own theme set is replaced) at every width: Light rings and names in the darker ink, glyph tiles unchanged, Electric unchanged. Behaviour is the probe's job: apps/e2e/probes/stamp-light-ink.mjs. The Passport booklet, Concerts rows and going stub are the same components, covered by unit tests; /me cannot draw Light on the sheet (ThemeSync re-applies the saved theme).",
+  "themes": [
+    {
+      "label": "electric",
+      "dataTheme": "electric",
+      "storage": {
+        "cc-theme": "electric"
+      },
+      "colorScheme": "dark"
+    },
+    {
+      "label": "light",
+      "dataTheme": "light",
+      "storage": {
+        "cc-theme": "light"
+      },
+      "colorScheme": "light"
+    }
+  ],
+  "rows": [
+    {
+      "id": "about-stamps",
+      "label": "/about: venue stamps",
+      "steps": [
+        {
+          "goto": "/about",
+          "settle": 800,
+          "scrollTo": "[data-booklet-stamp]"
+        }
+      ]
+    }
+  ]
+}
