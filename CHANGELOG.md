@@ -1,3 +1,18 @@
+# [1.605.0](https://github.com/featherweight-design/concert-crawl/compare/v1.604.6...v1.605.0) (2026-11-30)
+
+
+### Bug Fixes
+
+* **web:** about row waits for flags and marks seen on press ([8eced2d](https://github.com/featherweight-design/concert-crawl/commit/8eced2dc5d209a99309a9735333d8155c5f18526))
+* **web:** keep the plan's accepted flag flicker on the about row ([3eb482f](https://github.com/featherweight-design/concert-crawl/commit/3eb482fc09700de7eae5a81066b553b1e40c41a6))
+* **web:** tighten copy editor validation and row caching ([e723c6b](https://github.com/featherweight-design/concert-crawl/commit/e723c6bc846445a4ac9a7bd9c9859e9c18583219))
+
+
+### Features
+
+* **web:** about row in the account menu, version footer goes static ([dbffcf6](https://github.com/featherweight-design/concert-crawl/commit/dbffcf66275bf7315b506e2b6a1198ef357cc02f))
+* **web:** adopt the staging copy editor for admins ([e87bd1f](https://github.com/featherweight-design/concert-crawl/commit/e87bd1fe3d00cdd9b4847d3100d8fa6bec3e2f4b))
+
 ## [1.604.6](https://github.com/featherweight-design/concert-crawl/compare/v1.604.5...v1.604.6) (2026-11-30)
 
 
