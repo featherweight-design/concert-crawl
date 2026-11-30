@@ -516,7 +516,7 @@ export const AddShow = ({
           <button
             type="button"
             onClick={() => leave(eventsNightHref(venueId, date))}
-            style={LINK}
+            style={{ ...LINK, alignSelf: 'flex-start' }}
           >
             {COPY.duplicate.seeAll(nightTotal)}
           </button>
