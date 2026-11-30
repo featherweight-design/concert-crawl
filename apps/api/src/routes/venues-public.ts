@@ -115,6 +115,7 @@ const slugParamSchema = z.object({ slug: venueSlug() });
 // GET /v1/venues/:slug — venue detail + upcoming events (public)
 venuesPublicRouter.get(
   '/:slug',
+  publicReadLimit('detail'),
   zValidator('param', slugParamSchema, (result, ctx) => {
     if (!result.success) {
       return ctx.json({ success: false, error: 'Venue not found' }, 404);

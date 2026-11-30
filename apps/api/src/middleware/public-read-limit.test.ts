@@ -6,6 +6,14 @@ const state = vi.hoisted(() => ({
   calls: [] as unknown[][],
 }));
 
+// A signed-in caller is stood in by a header, so no Clerk verify runs here.
+vi.mock('@hono/clerk-auth', () => ({
+  getAuth: (ctx: { req: { header: (name: string) => string | undefined } }) => {
+    const userId = ctx.req.header('x-test-user');
+    return userId ? { userId } : null;
+  },
+}));
+
 vi.mock('../lib/rate-limit.js', () => ({
   checkRateLimit: (...args: unknown[]) => {
     state.calls.push(args);
@@ -21,6 +29,7 @@ const SECRET = 'test-internal-secret';
 const app = new Hono();
 app.get('/list', publicReadLimit('list'), (ctx) => ctx.text('ok'));
 app.get('/search', publicReadLimit('search'), (ctx) => ctx.text('ok'));
+app.get('/detail', publicReadLimit('detail'), (ctx) => ctx.text('ok'));
 app.get(
   '/events',
   publicReadLimit((ctx) => (ctx.req.query('search') ? 'search' : 'list')),
@@ -62,6 +71,30 @@ describe('publicReadLimit', () => {
       'public-read:list:203.0.113.7',
     ]);
     expect(state.calls[0]?.[1]).toBe(PUBLIC_READ_LIMITS.search.max);
+  });
+
+  it('gives detail reads their own, looser bucket', async () => {
+    await get('/detail', { 'x-vercel-forwarded-for': '203.0.113.7' });
+    expect(state.calls[0]?.[0]).toBe('public-read:detail:203.0.113.7');
+    expect(state.calls[0]?.[1]).toBe(PUBLIC_READ_LIMITS.detail.max);
+    expect(PUBLIC_READ_LIMITS.detail.max).toBeGreaterThan(
+      PUBLIC_READ_LIMITS.list.max,
+    );
+  });
+
+  it('keys a signed-in caller by user, so people sharing an address keep their own budgets', async () => {
+    await get('/search', {
+      'x-vercel-forwarded-for': '203.0.113.7',
+      'x-test-user': 'user_a',
+    });
+    await get('/search', {
+      'x-vercel-forwarded-for': '203.0.113.7',
+      'x-test-user': 'user_b',
+    });
+    expect(state.calls.map((call) => call[0])).toEqual([
+      'public-read:search:user:user_a',
+      'public-read:search:user:user_b',
+    ]);
   });
 
   it('picks the tier per request when given a function', async () => {
