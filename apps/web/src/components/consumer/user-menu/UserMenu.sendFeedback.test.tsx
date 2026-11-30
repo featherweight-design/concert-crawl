@@ -67,6 +67,11 @@ vi.mock('next/navigation', () => ({
   useRouter: () => ({ push: vi.fn() }),
 }));
 
+// The About row's flag; no /v1/flags fetch from these tests.
+vi.mock('@/lib/queries/use-feature-flags', () => ({
+  useFeatureFlag: () => ({ isLoading: false, enabled: true }),
+}));
+
 vi.mock('@/theme', () => ({
   useTheme: () => ({ theme: 'electric', setTheme: vi.fn() }),
 }));

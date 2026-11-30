@@ -10,8 +10,8 @@ interface UserMenuVersionFooterProps {
 /**
  * The build, as a status line (B+ addendum 16, 03-footer). It is not a way
  * into About any more: the account menu's About row is the one way in, so
- * nothing here is focusable or pressable, and it shows whatever the
- * release-notes flag reads (flag-off-m).
+ * nothing here is focusable or pressable, and it renders the same with the
+ * release-notes flag on or off (flag-off-m).
  */
 export function UserMenuVersionFooter({
   build,
