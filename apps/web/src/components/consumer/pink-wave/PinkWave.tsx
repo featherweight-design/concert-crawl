@@ -61,19 +61,16 @@ const SWELL_STYLE = {
 } as const;
 
 /**
- * The B+ loader, reserved for waiting on shows: the launch, Browse's first load
- * and pull-to-refresh. Decorative; the caller's own text ("Loading shows")
+ * The B+ loader, reserved for waiting on shows: the launch and Browse's first
+ * load. Decorative; the caller's own text ("Loading shows")
  * carries the meaning. Under reduced motion it holds still on the mark's
  * resting frame: a blue trail and core inside the halo.
  */
 export function PinkWave({
   scale = 'md',
-  rest = false,
   halo = true,
 }: {
   scale?: PinkWaveScale;
-  /** Hold on the resting frame, as the pull zone does until it passes 74px. */
-  rest?: boolean;
   /**
    * Draw the halo rings around the core. Browse's "Loading shows" line leaves
    * them out: `load_browse_d` ends the trail on the bare core, with no large
@@ -81,8 +78,7 @@ export function PinkWave({
    */
   halo?: boolean;
 }) {
-  const prefersReduced = useReducedMotion();
-  const reduced = prefersReduced || rest;
+  const reduced = useReducedMotion();
   const dotRefs = useRef<(SVGCircleElement | null)[]>([]);
   const coreRef = useRef<SVGCircleElement | null>(null);
   const haloRefs = useRef<(SVGCircleElement | null)[]>([]);

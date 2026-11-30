@@ -17,7 +17,6 @@ import { buildEventsApiParams } from '@/lib/events-api-params';
 import { auth } from '@/lib/auth';
 import { fetchWatching } from '@/lib/watching';
 import { HeroEventCard } from '@/components/consumer/hero-event-card';
-import { PullToRefresh } from '@/components/consumer/pink-wave/PullToRefresh';
 import { FilterBar } from '@/components/consumer/filter-bar';
 import { EmptyState } from '@/components/consumer/empty-state';
 import { EventsList } from '@/components/consumer/events-list';
@@ -455,7 +454,6 @@ async function BrowsePageInner({ searchParams }: BrowsePageProps) {
     // either side; the fallback and the page must share it or the shelf
     // shifts when the route resolves.
     <main className="mx-auto w-full max-w-[1088px] flex-1 overflow-x-clip px-4 pb-20 pt-4 lg:px-6 lg:pb-6">
-      <PullToRefresh />
       {/* The follow shelf holds the slot whenever the server could decide a
           mode; with the follow seed unknown the slot stays empty. */}
       {shelfMode !== null && followCount !== null && (
