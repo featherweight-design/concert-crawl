@@ -33,12 +33,16 @@ afterEach(() => {
 });
 
 describe('useMarkOnboarded', () => {
-  it('sets the cookie to the user at once, then stamps in the background', async () => {
+  it('stamps first, then sets the cookie to the user once the write answers', async () => {
+    let answer: (value: object) => void = () => {};
+    post.mockImplementationOnce(
+      () =>
+        new Promise<object>((resolve) => {
+          answer = resolve;
+        }),
+    );
     const { result } = renderHook(() => useMarkOnboarded());
-    result.current();
-    // Synchronous: the cookie is there before any await, so a navigation in
-    // the same handler already carries it.
-    expect(document.cookie).toContain('cc_onboarded=user_new');
+    const done = result.current();
     await waitFor(() =>
       expect(post).toHaveBeenCalledWith(
         '/v1/me/onboarded',
@@ -49,25 +53,34 @@ describe('useMarkOnboarded', () => {
         },
       ),
     );
+    // Lane 9d finding 2: the proxy trusts this cookie, so it must not exist
+    // before the stamp it stands for has been confirmed.
+    expect(document.cookie).not.toContain('cc_onboarded');
+    answer({});
+    await done;
+    expect(document.cookie).toContain('cc_onboarded=user_new');
   });
 
-  it('keeps the cookie and never throws when the stamp write fails', async () => {
+  it('sets no cookie, and never throws, when the stamp write fails', async () => {
     const error = vi.spyOn(console, 'error').mockImplementation(() => {});
     post.mockRejectedValueOnce(new Error('502'));
     const { result } = renderHook(() => useMarkOnboarded());
     await expect(result.current()).resolves.toBeUndefined();
-    await waitFor(() => expect(error).toHaveBeenCalled());
-    expect(document.cookie).toContain('cc_onboarded=user_new');
+    expect(error).toHaveBeenCalled();
+    expect(document.cookie).not.toContain('cc_onboarded');
     error.mockRestore();
   });
 
-  it('settles once the stamp request is issued, not on its answer', async () => {
-    // Leaving is a full page load that waits on this promise: a request not
-    // yet issued when the page unloads is lost, keepalive or not.
+  it('settles on the stamp answer, not before it', async () => {
     post.mockImplementationOnce(() => new Promise(() => {}));
     const { result } = renderHook(() => useMarkOnboarded());
-    await result.current();
-    expect(post).toHaveBeenCalledTimes(1);
+    let settled = false;
+    void result.current().then(() => {
+      settled = true;
+    });
+    await waitFor(() => expect(post).toHaveBeenCalledTimes(1));
+    await Promise.resolve();
+    expect(settled).toBe(false);
   });
 
   it('settles, never rejects, when the token cannot be read', async () => {
@@ -77,6 +90,7 @@ describe('useMarkOnboarded', () => {
     await expect(result.current()).resolves.toBeUndefined();
     expect(post).not.toHaveBeenCalled();
     expect(error).toHaveBeenCalled();
+    expect(document.cookie).not.toContain('cc_onboarded');
     error.mockRestore();
   });
 
