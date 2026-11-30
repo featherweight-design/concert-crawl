@@ -1,6 +1,6 @@
 'use client';
 
-import { useState, type ReactNode } from 'react';
+import { useEffect, useState, type ReactNode } from 'react';
 import { AdminSheet, useIsPhone } from '@/components/admin/primitives';
 
 /**
@@ -11,10 +11,13 @@ import { AdminSheet, useIsPhone } from '@/components/admin/primitives';
 export const TileSheet = ({
   testId,
   title,
+  panel,
   sheet,
   children,
 }: {
   testId: string;
+  /** `?panel=<this>` on the Health URL opens the sheet on load (Needs you's "Email on Health"). */
+  panel: string;
   title: string;
   /** The panel's rows, drawn by the server. */
   sheet: ReactNode;
@@ -23,6 +26,11 @@ export const TileSheet = ({
 }) => {
   const [open, setOpen] = useState(false);
   const isPhone = useIsPhone();
+  // Read after mount, not during render, so the server and first client paint agree.
+  useEffect(() => {
+    if (new URLSearchParams(window.location.search).get('panel') === panel)
+      setOpen(true);
+  }, [panel]);
   if (!isPhone) return <>{children}</>;
   return (
     <>

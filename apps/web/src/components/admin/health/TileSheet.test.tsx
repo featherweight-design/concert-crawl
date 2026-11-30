@@ -13,7 +13,12 @@ const stubPhone = (matches: boolean) =>
 
 const draw = () =>
   render(
-    <TileSheet testId="tile-trigger" title="Artists" sheet={<p>Matched</p>}>
+    <TileSheet
+      testId="tile-trigger"
+      title="Artists"
+      panel="artists"
+      sheet={<p>Matched</p>}
+    >
       <div>Tile</div>
     </TileSheet>,
   );
@@ -38,5 +43,21 @@ describe('TileSheet', () => {
     fireEvent.click(screen.getByTestId('tile-trigger'));
     expect(screen.getByText('Matched')).toBeInTheDocument();
     expect(screen.getByRole('dialog')).toBeInTheDocument();
+  });
+
+  it('opens on load when the URL names its panel, on the phone', () => {
+    stubPhone(true);
+    window.history.pushState({}, '', '/admin?panel=artists');
+    draw();
+    expect(screen.getByText('Matched')).toBeInTheDocument();
+    window.history.pushState({}, '', '/admin');
+  });
+
+  it('stays shut when the URL names another panel', () => {
+    stubPhone(true);
+    window.history.pushState({}, '', '/admin?panel=email');
+    draw();
+    expect(screen.queryByText('Matched')).toBeNull();
+    window.history.pushState({}, '', '/admin');
   });
 });
