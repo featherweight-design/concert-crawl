@@ -13,9 +13,15 @@ import { zValidator } from '@hono/zod-validator';
 import { z } from 'zod';
 import { validationHook } from '../lib/validator.js';
 import { apiLogger } from '../lib/logger.js';
+import { checkRateLimit } from '../lib/rate-limit.js';
 
 // No fields: the server decides the time. `.strict()` rejects anything sent.
 const onboardedBodySchema = z.object({}).strict();
+
+// A real person calls this once, or a few times from several tabs; each call
+// costs a Clerk read and maybe a write, and Clerk's Backend API is rate limited
+// per instance, so a loop here must not spend it.
+const RATE_LIMIT = { limit: 10, windowMs: 10 * 60 * 1000 } as const;
 
 const storedStampSchema = z.iso.datetime();
 
@@ -30,6 +36,21 @@ meOnboardedRouter.post(
     const userId = getAuth(ctx)?.userId ?? null;
     if (!userId) {
       return ctx.json({ success: false, error: 'Unauthorized' }, 401);
+    }
+    const { allowed, retryAfterMs } = await checkRateLimit(
+      `me-onboarded:${userId}`,
+      RATE_LIMIT.limit,
+      RATE_LIMIT.windowMs,
+      // Leaving the tour must not hang on a store blip, and the cookie already
+      // lets this browser through.
+      { onStoreError: 'allow', userId },
+    );
+    if (!allowed) {
+      ctx.header('Retry-After', String(Math.ceil(retryAfterMs / 1000)));
+      return ctx.json(
+        { success: false, error: 'Rate limit exceeded. Try again later.' },
+        429,
+      );
     }
     const secretKey = process.env['CLERK_SECRET_KEY'];
     if (!secretKey) {
