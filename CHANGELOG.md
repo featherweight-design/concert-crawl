@@ -1,3 +1,18 @@
+# [1.604.0](https://github.com/featherweight-design/concert-crawl/compare/v1.603.0...v1.604.0) (2026-11-30)
+
+
+### Bug Fixes
+
+* **admin:** left-align the See all link ([abede9b](https://github.com/featherweight-design/concert-crawl/commit/abede9b44e77135383d717776704f8f91dcaf312))
+* **api:** bound the manual list and test it past the cap ([31b6356](https://github.com/featherweight-design/concert-crawl/commit/31b6356261531c3366f65d520d63ec731f3c4b12))
+* **api:** the duplicate check reads a night's whole manual list on request ([6fbc8bd](https://github.com/featherweight-design/concert-crawl/commit/6fbc8bdce8f798a7b6c41d9084b735171ef2a010))
+* **web:** invite landing keeps the eight phone tiles on one row at 320 ([c7fb107](https://github.com/featherweight-design/concert-crawl/commit/c7fb10715d7345d92f691bb818ddf1d4f2b136c5))
+
+
+### Features
+
+* **admin:** the same-night warning card on Add a show ([3f50264](https://github.com/featherweight-design/concert-crawl/commit/3f502642d6166489782acf712290fe55704b103e))
+
 # [1.603.0](https://github.com/featherweight-design/concert-crawl/compare/v1.602.0...v1.603.0) (2026-11-30)
 
 
