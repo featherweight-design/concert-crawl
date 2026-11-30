@@ -1,3 +1,10 @@
+## [1.604.4](https://github.com/featherweight-design/concert-crawl/compare/v1.604.3...v1.604.4) (2026-11-30)
+
+
+### Bug Fixes
+
+* **deps:** align the vite override with 8 and use oxc jsx in vitest ([590d1c6](https://github.com/featherweight-design/concert-crawl/commit/590d1c6e6d2f6c6e73d3c00779d45237f4d360d8))
+
 ## [1.604.3](https://github.com/featherweight-design/concert-crawl/compare/v1.604.2...v1.604.3) (2026-11-30)
 
 
