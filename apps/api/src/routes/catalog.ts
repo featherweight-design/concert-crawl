@@ -15,6 +15,7 @@ import {
 import { and, asc, eq, exists, max, ne, sql } from 'drizzle-orm';
 
 import { markPublicRead } from '../lib/edge-cache.js';
+import { publicReadLimit } from '../middleware/public-read-limit.js';
 import { billsCanonicalName } from '../lib/event-billing.js';
 import { apiLogger } from '../lib/logger.js';
 import { todayInDenver } from '../lib/time.js';
@@ -73,7 +74,7 @@ const warnIfCapped = (list: keyof typeof SITEMAP_LIMITS, rows: number) => {
 // detail routes apply, so the sitemap never lists a page that answers 404.
 // Ids, slugs and an update time only: no personal data, the same for every
 // caller, so the edge may hold it.
-catalogRouter.get('/sitemap', async (ctx) => {
+catalogRouter.get('/sitemap', publicReadLimit('sitemap'), async (ctx) => {
   const upcomingAtActiveVenue = and(
     ...upcomingEventConditions({
       from: todayInDenver(),

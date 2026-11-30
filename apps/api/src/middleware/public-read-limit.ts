@@ -17,11 +17,16 @@ import { isOwnServerRead } from '../lib/service-key.js';
  * - `detail`: 1,200 a minute. One event, venue or artist by its id or slug, an
  *   indexed lookup, and a page opens several at once (the event, its related
  *   shows, who else is watching).
+ * - `sitemap`: 30 a minute. The whole public catalog in one answer, so the
+ *   easiest thing to scrape. The web reads it through the catalog cache (and
+ *   is exempt), so a person never calls it; a search engine fetches
+ *   sitemap.xml from the web, not this route.
  */
 export const PUBLIC_READ_LIMITS = {
   search: { max: 120, windowMs: 60 * 1000 },
   list: { max: 600, windowMs: 60 * 1000 },
   detail: { max: 1200, windowMs: 60 * 1000 },
+  sitemap: { max: 30, windowMs: 60 * 1000 },
 } as const;
 
 export type PublicReadTier = keyof typeof PUBLIC_READ_LIMITS;

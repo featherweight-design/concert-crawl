@@ -86,6 +86,9 @@ describe('public read routes', () => {
       `public-read:list:${IP}`,
     ]);
     expect(await tierOf('/v1/venues')).toEqual([`public-read:list:${IP}`]);
+    expect(await tierOf('/v1/catalog/sitemap')).toEqual([
+      `public-read:sitemap:${IP}`,
+    ]);
     expect(await tierOf('/v1/venues/no-such-venue')).toEqual([
       `public-read:detail:${IP}`,
     ]);
