@@ -1,10 +1,12 @@
-// GET /v1/email/unsubscribe — one-click per-family email opt-out (#763 §8.2).
+// /v1/email/unsubscribe: per-family email opt-out (#763 §8.2).
 //
-// Linked from the digest and product email footers. No auth (email links must
-// work logged-out); the signed HMAC token IS the authorization — recomputed
-// server-side and compared in constant time. On match, records the opt-out and
-// renders a plain HTML confirmation. Responds identically whether or not a
-// preferences row exists (no account enumeration via unsubscribe links).
+// GET is the footer link: it renders the unsubscribe page. POST is RFC 8058
+// one-click: mail clients send `List-Unsubscribe=One-Click` to the URL in the
+// digest's List-Unsubscribe header and read only the status. No auth on
+// either (email links must work logged-out); the signed HMAC token IS the
+// authorization, recomputed server-side and compared in constant time. Both
+// respond identically whether or not a preferences row exists (no account
+// enumeration via unsubscribe links).
 //
 // The token is bound to the family, so a digest link cannot be replayed
 // against the product family or the reverse.
@@ -23,7 +25,9 @@ import {
   UNSUBSCRIBE_FAMILIES,
   isUnsubscribeConfigured,
   verifyUnsubscribeToken,
+  type UnsubscribeFamily,
 } from '../lib/email-unsubscribe.js';
+import { renderUnsubscribePage } from '../emails/unsubscribe-page.js';
 
 const unsubscribeQuerySchema = z.object({
   uid: z.string().min(1).max(256),
@@ -31,27 +35,77 @@ const unsubscribeQuerySchema = z.object({
   token: z.string().min(1).max(256),
 });
 
-// Deliberately dependency-free HTML (no shared web shell): this page renders
-// for logged-out users straight off an email client, so it stays a static,
-// self-contained confirmation matching the email palette.
-const confirmationPage = (
-  heading: string,
-  body: string,
-): string => `<!doctype html>
-<html lang="en">
-<head>
-<meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Concert Crawl</title>
-</head>
-<body style="margin: 0; padding: 48px 24px; background-color: #04050C; font-family: Inter, Arial, sans-serif; color: #E8F3FF; text-align: center;">
-<div style="max-width: 440px; margin: 0 auto; background: #0B0E20; border: 1px solid #242C4E; border-radius: 16px; padding: 32px 28px;">
-<div style="font-weight: 800; font-size: 17px; letter-spacing: -0.02em; margin-bottom: 18px;">concert<span style="color: #FF7BD4;">crawl.</span></div>
-<h1 style="font-size: 21px; font-weight: 900; letter-spacing: -0.02em; margin: 0 0 10px;">${heading}</h1>
-<p style="font-size: 14px; color: #9AA8C7; line-height: 1.5; margin: 0;">${body}</p>
-</div>
-</body>
-</html>`;
+// RFC 8058 §3.1: the one-click POST body is exactly this pair.
+const oneClickBodySchema = z.object({
+  'List-Unsubscribe': z.literal('One-Click'),
+});
+
+type UnsubscribeOutcome = 'off' | 'bad' | 'unconfigured' | 'failed';
+
+const applyUnsubscribe = async (
+  uid: string,
+  family: UnsubscribeFamily,
+  token: string,
+): Promise<UnsubscribeOutcome> => {
+  if (!isUnsubscribeConfigured()) {
+    apiLogger.error(
+      { family },
+      'EMAIL_UNSUBSCRIBE_SECRET not configured — unsubscribe unavailable',
+    );
+    return 'unconfigured';
+  }
+
+  if (!verifyUnsubscribeToken(uid, family, token)) {
+    // uid is loggable for support tracing; the token never is.
+    apiLogger.warn({ uid, family }, 'email unsubscribe token rejected');
+    return 'bad';
+  }
+
+  try {
+    switch (family) {
+      case 'digest':
+        // Both homes. The digest reads only the preferences table now, but
+        // the legacy column is still exposed by the Spotify connection API,
+        // so it keeps agreeing until the contract migration drops it.
+        await db
+          .update(userSpotifyConnections)
+          .set({ digestEnabled: false })
+          .where(eq(userSpotifyConnections.userId, uid));
+        await db
+          .insert(userNotificationPreferences)
+          .values({ userId: uid, weeklyDigestEnabled: false })
+          .onConflictDoUpdate({
+            target: userNotificationPreferences.userId,
+            set: { weeklyDigestEnabled: false, updatedAt: new Date() },
+          });
+        break;
+      case 'product':
+        // Only the preferences table. There is no legacy column for this
+        // family, and no Spotify connection is involved.
+        await db
+          .insert(userNotificationPreferences)
+          .values({ userId: uid, productEmailsEnabled: false })
+          .onConflictDoUpdate({
+            target: userNotificationPreferences.userId,
+            set: { productEmailsEnabled: false, updatedAt: new Date() },
+          });
+        break;
+    }
+  } catch (err) {
+    apiLogger.error({ err, uid, family }, 'email unsubscribe DB update failed');
+    return 'failed';
+  }
+
+  apiLogger.info({ uid, family }, 'email unsubscribe applied');
+  return 'off';
+};
+
+const OUTCOME_STATUS = {
+  off: 200,
+  bad: 400,
+  unconfigured: 503,
+  failed: 500,
+} as const satisfies Record<UnsubscribeOutcome, number>;
 
 export const emailUnsubscribeRouter = new Hono();
 
@@ -66,100 +120,46 @@ emailUnsubscribeRouter.get(
         { issues: result.error.issues },
         'email unsubscribe query rejected',
       );
-      return ctx.html(
-        confirmationPage(
-          'That link didn’t work.',
-          'This unsubscribe link is invalid or has expired. You can still manage emails in Settings → Notifications.',
-        ),
-        400,
-      );
+      return ctx.html(renderUnsubscribePage({ kind: 'bad' }), 400);
     }
     return undefined;
   }),
   async (ctx) => {
     const { uid, family, token } = ctx.req.valid('query');
+    const outcome = await applyUnsubscribe(uid, family, token);
+    const page =
+      outcome === 'off'
+        ? renderUnsubscribePage({ kind: 'off', family })
+        : renderUnsubscribePage({ kind: outcome === 'bad' ? 'bad' : 'down' });
+    return ctx.html(page, OUTCOME_STATUS[outcome]);
+  },
+);
 
-    if (!isUnsubscribeConfigured()) {
-      apiLogger.error(
-        { family },
-        'EMAIL_UNSUBSCRIBE_SECRET not configured — unsubscribe unavailable',
+// RFC 8058 one-click. The caller is a mail client, not a person, so the
+// response is an empty body with a status: 200 done, 400 bad link or body,
+// 503/500 try again.
+emailUnsubscribeRouter.post(
+  '/unsubscribe',
+  zValidator('query', unsubscribeQuerySchema, (result, ctx) => {
+    if (!result.success) {
+      apiLogger.warn(
+        { issues: result.error.issues },
+        'email one-click unsubscribe query rejected',
       );
-      return ctx.html(
-        confirmationPage(
-          'Something went wrong.',
-          'Unsubscribe is temporarily unavailable. Please try again later, or manage emails in Settings → Notifications.',
-        ),
-        503,
-      );
+      return ctx.body(null, 400);
     }
-
-    if (!verifyUnsubscribeToken(uid, family, token)) {
-      // uid is loggable for support tracing; the token never is.
-      apiLogger.warn({ uid, family }, 'email unsubscribe token rejected');
-      return ctx.html(
-        confirmationPage(
-          'That link didn’t work.',
-          'This unsubscribe link is invalid or has expired. You can still manage emails in Settings → Notifications.',
-        ),
-        400,
-      );
+    return undefined;
+  }),
+  zValidator('form', oneClickBodySchema, (result, ctx) => {
+    if (!result.success) {
+      apiLogger.warn('email one-click unsubscribe body rejected');
+      return ctx.body(null, 400);
     }
-
-    // What the confirmation page says depends on the family, and the switch
-    // below is the only place that knows which one ran.
-    let confirmationBody: string;
-
-    try {
-      switch (family) {
-        case 'digest':
-          // Both homes. The digest reads only the preferences table now, but
-          // the legacy column is still exposed by the Spotify connection API,
-          // so it keeps agreeing until the contract migration drops it.
-          await db
-            .update(userSpotifyConnections)
-            .set({ digestEnabled: false })
-            .where(eq(userSpotifyConnections.userId, uid));
-          await db
-            .insert(userNotificationPreferences)
-            .values({ userId: uid, weeklyDigestEnabled: false })
-            .onConflictDoUpdate({
-              target: userNotificationPreferences.userId,
-              set: { weeklyDigestEnabled: false, updatedAt: new Date() },
-            });
-          confirmationBody =
-            'The weekly digest is off. You can turn it back on any time from Settings → Notifications.';
-          break;
-        case 'product':
-          // Only the preferences table. There is no legacy column for this
-          // family, and no Spotify connection is involved.
-          await db
-            .insert(userNotificationPreferences)
-            .values({ userId: uid, productEmailsEnabled: false })
-            .onConflictDoUpdate({
-              target: userNotificationPreferences.userId,
-              set: { productEmailsEnabled: false, updatedAt: new Date() },
-            });
-          confirmationBody =
-            'Product emails are off, and you can turn them back on from Settings → Notifications.';
-          break;
-      }
-    } catch (err) {
-      // Humans land here from email clients — a DB hiccup must render the
-      // same HTML shell, not the app-level JSON 500.
-      apiLogger.error(
-        { err, uid, family },
-        'email unsubscribe DB update failed',
-      );
-      return ctx.html(
-        confirmationPage(
-          'Something went wrong.',
-          'We couldn’t process your unsubscribe just now. Please try the link again, or manage emails in Settings → Notifications.',
-        ),
-        500,
-      );
-    }
-
-    apiLogger.info({ uid, family }, 'email unsubscribe applied');
-    return ctx.html(confirmationPage('You’re unsubscribed.', confirmationBody));
+    return undefined;
+  }),
+  async (ctx) => {
+    const { uid, family, token } = ctx.req.valid('query');
+    const outcome = await applyUnsubscribe(uid, family, token);
+    return ctx.body(null, OUTCOME_STATUS[outcome]);
   },
 );

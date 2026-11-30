@@ -141,6 +141,13 @@ const isNonProductionEnvironment = (): boolean => {
  * NEVER throws — callers are jobs whose runs must not depend on email
  * delivery.
  */
+export const listUnsubscribeHeaders = (
+  url: string,
+): Record<string, string> => ({
+  'List-Unsubscribe': `<${url}>`,
+  'List-Unsubscribe-Post': 'List-Unsubscribe=One-Click',
+});
+
 export async function sendTransactionalEmail<
   K extends LiveEmailTemplateKey,
 >(params: {
@@ -148,8 +155,14 @@ export async function sendTransactionalEmail<
   userId: string;
   dedupeKey: string;
   vars: EmailTemplateVars[K];
+  /**
+   * The signed unsubscribe URL for subscribed mail. When set, the send carries
+   * RFC 2369 List-Unsubscribe and RFC 8058 List-Unsubscribe-Post, which mail
+   * clients turn into a one-click Unsubscribe that POSTs to the same URL.
+   */
+  listUnsubscribeUrl?: string;
 }): Promise<TransactionalSendOutcome> {
-  const { templateKey, userId, dedupeKey, vars } = params;
+  const { templateKey, userId, dedupeKey, vars, listUnsubscribeUrl } = params;
   const logContext = { templateKey, userId, dedupeKey };
   // The day's cap claim while it is unspent: handed back unless Resend
   // accepts the send.
@@ -282,6 +295,9 @@ export async function sendTransactionalEmail<
       subject: rendered.subject,
       html: rendered.html,
       text: rendered.text,
+      ...(listUnsubscribeUrl === undefined
+        ? {}
+        : { headers: listUnsubscribeHeaders(listUnsubscribeUrl) }),
     });
     if (response.error) {
       apiLogger.error(

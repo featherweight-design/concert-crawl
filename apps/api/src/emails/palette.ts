@@ -32,6 +32,8 @@ export interface EmailPalette {
   edgeTo: string;
   buttonFrom: string;
   buttonTo: string;
+  /** The amber of a warning mark (the unsubscribe page's failures). */
+  warn: string;
 }
 
 export const LIGHT: EmailPalette = {
@@ -48,6 +50,7 @@ export const LIGHT: EmailPalette = {
   edgeTo: '#E0297A',
   buttonFrom: '#0080A0',
   buttonTo: '#A8457F',
+  warn: '#8A5200',
 };
 
 export const ELECTRIC: EmailPalette = {
@@ -64,6 +67,7 @@ export const ELECTRIC: EmailPalette = {
   edgeTo: '#FF7BD4',
   buttonFrom: '#7AE6FF',
   buttonTo: '#DDA1E0',
+  warn: '#FFD27A',
 };
 
 /**
