@@ -104,6 +104,8 @@ export function VenueStamp({
   const glyphOffset = (size - glyphBox) / 2;
   const artInset = centre - (dashed ? rings.outer : rings.inner);
   const inVenueColour = dashed && tinted;
+  // A grey dashed ghost never takes the venue's ink, so it carries no pair.
+  const inked = !dashed || tinted;
   const faint = dashed
     ? {
         opacity: DASHED_GLYPH_OPACITY,
@@ -114,9 +116,9 @@ export function VenueStamp({
   return (
     <span
       data-venue-stamp={variant}
-      data-stamp-ink=""
+      {...(inked ? { 'data-stamp-ink': '' } : {})}
       style={{
-        ...stampInkVars(colors),
+        ...(inked ? stampInkVars(colors) : {}),
         position: 'relative',
         display: 'inline-block',
         width: size,

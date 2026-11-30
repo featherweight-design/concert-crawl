@@ -234,8 +234,8 @@ describe('GoingButton', () => {
         const result = {
           fill: button?.style.background,
           ring: container
-            .querySelector('[data-venue-stamp-ring]')
-            ?.getAttribute('stroke'),
+            .querySelector<HTMLElement>('[data-venue-stamp]')
+            ?.style.getPropertyValue('--stamp-ring'),
           glyph: container
             .querySelector('[data-venue-glyph] > g')
             ?.getAttribute('stroke'),

@@ -152,9 +152,11 @@ describe('HistoryItem', () => {
       const { container } = render(
         <HistoryItem show={{ ...SHOW, artist, venueSlug }} density="cozy" />,
       );
+      // The ring strokes `--stamp-ring-ink`; the venue's hex is the var it
+      // resolves from on the stamp's element (`stampInkVars`).
       const stroke = container
-        .querySelector('[data-venue-stamp-ring]')
-        ?.getAttribute('stroke');
+        .querySelector<HTMLElement>('[data-venue-stamp]')
+        ?.style.getPropertyValue('--stamp-ring');
       cleanup();
       return stroke;
     };
