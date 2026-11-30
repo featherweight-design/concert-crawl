@@ -37,6 +37,10 @@
     --image-tint: rgba(7, 10, 26, 0.2);
     --shadow-soft: rgba(7, 10, 26, 0.45);
     --shadow-strong: rgba(7, 10, 26, 0.62);
+    /* The ambient page glow's two tints (`.page-ambient::before`); every
+       theme sets its own in themes.ts. Electric's are the SSR fallback. */
+    --glow-1: rgba(188, 119, 242, 0.15);
+    --glow-2: rgba(122, 230, 255, 0.09);
 
     --radius: 0.625rem;
     --radius-md: calc(var(--radius) - 2px);
@@ -198,47 +202,40 @@
 }
 
 /* The ambient page background (B+ rule 1: the one soft glow per screen). A
-   theme-tinted radial top-left and a signal radial bottom-right over a
-   vertical gradient, value for value from the boards (`shelf-see-all-m`,
-   `nll-row-browse-d`, every Electric board's root frame). The board frame is
-   the viewport, so the glow is a fixed layer behind the page rather than the
-   shell's own background, which would stretch it down a long scroll.
-
-   Electric only, and the `:root` SSR fallback (also Electric): the HTML
-   boards are all Electric. The 03-themes boards draw a tinted glow on the
-   other eight themes, Light included, but give no values for it, so those
-   keep the flat `--bg` until Design supplies them. Static, so no motion
-   guard. */
+   tinted radial top-left (`--glow-1`) and a second bottom-right (`--glow-2`)
+   over a vertical ramp, on every theme (addendum 14, 3b: the values are
+   `02/page-glow-d`'s, one pair per theme in `theme/themes.ts`). The ramp runs
+   from 3% lighter than `--bg` to `--bg`, and from white to `--bg` on Light.
+   The board frame is the viewport, so the glow is a fixed layer behind the
+   page rather than the shell's own background, which would stretch it down a
+   long scroll. Static, so no motion guard. */
 .page-ambient {
-  background-color: var(--bg);
-}
-
-:root:not([data-theme]) .page-ambient,
-:root[data-theme='electric'] .page-ambient {
   /* Transparent so the fixed layer below (z-index -1, above the body's
      canvas `--bg`) shows through. */
   background-color: transparent;
 }
 
-:root:not([data-theme]) .page-ambient::before,
-:root[data-theme='electric'] .page-ambient::before {
+.page-ambient::before {
   content: '';
   position: fixed;
   inset: 0;
   z-index: -1;
   pointer-events: none;
   background:
-    radial-gradient(
-      1100px 650px at 0% 0%,
-      rgba(188, 119, 242, 0.15),
-      transparent 65%
-    ),
-    radial-gradient(
-      900px 650px at 100% 100%,
-      rgba(122, 230, 255, 0.09),
-      transparent 60%
-    ),
-    linear-gradient(180deg, #0e1121, #070a1a);
+    radial-gradient(1100px 650px at 0% 0%, var(--glow-1), transparent 65%),
+    radial-gradient(900px 650px at 100% 100%, var(--glow-2), transparent 60%),
+    linear-gradient(
+      180deg,
+      color-mix(in srgb, var(--fg) 3%, var(--bg)),
+      var(--bg)
+    );
+}
+
+:root[data-theme='light'] .page-ambient::before {
+  background:
+    radial-gradient(1100px 650px at 0% 0%, var(--glow-1), transparent 65%),
+    radial-gradient(900px 650px at 100% 100%, var(--glow-2), transparent 60%),
+    linear-gradient(180deg, #fff, var(--bg));
 }
 
 @keyframes fbPulse {

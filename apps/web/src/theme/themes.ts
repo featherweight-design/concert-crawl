@@ -57,6 +57,8 @@ const electric: Record<string, string> = {
   'image-tint': 'rgba(7,10,26,0.20)',
   'shadow-soft': 'rgba(7,10,26,0.45)',
   'shadow-strong': 'rgba(7,10,26,0.62)',
+  'glow-1': 'rgba(188,119,242,0.15)',
+  'glow-2': 'rgba(122,230,255,0.09)',
 };
 
 const jade: Record<string, string> = {
@@ -87,6 +89,8 @@ const jade: Record<string, string> = {
   'image-tint': 'rgba(6,32,31,0.20)',
   'shadow-soft': 'rgba(6,32,31,0.45)',
   'shadow-strong': 'rgba(6,32,31,0.62)',
+  'glow-1': 'rgba(155,92,255,0.14)',
+  'glow-2': 'rgba(31,255,194,0.07)',
 };
 
 const light: Record<string, string> = {
@@ -123,6 +127,8 @@ const light: Record<string, string> = {
   'image-tint': 'transparent',
   'shadow-soft': 'rgba(7,10,26,0.12)',
   'shadow-strong': 'rgba(7,10,26,0.20)',
+  'glow-1': 'rgba(224,41,122,0.07)',
+  'glow-2': 'rgba(0,128,160,0.05)',
 };
 
 const pulse: Record<string, string> = {
@@ -153,6 +159,8 @@ const pulse: Record<string, string> = {
   'image-tint': 'rgba(5,0,8,0.20)',
   'shadow-soft': 'rgba(5,0,8,0.45)',
   'shadow-strong': 'rgba(5,0,8,0.62)',
+  'glow-1': 'rgba(255,46,200,0.15)',
+  'glow-2': 'rgba(200,255,46,0.06)',
 };
 
 const forge: Record<string, string> = {
@@ -185,6 +193,8 @@ const forge: Record<string, string> = {
   'image-tint': 'rgba(6,4,3,0.20)',
   'shadow-soft': 'rgba(6,4,3,0.45)',
   'shadow-strong': 'rgba(6,4,3,0.62)',
+  'glow-1': 'rgba(200,33,26,0.16)',
+  'glow-2': 'rgba(236,220,196,0.05)',
 };
 
 const bluenote: Record<string, string> = {
@@ -215,6 +225,8 @@ const bluenote: Record<string, string> = {
   'image-tint': 'rgba(14,10,31,0.20)',
   'shadow-soft': 'rgba(14,10,31,0.45)',
   'shadow-strong': 'rgba(14,10,31,0.62)',
+  'glow-1': 'rgba(232,58,110,0.12)',
+  'glow-2': 'rgba(77,163,255,0.1)',
 };
 
 const drip: Record<string, string> = {
@@ -245,6 +257,8 @@ const drip: Record<string, string> = {
   'image-tint': 'rgba(0,0,0,0.20)',
   'shadow-soft': 'rgba(0,0,0,0.45)',
   'shadow-strong': 'rgba(0,0,0,0.62)',
+  'glow-1': 'rgba(255,122,26,0.12)',
+  'glow-2': 'rgba(46,255,107,0.06)',
 };
 
 const cedar: Record<string, string> = {
@@ -277,6 +291,8 @@ const cedar: Record<string, string> = {
   'image-tint': 'rgba(16,32,26,0.20)',
   'shadow-soft': 'rgba(16,32,26,0.45)',
   'shadow-strong': 'rgba(16,32,26,0.62)',
+  'glow-1': 'rgba(200,160,74,0.12)',
+  'glow-2': 'rgba(216,154,138,0.08)',
 };
 
 const gloss: Record<string, string> = {
@@ -309,6 +325,8 @@ const gloss: Record<string, string> = {
   'image-tint': 'rgba(15,8,16,0.20)',
   'shadow-soft': 'rgba(15,8,16,0.45)',
   'shadow-strong': 'rgba(15,8,16,0.62)',
+  'glow-1': 'rgba(255,91,161,0.14)',
+  'glow-2': 'rgba(200,212,224,0.06)',
 };
 
 /**
