@@ -4515,6 +4515,9 @@ export const ADMIN_COPY = {
     venueCount: (count: number) =>
       count === 1 ? '1 venue' : `${count} venues`,
     statusesPicked: (count: number) => `${count} statuses`,
+    // One night, from Add a show's "See all N on Events" (admin addendum 8):
+    // the picked chip with its ×.
+    dayClear: (date: string) => `${date}, clear the night`,
     // Past's status menu (`36/past-status-menu-d`).
     pastStatusHint: 'Pick more than one; the chip counts them.',
     // Past's footer (`36/past-d`): the dates the loaded shows span.
@@ -5046,20 +5049,34 @@ export const ADMIN_COPY = {
       suggestions: 'Matching artists',
       addTyped: (name: string) => `Add “${name}” as typed`,
     },
-    // `04/add-show-errors-d`: "Mission Ballroom already has a show on Fri,
-    // Dec 4, from the crawl: KALEO. Open it instead, or add this one anyway."
+    // Admin addendum 8 (`01/warning-spec`, `02/ways-out-spec`): the amber card
+    // under Date, Doors and Show. "Mission Ballroom already has a show on
+    // Fri, Dec 4." with one row per show (up to three) and its own Open it.
     duplicate: {
-      lead: (venue: string, date: string, fromCrawl: boolean) =>
-        `${venue} already has a show on ${date}${fromCrawl ? ', from the crawl' : ''}: `,
-      afterTitle: '. ',
-      open: 'Open it',
-      tail: ' instead, or add this one anyway.',
+      lead: (venue: string) => `${venue} already has `,
+      one: 'a show',
+      many: (count: number) => `${count} shows`,
+      on: ' on ',
+      end: '.',
+      time: (time: string | null) => time ?? 'No show time',
+      crawl: 'From the crawl',
+      byHand: 'Added by hand',
+      hidden: 'Hidden from fans',
+      open: 'Open it ›',
+      openFor: (headliner: string) => `Open it: ${headliner}`,
+      foot: 'Add anyway adds yours as well. Nothing is merged.',
+      footHidden: 'Add anyway adds yours as well. Hidden shows stay hidden.',
+      seeAll: (count: number) => `See all ${count} on Events ›`,
       // The API's 409: a show with this exact venue, date, headliner and
       // show time is already listed, so this one can't be added.
       exact:
-        'This show is already listed, with the same headliner and show time. ',
-      exactTail: ' instead.',
+        'This show is already listed, with the same headliner and show time.',
+      exactFoot: 'Change the headliner or show time to add a second one.',
+      addAnyway: 'Add anyway',
     },
+    // Event edit's toast after a save that cleared the warning.
+    added: (venue: string, count: number, date: string) =>
+      `Added. ${venue} now has ${count} shows on ${date}.`,
     saveFailed: {
       title: 'Couldn’t add the show',
       body: 'Nothing was added. What you typed is still here.',

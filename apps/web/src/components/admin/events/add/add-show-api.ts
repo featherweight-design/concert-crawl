@@ -43,11 +43,19 @@ export type ArtistSuggestion = { id: string; name: string; unsure?: boolean };
 const duplicateSchema = z.object({
   id: z.string(),
   title: z.string(),
+  headliner: z.string(),
   showTime: z.string().nullable(),
   manual: z.boolean(),
   hidden: z.boolean(),
 });
 export type DuplicateShow = z.infer<typeof duplicateSchema>;
+
+const nightSchema = z.object({
+  duplicates: z.array(duplicateSchema),
+  total: z.number().int().nonnegative(),
+});
+/** Up to three shows at the venue that night, plus how many there are. */
+export type DuplicateNight = z.infer<typeof nightSchema>;
 
 const codeSchema = z.enum(ADD_SHOW_ERROR_CODES);
 const issueSchema = z.object({
@@ -172,15 +180,15 @@ const readDuplicates = async (
   getToken: GetToken,
   params: DuplicateParams,
   signal?: AbortSignal,
-): Promise<DuplicateShow[]> => {
+): Promise<DuplicateNight> => {
   const query = new URLSearchParams({ ...params });
   const data = await read(
     send(getToken, `/v1/admin/events/duplicate?${query.toString()}`, {
       signal,
     }),
-    z.object({ duplicates: z.array(duplicateSchema) }),
+    nightSchema,
   );
-  return data.duplicates;
+  return data;
 };
 
 const paramsOf = (body: AddShowBody): DuplicateParams => ({
@@ -229,7 +237,7 @@ export const addShowApi = (getToken: GetToken) => ({
   duplicates: (
     params: DuplicateParams,
     signal?: AbortSignal,
-  ): Promise<DuplicateShow[]> => readDuplicates(getToken, params, signal),
+  ): Promise<DuplicateNight> => readDuplicates(getToken, params, signal),
 
   /**
    * The ids of the manual shows already at the body's venue that night, read
@@ -240,7 +248,11 @@ export const addShowApi = (getToken: GetToken) => ({
     body: AddShowBody,
     signal?: AbortSignal,
   ): Promise<ReadonlySet<string>> => {
-    const rows = await readDuplicates(getToken, paramsOf(body), signal);
+    const { duplicates: rows } = await readDuplicates(
+      getToken,
+      paramsOf(body),
+      signal,
+    );
     return new Set(rows.filter((row) => row.manual).map((row) => row.id));
   },
 
@@ -304,7 +316,11 @@ export const addShowApi = (getToken: GetToken) => ({
     before: ReadonlySet<string>,
     signal?: AbortSignal,
   ): Promise<string | null> => {
-    const rows = await readDuplicates(getToken, paramsOf(body), signal);
+    const { duplicates: rows } = await readDuplicates(
+      getToken,
+      paramsOf(body),
+      signal,
+    );
     const exact = rows.filter(
       (row) =>
         row.manual &&
