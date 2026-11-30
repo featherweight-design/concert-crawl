@@ -45,8 +45,9 @@ Concert Crawl uses **two separate Clerk apps** for isolation between staging and
      { "metadata": "{{user.public_metadata}}" }
      ```
    - Without this, `requireRole()` in the API always returns 403
-4. Configure social providers — mirror what staging has (Google, etc.). For Google specifically, see issue #589 for the future migration from a shared OAuth client (current state) to a dedicated prod client.
-5. Copy these values — you'll need them in later steps:
+4. Paste the branded code emails (sign-in, verify email, password reset, new device): [clerk-email-templates.md](clerk-email-templates.md)
+5. Configure social providers — mirror what staging has (Google, etc.). For Google specifically, see issue #589 for the future migration from a shared OAuth client (current state) to a dedicated prod client.
+6. Copy these values — you'll need them in later steps:
    - **Publishable Key** — `pk_live_*` (encodes `clerk.concertcrawl.app`)
    - **Secret Key** — `sk_live_*`
 
