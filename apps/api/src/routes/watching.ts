@@ -29,6 +29,7 @@ import {
 } from '../lib/event-billing.js';
 import { idSchema } from '../lib/id-schema.js';
 import { todayInDenver } from '../lib/time.js';
+import { venueIsActive } from '../lib/venue-visibility.js';
 import { isSoldOutForFansSql } from '../lib/sold-out.js';
 import { servableArtistPhotoUrl } from '../lib/artist-photo.js';
 
@@ -84,6 +85,9 @@ watchingRouter.get('/', async (ctx) => {
         eq(userEvents.userId, authInfo.userId),
         eq(userEvents.status, 'watching'),
         gte(events.date, today),
+        // The event page 404s a show at a venue that is not active, so a watch
+        // there would be a row whose only affordance is a dead link.
+        venueIsActive(),
         // PR 6 — hide non-concert events from the watching list too.
         eq(events.hiddenFromConsumer, false),
         // The same consumer-visibility pair the event detail route applies. A
@@ -293,11 +297,16 @@ watchingRouter.put('/:eventId', async (ctx) => {
       artist: displayHeadliner(),
     })
     .from(events)
+    // An inactive venue's show 404s on the event page, so it cannot be newly
+    // watched either. The release branch above still lets a person drop a
+    // watch left behind when the venue went away.
+    .innerJoin(venues, eq(events.venueId, venues.id))
     .where(
       and(
         eq(events.id, eventId),
         eq(events.hiddenFromConsumer, false),
         listedOrDelisted(),
+        venueIsActive(),
       ),
     )
     .limit(1);
