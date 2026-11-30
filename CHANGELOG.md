@@ -1,3 +1,21 @@
+# [1.595.0](https://github.com/featherweight-design/concert-crawl/compare/v1.594.0...v1.595.0) (2026-11-30)
+
+
+### Bug Fixes
+
+* **api:** a price drop is the displayed price falling, never one submission's tiers ([fc0b37a](https://github.com/featherweight-design/concert-crawl/commit/fc0b37a3ef9275e4e77a19bfeb3773e342c4b5ec))
+* **api:** address /code-review on the displayed-price drop rule ([f8effd1](https://github.com/featherweight-design/concert-crawl/commit/f8effd1ba53358e1990c54dc7bae4e4e57dff23c))
+* **api:** address the risk checklist on the price drop rule ([98d0298](https://github.com/featherweight-design/concert-crawl/commit/98d029805ff85610e9b88591f10ade801b37eecc))
+* **api:** price drop compares a tier with itself, never the last-written scalar ([fa30795](https://github.com/featherweight-design/concert-crawl/commit/fa30795d112b2719161ae912ba55bd590cd15a66))
+* **browse:** probe asserts the drag arrived, trim stale B22 pull mention ([7955d3e](https://github.com/featherweight-design/concert-crawl/commit/7955d3ec4310926d5fd33a0c6e8923a618a0accd))
+* **browse:** remove the drag-down loader ([5726345](https://github.com/featherweight-design/concert-crawl/commit/57263456f9be206302d5dd54f8f990bd156b2c35))
+
+
+### Features
+
+* **admin:** email Failing card in Needs you ([b3528d8](https://github.com/featherweight-design/concert-crawl/commit/b3528d8c20e9e6930f6dc899c48565b3e3666877))
+* **admin:** open the Email panel from Email on Health ([94e5d58](https://github.com/featherweight-design/concert-crawl/commit/94e5d58c7cc1c0ad2a9c15b85e2f7a6f84dfdc83))
+
 # [1.594.0](https://github.com/featherweight-design/concert-crawl/compare/v1.593.0...v1.594.0) (2026-11-30)
 
 
