@@ -4,6 +4,7 @@ import {
   type CrawlRun,
   type DailyCost,
   type Venue,
+  type VenueHideReason,
 } from '@concert-crawl/types';
 import { deriveVenueStatusChips } from '@/lib/admin/venue-status';
 import { formatCost } from '@/components/admin/primitives/utils';
@@ -25,6 +26,12 @@ const CRAWL_HOUR_UTC = 9;
 export interface HealthStatusRow {
   id: string;
   name: string;
+  /**
+   * The code of the newest run that blocked the venue (`blocked_http`), null
+   * when the venue is not blocked or that run recorded none. Optional so older
+   * fixtures keep compiling; the API always sends it.
+   */
+  blockStatusCode?: number | null;
   lastRun: Pick<
     CrawlRun,
     | 'status'
@@ -49,7 +56,11 @@ export type GridVenue = Pick<
   | 'crawlPauseReason'
   | 'crawlPauseNote'
   | 'crawlResumeOn'
->;
+  | 'hiddenAt'
+  | 'hiddenReason'
+  | 'hiddenNote'
+> &
+  Partial<Pick<Venue, 'removedAt'>>;
 
 interface MtParts {
   year: number;
@@ -387,7 +398,7 @@ export interface GridCell {
   name: string;
   failures: number;
   autoPaused: boolean;
-  /** Blocked: the status the site answered (403 or 429), when the run kept it. */
+  /** Blocked: the status the blocking run kept (403 or 429), else null. */
   blockStatus: number | null;
   blockedAt: string | null;
   pausedAt: string | null;
@@ -395,6 +406,11 @@ export interface GridCell {
   pauseNote: string | null;
   resumeOn: string | null;
   robotsCheckedAt: string | null;
+  /** Hidden venues: why and when they came off the site, or when they were removed. */
+  hiddenReason: VenueHideReason | null;
+  hiddenNote: string | null;
+  hiddenAt: string | null;
+  removedAt: string | null;
 }
 
 /**
@@ -435,10 +451,11 @@ export const groupVenues = (
           ? Math.max(1, venue.consecutiveFailures)
           : venue.consecutiveFailures,
       autoPaused: crawling === 'auto_paused',
+      // The code of the run that blocked the venue, not last night's run: a
+      // blocked venue is skipped, so last night has none (addendum 7, item 1).
       blockStatus:
-        row.lastRun?.httpStatusCode === 403 ||
-        row.lastRun?.httpStatusCode === 429
-          ? row.lastRun.httpStatusCode
+        row.blockStatusCode === 403 || row.blockStatusCode === 429
+          ? row.blockStatusCode
           : null,
       blockedAt: venue.blockedAt,
       pausedAt: venue.crawlPausedAt,
@@ -446,6 +463,10 @@ export const groupVenues = (
       pauseNote: venue.crawlPauseNote ?? null,
       resumeOn: venue.crawlResumeOn ?? null,
       robotsCheckedAt: venue.robotsTxtCheckedAt,
+      hiddenReason: venue.hiddenReason ?? null,
+      hiddenNote: venue.hiddenNote ?? null,
+      hiddenAt: venue.hiddenAt ?? null,
+      removedAt: venue.removedAt ?? null,
     };
     if (onSite === 'hidden') {
       groups.hidden.push(cell);

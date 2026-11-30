@@ -1171,6 +1171,40 @@ describe('GET /v1/admin/crawl/status', () => {
     expect(body.success).toBe(true);
     expect(Array.isArray(body.data)).toBe(true);
   });
+
+  it('gives every row the code of its newest blocked_http run, null when none (addendum 7)', async () => {
+    mockGetAuth.mockReturnValue({
+      userId: 'admin_123',
+      sessionClaims: { metadata: { role: 'admin' } },
+    });
+    const { db } = await import('@concert-crawl/db');
+    const venue = (id: string, blockedAt: Date | null) => ({
+      id,
+      name: id,
+      websiteUrl: 'https://example.com',
+      active: true,
+      verified: true,
+      consecutiveFailures: 0,
+      blockedAt,
+      lastCrawledAt: null,
+    });
+    // Venue list, then the latest-run read, then the blocked venues' codes.
+    vi.mocked(db.select().from().orderBy)
+      .mockResolvedValueOnce([
+        venue('globe', new Date('2026-11-10T10:00:00Z')),
+        venue('ogden', null),
+      ])
+      .mockResolvedValueOnce([])
+      .mockResolvedValueOnce([{ venueId: 'globe', httpStatusCode: 429 }]);
+    const res = await createApp().request('/v1/admin/crawl/status');
+    const body = (await res.json()) as {
+      data: { id: string; blockStatusCode: number | null }[];
+    };
+    expect(body.data.map((row) => [row.id, row.blockStatusCode])).toEqual([
+      ['globe', 429],
+      ['ogden', null],
+    ]);
+  });
 });
 
 describe('Admin crawl routes wake the crawler (Render exit step 2)', () => {

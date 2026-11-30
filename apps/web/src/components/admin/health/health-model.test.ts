@@ -79,6 +79,10 @@ describe('Needs you lines', () => {
     pauseNote: null,
     resumeOn: null,
     robotsCheckedAt: null,
+    hiddenReason: null,
+    hiddenNote: null,
+    hiddenAt: null,
+    removedAt: null,
   });
   const groups = {
     failed: [cellOf('junkyard'), cellOf('ogden')],
@@ -445,10 +449,16 @@ describe('groupVenues', () => {
     ]);
   });
 
-  it('keeps the status a block answered, for a 403 or 429 only', () => {
-    const blocked = (code: number | null) =>
+  it('keeps the block run’s code, for a 403 or 429 only, whatever last night ran', () => {
+    const blocked = (code: number | null | undefined) =>
       groupVenues(
-        [row('Globe', { ...run('skipped'), httpStatusCode: code })],
+        // Skipped last night, so its newest run carries no code of its own.
+        [
+          {
+            ...row('Globe', { ...run('skipped'), httpStatusCode: null }),
+            ...(code === undefined ? {} : { blockStatusCode: code }),
+          },
+        ],
         [venue('Globe', { blockedAt: '2026-11-10T10:00:00Z' })],
         lastNight,
       ).blocked[0]?.blockStatus;
@@ -456,6 +466,25 @@ describe('groupVenues', () => {
     expect(blocked(429)).toBe(429);
     expect(blocked(500)).toBeNull();
     expect(blocked(null)).toBeNull();
+    expect(blocked(undefined)).toBeNull();
+  });
+
+  it('carries a hidden venue’s reason and dates for its line', () => {
+    const groups = groupVenues(
+      [row('Herman', null)],
+      [
+        venue('Herman', {
+          active: false,
+          hiddenReason: 'venue_closed',
+          hiddenAt: '2026-11-02T18:00:00Z',
+          removedAt: null,
+        }),
+      ],
+      lastNight,
+    );
+    expect(groups.hidden).toMatchObject([
+      { hiddenReason: 'venue_closed', hiddenAt: '2026-11-02T18:00:00Z' },
+    ]);
   });
 });
 

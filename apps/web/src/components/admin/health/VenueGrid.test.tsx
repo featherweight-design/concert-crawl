@@ -33,6 +33,10 @@ const cell = (
   pauseNote: null,
   resumeOn: null,
   robotsCheckedAt: null,
+  hiddenReason: null,
+  hiddenNote: null,
+  hiddenAt: null,
+  removedAt: null,
   ...patch,
 });
 
@@ -181,17 +185,95 @@ describe('VenueGrid', () => {
     );
   });
 
-  it('puts hidden venues in one collapsed row, listed on show', () => {
+  it('reads a blocked line from the code and date, then the date, then bare', () => {
+    const line = (patch: Partial<GridCell>) => {
+      const { unmount } = render(
+        <VenueGrid
+          crawlRunsHref="/admin/crawl"
+          groups={groups({ blocked: [cell('Globe Hall', 0, false, patch)] })}
+        />,
+      );
+      const text = screen.getByTestId('venue-grid-blocked').textContent ?? '';
+      unmount();
+      return text;
+    };
+    const when = '2026-11-22T18:00:00Z';
+    expect(line({ blockStatus: 403, blockedAt: when })).toContain(
+      grid.blockedLine(403, 'Nov 22'),
+    );
+    expect(line({ blockedAt: when })).toContain(
+      grid.blockedLine(null, 'Nov 22'),
+    );
+    expect(line({})).toContain(grid.blockedLine(null, null));
+    expect(grid.blockedLine(null, 'Nov 22')).toBe('Blocked since Nov 22');
+    expect(grid.blockedLine(null, null)).toBe('Blocked');
+  });
+
+  it('keeps the part after the last dot whole', () => {
     render(
       <VenueGrid
         crawlRunsHref="/admin/crawl"
-        groups={groups({ hidden: [cell('Ogden'), cell('Larimer')] })}
+        groups={groups({
+          failed: [cell('Junkyard', 3, true)],
+        })}
+      />,
+    );
+    const tail = within(screen.getByTestId('venue-grid-failed')).getByText(
+      /auto-paused/,
+    );
+    expect(tail).toHaveStyle({ whiteSpace: 'nowrap', flex: 'none' });
+  });
+
+  it('puts hidden venues in one dashed row, shut on load, opened in place', () => {
+    render(
+      <VenueGrid
+        crawlRunsHref="/admin/crawl"
+        groups={groups({
+          hidden: [
+            cell('Herman', 0, false, {
+              hiddenReason: 'venue_closed',
+              hiddenAt: '2026-11-02T18:00:00Z',
+            }),
+            cell('Moe', 0, false, { hiddenAt: '2026-10-20T18:00:00Z' }),
+            cell('Walnut', 0, false, {
+              hiddenReason: 'not_music_venue',
+              hiddenAt: '2026-10-01T18:00:00Z',
+              removedAt: '2026-10-14T18:00:00Z',
+            }),
+            cell('Bare'),
+          ],
+        })}
       />,
     );
     const row = screen.getByTestId('venue-grid-hidden');
-    expect(row).toHaveTextContent(grid.hiddenSummary(2));
+    const toggle = within(row).getByRole('button');
+    expect(row).toHaveTextContent(grid.hiddenSummary(4));
+    expect(toggle).toHaveAttribute('aria-expanded', 'false');
     expect(within(row).queryByRole('link')).toBeNull();
-    fireEvent.click(within(row).getByRole('button'));
-    expect(within(row).getAllByRole('link')).toHaveLength(2);
+    fireEvent.click(toggle);
+    expect(toggle).toHaveAttribute('aria-expanded', 'true');
+    const links = within(row).getAllByRole('link');
+    expect(links).toHaveLength(4);
+    expect(links[0]).toHaveTextContent(
+      grid.hiddenLine(grid.hiddenReasons.venue_closed, 'Nov 2'),
+    );
+    expect(links[1]).toHaveTextContent(
+      grid.hiddenLine(grid.hiddenNoReason, 'Oct 20'),
+    );
+    // A removal wins over the hide: "Taken down", with its own date.
+    expect(links[2]).toHaveTextContent(
+      grid.hiddenLine(grid.takenDownLine, 'Oct 14'),
+    );
+    expect(links[3]).toHaveTextContent(
+      grid.hiddenLine(grid.hiddenNoReason, null),
+    );
+    // The venue's page, not its Runs tab.
+    expect(links[0]).toHaveAttribute(
+      'href',
+      '/admin/venues/herman?tab=overview',
+    );
+    expect(row).toHaveTextContent(grid.hiddenNote);
+    fireEvent.click(toggle);
+    expect(within(row).queryByRole('link')).toBeNull();
   });
 });
