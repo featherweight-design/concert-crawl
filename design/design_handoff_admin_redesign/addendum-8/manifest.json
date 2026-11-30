@@ -1,0 +1,82 @@
+[
+ {
+  "section": "01-warning",
+  "name": "warning-spec",
+  "title": "1 · The same-night warning",
+  "note": "Lead, a row per show, Open it, the foot.",
+  "w": 1280,
+  "h": 680
+ },
+ {
+  "section": "01-warning",
+  "name": "warning-d",
+  "title": "1 · Add a show with the warning, desktop",
+  "note": "Under the night it is about; Add show reads Add anyway.",
+  "w": 1280,
+  "h": 900
+ },
+ {
+  "section": "01-warning",
+  "name": "warning-390-m",
+  "title": "1 · The warning, phone 390",
+  "note": "Row inline, Add anyway in the fixed footer.",
+  "w": 390,
+  "h": 844
+ },
+ {
+  "section": "01-warning",
+  "name": "warning-320-m",
+  "title": "1 · The warning, phone 320",
+  "note": "Open it drops under the row, full width.",
+  "w": 320,
+  "h": 900
+ },
+ {
+  "section": "02-ways-out",
+  "name": "ways-out-spec",
+  "title": "2 · Open it, or add anyway",
+  "note": "Two ways out; the 409 is the only block.",
+  "w": 1300,
+  "h": 730
+ },
+ {
+  "section": "02-ways-out",
+  "name": "add-anyway-d",
+  "title": "2 · Add anyway, desktop",
+  "note": "The primary, relabelled. Never disabled by the warning.",
+  "w": 1280,
+  "h": 900
+ },
+ {
+  "section": "02-ways-out",
+  "name": "add-anyway-390-m",
+  "title": "2 · Add anyway, phone 390",
+  "note": "The same footer, relabelled.",
+  "w": 390,
+  "h": 844
+ },
+ {
+  "section": "03-when",
+  "name": "when-spec",
+  "title": "3 · When it appears",
+  "note": "Venue and date both set, in either order.",
+  "w": 1300,
+  "h": 880
+ },
+ {
+  "section": "03-when",
+  "name": "hidden-cancelled",
+  "title": "3 · Hidden or cancelled",
+  "note": "Hidden warns, muted; cancelled never does.",
+  "w": 1300,
+  "h": 560
+ },
+ {
+  "section": "03-when",
+  "name": "hidden-320-m",
+  "title": "3 · Two shows, one hidden, phone 320",
+  "note": "Rows stack; each has its own Open it.",
+  "w": 320,
+  "h": 930
+ }
+]
