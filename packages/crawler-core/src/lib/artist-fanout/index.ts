@@ -268,6 +268,9 @@ export async function runArtistFanout(
         inArray(events.id, insertedEventIds),
         eq(events.status, 'upcoming'),
         eq(events.hiddenFromConsumer, false),
+        // An inactive venue's show 404s on its event page, so a notification
+        // about it would link to nothing.
+        eq(venues.active, true),
       ),
     );
 

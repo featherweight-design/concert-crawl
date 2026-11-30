@@ -109,6 +109,29 @@ describe('fanoutWatchNotification', () => {
     expect(deps.sendPush).not.toHaveBeenCalled();
   });
 
+  it('notifies nobody when the show is at an inactive venue', async () => {
+    const deps = makeDeps();
+    deps.pushSelect([
+      {
+        title: 'The Show',
+        artist: 'Band',
+        venueName: 'Closed Hall',
+        venueActive: false,
+        date: '2026-08-14',
+      },
+    ]);
+    // A watcher row is queued so a missing filter would notify them.
+    deps.pushSelect([{ userId: 'user_1' }]);
+    const result = await fanoutWatchNotification(deps, {
+      eventId: 'evt_inactive',
+      category: 'watch.cancelled',
+      transition: 't1',
+    });
+    expect(result).toEqual({ watchersNotified: 0, pushDelivered: 0 });
+    expect(deps.insertCalls).toHaveLength(0);
+    expect(deps.sendPush).not.toHaveBeenCalled();
+  });
+
   it('returns zero counts and does not write when there are no watchers', async () => {
     const deps = makeDeps();
     deps.pushSelect([
