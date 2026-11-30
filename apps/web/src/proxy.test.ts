@@ -1355,7 +1355,9 @@ describe('proxy — a new account owes the tour (onboarding required)', () => {
         signedIn({ created_at: NEW, metadata: { role: 'admin' } }),
         new NextRequest(`http://localhost${path}`),
       );
-      expect(redirectLocation(result) ?? '').not.toContain('/onboarding');
+      expect(result?.headers.get('location') ?? '').not.toContain(
+        '/onboarding',
+      );
     }
   });
 
