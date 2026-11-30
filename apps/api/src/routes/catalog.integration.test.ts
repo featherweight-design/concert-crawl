@@ -131,7 +131,13 @@ describe('GET /v1/catalog/sitemap — integration', () => {
       date: FUTURE,
       showTime: '21:00',
     });
+    await seedEvent(venue.id, {
+      artist: 'Bass Bingo',
+      date: FUTURE,
+      showTime: '22:00',
+    });
     const billed = await seedArtist({ name: 'Listed Band' });
+    await seedArtist({ name: 'Bass Bingo', matchStatus: 'not_an_artist' });
     await seedArtist({ name: 'Past Band' });
     await seedArtist({ name: 'Closed Band' });
     await seedArtist({ name: 'Hidden Show' });
@@ -142,11 +148,35 @@ describe('GET /v1/catalog/sitemap — integration', () => {
     const data = await readSitemap();
 
     // A hidden artist hides only their own page; the show stays listed.
-    expect(data.events.map((row) => row.id).sort()).toEqual(
-      [listed.id, hiddenArtistShow.id].sort(),
+    expect(data.events.map((row) => row.id)).toEqual(
+      expect.arrayContaining([listed.id, hiddenArtistShow.id]),
     );
+    expect(data.events).toHaveLength(3);
     expect(data.venues.map((row) => row.slug)).toEqual(['bluebird']);
     expect(data.artists.map((row) => row.slug)).toEqual([billed.slug]);
+  });
+
+  // The detail page keeps rendering a cancelled or postponed show.
+  it('lists cancelled and postponed shows, and the artists they bill', async () => {
+    const venue = await seedVenue();
+    const cancelled = await seedEvent(venue.id, {
+      artist: 'Called Off',
+      date: FUTURE,
+      status: 'cancelled',
+    });
+    const postponed = await seedEvent(venue.id, {
+      artist: 'Moved Later',
+      date: FUTURE,
+      status: 'postponed',
+    });
+    const artist = await seedArtist({ name: 'Called Off' });
+
+    const data = await readSitemap();
+
+    expect(data.events.map((row) => row.id)).toEqual(
+      expect.arrayContaining([cancelled.id, postponed.id]),
+    );
+    expect(data.artists.map((row) => row.slug)).toEqual([artist.slug]);
   });
 
   it('names each artist once, however many shows bill them', async () => {

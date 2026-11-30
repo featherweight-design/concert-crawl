@@ -8,11 +8,15 @@ import {
   priceSubmissions,
   venues,
 } from '@concert-crawl/db';
-import { upcomingEventConditions } from '@concert-crawl/db/upcoming-events';
-import { and, asc, eq, max } from 'drizzle-orm';
+import {
+  SCHEDULED_STATUSES,
+  upcomingEventConditions,
+} from '@concert-crawl/db/upcoming-events';
+import { and, asc, eq, exists, max, ne, sql } from 'drizzle-orm';
 
 import { markPublicRead } from '../lib/edge-cache.js';
 import { billsCanonicalName } from '../lib/event-billing.js';
+import { apiLogger } from '../lib/logger.js';
 import { todayInDenver } from '../lib/time.js';
 
 export const catalogRouter = new Hono();
@@ -45,21 +49,36 @@ catalogRouter.get('/generation', async (ctx) => {
 });
 
 /**
- * The most rows each list returns. A sitemap holds at most 50,000 URLs, so
- * three lists of this size, plus the handful of fixed pages, always fit in one.
+ * The most rows each list returns. Sized so the whole answer stays under the
+ * web's 2 MB fetch-cache entry limit (about 70 bytes a row) and well under a
+ * sitemap's 50,000 URLs. Denver has a few thousand upcoming shows, so a list
+ * that reaches its cap is logged rather than silently cut.
  */
-export const SITEMAP_LIST_LIMIT = 15_000;
+export const SITEMAP_LIMITS = {
+  events: 10_000,
+  venues: 1_000,
+  artists: 10_000,
+} as const;
+
+const warnIfCapped = (list: keyof typeof SITEMAP_LIMITS, rows: number) => {
+  if (rows >= SITEMAP_LIMITS[list]) {
+    apiLogger.warn({ list, rows }, 'sitemap list reached its cap');
+  }
+};
 
 // The public pages a search engine should find (the web's sitemap.xml): every
-// show still to come at an active venue, every active venue, and every artist
-// billed on one of those shows. The same visibility rules the detail routes and
-// the browse lists apply, so the sitemap never lists a page that answers 404.
+// scheduled show still to come at an active venue (cancelled and postponed
+// included, as the detail page keeps rendering them), every active venue, and
+// every visible artist billed on one of those shows. These are the rules the
+// detail routes apply, so the sitemap never lists a page that answers 404.
 // Ids, slugs and an update time only: no personal data, the same for every
 // caller, so the edge may hold it.
 catalogRouter.get('/sitemap', async (ctx) => {
-  const today = todayInDenver();
   const upcomingAtActiveVenue = and(
-    ...upcomingEventConditions({ from: today }),
+    ...upcomingEventConditions({
+      from: todayInDenver(),
+      statuses: SCHEDULED_STATUSES,
+    }),
     eq(venues.active, true),
   );
   const [eventRows, venueRows, artistRows] = await Promise.all([
@@ -69,22 +88,44 @@ catalogRouter.get('/sitemap', async (ctx) => {
       .innerJoin(venues, eq(events.venueId, venues.id))
       .where(upcomingAtActiveVenue)
       .orderBy(asc(events.date), asc(events.id))
-      .limit(SITEMAP_LIST_LIMIT),
+      .limit(SITEMAP_LIMITS.events),
     db
       .select({ slug: venues.slug, updatedAt: venues.updatedAt })
       .from(venues)
       .where(eq(venues.active, true))
       .orderBy(asc(venues.slug))
-      .limit(SITEMAP_LIST_LIMIT),
+      .limit(SITEMAP_LIMITS.venues),
+    // A semi-join: each artist stops at its first billed show, rather than
+    // joining every artist to every show and de-duplicating.
     db
-      .selectDistinct({ slug: artists.slug, updatedAt: artists.updatedAt })
+      .select({ slug: artists.slug, updatedAt: artists.updatedAt })
       .from(artists)
-      .innerJoin(events, billsCanonicalName(artists.canonicalName))
-      .innerJoin(venues, eq(events.venueId, venues.id))
-      .where(and(eq(artists.hidden, false), upcomingAtActiveVenue))
+      .where(
+        and(
+          // Either mark keeps a row off the sitemap, as it does in follows
+          // (`artist-follows.ts`) and the artist info route.
+          eq(artists.hidden, false),
+          ne(artists.matchStatus, 'not_an_artist'),
+          exists(
+            db
+              .select({ one: sql`1` })
+              .from(events)
+              .innerJoin(venues, eq(events.venueId, venues.id))
+              .where(
+                and(
+                  billsCanonicalName(artists.canonicalName),
+                  upcomingAtActiveVenue,
+                ),
+              ),
+          ),
+        ),
+      )
       .orderBy(asc(artists.slug))
-      .limit(SITEMAP_LIST_LIMIT),
+      .limit(SITEMAP_LIMITS.artists),
   ]);
+  warnIfCapped('events', eventRows.length);
+  warnIfCapped('venues', venueRows.length);
+  warnIfCapped('artists', artistRows.length);
   markPublicRead(ctx);
   return ctx.json({
     success: true,
