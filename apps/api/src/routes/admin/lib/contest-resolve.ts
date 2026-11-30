@@ -7,8 +7,9 @@ import {
   type ContestRole,
 } from '../../../lib/contest-notifications.js';
 import {
-  detectPriceDrop,
+  detectTierPriceDrop,
   fanoutPriceDrop,
+  readEventPriceRows,
   type PriceDrop,
 } from '../../../lib/price-drop.js';
 
@@ -183,6 +184,10 @@ export const resolveContest = async (
     let pricedrop: PriceDrop | undefined;
 
     if (resolution === 'challenger_wins') {
+      // The event's price rows before the swap, for the drop decision. Only
+      // the parent and challenger are read from it, both locked above.
+      const priceRowsBefore = await readEventPriceRows(tx, parent.eventId);
+
       // Winner = challenger → corroborated. Loser = parent → archived.
       // Clearing lastAdminActionKind/At on BOTH rows ensures any prior
       // "Admin requested more info" pill from a defer doesn't outlive the
@@ -216,15 +221,11 @@ export const resolveContest = async (
       // Only now, after the submission and cred rows, lock and read the event.
       // priceSource gates the projection: we never overwrite a
       // non-community headline (ticketmaster/axs/etc.) even when a
-      // community contest resolves on the same slot. #1107: the PRE-update
-      // ticketPriceMin decides watch.pricedrop. FOR NO KEY UPDATE
-      // serializes this against the other price writers without blocking
-      // foreign-key KEY SHARE checks on the event.
+      // community contest resolves on the same slot. #1107: FOR NO KEY
+      // UPDATE serializes this against the other price writers without
+      // blocking foreign-key KEY SHARE checks on the event.
       const [eventRow] = await tx
-        .select({
-          priceSource: events.priceSource,
-          ticketPriceMin: events.ticketPriceMin,
-        })
+        .select({ priceSource: events.priceSource })
         .from(events)
         .where(eq(events.id, parent.eventId))
         .for('no key update')
@@ -243,11 +244,15 @@ export const resolveContest = async (
           })
           .where(eq(events.id, parent.eventId));
         eventPriceUpdated = true;
-        pricedrop = detectPriceDrop(
-          parent.eventId,
-          eventRow.ticketPriceMin,
-          challenger.priceMin,
-        );
+        // A drop compares the tier with itself (see lib/price-drop.ts): the
+        // challenger replaces the parent in the parent's tier.
+        pricedrop = detectTierPriceDrop({
+          eventId: parent.eventId,
+          tier: parent.tier,
+          snapshot: priceRowsBefore,
+          after: await readEventPriceRows(tx, parent.eventId),
+          touchedIds: [parent.id, challenger.id],
+        });
       }
     } else {
       // parent_wins: parent stays canonical → corroborated.

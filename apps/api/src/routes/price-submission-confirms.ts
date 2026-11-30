@@ -22,8 +22,9 @@ import {
   settleCheckOnCounterPromotion,
 } from '../lib/price-check.js';
 import {
-  detectPriceDrop,
+  detectTierPriceDrop,
   fanoutPriceDrop,
+  readEventPriceRows,
   type PriceDrop,
 } from '../lib/price-drop.js';
 
@@ -83,6 +84,7 @@ priceSubmissionConfirmsRouter.post(
       .select({
         id: priceSubmissions.id,
         eventId: priceSubmissions.eventId,
+        tier: priceSubmissions.tier,
         userId: priceSubmissions.userId,
         status: priceSubmissions.status,
         priceMin: priceSubmissions.priceMin,
@@ -190,6 +192,10 @@ priceSubmissionConfirmsRouter.post(
           submission.disputedSubmissionId === null &&
           (await readApprovePricesMyself(tx));
 
+        // The event's price rows before this confirm, for the drop decision.
+        // Only this row and its parent are read from it, both locked above.
+        const priceRowsBefore = await readEventPriceRows(tx, eventId);
+
         const [updatedRow] = await tx
           .update(priceSubmissions)
           .set({
@@ -214,15 +220,13 @@ priceSubmissionConfirmsRouter.post(
         // Promotion propagates the corroborated community price to the
         // event, inside the same transaction so a 23505 rollback can't leave
         // the event row pointing at a price that never got corroborated.
-        // #1107: read the PRE-update price under FOR NO KEY UPDATE first. A
-        // concurrent confirm that also observes the promoted status waits
-        // here, then reads the new floor and records no drop, so watchers
-        // get exactly one watch.pricedrop. NO KEY UPDATE (not FOR UPDATE)
-        // still serializes price writers but doesn't block the KEY SHARE
-        // lock a concurrent dispute's foreign-key check takes on the event,
-        // which would otherwise deadlock against this tx's submission lock.
-        // Lock order matches every price writer: submission rows first
-        // (the UPDATE above), event row second.
+        // #1107: lock the event under FOR NO KEY UPDATE first, so price
+        // writers on one event serialize and each decides the drop on the
+        // other's committed rows. NO KEY UPDATE (not FOR UPDATE) doesn't
+        // block the KEY SHARE lock a concurrent dispute's foreign-key check
+        // takes on the event, which would otherwise deadlock against this
+        // tx's submission lock. Lock order matches every price writer:
+        // submission rows first (the UPDATE above), event row second.
         let drop: PriceDrop | undefined;
         if (updatedRow?.status === 'corroborated') {
           // A pending update that reaches the threshold wins its price
@@ -231,8 +235,8 @@ priceSubmissionConfirmsRouter.post(
           // the event lock below.
           await settleCheckOnCounterPromotion(tx, submission);
 
-          const [preEvent] = await tx
-            .select({ ticketPriceMin: events.ticketPriceMin })
+          await tx
+            .select({ id: events.id })
             .from(events)
             .where(eq(events.id, eventId))
             .for('no key update')
@@ -248,11 +252,18 @@ priceSubmissionConfirmsRouter.post(
             })
             .where(eq(events.id, eventId));
 
-          drop = detectPriceDrop(
+          // A drop compares the tier with itself (see lib/price-drop.ts). A
+          // promoted update replaces its parent, so both rows changed.
+          drop = detectTierPriceDrop({
             eventId,
-            preEvent?.ticketPriceMin,
-            submission.priceMin,
-          );
+            tier: submission.tier,
+            snapshot: priceRowsBefore,
+            after: await readEventPriceRows(tx, eventId),
+            touchedIds:
+              submission.disputedSubmissionId === null
+                ? [submissionId]
+                : [submissionId, submission.disputedSubmissionId],
+          });
 
           // The promotion is the system's act, so it is audited as one. Only
           // the confirm that flips the row from pending is the promotion.

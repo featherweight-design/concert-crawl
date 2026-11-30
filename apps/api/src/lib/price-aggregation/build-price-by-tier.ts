@@ -9,6 +9,7 @@ import {
   type Vendor,
 } from '@concert-crawl/types';
 import { aggregateByTier } from './aggregate-by-tier.js';
+import { dropCheckedWhereLive } from '../price-check-rules.js';
 
 export interface CorroboratedSubmissionRow {
   id: string;
@@ -24,6 +25,24 @@ export interface CorroboratedSubmissionRow {
   updatedAt: Date;
   lastSeenAt: Date | null;
   corroborationCount: number;
+}
+
+/** A current price row: corroborated, or under an open price check. */
+export type CurrentPriceRow = CorroboratedSubmissionRow & {
+  contested: boolean;
+};
+
+/**
+ * Current price rows as `priceByTier` blocks, by the event page's selection
+ * rule: a price under check leads its tier only when the tier has no live
+ * price.
+ */
+export function blocksFromCurrentRows(
+  rows: readonly CurrentPriceRow[],
+): Map<string, TierPriceBlock[]> {
+  return buildPriceByTierMap(
+    dropCheckedWhereLive(rows, (row) => `${row.eventId}:${row.tier}`),
+  );
 }
 
 /**

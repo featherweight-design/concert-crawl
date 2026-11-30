@@ -2,8 +2,9 @@ import { and, eq, sql } from 'drizzle-orm';
 import { db, events, priceSubmissions } from '@concert-crawl/db';
 import { awardPriceCred } from '../../../lib/award-price-cred.js';
 import {
-  detectPriceDrop,
+  detectTierPriceDrop,
   fanoutPriceDrop,
+  readEventPriceRows,
   type PriceDrop,
 } from '../../../lib/price-drop.js';
 
@@ -13,11 +14,11 @@ export type SetSubmissionStatusResult =
   | {
       ok: true;
       updated: typeof priceSubmissions.$inferSelect;
-      // #1107: on a promote-to-corroborated where the new price is
-      // strictly below the previous event.ticketPriceMin, carry the
-      // pre/post prices out of the transaction so the fan-out runs
-      // AFTER commit — the fan-out writes its own bell rows outside
-      // the tx boundary and shouldn't block the corroboration.
+      // #1107: on a promote-to-corroborated that lowers a tier's price
+      // (lib/price-drop.ts), carry the pre/post prices out of the
+      // transaction so the fan-out runs AFTER commit — the fan-out writes
+      // its own bell rows outside the tx boundary and shouldn't block the
+      // corroboration.
       pricedrop?: {
         eventId: string;
         oldPriceMin: string;
@@ -47,6 +48,7 @@ export const setSubmissionStatus = async (
         userId: priceSubmissions.userId,
         status: priceSubmissions.status,
         eventId: priceSubmissions.eventId,
+        tier: priceSubmissions.tier,
         priceMin: priceSubmissions.priceMin,
         priceMax: priceSubmissions.priceMax,
         disputedSubmissionId: priceSubmissions.disputedSubmissionId,
@@ -117,6 +119,10 @@ export const setSubmissionStatus = async (
       return { ok: 'contest_lockout' as const };
     }
 
+    // The event's price rows before this write, for the drop decision. Only
+    // this submission's own row is read from it, and that row is locked.
+    const priceRowsBefore = await readEventPriceRows(tx, existing.eventId);
+
     const [updated] = await tx
       .update(priceSubmissions)
       .set({
@@ -138,16 +144,15 @@ export const setSubmissionStatus = async (
         await awardPriceCred(tx, existing.userId);
       }
 
-      // #1107: read the event's PRE-update price so we can decide whether
-      // to fan out watch.pricedrop. FOR NO KEY UPDATE locks the event row
-      // so two admins corroborating different submissions for the same
-      // event can't both observe the same pre-state and both fan out — the
-      // second tx waits, reads the new floor, and skips fan-out. NO KEY
-      // UPDATE leaves foreign-key KEY SHARE checks (e.g. a concurrent
-      // dispute insert) unblocked. Lock order: submission row first (FOR
-      // UPDATE above), event row second, as in every price writer.
-      const [preEvent] = await tx
-        .select({ ticketPriceMin: events.ticketPriceMin })
+      // #1107: FOR NO KEY UPDATE locks the event row so two admins
+      // corroborating different submissions for the same event serialize:
+      // the second tx waits, then reads the first one's committed rows, so
+      // one drop notifies once. NO KEY UPDATE leaves foreign-key KEY SHARE
+      // checks (e.g. a concurrent dispute insert) unblocked. Lock order:
+      // submission row first (FOR UPDATE above), event row second, as in
+      // every price writer.
+      await tx
+        .select({ id: events.id })
         .from(events)
         .where(eq(events.id, existing.eventId))
         .for('no key update')
@@ -163,12 +168,14 @@ export const setSubmissionStatus = async (
         })
         .where(eq(events.id, existing.eventId));
 
-      // Real price-drop = strictly lower minimum (see lib/price-drop.ts).
-      pricedropForFanout = detectPriceDrop(
-        existing.eventId,
-        preEvent?.ticketPriceMin,
-        existing.priceMin,
-      );
+      // A drop compares the tier with itself (see lib/price-drop.ts).
+      pricedropForFanout = detectTierPriceDrop({
+        eventId: existing.eventId,
+        tier: existing.tier,
+        snapshot: priceRowsBefore,
+        after: await readEventPriceRows(tx, existing.eventId),
+        touchedIds: [id],
+      });
     }
 
     return pricedropForFanout

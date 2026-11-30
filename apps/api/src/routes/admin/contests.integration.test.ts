@@ -2302,25 +2302,25 @@ describe('POST /v1/admin/contests/prices/:contestId/resolve', () => {
       expect(await pricedropRows()).toHaveLength(0);
     });
 
-    it('challenger_wins does not fire when the event had no previous price', async () => {
+    it('challenger_wins does not fire when the tier fell but the cheapest price did not', async () => {
       setAdminAuth();
       const { event, parent } = await seedContest({
-        eventOverrides: {
-          ticketPriceMin: null,
-          ticketPriceMax: null,
-          priceSource: null,
-        },
         counterOverrides: { priceMin: '30', priceMax: '30' },
       });
-      await seedUserEvent('user_contest_first_watcher', event.id, {
+      // A cheaper tier stays the event's lowest price before and after.
+      await seedPriceSubmission(event.id, 'user_contest_lawn', {
+        tier: 'Lawn',
+        vendor: 'AXS',
+        sourceCategory: 'standard',
+        priceMin: '20',
+        status: 'corroborated',
+      });
+      await seedUserEvent('user_contest_lowest_watcher', event.id, {
         status: 'watching',
       });
 
       const res = await resolve(parent.id, 'challenger_wins');
       expect(res.status).toBe(200);
-
-      const eventAfter = await fetchEvent(event.id);
-      expect(eventAfter.ticketPriceMin).toBe('30.00');
       expect(await pricedropRows()).toHaveLength(0);
     });
 

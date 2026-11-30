@@ -1,12 +1,41 @@
 import { db, priceSubmissions } from '@concert-crawl/db';
 import { and, inArray } from 'drizzle-orm';
 import type { TierPriceBlock } from '@concert-crawl/types';
-import { buildPriceByTierMap } from './build-price-by-tier.js';
-import {
-  currentPriceCondition,
-  dropCheckedWhereLive,
-  underCheckSql,
-} from '../price-check.js';
+import { blocksFromCurrentRows } from './build-price-by-tier.js';
+import type { DbExecutor } from '../db-executor.js';
+import { currentPriceCondition, underCheckSql } from '../price-check.js';
+
+/**
+ * Every current price row for these events: corroborated, or under an open
+ * price check. `executor` lets a price writer read its own uncommitted writes
+ * inside its transaction (see lib/price-drop.ts).
+ */
+export function selectCurrentPriceRows(
+  executor: DbExecutor,
+  eventIds: string[],
+) {
+  return executor
+    .select({
+      id: priceSubmissions.id,
+      eventId: priceSubmissions.eventId,
+      tier: priceSubmissions.tier,
+      priceMin: priceSubmissions.priceMin,
+      priceMax: priceSubmissions.priceMax,
+      vendor: priceSubmissions.vendor,
+      sourceCategory: priceSubmissions.sourceCategory,
+      howFound: priceSubmissions.howFound,
+      userId: priceSubmissions.userId,
+      createdAt: priceSubmissions.createdAt,
+      updatedAt: priceSubmissions.updatedAt,
+      lastSeenAt: priceSubmissions.lastSeenAt,
+      corroborationCount: priceSubmissions.corroborationCount,
+      contested: underCheckSql(),
+    })
+    .from(priceSubmissions)
+    .where(
+      and(inArray(priceSubmissions.eventId, eventIds), currentPriceCondition()),
+    );
+}
 
 /**
  * The single query behind every list surface that shows a price.
@@ -32,34 +61,12 @@ export async function loadPriceByTierByEventId(
 ): Promise<Map<string, TierPriceBlock[]>> {
   if (eventIds.length === 0) return new Map();
 
-  const rows = await db
-    .select({
-      id: priceSubmissions.id,
-      eventId: priceSubmissions.eventId,
-      tier: priceSubmissions.tier,
-      priceMin: priceSubmissions.priceMin,
-      priceMax: priceSubmissions.priceMax,
-      vendor: priceSubmissions.vendor,
-      sourceCategory: priceSubmissions.sourceCategory,
-      howFound: priceSubmissions.howFound,
-      userId: priceSubmissions.userId,
-      createdAt: priceSubmissions.createdAt,
-      updatedAt: priceSubmissions.updatedAt,
-      lastSeenAt: priceSubmissions.lastSeenAt,
-      corroborationCount: priceSubmissions.corroborationCount,
-      contested: underCheckSql(),
-    })
-    .from(priceSubmissions)
-    .where(
-      and(inArray(priceSubmissions.eventId, eventIds), currentPriceCondition()),
-    );
+  const rows = await selectCurrentPriceRows(db, eventIds);
 
   const { mergeInto } = options;
   const owned =
     mergeInto === undefined
       ? rows
       : rows.map((row) => ({ ...row, eventId: mergeInto }));
-  return buildPriceByTierMap(
-    dropCheckedWhereLive(owned, (row) => `${row.eventId}:${row.tier}`),
-  );
+  return blocksFromCurrentRows(owned);
 }

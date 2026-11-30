@@ -550,6 +550,15 @@ describe('confirm promotion: watch.pricedrop fan-out (#1107)', () => {
     );
   }
 
+  // GA's current price: a corroborated row. 'standard' on both sides keeps
+  // two GA rows clear of the box-office unique index.
+  const seedTierPrice = (eventId: string, priceMin: string) =>
+    seedPriceSubmission(eventId, 'user_prior_submitter', {
+      priceMin,
+      sourceCategory: 'standard',
+      status: 'corroborated',
+    });
+
   async function pricedropRows(): Promise<
     { userId: string; title: string; body: string | null }[]
   > {
@@ -566,6 +575,7 @@ describe('confirm promotion: watch.pricedrop fan-out (#1107)', () => {
   it('fires one watch.pricedrop per watcher when the promoted price is strictly lower', async () => {
     const venue = await seedVenue();
     const event = await seedEvent(venue.id, { ticketPriceMin: '48' });
+    await seedTierPrice(event.id, '48');
     const WATCHER = 'user_confirm_drop_watcher';
     await seedUserEvent(WATCHER, event.id, { status: 'watching' });
     await seedUserEvent('user_confirm_drop_going', event.id, {
@@ -576,6 +586,7 @@ describe('confirm promotion: watch.pricedrop fan-out (#1107)', () => {
     });
     const submission = await seedPriceSubmission(event.id, SUBMITTER, {
       priceMin: '32',
+      sourceCategory: 'standard',
     });
 
     const res = await confirmAs('user_confirm_1', event.id, submission.id);
@@ -605,10 +616,12 @@ describe('confirm promotion: watch.pricedrop fan-out (#1107)', () => {
   it('a replayed fan-out of the same drop writes nothing (#1311)', async () => {
     const venue = await seedVenue();
     const event = await seedEvent(venue.id, { ticketPriceMin: '48' });
+    await seedTierPrice(event.id, '48');
     const WATCHER = 'user_confirm_replay_watcher';
     await seedUserEvent(WATCHER, event.id, { status: 'watching' });
     const submission = await seedPriceSubmission(event.id, SUBMITTER, {
       priceMin: '32',
+      sourceCategory: 'standard',
     });
 
     const res = await confirmAs('user_confirm_replay', event.id, submission.id);
@@ -641,11 +654,13 @@ describe('confirm promotion: watch.pricedrop fan-out (#1107)', () => {
   it('does not fan out again on a further confirm after promotion', async () => {
     const venue = await seedVenue();
     const event = await seedEvent(venue.id, { ticketPriceMin: '48' });
+    await seedTierPrice(event.id, '48');
     await seedUserEvent('user_confirm_repeat_watcher', event.id, {
       status: 'watching',
     });
     const submission = await seedPriceSubmission(event.id, SUBMITTER, {
       priceMin: '32',
+      sourceCategory: 'standard',
     });
 
     const first = await confirmAs('user_confirm_a', event.id, submission.id);
@@ -664,11 +679,13 @@ describe('confirm promotion: watch.pricedrop fan-out (#1107)', () => {
     // on that KEY SHARE: a deadlock. FOR NO KEY UPDATE does not conflict.
     const venue = await seedVenue();
     const event = await seedEvent(venue.id, { ticketPriceMin: '48' });
+    await seedTierPrice(event.id, '48');
     await seedUserEvent('user_confirm_ks_watcher', event.id, {
       status: 'watching',
     });
     const submission = await seedPriceSubmission(event.id, SUBMITTER, {
       priceMin: '32',
+      sourceCategory: 'standard',
     });
     const { blocked, result } = await withLockHolder(
       [sql`SELECT id FROM events WHERE id = ${event.id} FOR KEY SHARE`],
@@ -683,14 +700,16 @@ describe('confirm promotion: watch.pricedrop fan-out (#1107)', () => {
     expect(await pricedropRows()).toHaveLength(1);
   });
 
-  it('does not fire when the promoted price equals the current event price', async () => {
+  it('does not fire when the promoted price equals the tier price', async () => {
     const venue = await seedVenue();
     const event = await seedEvent(venue.id, { ticketPriceMin: '35' });
+    await seedTierPrice(event.id, '35');
     await seedUserEvent('user_confirm_equal_watcher', event.id, {
       status: 'watching',
     });
     const submission = await seedPriceSubmission(event.id, SUBMITTER, {
       priceMin: '35',
+      sourceCategory: 'standard',
     });
 
     const res = await confirmAs('user_confirm_eq', event.id, submission.id);
@@ -698,14 +717,16 @@ describe('confirm promotion: watch.pricedrop fan-out (#1107)', () => {
     expect(await pricedropRows()).toHaveLength(0);
   });
 
-  it('does not fire when the promoted price is higher than the current event price', async () => {
+  it('does not fire when the promoted price is higher than the tier price', async () => {
     const venue = await seedVenue();
     const event = await seedEvent(venue.id, { ticketPriceMin: '30' });
+    await seedTierPrice(event.id, '30');
     await seedUserEvent('user_confirm_higher_watcher', event.id, {
       status: 'watching',
     });
     const submission = await seedPriceSubmission(event.id, SUBMITTER, {
       priceMin: '40',
+      sourceCategory: 'standard',
     });
 
     const res = await confirmAs('user_confirm_hi', event.id, submission.id);
@@ -721,6 +742,7 @@ describe('confirm promotion: watch.pricedrop fan-out (#1107)', () => {
     });
     const submission = await seedPriceSubmission(event.id, SUBMITTER, {
       priceMin: '25',
+      sourceCategory: 'standard',
     });
 
     const res = await confirmAs('user_confirm_first', event.id, submission.id);
@@ -744,11 +766,13 @@ describe('confirm promotion: watch.pricedrop fan-out (#1107)', () => {
       date: imminentDate,
       ticketPriceMin: '48',
     });
+    await seedTierPrice(event.id, '48');
     await seedUserEvent('user_confirm_pending_watcher', event.id, {
       status: 'watching',
     });
     const submission = await seedPriceSubmission(event.id, SUBMITTER, {
       priceMin: '32',
+      sourceCategory: 'standard',
     });
 
     const res = await confirmAs('user_confirm_p', event.id, submission.id);
