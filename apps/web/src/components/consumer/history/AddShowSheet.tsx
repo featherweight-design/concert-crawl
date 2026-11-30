@@ -412,7 +412,6 @@ export const AddShowSheet = ({ open, onClose }: AddShowSheetProps) => {
       closeText={COPY.done}
       eyebrow={COPY.eyebrow}
       pinned
-      handle
       edgeFromSm
     >
       {/* The sheet's own toast: above its bottom edge, cleared when it closes

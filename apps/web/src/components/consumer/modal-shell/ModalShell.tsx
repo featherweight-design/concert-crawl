@@ -2,6 +2,7 @@
 
 import { useState, useEffect, useCallback, useRef } from 'react';
 import { createPortal } from 'react-dom';
+import { SheetGrabber } from '@/components/ui/sheet-grabber';
 import { useSheetDrag } from '@/lib/hooks/useSheetDrag';
 import { useBodyScrollLock } from '@/lib/hooks/useBodyScrollLock';
 import {
@@ -231,20 +232,9 @@ export function ModalShell({
             style={{
               ...drag.zoneProps.style,
               flexShrink: 0,
-              height: 18,
-              display: 'flex',
-              alignItems: 'center',
-              justifyContent: 'center',
             }}
           >
-            <div
-              style={{
-                width: 36,
-                height: 4,
-                borderRadius: 2,
-                background: 'var(--border-strong)',
-              }}
-            />
+            <SheetGrabber dragging={drag.dragging} />
           </div>
           {header != null && (
             <div

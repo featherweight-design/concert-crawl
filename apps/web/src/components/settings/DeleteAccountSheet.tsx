@@ -5,6 +5,7 @@ import { useAuth, useClerk } from '@clerk/nextjs';
 import { useRouter } from 'next/navigation';
 import { deleteAccount } from '@/lib/users';
 import { useModalDialog } from '@/lib/hooks/useModalDialog';
+import { SheetGrabber } from '@/components/ui/sheet-grabber';
 import { useSheetDrag } from '@/lib/hooks/useSheetDrag';
 import { CONSUMER_COPY } from '@/components/consumer/definitions/copy';
 import { DESKTOP_VIEWPORT_QUERY } from '@/lib/definitions/breakpoints';
@@ -238,8 +239,8 @@ export function DeleteAccountSheet({
             touch-action off on the heading would block panning it. The padding
             and the matching negative margin widen the target to 28px without
             moving anything. */}
-        <div {...drag.zoneProps} className="-my-3 py-3">
-          <div className="mx-auto h-1 w-10 rounded-full bg-border" />
+        <div {...drag.zoneProps}>
+          <SheetGrabber dragging={drag.dragging} />
         </div>
 
         <h2

@@ -30,7 +30,6 @@ export function LegalSheet({
       maxWidth={640}
       edgeFromSm
       raised
-      handle
       eyebrow={COPY.legal.eyebrow}
       eyebrowTone="signal"
       closeText={COPY.legal.done}

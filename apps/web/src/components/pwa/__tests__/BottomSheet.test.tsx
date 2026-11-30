@@ -464,9 +464,9 @@ describe('BottomSheet', () => {
     expect(document.activeElement).toBe(trigger);
   });
 
-  // The Add sheet's frame (`04/add-*`): 92% tall on the phone, a drawn handle,
+  // The Add sheet's frame (`04/add-*`): 92% tall on the phone, the shared grabber,
   // and an eyebrow sharing the close's row. All opt-in.
-  it('pins to 92% with a handle and an eyebrow when asked', () => {
+  it('pins to 92% with an eyebrow when asked', () => {
     render(
       <BottomSheet
         open
@@ -475,7 +475,6 @@ describe('BottomSheet', () => {
         closeText="Done"
         eyebrow="Concerts"
         pinned
-        handle
       >
         <button>inside</button>
       </BottomSheet>,
@@ -485,7 +484,7 @@ describe('BottomSheet', () => {
     expect(dialog.className).toContain('overflow-hidden');
     expect(screen.getByText('Concerts')).toBeTruthy();
     expect(screen.getByRole('button', { name: 'Done' })).toBeTruthy();
-    expect(dialog.querySelector('span.w-10.h-1, span.h-1.w-10')).not.toBeNull();
+    expect(dialog.querySelector('[data-sheet-grabber]')).not.toBeNull();
   });
 
   it('keeps the plain scrolling sheet without those props', () => {
