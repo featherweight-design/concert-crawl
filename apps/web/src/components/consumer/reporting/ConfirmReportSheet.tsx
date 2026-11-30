@@ -333,7 +333,7 @@ export const ConfirmReportSheet = ({
     <ModalShell
       open={open}
       onClose={onClose}
-      ariaLabel="Confirm community report"
+      ariaLabel={copy.ariaLabel}
       sheetHeight="tall"
       header={
         <>

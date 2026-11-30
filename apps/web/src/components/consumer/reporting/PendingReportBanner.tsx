@@ -13,10 +13,10 @@ const copy = REPORTING_COPY.pendingReportBanner;
 // ── Helper ────────────────────────────────────────────────────────
 
 export const EVIDENCE_METHOD_LABELS: Record<string, string> = {
-  bought_myself: 'First-hand',
-  saw_listing: 'Saw listing',
-  venue_site: 'Venue site',
-  other: 'Other',
+  bought_myself: copy.methodFirstHand,
+  saw_listing: copy.methodSawListing,
+  venue_site: copy.methodVenueSite,
+  other: copy.methodOther,
 };
 
 // ── Props ─────────────────────────────────────────────────────────

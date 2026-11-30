@@ -52,6 +52,11 @@ export const CONSUMER_COPY = {
   venueProfile: {
     directionsLink: 'Directions',
     aboutEyebrow: 'About',
+    statCapacity: 'Capacity',
+    statUpcoming: 'Upcoming',
+    statType: 'Type',
+    upcomingHeading: 'Upcoming',
+    showCount: (count: number) => `${count} ${count === 1 ? 'show' : 'shows'}`,
   },
   venueEmptyEyebrow: 'Upcoming',
   venueEmptyTitle: 'Nothing booked yet.',
@@ -1617,6 +1622,7 @@ export const CONSUMER_COPY = {
   // ── CorroborationSheet ──────────────────────────────────────────
   // Bottom sheet for confirming a pending price submission
   corroborationSheet: {
+    ariaLabel: 'Corroborate price submission',
     eyebrow: 'Confirm price',
     heading: (floor: number, ceiling?: number) =>
       ceiling != null && ceiling > floor
@@ -1756,6 +1762,9 @@ export const CONSUMER_COPY = {
     ceilingLabel: 'Ceiling',
     ceilingPlaceholder: 'optional',
     howFoundLabel: 'How you found out *',
+    howFoundBoughtMyself: 'Bought it myself',
+    howFoundSawListing: 'Saw the listing',
+    howFoundAtVenue: 'At the venue',
     // Fine print centred under the submit button.
     honestyFootnote:
       'By submitting you confirm this is accurate to the best of your knowledge. Intentionally false reports may result in account suspension.',
