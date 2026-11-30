@@ -277,10 +277,10 @@ export const BottomSheet = ({
           pinned
             ? 'px-[18px] pb-0 pt-0 lg:px-6'
             : inset === 'tight'
-              ? 'px-4 pb-6 pt-5 min-[360px]:px-5'
+              ? 'px-4 pb-6 pt-5 max-lg:pt-0 min-[360px]:px-5'
               : inset === 'phone-tight'
-                ? 'px-[18px] pb-6 pt-5 lg:p-6'
-                : 'p-6'
+                ? 'px-[18px] pb-6 pt-5 max-lg:pt-0 lg:p-6'
+                : 'p-6 max-lg:pt-0'
         } shadow-2xl focus:outline-none lg:inset-0 lg:m-auto lg:h-fit lg:w-full lg:rounded-2xl ${
           edgeFromSm
             ? `${raised ? RAISED_EDGE : DIALOG_EDGE} ${shareFrame ? SHARE_RIM : ''}`

@@ -396,10 +396,13 @@ export const JumpPicker = ({
       aria-label={`${CONSUMER_COPY.jumpPickerDialogPrefix} — ${MONTHS[view.m]} ${view.y}`}
       // A bottom sheet with the B+ gradient top edge on the phone (rule 7), a
       // bordered popover from sm up.
-      className={`cjp-pop cjp-w scale focus:outline-none ${mounted ? 'cjp-in' : ''} rounded-t-[22px] [--sheet-bg:var(--bg-elevated)] max-lg:sheet-edge lg:rounded-2xl lg:border lg:border-border-strong lg:[background:var(--bg-elevated)]`}
+      className={`cjp-pop cjp-w scale pt-0 focus:outline-none lg:pt-[10px] ${mounted ? 'cjp-in' : ''} rounded-t-[22px] [--sheet-bg:var(--bg-elevated)] max-lg:sheet-edge lg:rounded-2xl lg:border lg:border-border-strong lg:[background:var(--bg-elevated)]`}
       style={{
         boxShadow: '0 20px 50px rgba(0,0,0,0.42), 0 2px 8px rgba(0,0,0,0.3)',
-        padding: '10px 18px calc(18px + env(safe-area-inset-bottom, 0px))',
+        // Top padding is the class above: none on the phone, where the grabber
+        // strip is the top, 10px on the popover.
+        paddingInline: 18,
+        paddingBottom: 'calc(18px + env(safe-area-inset-bottom, 0px))',
         boxSizing: 'border-box',
         color: 'var(--fg)',
         fontFamily: 'Inter, system-ui',

@@ -224,7 +224,7 @@ export function DeleteAccountSheet({
         // other sheets use it). Its gradient is the sheet's border and its
         // fill, so no inline background or border-top here, either of which
         // would paint over it.
-        className="sheet-edge fixed bottom-0 left-0 right-0 z-[90] flex flex-col gap-5 rounded-t-[22px] p-6 [--sheet-bg:var(--bg-elevated)]"
+        className="sheet-edge fixed bottom-0 left-0 right-0 z-[90] flex flex-col gap-5 rounded-t-[22px] p-6 pt-0 [--sheet-bg:var(--bg-elevated)]"
         style={{
           maxWidth: '480px',
           margin: '0 auto',

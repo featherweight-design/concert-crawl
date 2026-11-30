@@ -84,7 +84,6 @@ export function FilterSheet({
           // The sheet stops 24px below the top of the screen; the options
           // scroll inside it (addendum 6 item 15).
           maxHeight: `calc(100dvh - ${SHEET_TOP_GAP}px)`,
-          paddingTop: 8,
           paddingBottom: 28,
           boxShadow: '0 -20px 60px rgba(0,0,0,0.4)',
           ...drag.sheetStyle,
