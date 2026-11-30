@@ -2,6 +2,7 @@ import { describe, it, expect, vi, beforeEach } from 'vitest';
 import {
   CRAWL_DELAY_CAP_MS,
   MIN_CRAWL_DELAY_MS,
+  ROBOTS_MAX_BYTES,
   CrawlSkipError,
   checkRobots,
   getCrawlDelayMs,
@@ -198,16 +199,18 @@ describe('robots.ts', () => {
       );
     });
 
-    it('stops after five redirects', async () => {
-      vi.spyOn(globalThis, 'fetch').mockImplementation(() =>
-        Promise.resolve(redirect('/robots.txt')),
-      );
+    it('gives up on the same chain fetch does, after twenty redirects', async () => {
+      const fetchSpy = vi
+        .spyOn(globalThis, 'fetch')
+        .mockImplementation(() => Promise.resolve(redirect('/robots.txt')));
       const verdict = await checkRobots(
         'https://guard-loop.example/events',
         USER_AGENT,
         { onRedirect: () => undefined },
       );
       expect(verdict.status).toBe('unreachable');
+      // The first request plus twenty followed hops.
+      expect(fetchSpy).toHaveBeenCalledTimes(21);
     });
 
     it('neither reads nor writes the cache', async () => {
@@ -230,6 +233,27 @@ describe('robots.ts', () => {
       expect((await checkRobots(url, USER_AGENT)).status).toBe('allowed');
       expect(fetchSpy).toHaveBeenCalledTimes(2);
     });
+  });
+
+  it('reads no more than ROBOTS_MAX_BYTES of an oversized robots.txt', async () => {
+    const line = 'Disallow: /private\n';
+    let pulls = 0;
+    const body = new ReadableStream<Uint8Array>({
+      pull(controller) {
+        pulls++;
+        controller.enqueue(new TextEncoder().encode(line.repeat(4096)));
+      },
+    });
+    vi.spyOn(globalThis, 'fetch').mockResolvedValue(
+      new Response(body, { status: 200 }),
+    );
+    // An endless body: without the cap this never resolves.
+    const verdict = await checkRobots(
+      'https://oversized.example/events',
+      USER_AGENT,
+    );
+    expect(verdict.status).not.toBe('unreachable');
+    expect(pulls * line.length * 4096).toBeLessThan(ROBOTS_MAX_BYTES * 2);
   });
 
   it('bounds the robots.txt fetch with an abort signal', async () => {
