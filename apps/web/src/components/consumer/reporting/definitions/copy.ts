@@ -222,8 +222,10 @@ export const REPORTING_COPY = {
     // (08-prices-and-status/more-st-ev_post_m, more-st-ev_sold_m).
     postponedBody:
       "New date not announced yet. Keep it in Watching and we'll tell you when it lands.",
+    // Only a Watching fan gets the back-on-sale notice, so the card
+    // points at Watching instead of promising a watch nobody has set.
     soldOutBody:
-      "Official waitlist may open closer to the date. We'll watch it.",
+      'Official waitlist may open closer to the date. Watching the show gets you a note if tickets return.',
     // The public page has no Watching action to point at, so the two bodies
     // that promise to follow the show drop that clause there.
     postponedBodyReadOnly: 'New date not announced yet.',
