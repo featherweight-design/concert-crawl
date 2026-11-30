@@ -1,3 +1,13 @@
+## [1.586.2](https://github.com/featherweight-design/concert-crawl/compare/v1.586.1...v1.586.2) (2026-11-30)
+
+
+### Bug Fixes
+
+* **api:** me-onboarded limiter after the key check, floor Retry-After, assert args ([6a255bc](https://github.com/featherweight-design/concert-crawl/commit/6a255bc87a58c7a082204ca9a4fc127ac2833de9))
+* **api:** rate limit the me-onboarded stamp per user ([d32a868](https://github.com/featherweight-design/concert-crawl/commit/d32a8680bcbb16a79379486d5adbd370b1496c6c))
+* **web:** remove the ?tier= sign-up plumbing ([05ff846](https://github.com/featherweight-design/concert-crawl/commit/05ff846963830e0ae6da767fd40a7289b045038c))
+* **web:** skip rail marks onboarded only on a middle-click ([37111d0](https://github.com/featherweight-design/concert-crawl/commit/37111d09b4d89e8e1101b5423e05a10dd4065b9d))
+
 ## [1.586.1](https://github.com/featherweight-design/concert-crawl/compare/v1.586.0...v1.586.1) (2026-11-30)
 
 
