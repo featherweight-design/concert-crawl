@@ -1423,10 +1423,10 @@ venuesAdminRouter.post(
       }
       const startedAt = Date.now();
       // The probe fetches the venue's website, a URL an admin typed, so it
-      // must be a public website first, and the site's robots.txt read holds
-      // each of its redirects to the same rule. The platform fetchers keep
-      // their own redirect rules: the detail-page fetcher refuses a redirect
-      // off the venue's origin, and the others call fixed vendor hosts.
+      // must be a public website first. The site's robots.txt reads, and
+      // every page the platform fetcher requests from it (each redirect hop
+      // included), are held to the same rule through `guard`. AEG and
+      // VenuePilot call fixed vendor hosts and never read it.
       try {
         await assertPublicHttpUrl(candidate.websiteUrl);
       } catch (err) {
@@ -1467,6 +1467,7 @@ venuesAdminRouter.post(
         const result = await fetcher.fetch(candidate, {
           crawlDelayMs,
           perRequestTimeoutMs: PROBE_TIMEOUT_MS,
+          guard: assertPublicHttpUrl,
           overallTimeoutMs: probeBudgetMs(fetcher.source, crawlDelayMs),
           // The budget is sized from crawlDelayMs, so an adapter whose host
           // asks for a longer Crawl-delay widens it rather than breaching.

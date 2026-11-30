@@ -425,7 +425,13 @@ async function fetchRobotsTxt(
     );
   }
 
-  cache.set(cacheKey, { result, fetchedAt: Date.now() });
+  // A guarded read runs in the long-lived API, on a URL an admin is working
+  // with right now: an unreachable answer (a timeout, or the guard refusing a
+  // redirect) is not kept, so the next try reads the site again rather than
+  // replaying the failure for an hour.
+  if (!(onRedirect && result.kind === 'unreachable')) {
+    cache.set(cacheKey, { result, fetchedAt: Date.now() });
+  }
   return result;
 }
 
@@ -454,7 +460,7 @@ export class CrawlSkipError extends Error {
 export async function isAllowedOrSkip(
   url: string,
   userAgent: string,
-  options: { onRedirect?: RedirectGuard } = {},
+  options: { onRedirect?: RedirectGuard | undefined } = {},
 ): Promise<boolean> {
   const verdict = await checkRobots(url, userAgent, options);
   if (verdict.status === 'unreachable') {
@@ -483,7 +489,7 @@ export type RobotsVerdict =
 export async function checkRobots(
   url: string,
   userAgent: string,
-  options: { onRedirect?: RedirectGuard } = {},
+  options: { onRedirect?: RedirectGuard | undefined } = {},
 ): Promise<RobotsVerdict> {
   const domain = getDomain(url);
   const robots = await fetchRobotsTxt(domain, userAgent, options.onRedirect);
@@ -511,8 +517,9 @@ export async function checkRobots(
 export async function isAllowed(
   url: string,
   userAgent: string,
+  options: { onRedirect?: RedirectGuard | undefined } = {},
 ): Promise<boolean> {
-  return (await checkRobots(url, userAgent)).status === 'allowed';
+  return (await checkRobots(url, userAgent, options)).status === 'allowed';
 }
 
 /**
@@ -562,7 +569,7 @@ export async function isAiUseAllowed(
 export async function getCrawlDelayMs(
   url: string,
   userAgent: string,
-  options: { onRedirect?: RedirectGuard } = {},
+  options: { onRedirect?: RedirectGuard | undefined } = {},
 ): Promise<number | null> {
   const robots = await fetchRobotsTxt(
     getDomain(url),

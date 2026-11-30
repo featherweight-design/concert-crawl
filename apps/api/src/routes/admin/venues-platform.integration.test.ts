@@ -55,6 +55,7 @@ import {
   detailPageFetcher,
 } from '@concert-crawl/crawler-core/fetchers';
 import { createApp } from '../../app.js';
+import { assertPublicHttpUrl } from '../../lib/public-url.js';
 import { clearTables, seedVenue } from '../../test/helpers/seed.js';
 import { testDb } from '../../test/helpers/db.js';
 import { auditLog, venues } from '@concert-crawl/db';
@@ -675,6 +676,9 @@ describe('POST /v1/admin/venues/:id/probe-platform — integration (#665)', () =
       {
         crawlDelayMs: 3_000,
         perRequestTimeoutMs: 15_000,
+        // Every request the adapter makes of the admin-typed site passes the
+        // public-address guard.
+        guard: assertPublicHttpUrl,
         // The probe's budget is a ceiling on the whole fetch, not on each
         // of an adapter's sequential requests (#1184). AEG's one request,
         // which never redirects: its paced wait (3 s + up to 1 s of jitter)

@@ -10,6 +10,7 @@
 
 import type { Venue } from '@concert-crawl/db';
 import type { FetchLog } from '../fetch-log.js';
+import type { RedirectGuard } from '../robots.js';
 import type { NormalizedEvent } from '../../types.js';
 
 export type { VenuePlatform } from '@concert-crawl/types';
@@ -102,6 +103,15 @@ export interface PlatformFetchOptions {
    * VenuePilot never follow one.
    */
   maxRedirects?: number;
+  /**
+   * For a venue whose URL came from an admin rather than the crawl's own
+   * records (the admin probe): every page request, each redirect hop and the
+   * robots.txt reads behind them pass it before they go out, and a throw
+   * refuses the request. Only the adapters that request the venue's own site
+   * read it (Live Nation and detail-page); AEG and VenuePilot call fixed
+   * vendor hosts.
+   */
+  guard?: RedirectGuard;
   /** Collects a record of each page this fetch requests. */
   fetchLog?: FetchLog;
   /**

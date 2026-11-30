@@ -8,7 +8,7 @@ import type { PlatformFetchOptions } from './index.js';
 /** The adapter options that decide how one request's redirect chain is paced. */
 export type Pacing = Pick<
   PlatformFetchOptions,
-  'crawlDelayMs' | 'maxRedirects'
+  'crawlDelayMs' | 'maxRedirects' | 'guard'
 >;
 
 type ChainOptions = Parameters<typeof fetchFollowingRobots>[1];
@@ -24,7 +24,7 @@ type ChainOptions = Parameters<typeof fetchFollowingRobots>[1];
  * against the per-request cap.
  */
 export const pacedChainOptions = (
-  { crawlDelayMs, maxRedirects }: Pacing,
+  { crawlDelayMs, maxRedirects, guard }: Pacing,
   timeoutMs: number | undefined,
   budget: ChainBudget | undefined,
 ): ChainOptions => ({
@@ -33,6 +33,7 @@ export const pacedChainOptions = (
   ...(maxRedirects !== undefined ? { maxRedirects } : {}),
   ...(timeoutMs !== undefined ? { timeoutMs } : {}),
   ...(budget !== undefined ? { budget } : {}),
+  ...(guard !== undefined ? { guard } : {}),
 });
 
 /**
