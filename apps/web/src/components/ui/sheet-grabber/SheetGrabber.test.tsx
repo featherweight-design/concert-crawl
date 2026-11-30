@@ -61,8 +61,9 @@ describe('SheetGrabber', () => {
     expect(missing).toEqual([]);
   });
 
-  // The ruling: a sheet that cannot drag has no grabber of its own.
-  it('is not hand-drawn in a sheet that does not drag', () => {
+  // The sheets draw no grabber of their own: the shared strip comes from
+  // BottomSheet (ShareSheet, ShareAppSheet) or none at all (VerifySheet).
+  it('does not hand-draw a grabber in these sheets', () => {
     for (const name of [
       'consumer/share/ShareSheet.tsx',
       'consumer/share-app/ShareAppSheet.tsx',

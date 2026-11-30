@@ -236,9 +236,8 @@ export function DeleteAccountSheet({
         onTransitionEnd={drag.onSheetTransitionEnd}
       >
         {/* Drag handle: the only grab zone, because this sheet scrolls and a
-            touch-action off on the heading would block panning it. The padding
-            and the matching negative margin widen the target to 28px without
-            moving anything. */}
+            touch-action off on the heading would block panning it. The strip is
+            the shared 16px grabber. */}
         <div {...drag.zoneProps}>
           <SheetGrabber dragging={drag.dragging} />
         </div>
