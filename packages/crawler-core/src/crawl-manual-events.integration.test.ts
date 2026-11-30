@@ -534,6 +534,84 @@ describe('crawlVenue — a lineup an admin saved (admin 4a)', () => {
   });
 });
 
+describe('crawlVenue — names a duplicate-night merge folded into a bill', () => {
+  const seedMergedNight = async () => {
+    const venue = await seedTestVenue();
+    const date = futureDate(24);
+    const listing = (extra: Partial<ExtractedEvent> = {}) =>
+      makeEvent('Merge Band', date, {
+        showTime: '20:00',
+        observedSupportingArtists: ['Own Opener'],
+        ...extra,
+      });
+    mockExtraction([listing()]);
+    await crawlVenue(venue.id, mockBrowser);
+    // The donor: an untimed copy of the same night that names one more act.
+    await db.insert(events).values({
+      venueId: venue.id,
+      title: 'Merge Band Live',
+      artist: 'Merge Band',
+      canonicalArtist: 'merge band',
+      canonicalTitle: 'merge band live',
+      date,
+      showTime: null,
+      headliners: ['Merge Band'],
+      canonicalHeadliners: ['merge band'],
+      supportingArtists: ['Donor Opener'],
+      canonicalSupporting: ['donor opener'],
+    });
+    await mergeDuplicateNights({ dryRun: false });
+    return { venue, listing };
+  };
+
+  it('records the merged-in names and keeps them when the keeper is crawled again', async () => {
+    const { venue, listing } = await seedMergedNight();
+
+    const merged = await rowFor('Merge Band');
+    expect(merged.supportingArtists).toEqual(['Own Opener', 'Donor Opener']);
+    expect(merged.billMergedNames).toEqual({
+      headliners: [],
+      supportingArtists: ['Donor Opener'],
+    });
+
+    // A title change moves the source hash, so the row reaches the upsert,
+    // and the listing still names only its own opener.
+    mockExtraction(
+      [listing({ title: 'Merge Band (Late)', rawTitle: 'Merge Band (Late)' })],
+      `${HTML_BASE}<!-- merged -->`,
+    );
+    await crawlVenue(venue.id, mockBrowser);
+
+    const after = await rowFor('Merge Band');
+    expect(after.title).toBe('Merge Band (Late)');
+    expect(after.supportingArtists).toEqual(['Own Opener', 'Donor Opener']);
+    expect(after.canonicalSupporting).toEqual(['own opener', 'donor opener']);
+  });
+
+  it('lets the listing drop the name once an admin has saved the lineup', async () => {
+    const { venue, listing } = await seedMergedNight();
+    await db
+      .update(events)
+      .set({
+        supportingArtists: ['Own Opener'],
+        canonicalSupporting: ['own opener'],
+        lineupEditedAt: new Date(),
+        billMergedNames: null,
+      })
+      .where(eq(events.artist, 'Merge Band'));
+
+    mockExtraction(
+      [listing({ title: 'Merge Band (Late)', rawTitle: 'Merge Band (Late)' })],
+      `${HTML_BASE}<!-- saved -->`,
+    );
+    await crawlVenue(venue.id, mockBrowser);
+
+    const after = await rowFor('Merge Band');
+    expect(after.supportingArtists).toEqual(['Own Opener']);
+    expect(after.billMergedNames).toBeNull();
+  });
+});
+
 describe('crawlVenue — a merged-away listing (admin 4a, READINESS A1)', () => {
   it('updates the merge target instead of inserting the duplicate again', async () => {
     const venue = await seedTestVenue();

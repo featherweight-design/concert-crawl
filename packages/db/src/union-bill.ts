@@ -31,6 +31,7 @@
  * Ownership is the caller's: an admin-saved lineup is never passed here.
  */
 
+import type { MergedBillNames } from './schema/events.js';
 import {
   canonicalizeArtist,
   canonicalizeSupporting,
@@ -134,3 +135,55 @@ export const changedBillFields = (
   }
   return fields;
 };
+
+/**
+ * The names `next` adds to `own`: `unionBill` only appends, so they are what
+ * follows `own`'s length in each array.
+ */
+export const addedNames = (
+  own: BillNames,
+  next: BillNames,
+): MergedBillNames => ({
+  headliners: (next.headliners ?? []).slice(own.headliners?.length ?? 0),
+  supportingArtists: (next.supportingArtists ?? []).slice(
+    own.supportingArtists?.length ?? 0,
+  ),
+});
+
+/** The names already recorded plus the ones a merge just added, none twice. */
+export const joinMergedNames = (
+  recorded: MergedBillNames | null,
+  added: MergedBillNames,
+): MergedBillNames => {
+  const join = (before: string[], more: string[]): string[] => {
+    const seen = new Set(before.map(canonicalizeArtist));
+    const result = [...before];
+    for (const name of more) {
+      const canonical = canonicalizeArtist(name);
+      if (canonical === '' || seen.has(canonical)) continue;
+      seen.add(canonical);
+      result.push(name);
+    }
+    return result;
+  };
+  return {
+    headliners: join(recorded?.headliners ?? [], added.headliners),
+    supportingArtists: join(
+      recorded?.supportingArtists ?? [],
+      added.supportingArtists,
+    ),
+  };
+};
+
+/**
+ * A crawled bill with the names earlier merges folded in put back: the bill
+ * the crawl would write, or null when it adds nothing. A crawl with no verdict
+ * (NULL headliners) keeps the stored bill, so it gets none of these either.
+ */
+export const withMergedNames = (
+  crawled: Bill,
+  merged: MergedBillNames | null,
+): Bill | null =>
+  merged === null || crawled.headliners === null
+    ? null
+    : unionBill(crawled, [merged]);

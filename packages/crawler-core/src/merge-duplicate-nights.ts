@@ -443,7 +443,11 @@ export async function mergeDuplicateNights(
           // under the fill drops only the bill: the other fills (time, image,
           // prices, links) are still the survivor's to take, and the donors
           // they came from are already gone.
-          const billKeys = new Set<string>(MERGE_BILL_COLUMNS);
+          // The record of merged-in names is written with the bill it describes.
+          const billKeys = new Set<string>([
+            ...MERGE_BILL_COLUMNS,
+            'billMergedNames',
+          ]);
           const billValues: Partial<EventRow> = {};
           const otherValues: Partial<EventRow> = {};
           for (const [key, value] of Object.entries(values)) {
