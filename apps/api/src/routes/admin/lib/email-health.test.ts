@@ -1,5 +1,9 @@
 import { describe, expect, it } from 'vitest';
-import { deriveEmailHealth, isBounced } from './email-health.js';
+import {
+  deriveEmailHealth,
+  failureHttpStatus,
+  isBounced,
+} from './email-health.js';
 
 const NOW = Date.parse('2026-11-29T18:00:00Z');
 const HOUR_MS = 3_600_000;
@@ -95,5 +99,19 @@ describe('deriveEmailHealth', () => {
       row('suppressed', 21),
     ];
     expect(deriveEmailHealth(rows, newest(rows), NOW).recentTotal).toBe(20);
+  });
+});
+
+describe('failureHttpStatus', () => {
+  it("reads the code out of Resend's reason", () => {
+    expect(failureHttpStatus('Resend said 429 (rate_limit_exceeded)')).toBe(
+      429,
+    );
+    expect(failureHttpStatus('Resend said 401')).toBe(401);
+  });
+
+  it('is null when no code was stored', () => {
+    expect(failureHttpStatus(null)).toBeNull();
+    expect(failureHttpStatus('timed out')).toBeNull();
   });
 });

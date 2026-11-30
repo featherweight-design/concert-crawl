@@ -11,7 +11,12 @@ import {
 import type { CSSProperties } from 'react';
 import { useRouter } from 'next/navigation';
 import { useAuth } from '@clerk/nextjs';
-import type { AllClearFacts, NeedsYouCount } from '@concert-crawl/types';
+import type {
+  AdminTestEmailResult,
+  AllClearFacts,
+  NeedsYouCount,
+} from '@concert-crawl/types';
+import { apiClient } from '@/lib/api';
 import { ADMIN_COPY } from '@/components/admin/definitions/copy';
 import {
   AdminButton,
@@ -295,6 +300,34 @@ export const NeedsYouClient = ({ item }: { item: string | null }) => {
     }
   };
 
+  /**
+   * Email failing's "Send me a test": the same call as Operations' Emails tab.
+   * A send that goes out is logged, so the card clears on the next read.
+   */
+  const sendTest = async (row: QueueRow, answer: NeedsYouAnswer) => {
+    setBusyKey(row.key);
+    try {
+      const token = await getToken();
+      if (!token) throw new Error('Not signed in');
+      const result = await apiClient.post<AdminTestEmailResult>(
+        '/v1/admin/notifications/test-email',
+        token,
+        { emailKey: 'admin_alert' },
+      );
+      if (!result.sent) throw new Error(result.reason);
+      await refresh();
+    } catch {
+      setFailure({
+        title: COPY.answerFailed.titles[answer.slug] ?? COPY.answerFailed.title,
+        saved: COPY.answerFailed.saved,
+        retry: () => void sendTest(row, answer),
+        rowKey: row.key,
+      });
+    } finally {
+      setBusyKey(null);
+    }
+  };
+
   const onAnswer = (
     row: QueueRow,
     answer: NeedsYouAnswer,
@@ -304,6 +337,9 @@ export const NeedsYouClient = ({ item }: { item: string | null }) => {
     // the board's own answer (the sheet is drawn for the phone only).
     if (answer.slug === 'review' && row.kind === 'price-batch' && isPhone)
       return setBatchKey(row.key);
+    // Email failing's answers act in the browser (the API refuses both).
+    if (answer.slug === 'email_on_health') return router.push('/admin');
+    if (answer.slug === 'send_test') return void sendTest(row, answer);
     // An answer that only navigates opens the item (the API refuses it).
     if (NAVIGATION_SLUGS.has(answer.slug)) return select(row.key);
     // Pausing a crawl asks why and for how long first (A3 2c #16, #22).

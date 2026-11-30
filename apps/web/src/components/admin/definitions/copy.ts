@@ -2362,6 +2362,7 @@ export const ADMIN_COPY = {
     when: {
       today: 'Today',
       tomorrow: 'Tomorrow',
+      now: 'Now',
       inDays: (days: number) => `In ${days} days`,
     },
     watching: (count: number) => `${count} watching`,
@@ -2372,6 +2373,7 @@ export const ADMIN_COPY = {
     // window its shows fall in.
     batchWindow: (min: number, max: number) => `Shows in ${min}–${max} days`,
     hiddenUntilDecided: 'Hidden until you decide',
+    everyEmail: 'Every email',
     noFanImpact: 'No fan impact yet',
     // Undrawn: the card's "what happened" line. The API sends evidence lines,
     // not a sentence, so each kind's line is built from them.
@@ -2404,6 +2406,12 @@ export const ADMIN_COPY = {
             ? 'New prices, each confirmed by a second fan.'
             : `${count} new prices, each confirmed by a second fan.`,
       bug: (page: string | null) => `Reported${page ? ` on ${page}` : ''}.`,
+      emailFailing: (
+        count: number,
+        code: number | null,
+        clock: string | null,
+      ) =>
+        `The last ${count} ${count === 1 ? 'send' : 'sends'} failed.${code !== null ? ` Resend said ${code}${clock ? ` at ${clock}` : ''}.` : ''}`,
     },
     // `01-snooze/filter-empty-d`.
     emptyFilter: (kindLabel: string, others: number) =>
@@ -2530,6 +2538,29 @@ export const ADMIN_COPY = {
         openTicket: 'Open ticket page',
         note: 'Both fans hear back in Submitted prices.',
         today: 'Today',
+      },
+      // `addendum-7/04-email-failing/email-item-m`.
+      emailFailing: {
+        failedChip: 'Failing',
+        countChip: (failed: number, of: number) => `${failed} of ${of} failed`,
+        whatHappened: 'WHAT HAPPENED',
+        what: (count: number, code: number | null, since: string | null) =>
+          `Resend refused the last ${count} ${count === 1 ? 'send' : 'sends'}${code !== null ? ` with ${code}` : ''}${since ? `, starting ${since}` : ''}.`,
+        nothingSince: (lastGood: string) =>
+          `Nothing has gone out since ${lastGood}.`,
+        checked: 'CHECKED FOR YOU',
+        failedRow: (code: number | null) =>
+          code === null ? 'Failed' : `Failed · ${code}`,
+        lastGood: 'Last good send',
+        who: 'WHO SEES IT',
+        whoBody:
+          'Fans Watching a show that moves or is cancelled don’t get the email. Nothing is lost on the site.',
+        resendStatus: 'Resend status',
+        resendStatusHref: 'https://resend-status.com',
+        clears: 'Clears itself when a send goes through.',
+        evidenceProvider: 'Resend',
+        cardProvider: (lastGood: string | null) =>
+          lastGood ? `Resend · last good send ${lastGood}` : 'Resend',
       },
       bug: {
         newChip: (ago: string) => `New · ${ago}`,
@@ -2739,6 +2770,7 @@ export const ADMIN_COPY = {
         use_checked_price: "Couldn't settle the price check",
         keep_listed_price: "Couldn't settle the price check",
         approve_all: "Couldn't approve the prices",
+        send_test: "Couldn't send the test",
       } as Record<string, string>,
       saved: 'The item stays here. Nothing changed.',
     },
@@ -2792,6 +2824,7 @@ export const ADMIN_COPY = {
         'price-check': 'Price check',
         'price-batch': 'Price batch',
         bug: 'Bug report',
+        'email-failing': 'Email failing',
       } as const,
       failed: "Couldn't snooze that",
     },
@@ -4281,6 +4314,7 @@ export const ADMIN_COPY = {
     event: 'EVENT',
     prices: 'PRICES',
     bug: 'BUG',
+    email: 'EMAIL',
     flag: 'FLAG',
     priceCheck: 'PRICE CHECK',
     inviteCode: 'INVITE CODE',

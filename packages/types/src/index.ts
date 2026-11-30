@@ -2459,7 +2459,8 @@ export type NeedsYouKind =
   | 'event-low-confidence'
   | 'price-check'
   | 'price-batch'
-  | 'bug';
+  | 'bug'
+  | 'email-failing';
 
 // One drawn answer button. `slug` is the drawn label, snake-cased, and is what
 // POST /needs-you/items/:key/answer takes. `notifiesFans` answers sit behind a
@@ -2678,6 +2679,23 @@ export type NeedsYouItem =
       issueUrl?: string | null;
       /** The reporter's device and browser, as the widget sent it ("iPhone · Safari 19"). */
       device?: string | null;
+      evidence: NeedsYouEvidenceLine[];
+    })
+  | (NeedsYouItemBase & {
+      kind: 'email-failing';
+      /**
+       * The newest sends, newest first, all failed (the Health EMAIL tile's
+       * Failing streak). `httpStatus` is the provider's code read from the
+       * recorded reason, null when none was recorded.
+       */
+      failedSends: {
+        at: string;
+        /** The template that was being sent (`show_moved`). */
+        templateKey: string;
+        httpStatus: number | null;
+      }[];
+      /** The newest send that went out at any age (ISO), or null when none ever did. */
+      lastGoodSendAt: string | null;
       evidence: NeedsYouEvidenceLine[];
     });
 

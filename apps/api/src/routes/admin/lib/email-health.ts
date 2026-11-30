@@ -9,6 +9,22 @@ export const EMAIL_BOUNCING_SHARE = 0.2;
 /** Quiet: nothing sent in this long. Not a fault. */
 export const EMAIL_QUIET_AFTER_MS = 48 * 3_600_000;
 
+/**
+ * A send row still waiting on Resend looks exactly like a failure (it is
+ * written 'failed' first and flipped on success), so a 'failed' row younger
+ * than this is held back from every delivery read.
+ */
+export const IN_FLIGHT_SEND_GRACE_MS = 2 * 60_000;
+
+/**
+ * The provider's HTTP code in a recorded failure reason ("Resend said 429
+ * (rate_limit_exceeded)"), or null when the reason has none.
+ */
+export const failureHttpStatus = (reason: string | null): number | null => {
+  const match = reason === null ? null : /\bsaid (\d{3})\b/.exec(reason);
+  return match?.[1] === undefined ? null : Number(match[1]);
+};
+
 export interface EmailHealthRow {
   status: string;
   createdAt: Date;

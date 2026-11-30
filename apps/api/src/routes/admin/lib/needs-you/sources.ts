@@ -13,6 +13,9 @@ import {
   isNotNull,
   isNull,
   lte,
+  max,
+  ne,
+  or,
   sql,
 } from 'drizzle-orm';
 import { alias } from 'drizzle-orm/pg-core';
@@ -23,6 +26,7 @@ import {
   crawlRuns,
   crawlTriggers,
   db,
+  emailSendLog,
   events,
   feedback,
   priceSubmissions,
@@ -63,6 +67,14 @@ import { TRIAGE_HISTORY_RUN_COUNT, deriveFaults } from '../triage.js';
 import { parseRunRows } from '../../triage.js';
 import { parseSuggestion, venueNameKey } from '../../venue-go-live.js';
 import { denverDate } from './keys.js';
+import {
+  EMAIL_FAILING_STREAK,
+  EMAIL_HEALTH_RECENT_LIMIT,
+  EMAIL_QUIET_AFTER_MS,
+  IN_FLIGHT_SEND_GRACE_MS,
+  deriveEmailHealth,
+  failureHttpStatus,
+} from '../email-health.js';
 import {
   PRICE_BATCH_MAX_DAYS,
   PRICE_BATCH_MIN_CORROBORATIONS,
@@ -1229,6 +1241,78 @@ const bugItems: Adapter = async () => {
   }));
 };
 
+// The email Failing card (addendum 7, item 4). The Health EMAIL tile's Failing
+// state, read the same way: the newest sends of the last 48 hours with
+// in-flight claims left out, the newest 3 all failed. Bouncing and Quiet are
+// never items. One item, keyed on the provider, so it clears itself the moment
+// a send (a test counts) goes out. Both answers are client-side: Send me a test
+// posts to Operations > Emails' test send, Email on Health navigates.
+const emailFailingItems: Adapter = async ({ now }) => {
+  const settled = or(
+    ne(emailSendLog.status, 'failed'),
+    lte(
+      emailSendLog.createdAt,
+      new Date(now.getTime() - IN_FLIGHT_SEND_GRACE_MS),
+    ),
+  );
+  const [recent, lastSent] = await Promise.all([
+    db
+      .select({
+        status: emailSendLog.status,
+        templateKey: emailSendLog.templateKey,
+        createdAt: emailSendLog.createdAt,
+        errorReason: emailSendLog.errorReason,
+      })
+      .from(emailSendLog)
+      .where(
+        and(
+          gte(
+            emailSendLog.createdAt,
+            new Date(now.getTime() - EMAIL_QUIET_AFTER_MS),
+          ),
+          settled,
+        ),
+      )
+      .orderBy(desc(emailSendLog.createdAt))
+      .limit(EMAIL_HEALTH_RECENT_LIMIT),
+    db
+      .select({ at: max(emailSendLog.createdAt) })
+      .from(emailSendLog)
+      .where(eq(emailSendLog.status, 'sent')),
+  ]);
+  const lastSentAt = lastSent[0]?.at ?? null;
+  if (deriveEmailHealth(recent, lastSentAt, now.getTime()).state !== 'failing')
+    return [];
+  const failedSends = recent.slice(0, EMAIL_FAILING_STREAK).map((row) => ({
+    at: row.createdAt.toISOString(),
+    templateKey: row.templateKey,
+    httpStatus: failureHttpStatus(row.errorReason),
+  }));
+  const lastGoodSendAt = lastSentAt === null ? null : lastSentAt.toISOString();
+  return [
+    {
+      key: 'email-failing:resend',
+      kind: 'email-failing',
+      title: "Emails aren't going out",
+      venueId: null,
+      venueName: null,
+      fanDate: null,
+      watchers: 0,
+      failedSends,
+      lastGoodSendAt,
+      evidence: [
+        ...line('Provider', 'Resend'),
+        ...line('Last good send', lastGoodSendAt),
+        ...line('Failed sends', failedSends.length),
+      ],
+      answers: [
+        answer('send_test', 'Send me a test', { suggested: true }),
+        answer('email_on_health', 'Email on Health'),
+      ],
+    },
+  ];
+};
+
 // ---------------------------------------------------------------------------
 // Registry
 // ---------------------------------------------------------------------------
@@ -1245,6 +1329,7 @@ const GROUPS: { kinds: NeedsYouKind[]; adapter: Adapter }[] = [
   { kinds: ['price-check'], adapter: priceCheckItems },
   { kinds: ['price-batch'], adapter: priceBatchItems },
   { kinds: ['bug'], adapter: bugItems },
+  { kinds: ['email-failing'], adapter: emailFailingItems },
 ];
 
 /** Every current item, or only those of `kind`, in no particular order. */

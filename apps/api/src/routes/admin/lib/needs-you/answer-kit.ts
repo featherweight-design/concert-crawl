@@ -12,6 +12,10 @@ import type { NeedsYouItem, NeedsYouKind } from '@concert-crawl/types';
 export const NAVIGATION_SLUGS: ReadonlySet<string> = new Set([
   'edit_then_list',
   'review',
+  // The email Failing card's two actions run in the browser (a test send and
+  // a link), never as an answer.
+  'send_test',
+  'email_on_health',
 ]);
 
 export type AnswerFailureStatus = 400 | 404 | 409 | 422 | 500;

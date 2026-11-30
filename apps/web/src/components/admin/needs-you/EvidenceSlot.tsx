@@ -21,6 +21,7 @@ import type { AnswerParams, NeedsYouAnswer, QueueRow } from './needs-you-api';
 import { ShowDroppedPanel } from './panels/ShowDroppedPanel';
 import { ShowMovedPanel } from './panels/ShowMovedPanel';
 import { ArtistPanel } from './panels/ArtistPanel';
+import { EmailPanel } from './panels/EmailPanel';
 import { BugPanel } from './panels/BugPanel';
 import { EventPanel } from './panels/EventPanel';
 import { PriceCheckPanel } from './panels/PriceCheckPanel';
@@ -66,6 +67,8 @@ const drawnPanel = (kind: QueueRow['kind']) => {
       return PriceCheckPanel;
     case 'bug':
       return BugPanel;
+    case 'email-failing':
+      return EmailPanel;
     default:
       return null;
   }

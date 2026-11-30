@@ -28,6 +28,9 @@ import {
   statusPhrase,
   todayStamp,
   whatOf,
+  isUrgent,
+  inFilter,
+  emailNameOf,
   whenChipOf,
 } from './needs-you-rules';
 
@@ -294,6 +297,7 @@ describe('countAfterRemoval', () => {
       'price-check': 0,
       'price-batch': 0,
       bug: 0,
+      'email-failing': 0,
     },
   };
 
@@ -442,5 +446,62 @@ describe('price and bug helpers', () => {
       /^Today/,
     );
     expect(todayStamp(null, '2026-11-12')).toBeNull();
+  });
+});
+
+describe('email failing', () => {
+  const email = {
+    kind: 'email-failing',
+    fanDate: null,
+    watchers: 0,
+    emailFacts: {
+      failedSends: [
+        {
+          at: '2026-11-29T16:14:00.000Z',
+          templateKey: 'show_moved',
+          httpStatus: 401,
+        },
+      ],
+      lastGoodSendAt: null,
+    },
+  } as unknown as QueueRow;
+
+  it('reads Now in red, Every email, and says what Resend said', () => {
+    expect(whenOfRow(email, '2026-11-29')).toEqual({
+      word: 'Now',
+      soon: false,
+      danger: true,
+    });
+    expect(impactOf(email)).toBe('Every email');
+    expect(isUrgent('email-failing')).toBe(true);
+    expect(whatOf(email)).toBe(
+      'The last 1 send failed. Resend said 401 at 9:14 AM.',
+    );
+  });
+
+  it('drops the code clause when there is no status', () => {
+    const none = {
+      ...email,
+      emailFacts: {
+        failedSends: [
+          {
+            at: '2026-11-29T16:14:00.000Z',
+            templateKey: 'x',
+            httpStatus: null,
+          },
+        ],
+        lastGoodSendAt: null,
+      },
+    } as unknown as QueueRow;
+    expect(whatOf(none)).toBe('The last 1 send failed.');
+  });
+
+  it('has no chip of its own: it shows under All only', () => {
+    expect(inFilter(email, 'all')).toBe(true);
+    expect(inFilter(email, 'venues')).toBe(false);
+  });
+
+  it('names a send from its template key', () => {
+    expect(emailNameOf('show_moved')).toBe('Show moved');
   });
 });

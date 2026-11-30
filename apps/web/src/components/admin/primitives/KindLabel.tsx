@@ -7,6 +7,7 @@ export type Kind =
   | 'event'
   | 'prices'
   | 'bug'
+  | 'email'
   | 'flag'
   | 'priceCheck'
   | 'inviteCode'
@@ -25,6 +26,7 @@ const TONE: Record<Kind, string> = {
   event: 'var(--warning)',
   prices: 'var(--success)',
   bug: 'var(--danger)',
+  email: 'var(--danger)',
   // Info tone, like VENUE and SHOW (#178 item 29).
   flag: 'var(--signal)',
   priceCheck: 'var(--danger)',
