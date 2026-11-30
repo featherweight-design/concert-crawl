@@ -1,3 +1,22 @@
+# [1.596.0](https://github.com/featherweight-design/concert-crawl/compare/v1.595.1...v1.596.0) (2026-11-30)
+
+
+### Bug Fixes
+
+* **api:** every route verifies through the once-per-request clerkAuth ([14a0e53](https://github.com/featherweight-design/concert-crawl/commit/14a0e53e135731eb727a84216110f592e27b7658))
+* checklist findings, clerkAuth wording, body-limit test reads the web caps ([7717b0f](https://github.com/featherweight-design/concert-crawl/commit/7717b0fca008fa8dc0375ebdac004b3b5e751c9f))
+* **filters:** full vibe list in the phone sheet no longer scrolls ([9dd7695](https://github.com/featherweight-design/concert-crawl/commit/9dd7695df722a5c70561a219e9fbd4c9cfb17e2d))
+* lane 9d cleanup findings (auth once, onboarded short-circuit, tour redirect, body limit) ([6c08fac](https://github.com/featherweight-design/concert-crawl/commit/6c08face26e25ef2501bafd6f708db30f548d53d))
+* review findings, rsc header only, lint guard on clerkMiddleware ([4465c43](https://github.com/featherweight-design/concert-crawl/commit/4465c437b92269813dad8c068d6f677a5777ed88))
+* **web:** dedupe icon copy after rebase and state the 750 KB cap ([c0b1269](https://github.com/featherweight-design/concert-crawl/commit/c0b12695d9a60c9c7f6718069a340b1254b61d62))
+* **web:** keep the Icon steer input at 16px on phones ([6ee883b](https://github.com/featherweight-design/concert-crawl/commit/6ee883bd549517caae60a5888d42ddd582b3ea21))
+
+
+### Features
+
+* **web:** add the Add a venue Icon step with drafts, upload and hero preview ([2b86301](https://github.com/featherweight-design/concert-crawl/commit/2b863014cca2cfd9ae0946d4a50f0673f4c614a7))
+* **web:** custom hero takes its setting's palette and says where the guess came from ([6654352](https://github.com/featherweight-design/concert-crawl/commit/665435226cb5292a099a32c852c915314e3cd098))
+
 ## [1.595.1](https://github.com/featherweight-design/concert-crawl/compare/v1.595.0...v1.595.1) (2026-11-30)
 
 
