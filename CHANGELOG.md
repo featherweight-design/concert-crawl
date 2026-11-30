@@ -1,3 +1,12 @@
+## [1.595.1](https://github.com/featherweight-design/concert-crawl/compare/v1.595.0...v1.595.1) (2026-11-30)
+
+
+### Bug Fixes
+
+* **auth:** parse the action's return argument, log a missing token, plain effect ([6757c7f](https://github.com/featherweight-design/concert-crawl/commit/6757c7ff8e1442f0c657a5700b6d609d4167c328))
+* **auth:** redeem the invite from a POST, and set cc_onboarded only after the stamp ([f0f6ea8](https://github.com/featherweight-design/concert-crawl/commit/f0f6ea87dabdff418d158c0117ffbba02f9799fd))
+* **onboarding:** session cookie at once, long-lived only after the stamp ([8b8d341](https://github.com/featherweight-design/concert-crawl/commit/8b8d341df4da8ed404c288de57f477972ad17d3e))
+
 # [1.595.0](https://github.com/featherweight-design/concert-crawl/compare/v1.594.0...v1.595.0) (2026-11-30)
 
 
