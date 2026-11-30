@@ -1,3 +1,12 @@
+## [1.604.6](https://github.com/featherweight-design/concert-crawl/compare/v1.604.5...v1.604.6) (2026-11-30)
+
+
+### Bug Fixes
+
+* **copy:** sold-out status card points at Watching instead of promising a watch ([46d1696](https://github.com/featherweight-design/concert-crawl/commit/46d1696993e47d70d178bc74c20cf32645998dca))
+* **crawler:** keep names a duplicate-night merge folded into a bill ([712d83e](https://github.com/featherweight-design/concert-crawl/commit/712d83ef61efe7258e35a7d774573c0eee66afef))
+* **crawler:** leave a side the crawl has no verdict on alone ([724b578](https://github.com/featherweight-design/concert-crawl/commit/724b578facb7bb03e0d5679e90042fcfaf588802))
+
 ## [1.604.5](https://github.com/featherweight-design/concert-crawl/compare/v1.604.4...v1.604.5) (2026-11-30)
 
 
