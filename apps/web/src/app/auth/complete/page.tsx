@@ -7,8 +7,8 @@ interface CompletePageProps {
 /**
  * Where every finished sign-up lands. Rendering it changes nothing: the page
  * only mounts `CompleteSignup`, which calls the `completeSignup` Server Action
- * from the browser. A GET must be safe, and a link prefetch or preview unfurl
- * of this URL used to redeem the visitor's invite code (lane 9d finding 7).
+ * from the browser. A GET must be safe, and a prefetch of this URL in the
+ * visitor's own browser used to redeem their invite code (lane 9d finding 7).
  * The raw `?return=` is passed through untouched; the action sanitizes it.
  */
 export default async function CompletePage({

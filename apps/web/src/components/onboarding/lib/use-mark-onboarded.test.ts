@@ -6,7 +6,7 @@ import { renderHook, waitFor } from '@testing-library/react';
 interface AuthMock {
   userId: string | null;
   sessionClaims: unknown;
-  getToken: Mock<() => Promise<string>>;
+  getToken: Mock<() => Promise<string | null>>;
 }
 const auth = vi.hoisted((): AuthMock => ({
   userId: 'user_new',
@@ -86,6 +86,17 @@ describe('useMarkOnboarded', () => {
   it('settles, never rejects, when the token cannot be read', async () => {
     const error = vi.spyOn(console, 'error').mockImplementation(() => {});
     auth.getToken.mockRejectedValueOnce(new Error('offline'));
+    const { result } = renderHook(() => useMarkOnboarded());
+    await expect(result.current()).resolves.toBeUndefined();
+    expect(post).not.toHaveBeenCalled();
+    expect(error).toHaveBeenCalled();
+    expect(document.cookie).not.toContain('cc_onboarded');
+    error.mockRestore();
+  });
+
+  it('logs, and sets no cookie, when there is no session token', async () => {
+    const error = vi.spyOn(console, 'error').mockImplementation(() => {});
+    auth.getToken.mockResolvedValueOnce(null);
     const { result } = renderHook(() => useMarkOnboarded());
     await expect(result.current()).resolves.toBeUndefined();
     expect(post).not.toHaveBeenCalled();
