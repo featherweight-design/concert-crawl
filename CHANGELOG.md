@@ -1,3 +1,10 @@
+# [1.590.0](https://github.com/featherweight-design/concert-crawl/compare/v1.589.0...v1.590.0) (2026-11-30)
+
+
+### Features
+
+* **web:** no-handle profile card, neutral ring and Pick a handle line ([e8fe219](https://github.com/featherweight-design/concert-crawl/commit/e8fe2194d3848e1ddeafaade1c88dff2e29b3924))
+
 # [1.589.0](https://github.com/featherweight-design/concert-crawl/compare/v1.588.0...v1.589.0) (2026-11-30)
 
 
