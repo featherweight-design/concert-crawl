@@ -7,7 +7,8 @@
 // inline, ELECTRIC under prefers-color-scheme: dark.
 //
 // The page reads the same whether or not an account exists for the link: no
-// state names the person or anything from the account.
+// state names the person or anything from the account. The URL carries the
+// signed token, so no-referrer keeps it out of the font and link requests.
 
 import type { UnsubscribeFamily } from '../lib/email-unsubscribe.js';
 import {
@@ -145,6 +146,7 @@ export const renderUnsubscribePage = (state: UnsubscribePageState): string => {
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="color-scheme" content="light dark">
 <meta name="robots" content="noindex">
+<meta name="referrer" content="no-referrer">
 <title>${escapeHtml(UNSUBSCRIBE_COPY.pageTitle)}</title>
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;800;900&amp;display=swap" rel="stylesheet">
 <style>
