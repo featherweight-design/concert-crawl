@@ -4,6 +4,10 @@ import { zValidator } from '@hono/zod-validator';
 import { validationHook, zodIssuesResponse } from '../../lib/validator.js';
 import { z } from 'zod';
 import { httpUrl } from '../../lib/url-schema.js';
+import {
+  assertPublicHttpUrl,
+  NonPublicUrlError,
+} from '../../lib/public-url.js';
 import { venueSlug } from '../../lib/venue-slug-schema.js';
 import Anthropic from '@anthropic-ai/sdk';
 import {
@@ -603,9 +607,27 @@ venuesAdminRouter.get('/robots-check', async (ctx) => {
     return ctx.json({ success: false, error: 'Invalid URL format' }, 400);
   }
 
+  // The server fetches this URL, so it must be a public website: http(s), and
+  // a host that resolves only to public addresses. A redirect hop is held to
+  // the same rule before it is followed.
+  try {
+    await assertPublicHttpUrl(parsedUrl.href);
+  } catch (err) {
+    if (!(err instanceof NonPublicUrlError)) throw err;
+    if (err.reason === 'unresolved') {
+      return ctx.json({ allowed: null, error: 'Could not fetch robots.txt' });
+    }
+    return ctx.json(
+      { success: false, error: 'URL must be a public http or https website' },
+      400,
+    );
+  }
+
   // The same evaluation the crawler runs, so the admin chip can never disagree
   // with what the nightly pass will actually do.
-  const verdict = await checkRobots(parsedUrl.href, CRAWLER_USER_AGENT);
+  const verdict = await checkRobots(parsedUrl.href, CRAWLER_USER_AGENT, {
+    onRedirect: assertPublicHttpUrl,
+  });
   if (verdict.status === 'unreachable') {
     return ctx.json({
       allowed: null,

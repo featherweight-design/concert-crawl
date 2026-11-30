@@ -151,6 +151,87 @@ describe('robots.ts', () => {
     });
   });
 
+  describe('guarded redirects (onRedirect)', () => {
+    const redirect = (location: string) =>
+      new Response(null, { status: 301, headers: { location } });
+
+    it('refuses a hop the guard throws on, and never requests it', async () => {
+      const fetchSpy = vi
+        .spyOn(globalThis, 'fetch')
+        .mockResolvedValueOnce(
+          redirect('http://169.254.169.254/latest/meta-data/'),
+        );
+      const onRedirect = vi.fn(() => {
+        throw new Error('non-public');
+      });
+      const verdict = await checkRobots(
+        'https://guard-refuse.example/events',
+        USER_AGENT,
+        { onRedirect },
+      );
+      expect(verdict.status).toBe('unreachable');
+      expect(onRedirect).toHaveBeenCalledWith(
+        'http://169.254.169.254/latest/meta-data/',
+      );
+      expect(fetchSpy).toHaveBeenCalledTimes(1);
+      expect(fetchSpy.mock.calls[0]?.[1]?.redirect).toBe('manual');
+    });
+
+    it('follows a hop the guard clears', async () => {
+      const fetchSpy = vi
+        .spyOn(globalThis, 'fetch')
+        .mockResolvedValueOnce(
+          redirect('https://www.guard-follow.example/robots.txt'),
+        )
+        .mockResolvedValueOnce(
+          new Response('User-agent: *\nDisallow: /', { status: 200 }),
+        );
+      const onRedirect = vi.fn();
+      const verdict = await checkRobots(
+        'https://guard-follow.example/events',
+        USER_AGENT,
+        { onRedirect },
+      );
+      expect(verdict.status).toBe('disallowed');
+      expect(fetchSpy.mock.calls[1]?.[0]).toBe(
+        'https://www.guard-follow.example/robots.txt',
+      );
+    });
+
+    it('stops after five redirects', async () => {
+      vi.spyOn(globalThis, 'fetch').mockImplementation(() =>
+        Promise.resolve(redirect('/robots.txt')),
+      );
+      const verdict = await checkRobots(
+        'https://guard-loop.example/events',
+        USER_AGENT,
+        { onRedirect: () => undefined },
+      );
+      expect(verdict.status).toBe('unreachable');
+    });
+
+    it('neither reads nor writes the cache', async () => {
+      const url = 'https://guard-cache.example/events';
+      const fetchSpy = vi
+        .spyOn(globalThis, 'fetch')
+        .mockResolvedValueOnce(
+          new Response('User-agent: *\nAllow: /', { status: 200 }),
+        )
+        .mockResolvedValueOnce(
+          new Response('User-agent: *\nDisallow: /', { status: 200 }),
+        );
+      // An unguarded read fills the cache.
+      expect((await checkRobots(url, USER_AGENT)).status).toBe('allowed');
+      // A guarded read fetches afresh and leaves that entry alone.
+      const guarded = await checkRobots(url, USER_AGENT, {
+        onRedirect: () => undefined,
+      });
+      expect(guarded.status).toBe('disallowed');
+      expect((await checkRobots(url, USER_AGENT)).status).toBe('allowed');
+      expect(fetchSpy).toHaveBeenCalledTimes(2);
+    });
+  });
+
   it('bounds the robots.txt fetch with an abort signal', async () => {
     // Runs before every crawl and outside the platform fetchers' deadline
     // budgets, so an unbounded request here hangs the nightly cron (#1199).
