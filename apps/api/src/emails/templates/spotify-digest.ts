@@ -45,7 +45,7 @@ import type {
 } from '../types.js';
 import { sanitizeInlineText } from './format.js';
 
-const MAX_FEATURED_SHOWS = 5;
+export const MAX_FEATURED_SHOWS = 5;
 const MAX_TASTE_PICKS = 2;
 
 // Copy from COPY.md (`dg.*`), copy-reviewed in emails PR 1a (zero-week subject
