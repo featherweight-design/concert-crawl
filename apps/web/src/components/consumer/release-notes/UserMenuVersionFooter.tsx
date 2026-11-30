@@ -1,40 +1,26 @@
-'use client';
-
-import { useRouter } from 'next/navigation';
-import { useFeatureFlag } from '@/lib/queries/use-feature-flags';
-import { CONSUMER_COPY } from '@/components/consumer/definitions/copy';
-
-const COPY = CONSUMER_COPY.releaseNotes;
-
 interface UserMenuVersionFooterProps {
   build: string;
   /**
    * Extra room at the right edge, px. The Settings page sets it so its last
-   * chevron clears the fixed "Tell us" tab that sits on that edge.
+   * row clears the fixed "Tell us" tab that sits on that edge.
    */
   endInset?: number;
 }
 
+/**
+ * The build, as a status line (B+ addendum 16, 03-footer). It is not a way
+ * into About any more: the account menu's About row is the one way in, so
+ * nothing here is focusable or pressable, and it shows whatever the
+ * release-notes flag reads (flag-off-m).
+ */
 export function UserMenuVersionFooter({
   build,
   endInset = 0,
 }: UserMenuVersionFooterProps) {
-  const router = useRouter();
-  const { enabled: releaseNotesEnabled } = useFeatureFlag('release-notes');
-
-  // Below every hook, so a late-landing flag read cannot change the hook
-  // count. The footer's only action is a push to /about, which the same
-  // flag 404s.
-  if (!releaseNotesEnabled) return null;
-
   return (
-    <button
-      type="button"
-      onClick={() => void router.push('/about')}
-      aria-label={COPY.versionFooter.ariaLabel}
+    <div
+      data-testid="version-footer"
       style={{
-        all: 'unset',
-        cursor: 'pointer',
         width: '100%',
         padding: `10px ${14 + endInset}px 10px 14px`,
         borderTop: '1px solid var(--border)',
@@ -46,6 +32,7 @@ export function UserMenuVersionFooter({
       }}
     >
       <span
+        aria-hidden
         style={{
           width: 5,
           height: 5,
@@ -68,32 +55,6 @@ export function UserMenuVersionFooter({
       >
         {build}
       </span>
-      <span style={{ flex: 1 }} />
-      <span
-        style={{
-          fontFamily: 'var(--font-mono)',
-          fontSize: 9,
-          fontWeight: 700,
-          color: 'var(--fg-subtle)',
-          letterSpacing: '0.14em',
-          textTransform: 'uppercase',
-          whiteSpace: 'nowrap',
-          display: 'inline-flex',
-          alignItems: 'center',
-          gap: 6,
-        }}
-      >
-        {COPY.versionFooter.label}
-        <svg width="9" height="9" viewBox="0 0 12 12" fill="none" aria-hidden>
-          <path
-            d="M4 3l4 3-4 3"
-            stroke="currentColor"
-            strokeWidth="1.5"
-            strokeLinecap="round"
-            strokeLinejoin="round"
-          />
-        </svg>
-      </span>
-    </button>
+    </div>
   );
 }
