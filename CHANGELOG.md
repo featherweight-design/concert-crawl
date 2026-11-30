@@ -1,3 +1,10 @@
+# [1.589.0](https://github.com/featherweight-design/concert-crawl/compare/v1.588.0...v1.589.0) (2026-11-30)
+
+
+### Features
+
+* **admin:** Health phone sheets and mid-width reflow (G12, G14) ([c0f0c4e](https://github.com/featherweight-design/concert-crawl/commit/c0f0c4ec5e5d60bcb37971ce5932fd77a9782cd2))
+
 # [1.588.0](https://github.com/featherweight-design/concert-crawl/compare/v1.587.0...v1.588.0) (2026-11-30)
 
 
