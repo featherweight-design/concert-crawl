@@ -70,7 +70,6 @@ import {
   RETURN_PATH_COOKIE_NAME,
   signInviteCookie,
 } from '@/lib/invite-cookie';
-import { PENDING_TIER_PARAM } from '@/lib/auth/intent';
 
 const SECRET = 'test-secret-32-bytes-minimum-len';
 const CODE = 'BETA-AB12-CD34';
@@ -123,11 +122,8 @@ const completePage = async (
  * destination riding along for its finish CTA to spend. Built here rather than
  * written out per case so the encoding is asserted in one place.
  */
-const tourTo = (destination: string, tier?: string): string => {
-  const query = new URLSearchParams({ return: destination });
-  if (tier) query.set(PENDING_TIER_PARAM, tier);
-  return `/onboarding?${query.toString()}`;
-};
+const tourTo = (destination: string): string =>
+  `/onboarding?${new URLSearchParams({ return: destination }).toString()}`;
 
 /** Both entry points redirect, which throws. */
 const runToRedirect = async (work: () => Promise<unknown>): Promise<string> => {
@@ -331,28 +327,11 @@ describe('the beta funnel carries a crew link across Clerk', () => {
     expect(landing).toBe(tourTo('/onboardingxyz'));
   });
 
-  it('carries a chosen tier on to the destination (#1284)', async () => {
-    const landing = await completePage({ return: '/e/abc', tier: 'premium' });
-    expect(landing).toBe(tourTo('/e/abc', 'premium'));
-  });
-
-  it('carries the tier onto a cookie destination too (#1284)', async () => {
-    // The two halves are independent: an invite arrival can have picked a tier
-    // on the way in just as a launched signup can.
-    cookieStore.set(
-      RETURN_PATH_COOKIE_NAME,
-      signInviteCookie(CREW_LINK, SECRET),
-    );
-
-    const landing = await completePage({ tier: 'founder' });
-    expect(landing).toBe(tourTo(CREW_LINK, 'founder'));
-  });
-
-  it.each(['platinum', '', 'free '])(
-    'drops the unrecognised tier %s rather than forwarding it (#1284)',
+  it.each(['premium', 'founder', 'platinum'])(
+    'drops a stored ?tier=%s link rather than forwarding it',
     async (tier) => {
-      // It lands in a `Location` header, so an unknown value is dropped at the
-      // boundary rather than passed along for someone else to validate.
+      // The tier picker is retired (the app is free), so nothing reads the
+      // param; it must not ride into the `Location` header either.
       const landing = await completePage({ return: '/e/abc', tier });
       expect(landing).toBe(tourTo('/e/abc'));
     },

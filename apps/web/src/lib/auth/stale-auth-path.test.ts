@@ -15,11 +15,11 @@ describe('redirectToAuthRoot', () => {
     expect(() =>
       redirectToAuthRoot('/sign-up', {
         redirect_url: '/events/1',
-        tier: 'premium',
+        tab: 'prices',
         multi: ['a', 'b'],
       }),
     ).toThrow(
-      'NEXT_REDIRECT:/sign-up?redirect_url=%2Fevents%2F1&tier=premium&multi=a&multi=b',
+      'NEXT_REDIRECT:/sign-up?redirect_url=%2Fevents%2F1&tab=prices&multi=a&multi=b',
     );
   });
 

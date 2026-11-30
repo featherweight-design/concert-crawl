@@ -1149,14 +1149,14 @@ describe('proxy — the invite-code screen after launch', () => {
     );
   });
 
-  it('keeps a chosen tier and leaves the invite code behind', async () => {
+  it('keeps the rest of the query and leaves the invite code behind', async () => {
     const { middlewareHandler } = await import('./proxy');
     const result = await middlewareHandler(
       makeAuth(null),
-      makeReq('/auth/code?code=BETA-AB12-CD34&change=1&tier=premium'),
+      makeReq('/auth/code?code=BETA-AB12-CD34&change=1&tab=prices'),
     );
     expect(redirectLocation(result)).toBe(
-      'http://localhost/sign-up?tier=premium',
+      'http://localhost/sign-up?tab=prices',
     );
   });
 

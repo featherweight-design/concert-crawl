@@ -6,15 +6,12 @@ describe('completeTarget', () => {
     [{}, '/auth/complete'],
     [{ redirect_url: '/e/abc' }, '/auth/complete?return=%2Fe%2Fabc'],
     [{ redirect_url: 'https://evil.test/x' }, '/auth/complete'],
+    // A stored `?tier=` link from before the app went free is not forwarded.
     [
       { redirect_url: '/e/abc', tier: 'premium' },
-      '/auth/complete?return=%2Fe%2Fabc&tier=premium',
-    ],
-    [{ tier: 'supporter' }, '/auth/complete?tier=supporter'],
-    [
-      { redirect_url: '/e/abc', tier: 'platinum' },
       '/auth/complete?return=%2Fe%2Fabc',
     ],
+    [{ tier: 'supporter' }, '/auth/complete'],
   ])('turns %j into %s', (params, expected) => {
     expect(completeTarget(params)).toBe(expected);
   });

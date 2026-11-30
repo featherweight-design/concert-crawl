@@ -35,8 +35,8 @@ const dropPickMirrors = () => {
 export type SkipMode =
   /**
    * `href` on every kind, because skipping and finishing land in the same
-   * place. A hardcoded default here dropped the pending tier for anyone who
-   * left the tour early (#1284).
+   * place. A hardcoded default here dropped the destination for anyone who
+   * left the tour early.
    */
   | { kind: 'default'; href: string }
   | { kind: 'mid-intent'; destinationLabel: string; href: string }

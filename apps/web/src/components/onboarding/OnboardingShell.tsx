@@ -35,11 +35,7 @@ import {
   STEP_INDEX_KEY,
   type PickArtist,
 } from '@/components/consumer/artist-picker';
-import {
-  appendPendingTier,
-  buildReturnUrl,
-  sanitizeReturnPath,
-} from '@/lib/auth/intent';
+import { buildReturnUrl, sanitizeReturnPath } from '@/lib/auth/intent';
 
 const nav = ONBOARDING_COPY.nav;
 const pickCopy = ONBOARDING_COPY.pickArtists;
@@ -187,8 +183,6 @@ export interface OnboardingShellProps {
   destinationLabel?: string | null | undefined;
   /** `menu` when opened from the account menu, so the rail reads "Close". */
   entry?: 'default' | 'menu' | undefined;
-  /** Tier chosen before sign-up, handed on to the destination (#1284). */
-  pendingTier?: string | null | undefined;
   /** Genre bucket labels, SSR-fetched. Empty is survivable: the step says so. */
   genres?: string[] | undefined;
 }
@@ -198,7 +192,6 @@ export function OnboardingShell({
   returnPath = null,
   destinationLabel = null,
   entry = 'default',
-  pendingTier = null,
   genres = [],
 }: OnboardingShellProps = {}) {
   const [index, setIndex] = useState(0);
@@ -214,23 +207,19 @@ export function OnboardingShell({
   const destination = sanitizeReturnPath(returnPath);
   const hasPendingReturn = !!intent && !!destinationLabel;
   const finishLabel = hasPendingReturn ? destinationLabel : null;
-  // The tour is a stop on the way, not the destination, so a tier picked before
-  // sign-up has to survive it — otherwise the picker never reopens (#1284).
-  // No intent to replay still leaves somewhere to be: `/auth/complete` hands
-  // the tour a plain `?return=` for every new account, so falling back to the
-  // default here would drop the destination of anyone who signed up on their
-  // way to a specific show. `destination` IS the default when there is no
-  // return path to sanitize.
-  const finishHref = appendPendingTier(
-    hasPendingReturn
-      ? buildReturnUrl({
-          returnPath: destination,
-          intent,
-          label: destinationLabel,
-        })
-      : destination,
-    pendingTier,
-  );
+  // The tour is a stop on the way, not the destination. No intent to replay
+  // still leaves somewhere to be: `/auth/complete` hands the tour a plain
+  // `?return=` for every new account, so falling back to the default here
+  // would drop the destination of anyone who signed up on their way to a
+  // specific show. `destination` IS the default when there is no return path
+  // to sanitize.
+  const finishHref = hasPendingReturn
+    ? buildReturnUrl({
+        returnPath: destination,
+        intent,
+        label: destinationLabel,
+      })
+    : destination;
   // Mid-intent needs both halves: a label with no intent has nothing to replay,
   // and an intent with no label cannot be named in the copy. Skipping goes to
   // the same URL as finishing — leaving early is a choice about the tour, not an

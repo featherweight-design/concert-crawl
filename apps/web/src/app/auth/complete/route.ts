@@ -6,13 +6,7 @@ import {
   INVITE_COOKIE_PATH,
   RETURN_PATH_COOKIE_NAME,
 } from '@/lib/invite-cookie';
-import {
-  appendPendingTier,
-  DEFAULT_RETURN_PATH,
-  PENDING_TIER_PARAM,
-  sanitizeReturnPath,
-} from '@/lib/auth/intent';
-import { decodePendingTier } from '@/lib/auth/pending-tier';
+import { DEFAULT_RETURN_PATH, sanitizeReturnPath } from '@/lib/auth/intent';
 import { reportSignupServerTiming } from '@/lib/auth/signup-timing-server';
 
 /**
@@ -117,11 +111,6 @@ export async function GET(request: NextRequest): Promise<NextResponse> {
   const params = request.nextUrl.searchParams;
   const rawReturn = params.get('return');
 
-  // A tier chosen before signing up rides on to the destination, where the
-  // picker reopens on it (#1284). Validated against the tier keys rather than
-  // forwarded blind: it lands in a `Location` header.
-  const rawTier = params.get(PENDING_TIER_PARAM);
-
   // Every visitor reaching this route has just CREATED an account — Clerk's
   // `SignUp` is the only thing that routes here — so this is the one place that
   // can send a new user into the tour without a "have they seen it" flag.
@@ -140,9 +129,7 @@ export async function GET(request: NextRequest): Promise<NextResponse> {
     ? destination
     : `/onboarding?${new URLSearchParams({ return: destination }).toString()}`;
 
-  const response = redirectTo(
-    appendPendingTier(landing, decodePendingTier(rawTier)),
-  );
+  const response = redirectTo(landing);
   // Same path the code action set them on, or the browser keeps the original.
   if (clearInvite) {
     response.cookies.delete({
