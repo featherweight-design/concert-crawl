@@ -39,6 +39,8 @@ export interface PassportShare {
 export const usePassportShare = (
   imageUrl: string | null,
   capabilities?: ShareCapabilities,
+  /** The image's alt text, sent as the text line where a share target takes one. */
+  text?: string,
 ): PassportShare => {
   const [failed, setFailed] = useState(false);
   const [file, setFile] = useState<File | null>(null);
@@ -120,13 +122,17 @@ export const usePassportShare = (
     // reason.
     try {
       caps
-        .share({ title: COPY.pageTitle, files: [file] })
+        .share({
+          title: COPY.pageTitle,
+          ...(text !== undefined && { text }),
+          files: [file],
+        })
         .then(() => track('passport_shared', { destination: 'system' }))
         .catch(onShareError);
     } catch (err) {
       onShareError(err);
     }
-  }, [caps, file]);
+  }, [caps, file, text]);
 
   return {
     file,

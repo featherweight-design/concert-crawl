@@ -33,7 +33,13 @@ const serveFontsFromDisk = (): void => {
 
 // Only the fields the route reads. Annotating as UserProfileResponse would
 // force thirty irrelevant nulls without testing anything more.
-const profile = { id: 'user_a', handle: '@huey', theme: 'jade' };
+const profile = {
+  id: 'user_a',
+  handle: '@huey',
+  theme: 'jade',
+  avatarColor: 'signal',
+  photoUrl: null,
+};
 
 const historyShow = (index: number) => ({
   eventId: `event-${index}`,
@@ -162,6 +168,8 @@ describe('GET /passport/[ratio]', () => {
         id: 'user_a',
         handle: null,
         theme: 'electric',
+        avatarColor: null,
+        photoUrl: null,
       });
 
       const response = await call('http://localhost/passport/square', 'square');

@@ -1,4 +1,5 @@
 import { useId } from 'react';
+import { arcFontFraction, fitArtistName } from '@/lib/passport/arc';
 import type { HistoryShow } from '@concert-crawl/types';
 import { CONSUMER_COPY } from '@/components/consumer/definitions/copy';
 import { IdentityArt } from '@/components/consumer/identity-art/IdentityArt';
@@ -35,18 +36,8 @@ const GLYPH_STROKE = 1.7;
 const DATE_Y = 104.16;
 const STAMP_OPACITY = 0.95;
 const GLOW_BLUR = 8;
-/** Past this, an artist name no longer fits the top arc (9.3 mono at 1.5 tracking). */
-const MAX_ARTIST_CHARS = 18;
-
 const topArc = (radius: number): string =>
   `M ${CENTRE - radius} ${CENTRE} A ${radius} ${radius} 0 0 1 ${CENTRE + radius} ${CENTRE}`;
-
-const fitArtist = (artist: string): string => {
-  const upper = artist.toUpperCase();
-  return upper.length > MAX_ARTIST_CHARS
-    ? `${upper.slice(0, MAX_ARTIST_CHARS - 1).trimEnd()}…`
-    : upper;
-};
 
 /**
  * The booklet's hand-stamped tilts, by slot (addendum 2 item 3, Hugh
@@ -81,6 +72,7 @@ export function BookletStamp({ show, size, tilt = 0 }: BookletStampProps) {
   const glyphKey = venueGlyphKey(show.venueSlug);
   const date = stampDateParts(show.date);
   const topId = `bs${uid}t`;
+  const artistName = fitArtistName(show.artist);
   const scale = size / VIEWBOX;
 
   return (
@@ -159,12 +151,12 @@ export function BookletStamp({ show, size, tilt = 0 }: BookletStampProps) {
           data-booklet-artist=""
           fill="var(--stamp-text-ink)"
           fontFamily="var(--font-mono)"
-          fontSize={9.3}
+          fontSize={arcFontFraction(artistName.length) * VIEWBOX}
           fontWeight={700}
           letterSpacing={1.5}
         >
           <textPath href={`#${topId}`} startOffset="50%" textAnchor="middle">
-            {fitArtist(show.artist)}
+            {artistName}
           </textPath>
         </text>
         {glyphKey !== null && (
