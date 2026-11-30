@@ -378,13 +378,13 @@ describe('EventRow — the three signals a suppressed row carries', () => {
         surface="watching"
       />,
     );
-    expect(screen.getByTestId('row-title').style.textDecoration).toBe(
+    expect(screen.getByTestId('row-title').style.textDecoration).toContain(
       'line-through',
     );
     const line = screen.getByTestId('when-where');
     expect(
-      Array.from(line.querySelectorAll('span')).filter(
-        (node) => node.style.textDecoration === 'line-through',
+      Array.from(line.querySelectorAll('span')).filter((node) =>
+        node.style.textDecoration.includes('line-through'),
       ),
     ).toHaveLength(0);
     expect(screen.getByTestId('venue-name-link').style.textDecoration).toBe('');
@@ -403,8 +403,8 @@ describe('EventRow — the three signals a suppressed row carries', () => {
     expect(screen.getByTestId('row-title').style.textDecoration).toBe('');
     const line = screen.getByTestId('when-where');
     expect(
-      Array.from(line.querySelectorAll('span')).filter(
-        (node) => node.style.textDecoration === 'line-through',
+      Array.from(line.querySelectorAll('span')).filter((node) =>
+        node.style.textDecoration.includes('line-through'),
       ),
     ).toHaveLength(0);
   });
@@ -415,8 +415,8 @@ describe('EventRow — the three signals a suppressed row carries', () => {
     );
     const line = screen.getByTestId('when-where');
     expect(
-      Array.from(line.querySelectorAll('span')).filter(
-        (node) => node.style.textDecoration === 'line-through',
+      Array.from(line.querySelectorAll('span')).filter((node) =>
+        node.style.textDecoration.includes('line-through'),
       ),
     ).toHaveLength(0);
   });

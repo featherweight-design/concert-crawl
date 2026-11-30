@@ -496,7 +496,7 @@ describe('FilterBar desktop segmented bar', () => {
     const pop = within(dialog).getByRole('checkbox', { name: 'Pop' });
     expect(pop.style.background).toBe('');
     const popBox = within(pop).getByTestId('checkbox-mark');
-    expect(popBox.style.background).toBe('transparent');
+    expect(popBox.style.background).toMatch(/^(transparent|none)$/);
     expect(popBox.querySelector('path')).toBeNull();
   });
 

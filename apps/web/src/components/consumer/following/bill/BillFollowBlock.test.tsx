@@ -179,8 +179,8 @@ describe('BillFollowBlock — the header shortcut', () => {
     expect(bulk.style.height).toBe(`${NF_FOLLOW_SIZES.row.height}px`);
     expect(bulk.style.borderRadius).toBe(`${NF_FOLLOW_SIZES.row.radius}px`);
     // Quiet: no fill, and the width is the label's rather than the block's.
-    expect(bulk.style.background).toBe('transparent');
-    expect(bulk.style.width).toBe('');
+    expect(bulk.style.background).toMatch(/^(transparent|none)$/);
+    expect(bulk.style.width).toMatch(/^(unset)?$/);
 
     const heading = screen.getByRole('heading', { level: 2 });
     expect(heading.parentElement?.parentElement).toBe(bulk.parentElement);

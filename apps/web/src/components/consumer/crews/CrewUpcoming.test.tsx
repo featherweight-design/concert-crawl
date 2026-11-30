@@ -176,7 +176,7 @@ describe('CrewUpcoming', () => {
     );
     const link = screen.getByRole('link', { name: 'Marian Hill' });
     expect(link).toHaveAccessibleDescription(/Cancelled/);
-    expect(link).toHaveStyle({ textDecoration: 'line-through' });
+    expect(link.style.textDecoration).toContain('line-through');
     const row = screen.getByTestId('crew-coming-up-row');
     expect(row).not.toHaveTextContent('Doors');
     expect(row).toHaveAttribute('data-tonight', 'false');

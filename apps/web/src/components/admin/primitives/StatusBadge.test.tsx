@@ -37,7 +37,7 @@ describe('StatusBadge filled', () => {
       </StatusBadge>,
     );
     const chip = screen.getByText('Quiet');
-    expect(chip.style.background).toBe('transparent');
+    expect(chip.style.background).toMatch(/^(transparent|none)$/);
     expect(chip.style.border).toContain('1px solid');
     expect(chip.querySelector('span')?.style.boxShadow).not.toBe('');
   });

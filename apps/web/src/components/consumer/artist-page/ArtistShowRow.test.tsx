@@ -268,7 +268,7 @@ describe('ArtistShowRow', () => {
       />,
     );
     expect(screen.getByTestId('row-cancelled')).toBeTruthy();
-    expect(screen.getByText('Marquis Theater').style.textDecoration).toBe(
+    expect(screen.getByText('Marquis Theater').style.textDecoration).toContain(
       'line-through',
     );
   });

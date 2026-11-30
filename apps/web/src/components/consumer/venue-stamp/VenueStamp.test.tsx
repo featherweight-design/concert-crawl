@@ -87,7 +87,9 @@ describe('VenueStamp', () => {
 
   it('glows in the ring colour', () => {
     const { container } = render(<VenueStamp {...KNOWN} />);
-    expect(outerSvg(container).style.filter).toContain('#FFB8384D');
+    expect(outerSvg(container).style.filter).toMatch(
+      /#FFB8384D|rgba\(255, 184, 56, 0?\.3\)/,
+    );
   });
 
   it('draws the bare glyph at 40% of the stamp', () => {

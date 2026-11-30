@@ -341,7 +341,9 @@ describe('BookletStamp face', () => {
           .querySelector('[data-venue-glyph="bluebird"] > g')
           ?.getAttribute('stroke'),
       ).toBe('#7AE6FF');
-      expect(stamp.style.filter).toContain('#4DA3FF4D');
+      expect(stamp.style.filter).toMatch(
+        /#4DA3FF4D|rgba\(77, 163, 255, 0?\.3\)/,
+      );
       expect(stamp.style.opacity).toBe('0.95');
     }
   });

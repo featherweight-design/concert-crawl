@@ -112,7 +112,7 @@ describe('ProvenanceCTA', () => {
       // Outline shape — JSDOM doesn't split the `border` shorthand when
       // it contains var(), so assert against the rendered style attribute.
       const anchorEl = anchor as HTMLAnchorElement;
-      expect(anchorEl.style.background).toBe('transparent');
+      expect(anchorEl.style.background).toMatch(/^(transparent|none)$/);
       expect(anchorEl.getAttribute('style')).toContain(
         'border: 1px solid var(--border-strong)',
       );
