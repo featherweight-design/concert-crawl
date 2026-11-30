@@ -226,7 +226,9 @@ describe('FilterBar phone row', () => {
     );
     expect(rings).toHaveLength(2);
     for (const ring of rings) {
-      expect(ring.getAttribute('style')).toContain('2px var(--surface-2)');
+      expect(ring.getAttribute('style')).toContain(
+        'box-shadow: 0 0 0 2px var(--surface-2)',
+      );
       expect(ring).toHaveClass('rounded-[4px]');
     }
     // `browse-active-320` rings the tiles alone: the crew patch has none,

@@ -188,7 +188,7 @@ describe('EventTitleBlock', () => {
     );
     expect(
       screen.getByRole('heading', { level: 1 }).style.textDecoration,
-    ).toContain('line-through');
+    ).toMatch(/^line-through( [\d.]+px)?$/);
     rerender(
       <EventTitleBlock
         headliner="Wednesday"
