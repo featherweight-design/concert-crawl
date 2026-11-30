@@ -7,7 +7,7 @@
 import React from 'react';
 import { describe, it, expect, afterEach, beforeEach, vi } from 'vitest';
 import { render, screen, cleanup, act } from '@testing-library/react';
-import { markAboutSeen } from '@/lib/about-seen';
+import { hasSeenAbout, markAboutSeen } from '@/lib/about-seen';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import type * as NotificationsModule from '@/lib/notifications';
 import { AccountMenuProvider, UserMenu } from './UserMenu';
@@ -177,6 +177,26 @@ describe('About row', () => {
     signedIn = true;
     await openMenu();
     expect(aboutRow(ROWS.about).textContent).not.toContain(ROWS.newPill);
+  });
+
+  it('marks About seen on the press, so the pill is gone at once', async () => {
+    signedIn = true;
+    await openMenu();
+    await act(async () => {
+      aboutRow(ROWS.about).click();
+    });
+    expect(hasSeenAbout()).toBe(true);
+  });
+
+  it('is held while the flags load', async () => {
+    useFeatureFlag.mockImplementation(() => ({
+      isLoading: true,
+      enabled: true,
+    }));
+    signedIn = true;
+    await openMenu();
+    expect(screen.getByText(ROWS.howItWorks)).toBeTruthy();
+    expect(screen.queryByText(ROWS.about)).toBeNull();
   });
 
   it('reads the key again when the menu opens, so a visit made since clears the pill', async () => {

@@ -52,7 +52,7 @@ import {
   hasSeenFeedbackMenu,
   markFeedbackMenuSeen,
 } from '@/lib/feedback-menu-seen';
-import { hasSeenAbout } from '@/lib/about-seen';
+import { hasSeenAbout, markAboutSeen } from '@/lib/about-seen';
 import { useFeatureFlag } from '@/lib/queries/use-feature-flags';
 import { isPublicBrowseEnabled } from '@/lib/launch-mode';
 import { GetInCard } from './GetInCard';
@@ -476,6 +476,10 @@ export function AccountMenuProvider({
     },
     showFeedbackNew: !feedbackMenuSeen,
     showAboutNew: !aboutSeen,
+    onAbout: () => {
+      markAboutSeen();
+      setAboutSeen(true);
+    },
     onSendFeedback: () => {
       close();
       markFeedbackMenuSeen();
@@ -675,6 +679,8 @@ interface MenuBodyProps {
   showFeedbackNew: boolean;
   /** The About row's New pill, until this device first opens /about. */
   showAboutNew: boolean;
+  /** Marks About seen on the press, so the pill is gone at once. */
+  onAbout: () => void;
   liveSubmissionCount: number;
   avatarHandle: string | null;
   avatarColor: AvatarColor | null;
@@ -895,6 +901,7 @@ function MenuBody({
   onSendFeedback,
   showFeedbackNew,
   showAboutNew,
+  onAbout,
   liveSubmissionCount,
   avatarHandle,
   avatarColor,
@@ -904,7 +911,11 @@ function MenuBody({
   dragZone,
 }: MenuBodyProps) {
   // The About row shares the page's gate: the same flag 404s /about.
-  const { enabled: aboutEnabled } = useFeatureFlag('release-notes');
+  // Held while the flags load, so a flag-off build never flashes a row that
+  // leads to a 404.
+  const { enabled: flagOn, isLoading: flagLoading } =
+    useFeatureFlag('release-notes');
+  const aboutEnabled = flagOn && !flagLoading;
 
   if (!isSignedIn) {
     return (
@@ -926,6 +937,7 @@ function MenuBody({
             label={CONSUMER_COPY.userMenu.signedOut.about}
             href={CONSUMER_COPY.userMenu.signedOut.aboutHref}
             showNew={showAboutNew}
+            onClick={onAbout}
           />
         )}
         {/* When signed in these rows are dropped, and Settings ▸ Account
@@ -1062,6 +1074,7 @@ function MenuBody({
           label={CONSUMER_COPY.userMenu.rows.about}
           href={CONSUMER_COPY.userMenu.rows.aboutHref}
           showNew={showAboutNew}
+          onClick={onAbout}
         />
       )}
       <MenuRow
@@ -1121,7 +1134,7 @@ function MenuBody({
         }
       />
 
-      {/* Status footer: routes to the /about feature page */}
+      {/* Status footer: the build, not a link (B+ addendum 16) */}
       <UserMenuVersionFooter build={buildLabel} />
     </>
   );
@@ -1311,15 +1324,18 @@ function AboutRow({
   label,
   href,
   showNew,
+  onClick,
 }: {
   label: string;
   href: string;
   showNew: boolean;
+  onClick: () => void;
 }) {
   return (
     <MenuRow
       label={label}
       href={href}
+      onClick={onClick}
       leading={
         <RowTile tint="var(--accent)">
           <Sparkles {...TILE_ICON_PROPS} />
@@ -1460,7 +1476,12 @@ function MenuRow({
 
   if (href) {
     return (
-      <Link href={href} style={rowStyle} className={rowClass}>
+      <Link
+        href={href}
+        style={rowStyle}
+        className={rowClass}
+        {...(onClick ? { onClick } : {})}
+      >
         {inner}
       </Link>
     );

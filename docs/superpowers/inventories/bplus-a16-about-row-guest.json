@@ -1,0 +1,44 @@
+{
+  "feature": "B+ addendum 16: About in the guest account menu",
+  "note": "Board: design/design_handoff_bplus_redesign/addendum-16/02-signed-out. Signed out, fresh context, so the pill shows. Guests land on / (/events signs in first).",
+  "signedOut": true,
+  "widths": [
+    {
+      "label": "phone-320",
+      "width": 320,
+      "height": 568,
+      "touch": true
+    },
+    {
+      "label": "phone",
+      "width": 390,
+      "height": 844,
+      "touch": true
+    },
+    {
+      "label": "desktop",
+      "width": 1280,
+      "height": 900
+    }
+  ],
+  "rows": [
+    {
+      "id": "guest-menu-about-new",
+      "label": "Guest account menu: About row with New, between How it works and Terms; static footer",
+      "steps": [
+        {
+          "goto": "/",
+          "wait": "button[aria-label^=\"Account menu\"]:visible"
+        },
+        {
+          "click": "button[aria-label^=\"Account menu\"]:visible",
+          "settle": 300
+        },
+        {
+          "wait": "text=About Concert Crawl",
+          "settle": 300
+        }
+      ]
+    }
+  ]
+}

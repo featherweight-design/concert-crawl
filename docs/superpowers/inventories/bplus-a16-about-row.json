@@ -1,0 +1,66 @@
+{
+  "feature": "B+ addendum 16: About in the account menu, static version footer",
+  "note": "Boards: design/design_handoff_bplus_redesign/addendum-16 (01-signed-in, 03-footer). Fan audit user. menu-about-new runs first on a fresh context, so cc.about-seen is unset; menu-about-seen visits /about first, which marks it. The /about visit settles 5s so the dev server hydrates the page and MarkAboutSeen runs before the next navigation.",
+  "widths": [
+    {
+      "label": "phone-320",
+      "width": 320,
+      "height": 568,
+      "touch": true
+    },
+    {
+      "label": "phone",
+      "width": 390,
+      "height": 844,
+      "touch": true
+    },
+    {
+      "label": "desktop",
+      "width": 1280,
+      "height": 900
+    }
+  ],
+  "rows": [
+    {
+      "id": "menu-about-new",
+      "label": "Account menu: About row with New, between How it works and Settings; static footer",
+      "steps": [
+        {
+          "goto": "/events",
+          "wait": "button[aria-label^=\"Account menu\"]:not([aria-label*=\"sign up\"]):visible"
+        },
+        {
+          "click": "button[aria-label^=\"Account menu\"]:visible",
+          "settle": 300
+        },
+        {
+          "wait": "text=About Concert Crawl",
+          "settle": 300
+        }
+      ]
+    },
+    {
+      "id": "menu-about-seen",
+      "label": "Account menu after a visit to /about: no pill",
+      "steps": [
+        {
+          "goto": "/about",
+          "wait": "text=do here.",
+          "settle": 5000
+        },
+        {
+          "goto": "/events",
+          "wait": "button[aria-label^=\"Account menu\"]:not([aria-label*=\"sign up\"]):visible"
+        },
+        {
+          "click": "button[aria-label^=\"Account menu\"]:visible",
+          "settle": 300
+        },
+        {
+          "wait": "text=About Concert Crawl",
+          "settle": 300
+        }
+      ]
+    }
+  ]
+}

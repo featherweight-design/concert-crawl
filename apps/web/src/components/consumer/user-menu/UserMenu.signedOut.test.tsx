@@ -47,6 +47,11 @@ const setTheme = vi.fn((next: string) => {
   mockTheme = next;
 });
 
+// The About row's flag; no /v1/flags fetch from these tests.
+vi.mock('@/lib/queries/use-feature-flags', () => ({
+  useFeatureFlag: () => ({ isLoading: false, enabled: true }),
+}));
+
 vi.mock('@/theme', () => ({
   useTheme: () => ({ theme: mockTheme, setTheme }),
 }));
@@ -273,8 +278,8 @@ describe('account menu — signed out (#794)', () => {
     openDesktopMenu();
     expect(screen.queryByRole('dialog')).not.toBeNull();
 
-    // The version footer pushes to /about, which shares this layout, so the
-    // menu would otherwise stay open covering the destination page.
+    // The About row links to /about, which shares this layout, so the menu
+    // would otherwise stay open covering the destination page.
     mockPathname = '/about';
     act(() => {
       rerender(
