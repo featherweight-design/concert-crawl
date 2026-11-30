@@ -59,6 +59,7 @@ const PAYLOAD = {
   createdAt: '2026-09-30T18:00:00.000Z',
   lastSeenAt: '2026-11-10T09:00:00.000Z',
   eventUrl: 'https://larimer.example/shows/six-foot-blonde',
+  venueWebsiteUrl: 'https://larimer.example',
   sourceUrl: 'https://larimer.example/calendar',
   tourName: null,
   soldOutRecord: null,
@@ -103,6 +104,8 @@ describe('eventDetailFrom', () => {
       submittedPriceCount: 2,
       priceRetrievedAt: null,
       ticketUrl: null,
+      eventUrl: 'https://larimer.example/shows/six-foot-blonde',
+      venueWebsiteUrl: 'https://larimer.example',
       mySubmission: {
         id: 'sub-1',
         priceMin: '12.00',

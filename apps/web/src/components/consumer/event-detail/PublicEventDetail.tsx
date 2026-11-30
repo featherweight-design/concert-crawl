@@ -41,7 +41,7 @@ import {
   isEventPast,
 } from '@/components/consumer/definitions/lib';
 import { CONSUMER_COPY } from '@/components/consumer/definitions/copy';
-import { isSafeHttpUrl } from '@/lib/is-safe-http-url';
+import { resolveEventLinks } from '@/lib/event-link';
 import { ShareButton } from './ShareButton';
 import { EventAbout } from './EventAbout';
 import { PublicEventView } from './PublicEventView';
@@ -96,12 +96,11 @@ export const PublicEventDetail = ({
   // ticketUrl/eventUrl are crawler-derived and untrusted — filter the CTA
   // target to http(s) so a compromised venue page can't inject a
   // javascript:/data: href into the rendered link (#1152).
-  const safeTicketUrl = isSafeHttpUrl(event.ticketUrl) ? event.ticketUrl : null;
-  const safeEventUrl = isSafeHttpUrl(event.eventUrl) ? event.eventUrl : null;
-  const ctaHref =
-    safeTicketUrl ??
-    safeEventUrl ??
-    (isSafeHttpUrl(event.venue.websiteUrl) ? event.venue.websiteUrl : null);
+  const { ticketHref, ctaHref, hasDirectLink } = resolveEventLinks({
+    ticketUrl: event.ticketUrl,
+    eventUrl: event.eventUrl,
+    venueWebsiteUrl: event.venue.websiteUrl,
+  });
 
   // A poster link is often opened days after the gig, and a "Get tickets"
   // button pointing at a dead vendor page is the first thing a new visitor
@@ -180,15 +179,7 @@ export const PublicEventDetail = ({
               Watching action (B+ addendum 3). A No longer listed show gets the
               NLL card through it. Renders nothing for a live show. */}
           <div className="mb-5 empty:hidden">
-            <EventStatusCard
-              event={event}
-              readOnly
-              cancelledRefund={
-                !safeTicketUrl && event.priceStatus !== 'soldout' && ctaHref
-                  ? 'venue'
-                  : 'vendor'
-              }
-            />
+            <EventStatusCard event={event} readOnly />
           </div>
           {/* The board's order (bp-s-public_m, _d): what it costs, the way to
               buy it, then the account. Side by side from `sm` up, the account
@@ -210,10 +201,10 @@ export const PublicEventDetail = ({
                   <EventTicketCta
                     status={event.status}
                     delistedAt={event.delistedAt}
-                    ticketHref={safeTicketUrl}
+                    ticketHref={ticketHref}
                     soldOut={event.priceStatus === 'soldout'}
                     href={ctaHref}
-                    hasDirectLink={Boolean(safeTicketUrl || safeEventUrl)}
+                    hasDirectLink={hasDirectLink}
                   />
                 )}
 

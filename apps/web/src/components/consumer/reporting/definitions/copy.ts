@@ -212,12 +212,11 @@ export const REPORTING_COPY = {
     // 2026-11-12).
     confirmedByConcertCrawl: (timeAgo: string) =>
       `Confirmed by Concert Crawl · ${timeAgo}`,
-    // A cancelled card's second sentence names who handles the refund: the
-    // ticket vendor, or the venue when its website is the only link we have.
-    cancelledBody: {
-      vendor: "The show's off. Contact your ticket vendor for refund details.",
-      venue: "The show's off. Check with the venue about refunds.",
-    },
+    // A cancelled card always sends the fan to the ticket vendor: we never
+    // know who holds the money, so no link variant promises a refund (admin
+    // addendum 9, Hugh 2026-11-30).
+    cancelledBody:
+      "The show's off. Contact your ticket vendor for refund details.",
     // The other two cards' second sentences, as their boards draw them
     // (08-prices-and-status/more-st-ev_post_m, more-st-ev_sold_m).
     postponedBody:

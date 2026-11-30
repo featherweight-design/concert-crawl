@@ -46,6 +46,10 @@ export interface EventDetail {
   /** When the price pipeline last checked the ticket page (ISO). */
   priceRetrievedAt: string | null;
   ticketUrl: string | null;
+  /** The show's own page on the venue's site; `null` when it has none. */
+  eventUrl: string | null;
+  /** The venue's homepage (the fan button's last fallback); null if none. */
+  venueWebsiteUrl: string | null;
   /** The admin's own live price on the show, which Edit price opens. */
   mySubmission: MySubmission | null;
   /** `structured_data`, `llm` or `manual`; `null` when unknown. */
@@ -285,6 +289,11 @@ export const eventDetailFrom = (value: unknown): EventDetail | null => {
     submittedPriceCount: isCount(count) ? count : 0,
     priceRetrievedAt: isText(retrieved) ? retrieved : null,
     ticketUrl: isText(ticketUrl) ? ticketUrl : null,
+    eventUrl,
+    // Absent on an API older than this web build: no venue fallback.
+    venueWebsiteUrl: isText(value['venueWebsiteUrl'])
+      ? value['venueWebsiteUrl']
+      : null,
     mySubmission: mySubmissionOf(value['mySubmission']),
     extractionStrategy: value['extractionStrategy'],
     firstSeenAt: value['createdAt'],

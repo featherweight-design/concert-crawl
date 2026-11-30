@@ -30,6 +30,8 @@ const DETAIL: EventDetail = {
   submittedPriceCount: 0,
   priceRetrievedAt: null,
   ticketUrl: null,
+  eventUrl: null,
+  venueWebsiteUrl: null,
   mySubmission: null,
   extractionStrategy: 'structured_data',
   firstSeenAt: '2026-09-30T18:00:00.000Z',

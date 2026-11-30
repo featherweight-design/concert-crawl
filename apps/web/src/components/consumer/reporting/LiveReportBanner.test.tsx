@@ -25,11 +25,11 @@ describe('LiveReportBanner', () => {
       <LiveReportBanner
         status="cancelled"
         promotedAt={twoHoursAgo()}
-        body={copy.cancelledBody.venue}
+        body={copy.cancelledBody}
       />,
     );
 
-    expect(screen.getByText(copy.cancelledBody.venue)).toBeTruthy();
+    expect(screen.getByText(copy.cancelledBody)).toBeTruthy();
   });
 
   it('keeps the confirms on a sold-out report that carries a count', () => {

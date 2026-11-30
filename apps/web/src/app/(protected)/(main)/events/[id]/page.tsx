@@ -14,7 +14,7 @@ import { EventFirstTimerChip } from '@/components/consumer/venue-guide';
 import { apiClient } from '@/lib/api';
 import { publicCatalogGet } from '@/lib/catalog-cache';
 import { seedFollowedArtists } from '@/lib/following';
-import { isSafeHttpUrl } from '@/lib/is-safe-http-url';
+import { resolveEventLinks } from '@/lib/event-link';
 import {
   eventCanonicalPath,
   eventShareMetadata,
@@ -212,18 +212,17 @@ async function EventDetailPageInner({ params }: EventDetailPageProps) {
   // no row for. Empty for a legacy row with no slugs, which renders no block.
   const bill = billArtists(event, followedSlugSet(follows));
 
-  const safeTicketUrl = isSafeHttpUrl(event.ticketUrl) ? event.ticketUrl : null;
-  const safeEventUrl = isSafeHttpUrl(event.eventUrl) ? event.eventUrl : null;
-  const ctaHref =
-    safeTicketUrl ??
-    safeEventUrl ??
-    (isSafeHttpUrl(event.venue.websiteUrl) ? event.venue.websiteUrl : null);
+  const { ticketHref, ctaHref, hasDirectLink } = resolveEventLinks({
+    ticketUrl: event.ticketUrl,
+    eventUrl: event.eventUrl,
+    venueWebsiteUrl: event.venue.websiteUrl,
+  });
 
   // A cancelled or postponed show leads with its status card, straight under
   // the hero, and drops what only a live show needs: the commit block (Going,
   // and the watch strip with "Watch to track the price") and the price card.
   // Their boards (more-st-ev_canc, more-st-ev_post) draw neither: the card,
-  // then one CTA (refund info, or Watching for the new date).
+  // then one CTA (the vendor link, or Watching for the new date).
   // A past show keeps its price but links nowhere to buy (Hugh, 2026-11-22);
   // which past shows keep the CTA slot is showsPrimaryCta's call.
   const past = isEventPast(event.date, event.venue.timezone);
@@ -236,14 +235,6 @@ async function EventDetailPageInner({ params }: EventDetailPageProps) {
       event={event}
       reports={reports}
       currentUserId={userId ?? null}
-      // Same order as the cancelled CTA below (EventTicketCta): a ticket link
-      // is refund info from the vendor; sold out comes before the venue's
-      // page; only then does the venue's page take the CTA.
-      cancelledRefund={
-        !safeTicketUrl && event.priceStatus !== 'soldout' && ctaHref
-          ? 'venue'
-          : 'vendor'
-      }
     />
   );
 
@@ -255,8 +246,7 @@ async function EventDetailPageInner({ params }: EventDetailPageProps) {
   }) ? null : (
     <>
       {/* Primary CTA. Postponed swaps it for the Watch toggle (no date to
-        buy for yet); cancelled relabels the ticket link as refund info, since
-        the vendor handles refunds. Sold out → disabled button. ticketUrl or eventUrl → "Get Tickets ↗"
+        buy for yet); cancelled keeps the ticket link as the neutral vendor link. Sold out → disabled button. ticketUrl or eventUrl → "Get Tickets ↗"
         (eventUrl deep-links the venue's specific event page when there's
         no direct ticket link, #1152). Fallback → venue website. No URL →
         disabled "No tickets available". */}
@@ -272,10 +262,10 @@ async function EventDetailPageInner({ params }: EventDetailPageProps) {
           <EventTicketCta
             status={event.status}
             delistedAt={event.delistedAt}
-            ticketHref={safeTicketUrl}
+            ticketHref={ticketHref}
             soldOut={event.priceStatus === 'soldout'}
             href={ctaHref}
-            hasDirectLink={Boolean(safeTicketUrl || safeEventUrl)}
+            hasDirectLink={hasDirectLink}
           />
         )}
       </div>

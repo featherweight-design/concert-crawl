@@ -12,7 +12,7 @@ const venuePage = 'https://venue.example.com/events/show';
 afterEach(cleanup);
 
 describe('EventTicketCta', () => {
-  it('sends a cancelled show to the vendor for refund info, same link', () => {
+  it('sends a cancelled show to the vendor, same link', () => {
     render(
       <EventTicketCta
         status="cancelled"
@@ -22,12 +22,12 @@ describe('EventTicketCta', () => {
         hasDirectLink
       />,
     );
-    const link = screen.getByRole('link', { name: copy.refundInfo });
+    const link = screen.getByRole('link', { name: copy.visitTicketVendor });
     expect(link.getAttribute('href')).toBe(ticket);
     expect(screen.queryByText(copy.getTickets)).toBeNull();
   });
 
-  it('prefers refund info over sold out once the show is cancelled', () => {
+  it('prefers the vendor link over sold out once the show is cancelled', () => {
     render(
       <EventTicketCta
         status="cancelled"
@@ -37,7 +37,9 @@ describe('EventTicketCta', () => {
         hasDirectLink
       />,
     );
-    expect(screen.getByRole('link', { name: copy.refundInfo })).toBeTruthy();
+    expect(
+      screen.getByRole('link', { name: copy.visitTicketVendor }),
+    ).toBeTruthy();
   });
 
   it("never offers tickets on a cancelled show with only the venue's event page", () => {
@@ -50,7 +52,7 @@ describe('EventTicketCta', () => {
         hasDirectLink
       />,
     );
-    expect(screen.queryByText(copy.refundInfo)).toBeNull();
+    expect(screen.queryByText(copy.visitTicketVendor)).toBeNull();
     expect(screen.queryByText(copy.getTickets)).toBeNull();
     const link = screen.getByRole('link', { name: copy.visitVenueWebsite });
     // Outlined in the neutral border, never the filled primary: nothing to buy.
@@ -71,7 +73,7 @@ describe('EventTicketCta', () => {
     expect(screen.getByText(copy.noTicketsAvailable)).toBeTruthy();
   });
 
-  it('ignores the ticket URL for refunds on a live show', () => {
+  it('keeps the ordinary label on a live show', () => {
     render(
       <EventTicketCta
         status="upcoming"
@@ -82,11 +84,11 @@ describe('EventTicketCta', () => {
       />,
     );
     expect(screen.getByRole('link', { name: copy.getTickets })).toBeTruthy();
-    expect(screen.queryByText(copy.refundInfo)).toBeNull();
+    expect(screen.queryByText(copy.visitTicketVendor)).toBeNull();
   });
 
   // B+ A5: the stale sweep's cancellation is not a confirmed one, so the
-  // ticket link keeps its ordinary label rather than turning into refund info.
+  // ticket link keeps its ordinary label rather than turning into the vendor link.
   it('keeps the ordinary ticket label on a No longer listed show', () => {
     render(
       <EventTicketCta
@@ -99,7 +101,7 @@ describe('EventTicketCta', () => {
       />,
     );
     expect(screen.getByRole('link', { name: copy.getTickets })).toBeTruthy();
-    expect(screen.queryByText(copy.refundInfo)).toBeNull();
+    expect(screen.queryByText(copy.visitTicketVendor)).toBeNull();
   });
 });
 
@@ -118,7 +120,7 @@ describe('showsPrimaryCta', () => {
     ).toBe(false);
   });
 
-  it('keeps the refund link on a past cancelled show', () => {
+  it('keeps the vendor link on a past cancelled show', () => {
     expect(
       showsPrimaryCta({ past: true, status: 'cancelled', delistedAt: null }),
     ).toBe(true);
