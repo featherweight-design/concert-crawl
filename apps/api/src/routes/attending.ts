@@ -1,6 +1,7 @@
 // apps/api/src/routes/attending.ts
 import { Hono } from 'hono';
-import { clerkMiddleware, getAuth } from '@hono/clerk-auth';
+import { getAuth } from '@hono/clerk-auth';
+import { clerkAuth } from '../middleware/auth.js';
 import { and, eq, isNull } from 'drizzle-orm';
 import { z } from 'zod';
 import { db, userEvents, events, venues } from '@concert-crawl/db';
@@ -60,7 +61,7 @@ const readAttendingAt = async (
 // handler answers 401 for an anonymous caller.
 export const attendingRouter = new Hono();
 
-attendingRouter.use('*', clerkMiddleware());
+attendingRouter.use('*', clerkAuth);
 
 // PUT /v1/attending/:eventId — mark attendance. Idempotent: a second call
 // leaves the original timestamp alone, so History keeps the moment the user

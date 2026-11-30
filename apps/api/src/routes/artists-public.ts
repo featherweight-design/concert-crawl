@@ -1,5 +1,6 @@
 import { Hono } from 'hono';
-import { clerkMiddleware, getAuth } from '@hono/clerk-auth';
+import { getAuth } from '@hono/clerk-auth';
+import { clerkAuth } from '../middleware/auth.js';
 import { zValidator } from '@hono/zod-validator';
 import { z } from 'zod';
 import type { SpotifyCandidateSnapshot } from '@concert-crawl/db';
@@ -103,7 +104,7 @@ const UPCOMING_LIMIT = 50;
 //
 // Clerk is mounted so `getAuth(ctx)` can resolve a session when one is present.
 // It never rejects — anonymous readers get `following: null`.
-artistsPublicRouter.use('*', clerkMiddleware());
+artistsPublicRouter.use('*', clerkAuth);
 
 // Mirrors artistSlug() output (packages/types/src/artist-slug.ts). A param that
 // cannot be a slug is answered with the same 404 as a slug that simply doesn't

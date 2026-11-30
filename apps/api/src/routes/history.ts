@@ -28,12 +28,12 @@
 import { Hono } from 'hono';
 import { zValidator } from '@hono/zod-validator';
 import { z } from 'zod';
-import { clerkMiddleware, getAuth } from '@hono/clerk-auth';
+import { getAuth } from '@hono/clerk-auth';
 import { and, asc, eq, isNotNull, isNull, ne, or, sql } from 'drizzle-orm';
 import { db, artists, userEvents, events, venues } from '@concert-crawl/db';
 import type { HistoryShow, HistoryResponse } from '@concert-crawl/types';
 import { validationHook } from '../lib/validator.js';
-import { requireSignedIn } from '../middleware/auth.js';
+import { clerkAuth, requireSignedIn } from '../middleware/auth.js';
 import { loadPastShows } from '../lib/past-shows.js';
 import {
   displayHeadliner,
@@ -199,7 +199,7 @@ const loadAttendance = async (userId: string): Promise<Attendance> => {
 
 export const historyRouter = new Hono();
 
-historyRouter.use('*', clerkMiddleware());
+historyRouter.use('*', clerkAuth);
 
 historyRouter.get('/export.ics', async (ctx) => {
   const authInfo = getAuth(ctx);

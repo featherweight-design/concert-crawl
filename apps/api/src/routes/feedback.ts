@@ -1,6 +1,7 @@
 // apps/api/src/routes/feedback.ts
 import { Hono } from 'hono';
-import { clerkMiddleware, getAuth } from '@hono/clerk-auth';
+import { getAuth } from '@hono/clerk-auth';
+import { clerkAuth } from '../middleware/auth.js';
 import { z } from 'zod';
 import { db, feedback } from '@concert-crawl/db';
 import {
@@ -71,7 +72,7 @@ const storedMetadata = (metadata: FeedbackMetadata | undefined) => {
 
 export const feedbackRouter = new Hono();
 
-feedbackRouter.use('*', clerkMiddleware());
+feedbackRouter.use('*', clerkAuth);
 
 feedbackRouter.post(
   '/',
