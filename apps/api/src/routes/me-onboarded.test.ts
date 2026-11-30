@@ -6,6 +6,11 @@ const state = vi.hoisted(() => ({
   publicMetadata: {} as Record<string, unknown>,
   getUserFails: false,
   updateUserMetadata: vi.fn(),
+  rateLimit: { allowed: true, retryAfterMs: 0 },
+}));
+
+vi.mock('../lib/rate-limit.js', () => ({
+  checkRateLimit: () => Promise.resolve(state.rateLimit),
 }));
 
 vi.mock('@hono/clerk-auth', () => ({
@@ -42,6 +47,7 @@ beforeEach(() => {
   state.userId = 'user_1';
   state.publicMetadata = { role: 'user', plan: 'premium_gifted' };
   state.getUserFails = false;
+  state.rateLimit = { allowed: true, retryAfterMs: 0 };
   state.updateUserMetadata.mockReset().mockResolvedValue({});
 });
 
@@ -83,6 +89,14 @@ describe('POST /v1/me/onboarded', () => {
   it('rejects a body with fields: the server sets the time', async () => {
     const res = await post({ onboardedAt: '2020-01-01T00:00:00.000Z' });
     expect(res.status).toBe(400);
+    expect(state.updateUserMetadata).not.toHaveBeenCalled();
+  });
+
+  it('is 429 with Retry-After past the limit, before any Clerk call', async () => {
+    state.rateLimit = { allowed: false, retryAfterMs: 90_000 };
+    const res = await post();
+    expect(res.status).toBe(429);
+    expect(res.headers.get('Retry-After')).toBe('90');
     expect(state.updateUserMetadata).not.toHaveBeenCalled();
   });
 
