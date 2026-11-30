@@ -1572,12 +1572,18 @@ export const ADMIN_COPY = {
       tapToWrite: 'Tap to write',
       done: 'Done',
       failedBody: 'The guide starts blank if you’d rather write it yourself.',
+      // The pages were read and the model call is what failed, so a retry
+      // spends one more call (the page read is free).
+      failedReadBody:
+        'The pages were read; the draft itself didn’t come back. Try again spends one more call.',
       tryAgain: 'Try again',
       nothingTitle: 'Nothing to draft from',
       nothingBadge: 'Blank',
       nothingBody:
         'We found no FAQ, policy or accessibility page that robots.txt lets us read. The guide starts blank; every field is still editable here.',
       writeMyself: 'Write it myself',
+      pageReading: 'Reading…',
+      pageNext: 'Next',
       pageStatus: {
         read: 'Read',
         notFound: 'Not found',

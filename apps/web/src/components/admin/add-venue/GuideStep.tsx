@@ -20,7 +20,10 @@ import { GUIDE_CHIP_ORDER, GUIDE_FIELD_MAX_LENGTH } from '@concert-crawl/types';
 import { ADMIN_COPY } from '@/components/admin/definitions/copy';
 import { AdminButton, StatusBadge } from '@/components/admin/primitives';
 import { Card } from '@/components/admin/venues/source/source-parts';
-import type { GuideDrafts } from '@/lib/admin/guide-drafts-schema';
+import type {
+  GuideDrafts,
+  GuideDraftSource,
+} from '@/lib/admin/guide-drafts-schema';
 import {
   draftedHost,
   pathOf,
@@ -60,6 +63,8 @@ interface GuideStepProps {
   status: GuideStatus;
   /** A Redraft failed: the fields stay as they were. */
   redraftFailed: boolean;
+  /** The pages the draft call has got through (polled), or those it read before it failed. */
+  sources: GuideDraftSource[] | null;
   /** What the route last returned; null before the first draft or after a failure. */
   drafts: GuideDrafts | null;
   fields: GuideFields;
@@ -96,10 +101,61 @@ const Tag = ({ tag }: { tag: GuideTag }) => (
   </StatusBadge>
 );
 
+/**
+ * One line per page the read tries. While drafting the first page not yet
+ * tried reads "Reading…" and the rest "Next"; once the draft has failed every
+ * page shows how its read ended.
+ */
+const PageList = ({
+  sources,
+  drafting,
+  testId,
+}: {
+  sources: GuideDraftSource[];
+  drafting: boolean;
+  testId: string;
+}) => {
+  const current = drafting
+    ? sources.findIndex((source) => source.status === 'skipped')
+    : -1;
+  const wording = (source: GuideDraftSource, index: number): string => {
+    if (!drafting || source.status !== 'skipped') {
+      return COPY.pageStatus[source.status];
+    }
+    return index === current ? COPY.pageReading : COPY.pageNext;
+  };
+  return (
+    <ul
+      data-testid={testId}
+      style={{ listStyle: 'none', margin: 0, padding: 0 }}
+    >
+      {sources.map((source, index) => (
+        <li
+          key={source.url}
+          style={{
+            display: 'flex',
+            justifyContent: 'space-between',
+            gap: 12,
+            padding: '10px 0',
+            borderTop: '1px solid var(--border)',
+            fontSize: 13,
+          }}
+        >
+          <span style={{ color: 'var(--fg-muted)' }}>
+            {sourceLabel(source)}
+          </span>
+          <span>{wording(source, index)}</span>
+        </li>
+      ))}
+    </ul>
+  );
+};
+
 export const GuideStep = ({
   phone,
   status,
   redraftFailed,
+  sources,
   drafts,
   fields,
   opened,
@@ -165,6 +221,13 @@ export const GuideStep = ({
           testId="add-venue-guide-drafting"
         >
           <p style={lineStyle}>{COPY.draftingSub}</p>
+          {sources !== null && sources.length > 0 && (
+            <PageList
+              sources={sources}
+              drafting
+              testId="add-venue-guide-pages"
+            />
+          )}
         </Card>
         <Card
           title={COPY.cardTitle}
@@ -198,6 +261,8 @@ export const GuideStep = ({
   }
 
   if (status === 'failed' && !opened) {
+    const pagesRead =
+      sources?.some((source) => source.status === 'read') ?? false;
     return (
       <>
         <Heading phone={phone} sub={COPY.sub} />
@@ -213,8 +278,15 @@ export const GuideStep = ({
             </StatusBadge>
           </div>
           <p style={lineStyle} role="alert">
-            {COPY.failedBody}
+            {pagesRead ? COPY.failedReadBody : COPY.failedBody}
           </p>
+          {sources !== null && sources.length > 0 && (
+            <PageList
+              sources={sources}
+              drafting={false}
+              testId="add-venue-guide-failed-pages"
+            />
+          )}
           <Actions>
             <AdminButton variant="outline" onClick={() => onDraft(false)}>
               {COPY.tryAgain}

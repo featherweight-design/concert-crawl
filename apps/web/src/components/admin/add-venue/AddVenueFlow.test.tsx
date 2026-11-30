@@ -30,6 +30,7 @@ vi.mock('@/lib/actions/venues', () => ({
   readTestCrawl: () => mockReadTest(),
   goLiveVenue: (id: string) => mockGoLive(id),
   draftVenueGuide: () => mockDraftGuide(),
+  readGuideDraftProgress: () => mockReadProgress(),
   saveVenueGuide: (id: string, body: unknown) => mockSaveGuide(id, body),
   draftVenueGlyphs: () => mockDraftGlyphs(),
   saveVenueIcon: (id: string, payload: unknown) => mockSaveIcon(id, payload),
@@ -42,6 +43,7 @@ const mockTestCrawl = vi.fn();
 const mockReadTest = vi.fn();
 const mockGoLive = vi.fn();
 const mockDraftGuide = vi.fn();
+const mockReadProgress = vi.fn();
 const mockSaveGuide = vi.fn();
 
 const mockReplace = vi.fn();
@@ -88,6 +90,8 @@ beforeEach(() => {
   mockGoLive.mockReset();
   mockTestCrawl.mockResolvedValue({ ok: false, code: 'not_draft' });
   mockReadTest.mockResolvedValue(null);
+  mockReadProgress.mockReset();
+  mockReadProgress.mockResolvedValue(null);
 });
 afterEach(cleanup);
 
@@ -472,6 +476,34 @@ describe('AddVenueFlow', () => {
         screen.getByTestId<HTMLTextAreaElement>('add-venue-guide-field-parking')
           .value,
       ).toBe('Garage on 20th');
+    });
+
+    it('names the pages read when the draft call fails after them', async () => {
+      mockTestCrawl.mockResolvedValue({ ok: true, triggerId: 't-1' });
+      mockReadTest.mockResolvedValue({ status: 'done', testResult: FOUND });
+      mockDraftGuide.mockResolvedValue({
+        ok: false,
+        sources: [
+          { url: 'https://dazzledenver.com/faq', status: 'read' },
+          { url: 'https://dazzledenver.com/info', status: 'notFound' },
+        ],
+      });
+      resumeOnSource();
+      const next = screen.getByTestId('add-venue-continue');
+      await waitFor(() => expect(next.hasAttribute('disabled')).toBe(false), {
+        timeout: 5000,
+      });
+      fireEvent.click(next);
+      fireEvent.click(screen.getByTestId('add-venue-skip'));
+      await waitFor(() =>
+        expect(screen.getByTestId('add-venue-guide-failed')).toBeTruthy(),
+      );
+      expect(screen.getByRole('alert').textContent).toBe(
+        COPY.guide.failedReadBody,
+      );
+      expect(
+        screen.getByTestId('add-venue-guide-failed-pages').textContent,
+      ).toContain(COPY.guide.pageStatus.notFound);
     });
 
     it('Back from Review returns to Guide, then Icon, then Source', async () => {

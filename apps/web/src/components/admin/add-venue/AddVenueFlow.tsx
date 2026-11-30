@@ -19,11 +19,15 @@ import {
   createDraftVenue,
   draftVenueGuide,
   goLiveVenue,
+  readGuideDraftProgress,
   saveVenueGuide,
   saveVenueIcon,
   updateVenue,
 } from '@/lib/actions/venues';
-import type { GuideDrafts } from '@/lib/admin/guide-drafts-schema';
+import type {
+  GuideDrafts,
+  GuideDraftSource,
+} from '@/lib/admin/guide-drafts-schema';
 import { capacityTypeLabel } from '@/components/admin/venues/details/details-rules';
 import { AddVenueShell } from './AddVenueShell';
 import { AskVenueSheet } from './AskVenueSheet';
@@ -63,6 +67,9 @@ import {
 const COPY = ADMIN_COPY.addVenue;
 const VENUES_HREF = '/admin/venues';
 const SOURCE_STEP = 'source';
+
+/** How often the Guide card asks how far the page read has got. */
+const GUIDE_PROGRESS_POLL_MS = 2000;
 
 export interface AddVenueDraft {
   id: string;
@@ -110,6 +117,11 @@ export const AddVenueFlow = ({ draft }: { draft: AddVenueDraft | null }) => {
   const [guideOpened, setGuideOpened] = useState(false);
   const [guideStatus, setGuideStatus] = useState<GuideStatus>('idle');
   const [redraftFailed, setRedraftFailed] = useState(false);
+  // The pages the draft call has got through, polled while it runs and kept
+  // for the failed card; null until the API reports any.
+  const [guideSources, setGuideSources] = useState<GuideDraftSource[] | null>(
+    null,
+  );
   // True once a guide is on the server, so a cleared guide still sends its PUT.
   const [guideSaved, setGuideSaved] = useState(false);
   const guideDrafting = useRef(false);
@@ -300,9 +312,29 @@ export const AddVenueFlow = ({ draft }: { draft: AddVenueDraft | null }) => {
     guideDrafting.current = true;
     setGuideStatus('drafting');
     setRedraftFailed(false);
-    const outcome = await draftVenueGuide(venueId);
+    setGuideSources(null);
+    // The call is one long server action, so its pages are read from a
+    // progress record the API keeps under this id; a poll that fails or
+    // overlaps is skipped, never an error.
+    const runId = crypto.randomUUID();
+    let polling = false;
+    const poll = setInterval(() => {
+      if (polling) return;
+      polling = true;
+      void readGuideDraftProgress(venueId, runId)
+        .then((sources) => {
+          if (sources !== null) setGuideSources(sources);
+        })
+        .finally(() => {
+          polling = false;
+        });
+    }, GUIDE_PROGRESS_POLL_MS);
+    const outcome = await draftVenueGuide(venueId, runId).finally(() =>
+      clearInterval(poll),
+    );
     guideDrafting.current = false;
     if (!outcome.ok) {
+      if (outcome.sources !== undefined) setGuideSources(outcome.sources);
       setRedraftFailed(again);
       setGuideStatus(again ? 'ready' : 'failed');
       return;
@@ -441,6 +473,7 @@ export const AddVenueFlow = ({ draft }: { draft: AddVenueDraft | null }) => {
             phone={phone}
             status={guideStatus}
             redraftFailed={redraftFailed}
+            sources={guideSources}
             drafts={guideDrafts}
             fields={guideFields}
             opened={guideOpened}

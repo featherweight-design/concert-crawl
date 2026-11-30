@@ -160,6 +160,10 @@ export async function readGuidePages(
   // A Crawl-delay over the cap: the crawl skips this site, so do we.
   if (delayMs === null) return { attempts, pages };
 
+  // The list goes out before the first page, so the card can show every page
+  // waiting rather than nothing until the first one ends.
+  await onAttempt?.(attempts);
+
   for (const attempt of attempts) {
     try {
       const robots = await deadline.run('robots.txt', (_timeoutMs, budget) =>
