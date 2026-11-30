@@ -159,7 +159,7 @@ describe('Send feedback row', () => {
   it('carries the New pill until the first open', async () => {
     signedIn = true;
     await openMenu();
-    expect(sendFeedbackRow().textContent).toContain(ROWS.sendFeedbackNew);
+    expect(sendFeedbackRow().textContent).toContain(ROWS.newPill);
   });
 
   it('closes the menu and opens the feedback modal', async () => {
@@ -184,6 +184,6 @@ describe('Send feedback row', () => {
     cleanup();
 
     await openMenu();
-    expect(sendFeedbackRow().textContent).not.toContain(ROWS.sendFeedbackNew);
+    expect(sendFeedbackRow().textContent).not.toContain(ROWS.newPill);
   });
 });

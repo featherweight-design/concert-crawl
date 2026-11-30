@@ -16,6 +16,7 @@ import {
   Eye,
   QrCode,
   Reply,
+  Sparkles,
   Tag,
   Users,
 } from 'lucide-react';
@@ -51,6 +52,8 @@ import {
   hasSeenFeedbackMenu,
   markFeedbackMenuSeen,
 } from '@/lib/feedback-menu-seen';
+import { hasSeenAbout } from '@/lib/about-seen';
+import { useFeatureFlag } from '@/lib/queries/use-feature-flags';
 import { isPublicBrowseEnabled } from '@/lib/launch-mode';
 import { GetInCard } from './GetInCard';
 import { AccountMenuContext, useAccountMenu } from './account-menu-context';
@@ -209,6 +212,13 @@ export function AccountMenuProvider({
   useEffect(() => {
     setFeedbackMenuSeen(hasSeenFeedbackMenu());
   }, []);
+  // The About row's pill, the same way. The About page marks the key on
+  // mount, so it is read again whenever the menu opens and whenever the path
+  // changes: a visit to /about from anywhere clears it.
+  const [aboutSeen, setAboutSeen] = useState(true);
+  useEffect(() => {
+    setAboutSeen(hasSeenAbout());
+  }, [open, pathname]);
   const [liveSubmissionCount, setLiveSubmissionCount] = useState(0);
   const [avatarHandle, setAvatarHandle] = useState<string | null>(null);
   const [avatarColor, setAvatarColor] = useState<AvatarColor | null>(null);
@@ -301,7 +311,7 @@ export function AccountMenuProvider({
     [close, open, openFrom],
   );
 
-  // Rows that navigate within the same layout (the version footer's push to
+  // Rows that navigate within the same layout (the About row's link to
   // /about) would otherwise leave the menu open on top of the destination.
   // No focus restore: the trigger the menu came from may not exist on the new
   // page, and stealing focus back from a fresh page is worse than leaving it.
@@ -465,6 +475,7 @@ export function AccountMenuProvider({
       setShareOpen(true);
     },
     showFeedbackNew: !feedbackMenuSeen,
+    showAboutNew: !aboutSeen,
     onSendFeedback: () => {
       close();
       markFeedbackMenuSeen();
@@ -662,6 +673,8 @@ interface MenuBodyProps {
   onSendFeedback: () => void;
   /** The Send feedback row's New pill, until this device first opens it. */
   showFeedbackNew: boolean;
+  /** The About row's New pill, until this device first opens /about. */
+  showAboutNew: boolean;
   liveSubmissionCount: number;
   avatarHandle: string | null;
   avatarColor: AvatarColor | null;
@@ -881,6 +894,7 @@ function MenuBody({
   onShareApp,
   onSendFeedback,
   showFeedbackNew,
+  showAboutNew,
   liveSubmissionCount,
   avatarHandle,
   avatarColor,
@@ -889,6 +903,9 @@ function MenuBody({
   onOpenNotifications,
   dragZone,
 }: MenuBodyProps) {
+  // The About row shares the page's gate: the same flag 404s /about.
+  const { enabled: aboutEnabled } = useFeatureFlag('release-notes');
+
   if (!isSignedIn) {
     return (
       <>
@@ -904,6 +921,13 @@ function MenuBody({
           label={CONSUMER_COPY.userMenu.signedOut.howItWorks}
           href={CONSUMER_COPY.userMenu.signedOut.howItWorksHref}
         />
+        {aboutEnabled && (
+          <AboutRow
+            label={CONSUMER_COPY.userMenu.signedOut.about}
+            href={CONSUMER_COPY.userMenu.signedOut.aboutHref}
+            showNew={showAboutNew}
+          />
+        )}
         {/* When signed in these rows are dropped, and Settings ▸ Account
             carries the equivalent pair (LegalLinksCard). Both stay wired. */}
         <MenuRow
@@ -1033,6 +1057,13 @@ function MenuBody({
           </RowTile>
         }
       />
+      {aboutEnabled && (
+        <AboutRow
+          label={CONSUMER_COPY.userMenu.rows.about}
+          href={CONSUMER_COPY.userMenu.rows.aboutHref}
+          showNew={showAboutNew}
+        />
+      )}
       <MenuRow
         label={CONSUMER_COPY.userMenu.rows.settings}
         onClick={onSettings}
@@ -1266,8 +1297,36 @@ function NewPill() {
         flexShrink: 0,
       }}
     >
-      {CONSUMER_COPY.userMenu.rows.sendFeedbackNew}
+      {CONSUMER_COPY.userMenu.rows.newPill}
     </span>
+  );
+}
+
+/**
+ * B+ addendum 16: the one way into About, in App after How Concert Crawl
+ * works, signed in and out. Sparkles in accent, as the old What's new hand-off
+ * was, and the New pill until /about is first opened on this device.
+ */
+function AboutRow({
+  label,
+  href,
+  showNew,
+}: {
+  label: string;
+  href: string;
+  showNew: boolean;
+}) {
+  return (
+    <MenuRow
+      label={label}
+      href={href}
+      leading={
+        <RowTile tint="var(--accent)">
+          <Sparkles {...TILE_ICON_PROPS} />
+        </RowTile>
+      }
+      trailing={showNew ? <NewPill /> : undefined}
+    />
   );
 }
 

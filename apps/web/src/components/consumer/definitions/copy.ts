@@ -467,7 +467,7 @@ export const CONSUMER_COPY = {
   },
 
   // ── Release notes ───────────────────────────────────────────────
-  // Shown on the About page and in the account menu's version footer
+  // Shown on the About page
   releaseNotes: {
     // The feature page (B+ B21, more-r3-whatsnew): the big capabilities, one
     // card each. The cards' own words live in lib/definitions/about.ts.
@@ -507,11 +507,6 @@ export const CONSUMER_COPY = {
         },
       ],
     },
-
-    versionFooter: {
-      ariaLabel: 'About',
-      label: 'About',
-    },
   },
 
   // ── User menu ───────────────────────────────────────────────────
@@ -548,6 +543,9 @@ export const CONSUMER_COPY = {
       // taking it — so this row leads to the thing that produces one rather
       // than to a route that would bounce a guest off a sign-in wall.
       howItWorksHref: '/sign-up',
+      // The same row as signed in: About is public, so it goes straight there.
+      about: 'About Concert Crawl',
+      aboutHref: '/about',
       terms: 'Terms',
       termsHref: '/legal/terms',
       privacy: 'Privacy',
@@ -568,9 +566,13 @@ export const CONSUMER_COPY = {
       // here is visiting, not being funnelled through it.
       howItWorks: 'How Concert Crawl works',
       howItWorksHref: '/onboarding?entry=menu',
+      // B+ addendum 16: the one way into About.
+      about: 'About Concert Crawl',
+      aboutHref: '/about',
       settings: 'Settings',
       sendFeedback: 'Send feedback',
-      sendFeedbackNew: 'New',
+      // The pill on a row this device has not opened yet: Send feedback, About.
+      newPill: 'New',
       admin: 'Admin',
       signOut: 'Sign out',
       // The Share Concert Crawl sheet's row: last in You when signed in, first
