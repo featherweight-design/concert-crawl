@@ -180,8 +180,15 @@ const readDuplicates = async (
   getToken: GetToken,
   params: DuplicateParams,
   signal?: AbortSignal,
+  manualOnly = false,
 ): Promise<DuplicateNight> => {
-  const query = new URLSearchParams({ ...params });
+  // The warning's call is capped at three rows. The timeout recovery needs
+  // the night's whole manual list, or an older twin outside the top three
+  // reads as the new show.
+  const query = new URLSearchParams({
+    ...params,
+    ...(manualOnly && { manualOnly: '1' }),
+  });
   const data = await read(
     send(getToken, `/v1/admin/events/duplicate?${query.toString()}`, {
       signal,
@@ -252,6 +259,7 @@ export const addShowApi = (getToken: GetToken) => ({
       getToken,
       paramsOf(body),
       signal,
+      true,
     );
     return new Set(rows.filter((row) => row.manual).map((row) => row.id));
   },
@@ -306,7 +314,7 @@ export const addShowApi = (getToken: GetToken) => ({
    * After a `timeout` from `create`, the show that POST may have saved: the
    * id of the one NEW show added by hand at that venue that night (not in
    * `before`, from `manualIdsBefore`) with exactly this title and show time,
-   * read through the duplicate warning's call. The read carries no headliner,
+   * read through the duplicate call's manual-only list. The read carries no headliner,
    * so title and time are the match. Null when there is none or several:
    * Save failed with a retry, and the retry's 409 opens a show that did
    * land. Throws when the read itself fails, for Save failed.
@@ -320,6 +328,7 @@ export const addShowApi = (getToken: GetToken) => ({
       getToken,
       paramsOf(body),
       signal,
+      true,
     );
     const exact = rows.filter(
       (row) =>

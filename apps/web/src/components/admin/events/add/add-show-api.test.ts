@@ -234,6 +234,15 @@ describe('addShowApi.findCreated', () => {
     await expect(api.findCreated(openMic, before)).resolves.toBe('new');
   });
 
+  it('asks for the whole manual list, not the capped warning', async () => {
+    duplicates([row({ id: 'e1' })]);
+    await api.manualIdsBefore(body);
+    await api.findCreated(body, none);
+    for (const call of adminFetch.mock.calls)
+      expect(String(call[0])).toContain('&manualOnly=1');
+    expect(adminFetch).toHaveBeenCalledTimes(2);
+  });
+
   it('records only manual shows as the before set', async () => {
     duplicates([row({ id: 'e1' }), row({ id: 'c1', manual: false })]);
     expect([...(await api.manualIdsBefore(body))]).toEqual(['e1']);
