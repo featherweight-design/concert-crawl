@@ -192,7 +192,7 @@ export async function sendTransactionalEmail<
         .values({ templateKey, userId, dedupeKey, status: 'suppressed' })
         .onConflictDoUpdate({
           target: [emailSendLog.templateKey, emailSendLog.dedupeKey],
-          set: { status: 'suppressed' },
+          set: { status: 'suppressed', errorReason: null },
           setWhere: sql`${emailSendLog.status} = 'failed'`,
         });
       apiLogger.info(
@@ -292,8 +292,10 @@ export async function sendTransactionalEmail<
       return 'failed';
     }
 
-    // Resend accepted it: the day's claim is spent, whatever the log says.
+    // Resend accepted it: the day's claim is spent, whatever the log says,
+    // and a throw from here on is not a send failure to explain.
     unspent = null;
+    claimedId = null;
     await db
       .update(emailSendLog)
       .set({ status: 'sent', resendId: response.data?.id ?? null })
@@ -326,7 +328,8 @@ export function resendFailureReason(error: {
   name: string;
   statusCode: number | null;
 }): string {
-  if (error.statusCode === null) return `Resend refused (${error.name})`;
+  if (typeof error.statusCode !== 'number')
+    return `Resend refused (${error.name})`;
   return `Resend said ${error.statusCode} (${error.name})`;
 }
 

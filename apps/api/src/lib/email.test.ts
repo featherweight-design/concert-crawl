@@ -359,7 +359,8 @@ describe('sendTransactionalEmail', () => {
     // A pre-existing 'failed' claim flips to 'suppressed' on conflict.
     expect(mockInsertOnConflictDoUpdate).toHaveBeenCalledOnce();
     expect(mockInsertOnConflictDoUpdate.mock.calls[0]![0]).toMatchObject({
-      set: { status: 'suppressed' },
+      // And drops the old claim's failure reason: a suppressed row has none.
+      set: { status: 'suppressed', errorReason: null },
     });
     expect(mockSend).not.toHaveBeenCalled();
   });
@@ -493,6 +494,17 @@ describe('sendTransactionalEmail', () => {
       expect(mockUpdateSet.mock.calls).toEqual([[{ errorReason: reason }]]);
     },
   );
+
+  it('writes no failure reason when the sent flip throws after Resend accepted', async () => {
+    mockUpdateWhere.mockRejectedValueOnce(new Error('db down'));
+
+    await expect(sendTransactionalEmail(sendParams)).resolves.toBe('failed');
+    expect(mockSend).toHaveBeenCalledOnce();
+    // Delivered, so the only write is the sent flip that failed.
+    expect(mockUpdateSet.mock.calls).toEqual([
+      [{ status: 'sent', resendId: 're_email_1' }],
+    ]);
+  });
 
   it('still says failed when recording the reason itself fails', async () => {
     mockSend.mockRejectedValueOnce(new Error('network down'));
