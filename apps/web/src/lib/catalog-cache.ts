@@ -15,7 +15,7 @@
 // relative to "today" never crosses midnight). A long ceiling and the `catalog`
 // tag (POST /api/revalidate, called after a crawl) are the backstop.
 import { cache } from 'react';
-import { anonymousRequest } from './api';
+import { anonymousRequest, catalogReadKeyHeaders } from './api';
 import { DENVER_TIME_ZONE } from './time';
 
 /** The longest an entry lives if its stamp is somehow never moved. Venues and
@@ -64,6 +64,9 @@ const readGeneration = cache(async (): Promise<string> => {
         revalidate: GENERATION_REVALIDATE_SECONDS,
         tags: [CATALOG_TAG],
       },
+      // The stamp read leaves from this server's addresses like every cached
+      // catalog read, so it carries the same key past the per-IP limit.
+      headers: catalogReadKeyHeaders(),
       signal: AbortSignal.timeout(GENERATION_TIMEOUT_MS),
     });
     if (!res.ok) return FALLBACK_GENERATION;

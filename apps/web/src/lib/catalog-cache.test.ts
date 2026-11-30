@@ -75,6 +75,16 @@ describe('catalog cache', () => {
     );
   });
 
+  it('carries the catalog-read key on the generation stamp read too', async () => {
+    await publicCatalogGet<string[]>('/v1/venues');
+    const stamp = calls.find((call) =>
+      call.url.endsWith('/v1/catalog/generation'),
+    );
+    expect(headersOf(stamp as Call)['x-catalog-read-key']).toBe(
+      'secret-service-key',
+    );
+  });
+
   it('sends no catalog-read key when the secret is unset', async () => {
     delete process.env['INTERNAL_API_SECRET'];
     await publicCatalogGet<string[]>('/v1/venues');
