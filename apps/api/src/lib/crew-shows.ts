@@ -261,8 +261,8 @@ export const loadUpcomingCounts = async (
     .from(crewMembers)
     .innerJoin(userEvents, eq(userEvents.userId, crewMembers.userId))
     .innerJoin(events, eq(userEvents.eventId, events.id))
-    // The count must agree with the list it opens onto, which drops a show at
-    // a venue that is not active.
+    // Same venue rule as the list it opens onto: a show at a venue that is not
+    // active is not counted.
     .innerJoin(venues, eq(events.venueId, venues.id))
     .where(
       and(
