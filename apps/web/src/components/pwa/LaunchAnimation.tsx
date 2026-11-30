@@ -158,7 +158,7 @@ export function LaunchAnimation() {
           position: 'absolute',
           left: 0,
           right: 0,
-          top: 'calc(50% + var(--ll-box-half) + 24px)',
+          top: 'var(--ll-word-y)',
           display: 'flex',
           flexDirection: 'column',
           alignItems: 'center',

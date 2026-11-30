@@ -85,6 +85,18 @@ export default async function ({ goto, page, check }) {
       JSON.stringify(grown.mark),
     );
 
+    const wordBelow = await page.evaluate(() => {
+      const word = document.querySelector('.ll-word');
+      return word ? word.getBoundingClientRect().top : null;
+    });
+    check(
+      // Under 600 the phone's own placement is untouched, so not measured.
+      win.w < 600 ||
+        (wordBelow !== null && wordBelow >= grown.mark.y + grown.mark.h + 20),
+      `${win.name}: wordmark sits below the full-size mark`,
+      `word top=${wordBelow} mark bottom=${grown.mark.y + grown.mark.h}`,
+    );
+
     const end = await frame(1);
     check(
       near(end.mark.w, 28, 1),
