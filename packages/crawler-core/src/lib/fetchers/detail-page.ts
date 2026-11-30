@@ -298,7 +298,11 @@ async function detailPageFetch(
   // per-path — a site can allow the calendar index and disallow /e/. Every
   // URL we fetch clears the gate on its own. isAllowed() caches robots.txt
   // per domain, so this is one extra request for the whole run.
-  if (!(await isAllowedOrSkip(listingUrl, CRAWLER_USER_AGENT))) {
+  if (
+    !(await isAllowedOrSkip(listingUrl, CRAWLER_USER_AGENT, {
+      onRedirect: opts.guard,
+    }))
+  ) {
     throw new DetailPageFetchError(
       0,
       listingUrl,
@@ -316,7 +320,9 @@ async function detailPageFetch(
   // itself publishes as crawlable. The probe (firstPageOnly) reads it too:
   // it is what keeps the probe's one detail page off a nav link.
   let sitemapUrls = new Set<string>();
-  if (await isAllowed(sitemapUrl, CRAWLER_USER_AGENT)) {
+  if (
+    await isAllowed(sitemapUrl, CRAWLER_USER_AGENT, { onRedirect: opts.guard })
+  ) {
     // The sitemap is a request to the venue's own domain like the listing
     // and detail pages after it, so it is paced too. crawl.ts (and the
     // probe) read robots.txt from this origin just before dispatching here.
@@ -395,7 +401,7 @@ async function detailPageFetch(
   for (const url of pool) {
     if (detailUrls.length >= detailCap) break;
     examinedCount++;
-    if (await isAllowed(url, CRAWLER_USER_AGENT)) {
+    if (await isAllowed(url, CRAWLER_USER_AGENT, { onRedirect: opts.guard })) {
       detailUrls.push(url);
     } else {
       robotsSkippedCount++;
