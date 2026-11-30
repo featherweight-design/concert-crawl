@@ -1,3 +1,15 @@
+# [1.594.0](https://github.com/featherweight-design/concert-crawl/compare/v1.593.0...v1.594.0) (2026-11-30)
+
+
+### Bug Fixes
+
+* **pwa:** keep the launch wordmark below the full-size mark on desktop ([23f5c29](https://github.com/featherweight-design/concert-crawl/commit/23f5c297728e1d2f9bd9b89cfd5986dfb8ee2c0a))
+
+
+### Features
+
+* **pwa:** size the launch animation to the window on desktop ([efe0554](https://github.com/featherweight-design/concert-crawl/commit/efe05547a6c029b1e441b00b4bbe0750143ae578))
+
 # [1.593.0](https://github.com/featherweight-design/concert-crawl/compare/v1.592.0...v1.593.0) (2026-11-30)
 
 
