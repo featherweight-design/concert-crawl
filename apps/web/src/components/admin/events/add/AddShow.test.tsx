@@ -12,7 +12,11 @@ import {
 } from '@testing-library/react';
 import { ADMIN_COPY } from '@/components/admin/definitions/copy';
 import { fieldDate } from '../edit/event-detail';
-import type { CreateResult, DuplicateShow } from './add-show-api';
+import type {
+  CreateResult,
+  DuplicateNight,
+  DuplicateShow,
+} from './add-show-api';
 import type { AddShowBody } from './add-show-rules';
 
 const COPY = ADMIN_COPY.addShow;
@@ -43,8 +47,13 @@ const duplicates = vi.fn(
     venueId: string;
     date: string;
     title: string;
-  }): Promise<DuplicateShow[]> => [],
+  }): Promise<DuplicateNight> => ({ duplicates: [], total: 0 }),
 );
+const NO_NIGHT: DuplicateNight = { duplicates: [], total: 0 };
+const night = (rows: DuplicateShow[], total = rows.length): DuplicateNight => ({
+  duplicates: rows,
+  total,
+});
 const create = vi.fn(async (_body: AddShowBody): Promise<CreateResult> => ({
   kind: 'created',
   id: 'new-1',
@@ -75,7 +84,8 @@ import { AddShow } from './AddShow';
 const onClose = vi.fn();
 const renderIt = (phone = false) =>
   render(<AddShow phone={phone} onClose={onClose} />);
-const addShowButton = () => screen.getByRole('button', { name: COPY.submit });
+const addShowButton = (name: string = COPY.submit) =>
+  screen.getByRole('button', { name });
 
 /**
  * Opens the venue list. VenuePicker opens nothing while the venues load
@@ -125,7 +135,7 @@ beforeEach(() => {
   onClose.mockClear();
   create.mockClear();
   duplicates.mockClear();
-  duplicates.mockImplementation(async () => []);
+  duplicates.mockImplementation(async () => NO_NIGHT);
   manualIdsBefore.mockClear();
   findCreated.mockClear();
   findCreated.mockImplementation(async () => null);
@@ -385,15 +395,18 @@ describe('AddShow', () => {
   });
 
   it('keeps the warning while the title changes, and clears it on a new date', async () => {
-    duplicates.mockImplementation(async () => [
-      {
-        id: 'crawled-1',
-        title: 'KALEO',
-        showTime: '20:00:00',
-        manual: false,
-        hidden: false,
-      },
-    ]);
+    duplicates.mockImplementation(async () =>
+      night([
+        {
+          id: 'crawled-1',
+          title: 'KALEO',
+          headliner: 'KALEO',
+          showTime: '20:00:00',
+          manual: false,
+          hidden: false,
+        },
+      ]),
+    );
     renderIt();
     await fill();
     await screen.findByTestId('duplicate-warning');
@@ -408,7 +421,7 @@ describe('AddShow', () => {
     );
     expect(screen.getByTestId('duplicate-warning')).toBeInTheDocument();
     // Another night clears it at once.
-    duplicates.mockImplementation(async () => []);
+    duplicates.mockImplementation(async () => NO_NIGHT);
     fireEvent.click(screen.getByLabelText(COPY.date));
     fireEvent.click(
       screen.getByRole('button', { name: fieldDate('2026-11-21', true) }),
@@ -475,28 +488,99 @@ describe('AddShow', () => {
   });
 
   it('warns of a show already that night, and Open it leaves for it', async () => {
-    duplicates.mockImplementation(async () => [
-      {
-        id: 'crawled-1',
-        title: 'KALEO',
-        showTime: '20:00:00',
-        manual: false,
-        hidden: false,
-      },
-    ]);
+    duplicates.mockImplementation(async () =>
+      night([
+        {
+          id: 'crawled-1',
+          title: 'KALEO',
+          headliner: 'KALEO',
+          showTime: '20:00:00',
+          manual: false,
+          hidden: false,
+        },
+      ]),
+    );
     renderIt();
     await fill();
     const warning = await screen.findByTestId('duplicate-warning');
+    expect(warning).toHaveTextContent('Mission Ballroom already has a show on');
+    expect(warning).toHaveTextContent('KALEO');
     expect(warning).toHaveTextContent(
-      'Mission Ballroom already has a show on Fri, Nov 20, from the crawl: KALEO',
+      `${COPY.duplicate.time('8:00 PM')} · ${COPY.duplicate.crawl}`,
     );
-    // A warning only: Add show stays on.
-    expect(addShowButton()).toBeEnabled();
+    expect(warning).toHaveTextContent(COPY.duplicate.foot);
+    // A warning only: the primary relabels and stays on.
+    expect(addShowButton(COPY.duplicate.addAnyway)).toBeEnabled();
     fireEvent.click(
-      within(warning).getByRole('button', { name: COPY.duplicate.open }),
+      within(warning).getByRole('button', {
+        name: COPY.duplicate.openFor('KALEO'),
+      }),
     );
     expect(push).toHaveBeenCalledWith('/admin/events/crawled-1/edit');
     expect(onClose).toHaveBeenCalled();
+  });
+
+  const showRow = (id: string, over: Partial<DuplicateShow> = {}) => ({
+    id,
+    title: id,
+    headliner: id,
+    showTime: '20:00:00',
+    manual: false,
+    hidden: false,
+    ...over,
+  });
+
+  it('leads with the count, caps the rows at the check and links to the night', async () => {
+    duplicates.mockImplementation(async () =>
+      night([showRow('a'), showRow('b'), showRow('c')], 5),
+    );
+    renderIt();
+    await fill();
+    const warning = await screen.findByTestId('duplicate-warning');
+    expect(warning).toHaveTextContent('already has 5 shows on');
+    expect(within(warning).getAllByTestId('duplicate-row')).toHaveLength(3);
+    fireEvent.click(
+      within(warning).getByRole('button', { name: COPY.duplicate.seeAll(5) }),
+    );
+    expect(push).toHaveBeenCalledWith(
+      expect.stringMatching(/^\/admin\/events\?.*date=\d{4}-\d{2}-\d{2}/),
+    );
+  });
+
+  it('tags a hidden show and gives the hidden-only foot', async () => {
+    duplicates.mockImplementation(async () =>
+      night([showRow('a', { hidden: true, showTime: null })]),
+    );
+    renderIt();
+    await fill();
+    const warning = await screen.findByTestId('duplicate-warning');
+    expect(warning).toHaveTextContent(COPY.duplicate.hidden);
+    expect(warning).toHaveTextContent(COPY.duplicate.time(null));
+    expect(warning).toHaveTextContent(COPY.duplicate.footHidden);
+  });
+
+  it('opens the saved show with the night count over a warning', async () => {
+    duplicates.mockImplementation(async () => night([showRow('a')], 2));
+    renderIt();
+    await fill();
+    await screen.findByTestId('duplicate-warning');
+    fireEvent.click(addShowButton(COPY.duplicate.addAnyway));
+    await waitFor(() =>
+      expect(push).toHaveBeenCalledWith('/admin/events/new-1/edit?added=3'),
+    );
+  });
+
+  it('turns Add anyway back on once the headliner changes after a 409', async () => {
+    create.mockResolvedValueOnce({ kind: 'duplicate', existingId: 'same-1' });
+    renderIt();
+    await fill();
+    fireEvent.click(addShowButton());
+    await screen.findByTestId('duplicate-warning');
+    fireEvent.change(screen.getByLabelText(COPY.titleField), {
+      target: { value: 'Kaleo live' },
+    });
+    expect(screen.queryByText(COPY.duplicate.exact)).toBeNull();
+    expect(addShowButton()).toBeEnabled();
   });
 
   it('blocks on the exact-key 409 and offers the existing show', async () => {
@@ -506,16 +590,14 @@ describe('AddShow', () => {
     fireEvent.click(addShowButton());
     const warning = await screen.findByTestId('duplicate-warning');
     expect(warning).toHaveTextContent(COPY.duplicate.exact.trim());
-    expect(addShowButton()).toBeDisabled();
+    expect(warning).toHaveTextContent(COPY.duplicate.exactFoot);
+    expect(addShowButton(COPY.duplicate.addAnyway)).toBeDisabled();
     // Focus moves to the existing show's Open it.
-    await waitFor(() =>
-      expect(
-        within(warning).getByRole('button', { name: COPY.duplicate.open }),
-      ).toHaveFocus(),
-    );
-    fireEvent.click(
-      within(warning).getByRole('button', { name: COPY.duplicate.open }),
-    );
+    const openIt = within(warning).getByRole('button', {
+      name: COPY.duplicate.openFor('Kaleo'),
+    });
+    await waitFor(() => expect(openIt).toHaveFocus());
+    fireEvent.click(openIt);
     expect(push).toHaveBeenCalledWith('/admin/events/same-1/edit');
   });
 

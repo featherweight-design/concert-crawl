@@ -8,6 +8,7 @@ import {
   apiParams,
   dateSpan,
   eventsListHref,
+  eventsNightHref,
   filtersFromParams,
   filtersToParams,
   hasFilters,
@@ -135,6 +136,7 @@ describe('apiParams', () => {
       query: ' Olive ',
       when: 'upcoming',
       venueIds: [V1, V2],
+      date: '',
       statuses: ['available', 'delisted'],
       noPrice: true,
       hidden: true,
@@ -204,5 +206,33 @@ describe('showCount', () => {
 
   it('shows the rows the other filters allow when nothing is ticked', () => {
     expect(showCount([], countOf, 15)).toBe(15);
+  });
+});
+
+describe('the night filter', () => {
+  it('reads a real day, and refuses anything else', () => {
+    expect(filtersFromParams(new URLSearchParams('date=2026-12-04')).date).toBe(
+      '2026-12-04',
+    );
+    for (const bad of ['2026-02-30', '2026-12-04T03:00:00Z', 'tonight', '']) {
+      expect(filtersFromParams(new URLSearchParams({ date: bad })).date).toBe(
+        '',
+      );
+    }
+  });
+
+  it('sends the bare venue day as both bounds, so a 9 PM show keeps its date', () => {
+    const params = Object.fromEntries(
+      apiParams({ ...EMPTY_FILTERS, date: '2026-12-04' }, 25, 0),
+    );
+    expect(params['dateFrom']).toBe('2026-12-04');
+    expect(params['dateTo']).toBe('2026-12-04');
+  });
+
+  it('counts as an active filter and links from one venue and night', () => {
+    expect(hasFilters({ ...EMPTY_FILTERS, date: '2026-12-04' })).toBe(true);
+    expect(eventsNightHref(V1, '2026-12-04')).toBe(
+      `/admin/events?venueIds=${V1}&date=2026-12-04`,
+    );
   });
 });

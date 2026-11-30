@@ -22,6 +22,16 @@ export const editEventHref = (eventId: string, from?: ReviewTabKey): string => {
   return from ? `${base}?from=${encodeURIComponent(from)}` : base;
 };
 
+/** Event edit's `?added=<n>`: the show was just added, n now at its venue. */
+export const ADDED_PARAM = 'added';
+
+/**
+ * Event edit for a show Add a show just saved over a same-night warning,
+ * carrying how many shows the venue now has that night for its toast.
+ */
+export const addedEventHref = (eventId: string, count: number): string =>
+  `${editEventHref(eventId)}?${ADDED_PARAM}=${count}`;
+
 /**
  * Given the `?from=<tab>` param from the current URL, return the Review href
  * that respects it. A retired tab (its work now lives in Needs you), an

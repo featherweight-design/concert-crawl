@@ -16,6 +16,7 @@ import { StatusChip } from '@/components/consumer/StatusChip';
 import { VenueTile } from '@/components/consumer/venue-glyph';
 import { LoadMoreFooter, type LoadMoreState } from '../../crawl-runs/RunsList';
 import { AddShow } from '../add/AddShow';
+import { fieldDate } from '../edit/event-detail';
 import {
   eventsListApi,
   type EventListCounts,
@@ -555,6 +556,23 @@ export const EventsClient = () => {
     hidden: toggleChip('hidden', shownCounts.hidden),
   });
 
+  // One night (`?date=`, from Add a show's "See all N on Events"): the picked
+  // chip with its ×, clearing back to every night. Undrawn; follows
+  // `04/filter-chips-picked`.
+  const dayChip =
+    filters.date === '' ? null : (
+      <button
+        key="date"
+        type="button"
+        aria-label={COPY.dayClear(fieldDate(filters.date, false))}
+        style={pickedChipStyle}
+        onClick={() => navigate({ ...filters, date: '' })}
+      >
+        {fieldDate(filters.date, false)}
+        <ClearMark />
+      </button>
+    );
+
   // They wait for this side's first counts, which the skeleton below covers.
   // Past draws only venue and status (`36/past-d`, `36/past-m`).
   const filterChips = counts === undefined ? null : filterChipsFor(counts);
@@ -576,6 +594,7 @@ export const EventsClient = () => {
                 filterChips.venue,
                 filterChips.status,
               ])}
+        {dayChip}
         {addShowChip}
       </div>
     </div>
@@ -598,6 +617,7 @@ export const EventsClient = () => {
           />
           {filterChips.venue}
           {filterChips.status}
+          {dayChip}
           {!past && filterChips.noPrice}
           {!past && filterChips.hidden}
         </>

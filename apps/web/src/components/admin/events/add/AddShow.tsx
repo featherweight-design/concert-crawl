@@ -10,7 +10,7 @@ import {
 } from 'react';
 import { useRouter } from 'next/navigation';
 import { useAuth } from '@clerk/nextjs';
-import { Calendar } from 'lucide-react';
+import { Calendar, EyeOff } from 'lucide-react';
 import { ADMIN_COPY } from '@/components/admin/definitions/copy';
 import {
   AdminSheet,
@@ -20,10 +20,15 @@ import {
   Spinner,
 } from '@/components/admin/primitives';
 import { inputStyle } from '@/components/admin/venues/source/source-parts';
-import { editEventHref } from '@/lib/admin/edit-event-link';
-import { fieldDate } from '../edit/event-detail';
+import { addedEventHref, editEventHref } from '@/lib/admin/edit-event-link';
+import { fieldDate, fieldTime } from '../edit/event-detail';
+import { eventsNightHref } from '../list/events-rules';
 import { DateField, TimeField } from '../edit/pickers';
-import { addShowApi, type DuplicateShow } from './add-show-api';
+import {
+  addShowApi,
+  type DuplicateNight,
+  type DuplicateShow,
+} from './add-show-api';
 import {
   ADD_SHOW_FIELDS,
   EMPTY_DRAFT,
@@ -40,6 +45,15 @@ import { usePickVenues, VenuePicker } from './VenuePicker';
 
 const COPY = ADMIN_COPY.addShow;
 const DUPLICATE_DEBOUNCE_MS = 400;
+const NO_NIGHT: DuplicateNight = { duplicates: [], total: 0 };
+/** The fields that make up a show's key: changing one can clear the 409. */
+const KEY_FIELDS: ReadonlySet<AddShowField> = new Set([
+  'title',
+  'venueId',
+  'date',
+  'showTime',
+  'lineup',
+]);
 
 const fieldId = (field: AddShowField) => `add-show-${field}`;
 const errorId = (field: AddShowField) => `add-show-${field}-error`;
@@ -130,7 +144,8 @@ export const AddShow = ({
   const [failure, setFailure] = useState<'failed' | 'maybe' | 'refused' | null>(
     null,
   );
-  const [duplicates, setDuplicates] = useState<DuplicateShow[]>([]);
+  const [night, setNight] = useState<DuplicateNight>(NO_NIGHT);
+  const { duplicates } = night;
   const [exactId, setExactId] = useState<string | null>(null);
 
   // A reply that lands after the form closed must not navigate or set state.
@@ -161,22 +176,23 @@ export const AddShow = ({
   // keeps the last warning until the next check lands, so it never flickers.
   const { venueId, date, title } = draft;
   useEffect(() => {
-    setDuplicates([]);
+    setNight(NO_NIGHT);
   }, [venueId, date]);
   useEffect(() => {
-    if (venueId === '' || date === '') return undefined;
+    // A past day has no card: it can't be added anyway.
+    if (venueId === '' || date === '' || date < today) return undefined;
     const controller = new AbortController();
     const timer = setTimeout(() => {
       api
         .duplicates({ venueId, date, title: title.trim() }, controller.signal)
         .then(
-          (rows) => {
-            if (!controller.signal.aborted) setDuplicates(rows);
+          (found) => {
+            if (!controller.signal.aborted) setNight(found);
           },
           () => {
             // A newer keystroke's abort keeps the last warning; a failed
             // check shows none, as it's a warning only.
-            if (!controller.signal.aborted) setDuplicates([]);
+            if (!controller.signal.aborted) setNight(NO_NIGHT);
           },
         );
     }, DUPLICATE_DEBOUNCE_MS);
@@ -184,7 +200,7 @@ export const AddShow = ({
       clearTimeout(timer);
       controller.abort();
     };
-  }, [api, venueId, date, title]);
+  }, [api, venueId, date, title, today]);
 
   const clientErrors = validateDraft(draft, today);
   const shown: FieldErrors = {};
@@ -229,7 +245,8 @@ export const AddShow = ({
       delete next[field];
       return next;
     });
-    setExactId(null);
+    // The 409 stands until what makes the show's key changes.
+    if (KEY_FIELDS.has(field)) setExactId(null);
     setFailure(null);
   };
   const touch = (field: AddShowField) =>
@@ -255,6 +272,12 @@ export const AddShow = ({
     }
   };
 
+  /** Event edit for the saved show; over a warning it says the night's count. */
+  const savedHref = (id: string) =>
+    duplicates.length > 0
+      ? addedEventHref(id, Math.max(night.total, duplicates.length) + 1)
+      : editEventHref(id);
+
   const save = async () => {
     if (savingRef.current) return;
     savingRef.current = true;
@@ -276,7 +299,7 @@ export const AddShow = ({
       const result = await api.create(body);
       if (!mounted.current) return;
       if (result.kind === 'created') {
-        leave(editEventHref(result.id));
+        leave(savedHref(result.id));
         return;
       }
       if (result.kind === 'timeout') {
@@ -284,7 +307,7 @@ export const AddShow = ({
         const found = await findAfterTimeout(body, before);
         if (!mounted.current) return;
         if (found !== null) {
-          leave(editEventHref(found));
+          leave(savedHref(found));
           return;
         }
         // None, several, or no way to tell: it may have been added. If it
@@ -330,25 +353,120 @@ export const AddShow = ({
   const venueName = Array.isArray(venues)
     ? venues.find((venue) => venue.id === venueId)?.name
     : undefined;
-  const [likeliest] = duplicates;
-  const openIt = (id: string, buttonId?: string) => (
+  const nightTotal = Math.max(night.total, duplicates.length);
+  // The 409 keeps only the show it matched (found among the rows, if the
+  // check named it); otherwise up to three, the likeliest first.
+  const cardRows =
+    exactId !== null
+      ? duplicates.filter((row) => row.id === exactId)
+      : duplicates.slice(0, 3);
+  const cardUp = exactId !== null || (duplicates.length > 0 && !!venueName);
+  const buttonSize = phone
+    ? { height: 36, fontSize: 13, width: '100%' }
+    : { height: 28, fontSize: 12 };
+  const openIt = (row: DuplicateShow | { id: string; headliner: string }) => (
     <button
       type="button"
-      id={buttonId}
-      onClick={() => leave(editEventHref(id))}
-      style={LINK}
+      id={row.id === exactId ? OPEN_EXISTING_ID : undefined}
+      aria-label={COPY.duplicate.openFor(row.headliner)}
+      onClick={() => leave(editEventHref(row.id))}
+      style={{
+        display: 'inline-flex',
+        alignItems: 'center',
+        justifyContent: 'center',
+        flex: 'none',
+        padding: '0 12px',
+        borderRadius: 9,
+        border: '1px solid var(--border-strong)',
+        background: 'var(--surface-2)',
+        color: 'var(--fg)',
+        fontFamily: 'inherit',
+        fontWeight: 600,
+        whiteSpace: 'nowrap',
+        cursor: 'pointer',
+        ...buttonSize,
+      }}
     >
       {COPY.duplicate.open}
     </button>
   );
-  const warning = (exactId !== null || (likeliest && venueName)) && (
+  const showRow = (row: DuplicateShow) => (
+    <div
+      key={row.id}
+      data-testid="duplicate-row"
+      style={{
+        display: 'flex',
+        flexDirection: phone ? 'column' : 'row',
+        alignItems: phone ? 'stretch' : 'center',
+        gap: phone ? 8 : 10,
+        padding: phone ? 10 : '8px 10px',
+        borderRadius: 9,
+        background: 'color-mix(in srgb, var(--bg) 55%, transparent)',
+        border: '1px solid var(--border)',
+      }}
+    >
+      <div style={{ flex: 1, minWidth: 0 }}>
+        <div
+          style={{
+            fontSize: 13.5,
+            fontWeight: 700,
+            color: row.hidden ? 'var(--fg-muted)' : 'var(--fg)',
+            whiteSpace: 'nowrap',
+            overflow: 'hidden',
+            textOverflow: 'ellipsis',
+          }}
+        >
+          {row.headliner.replace(/\.+$/, '')}
+        </div>
+        <div
+          style={{
+            display: 'flex',
+            flexWrap: 'wrap',
+            alignItems: 'center',
+            gap: 6,
+            marginTop: phone ? 3 : 2,
+            fontSize: 12,
+            color: 'var(--fg-muted)',
+          }}
+        >
+          <span style={{ whiteSpace: 'nowrap' }}>
+            {COPY.duplicate.time(fieldTime(row.showTime))}
+            {' · '}
+            {row.manual ? COPY.duplicate.byHand : COPY.duplicate.crawl}
+          </span>
+          {row.hidden && (
+            <span
+              style={{
+                display: 'inline-flex',
+                alignItems: 'center',
+                gap: 4,
+                height: 18,
+                padding: '0 6px',
+                borderRadius: 5,
+                border: '1px solid var(--border-strong)',
+                fontSize: 11,
+                fontWeight: 600,
+                whiteSpace: 'nowrap',
+              }}
+            >
+              <EyeOff size={11} strokeWidth={1.8} aria-hidden />
+              {COPY.duplicate.hidden}
+            </span>
+          )}
+        </div>
+      </div>
+      {openIt(row)}
+    </div>
+  );
+  const bold = (text: string) => <b style={{ whiteSpace: 'nowrap' }}>{text}</b>;
+  const warning = cardUp && (
     <div
       data-testid="duplicate-warning"
       role="status"
       style={{
         display: 'flex',
         gap: 10,
-        padding: '12px 14px',
+        padding: '12px',
         borderRadius: 12,
         border: '1px solid color-mix(in srgb, var(--warning) 40%, transparent)',
         background: 'color-mix(in srgb, var(--warning) 8%, transparent)',
@@ -364,27 +482,59 @@ export const AddShow = ({
         aria-hidden
         style={{ flex: 'none', marginTop: 1 }}
       />
-      <span style={{ flex: 1, minWidth: 0, overflowWrap: 'anywhere' }}>
-        {exactId !== null ? (
-          <>
-            {COPY.duplicate.exact}
-            {openIt(exactId, OPEN_EXISTING_ID)}
-            {COPY.duplicate.exactTail}
-          </>
-        ) : likeliest && venueName ? (
-          <>
-            {COPY.duplicate.lead(
-              venueName,
-              fieldDate(date, false),
-              !likeliest.manual,
-            )}
-            <b>{likeliest.title.replace(/\.+$/, '')}</b>
-            {COPY.duplicate.afterTitle}
-            {openIt(likeliest.id)}
-            {COPY.duplicate.tail}
-          </>
-        ) : null}
-      </span>
+      <div
+        style={{
+          flex: 1,
+          minWidth: 0,
+          display: 'flex',
+          flexDirection: 'column',
+          gap: 8,
+        }}
+      >
+        <div style={{ overflowWrap: 'anywhere' }}>
+          {exactId !== null ? (
+            COPY.duplicate.exact
+          ) : (
+            <>
+              {COPY.duplicate.lead(venueName ?? '')}
+              {nightTotal > 1 ? (
+                <b>{COPY.duplicate.many(nightTotal)}</b>
+              ) : (
+                COPY.duplicate.one
+              )}
+              {COPY.duplicate.on}
+              {bold(fieldDate(date, false))}
+              {COPY.duplicate.end}
+            </>
+          )}
+        </div>
+        {exactId !== null && cardRows.length === 0 && (
+          <div>{openIt({ id: exactId, headliner: title.trim() })}</div>
+        )}
+        {cardRows.map(showRow)}
+        {exactId === null && nightTotal > cardRows.length && (
+          <button
+            type="button"
+            onClick={() => leave(eventsNightHref(venueId, date))}
+            style={LINK}
+          >
+            {COPY.duplicate.seeAll(nightTotal)}
+          </button>
+        )}
+        <div
+          style={{
+            fontSize: 12,
+            lineHeight: 1.45,
+            color: 'var(--fg-muted)',
+          }}
+        >
+          {exactId !== null
+            ? COPY.duplicate.exactFoot
+            : cardRows.every((row) => row.hidden)
+              ? COPY.duplicate.footHidden
+              : COPY.duplicate.foot}
+        </div>
+      </div>
     </div>
   );
 
@@ -610,7 +760,11 @@ export const AddShow = ({
           }}
         >
           {saving && <Spinner size={16} tone="var(--fg-on-accent)" />}
-          {saving ? COPY.submitting : COPY.submit}
+          {saving
+            ? COPY.submitting
+            : cardUp
+              ? COPY.duplicate.addAnyway
+              : COPY.submit}
         </button>
         <button
           type="button"

@@ -18,6 +18,7 @@ import {
   AdminCardRow,
   RowMenu,
   SaveFailedToast,
+  Toast,
   useIsPhone,
   useSnapBack,
 } from '@/components/admin/primitives';
@@ -27,7 +28,7 @@ import { inputStyle } from '@/components/admin/venues/source/source-parts';
 import { shortDate } from '@/components/admin/venues/overview/overview-rules';
 import { metaDate } from '@/components/admin/needs-you/needs-you-rules';
 import { apiClient } from '@/lib/api';
-import { editEventHref } from '@/lib/admin/edit-event-link';
+import { ADDED_PARAM, editEventHref } from '@/lib/admin/edit-event-link';
 import { eventCanonicalPath } from '@/lib/share/event-metadata';
 import { MergePanel } from '../merge/MergePanel';
 import { EventDeleteConfirm } from '../EventDeleteConfirm';
@@ -120,6 +121,9 @@ const lineupChanged = (draft: Fields, saved: Fields): boolean =>
   billKey(draft.lineup) !== billKey(saved.lineup);
 
 /** A stored `HH:MM:SS` as the pickers' `HH:MM`. */
+/** How long "Added. {Venue} now has {n} shows" stays up. */
+const ADDED_TOAST_MS = 6000;
+
 const hhmm = (time: string | null): string | null =>
   time === null ? null : time.slice(0, 5);
 
@@ -637,6 +641,23 @@ export const EventEdit = ({
   const [section] = buildBreadcrumbs(usePathname(), useSearchParams());
   const backLabel = section?.label ?? LIST.title;
   const backHref = section?.href ?? '/admin/events';
+
+  // Add a show over a same-night warning lands here with `?added=<n>`: say how
+  // many shows the venue now has that night, once, then drop the param so a
+  // reload doesn't say it again.
+  const addedParam = useSearchParams().get(ADDED_PARAM);
+  const [addedCount, setAddedCount] = useState<number | null>(() => {
+    const count = Number(addedParam);
+    return Number.isInteger(count) && count > 1 ? count : null;
+  });
+  useEffect(() => {
+    if (addedParam !== null) router.replace(editEventHref(detail.id));
+  }, [addedParam, detail.id, router]);
+  useEffect(() => {
+    if (addedCount === null) return undefined;
+    const timer = setTimeout(() => setAddedCount(null), ADDED_TOAST_MS);
+    return () => clearTimeout(timer);
+  }, [addedCount]);
   useEffect(() => {
     setPhoneBack({ label: backLabel, href: backHref });
     return () => setPhoneBack(null);
@@ -1294,6 +1315,17 @@ export const EventEdit = ({
             </div>
           </div>
         </>
+      )}
+      {addedCount !== null && detail.venueName !== null && (
+        <Toast
+          testId="event-added-toast"
+          title={ADMIN_COPY.addShow.added(
+            detail.venueName,
+            addedCount,
+            fieldDate(detail.date, false),
+          )}
+          body={null}
+        />
       )}
       {snap.failed !== null && refusal !== null && (
         // A refusal would only be refused again: no Try again.
