@@ -106,6 +106,15 @@ type DetailBody = { success: boolean; data: CrewDetail };
 type ShowsBody = { success: boolean; data: { shows: CrewShow[] } };
 type GoingBody = { success: boolean; data: EventCrewGoing };
 
+/**
+ * The product says Host where the code says keeper (the identifiers stay). An error string is copy, so it names the
+ * role the way the crew screens do.
+ */
+const expectHostCopy = (body: unknown, message: string): void => {
+  expect(body).toMatchObject({ success: false, error: message });
+  expect(JSON.stringify(body).toLowerCase()).not.toContain('keeper');
+};
+
 describe('/v1/crews', () => {
   beforeEach(async () => {
     authState.current = null;
@@ -198,6 +207,7 @@ describe('/v1/crews', () => {
         body: JSON.stringify({ name: 'Renamed' }),
       });
       expect(res.status).toBe(403);
+      expectHostCopy(await res.json(), 'Only the host can do that');
       expect(
         (
           await app.request(`/v1/crews/${crewId}/patch/reroll`, {
@@ -888,6 +898,34 @@ describe('/v1/crews', () => {
         body: JSON.stringify({ newKeeperId: STRANGER }),
       });
       expect(res.status).toBe(400);
+      expect(await res.json()).toMatchObject({
+        error: 'That person is not in this crew',
+      });
+    });
+
+    it('400s a handoff with no new host named, in the product word', async () => {
+      const crewId = await seedCrew([KEEPER, MATE]);
+      setAuth();
+      const res = await app.request(`/v1/crews/${crewId}/handoff`, {
+        method: 'POST',
+        headers: { 'content-type': 'application/json' },
+        body: JSON.stringify({}),
+      });
+      expect(res.status).toBe(400);
+      expectHostCopy(await res.json(), 'Invalid new host');
+    });
+
+    it('409s the host removing themselves, in the product word', async () => {
+      const crewId = await seedCrew([KEEPER, MATE]);
+      setAuth();
+      const res = await app.request(`/v1/crews/${crewId}/members/${KEEPER}`, {
+        method: 'DELETE',
+      });
+      expect(res.status).toBe(409);
+      expectHostCopy(
+        await res.json(),
+        'The host leaves by handing the crew on',
+      );
     });
   });
 

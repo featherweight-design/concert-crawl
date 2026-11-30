@@ -448,7 +448,7 @@ const requireKeeper = async (
 const keeperDenied = (status: 403 | 404) =>
   status === 404
     ? ({ success: false, error: 'Crew not found' } as const)
-    : ({ success: false, error: 'Only the keeper can do that' } as const);
+    : ({ success: false, error: 'Only the host can do that' } as const);
 
 /**
  * requireKeeper runs as its own statement, so a concurrent handoff or delete
@@ -554,7 +554,7 @@ crewsRouter.delete('/:crewId/members/:memberId', async (ctx) => {
     return ctx.json(
       {
         success: false,
-        error: 'The keeper leaves by handing the crew on',
+        error: 'The host leaves by handing the crew on',
         code: CREW_HANDOFF_REQUIRED_CODE,
       },
       409,
@@ -692,7 +692,7 @@ crewsRouter.post('/:crewId/handoff', async (ctx) => {
   const raw: unknown = await ctx.req.json().catch(() => null);
   const bodyParsed = handoffBodySchema.safeParse(raw);
   if (!bodyParsed.success)
-    return ctx.json({ success: false, error: 'Invalid new keeper' }, 400);
+    return ctx.json({ success: false, error: 'Invalid new host' }, 400);
 
   const gate = await requireKeeper(idParsed.data, authInfo.userId);
   if (!gate.ok) return ctx.json(keeperDenied(gate.status), gate.status);
