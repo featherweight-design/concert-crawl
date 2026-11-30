@@ -1,3 +1,16 @@
+# [1.592.0](https://github.com/featherweight-design/concert-crawl/compare/v1.591.0...v1.592.0) (2026-11-30)
+
+
+### Bug Fixes
+
+* **web:** keep the grey dashed stamp free of the venue ink vars ([852955b](https://github.com/featherweight-design/concert-crawl/commit/852955b90d6cf411a563ddb14a1d3cea04e3fdaf))
+* **web:** refresh stamp colours doc and assert the light glow in the probe ([f7bc033](https://github.com/featherweight-design/concert-crawl/commit/f7bc033c5b22315a84548f13c42f14ffe45885ac))
+
+
+### Features
+
+* **web:** ink venue stamps darker on the light theme ([d458ae8](https://github.com/featherweight-design/concert-crawl/commit/d458ae81f528f95846e7e34d6b3cae5f0052ce93))
+
 # [1.591.0](https://github.com/featherweight-design/concert-crawl/compare/v1.590.0...v1.591.0) (2026-11-30)
 
 
