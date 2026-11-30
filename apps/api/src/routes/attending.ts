@@ -104,6 +104,7 @@ attendingRouter.put('/:eventId', async (ctx) => {
       firstMissingAt: events.firstMissingAt,
       hiddenFromConsumer: events.hiddenFromConsumer,
       venueRemovedAt: venues.removedAt,
+      venueActive: venues.active,
     })
     .from(events)
     .innerJoin(venues, eq(events.venueId, venues.id))
@@ -139,11 +140,13 @@ attendingRouter.put('/:eventId', async (ctx) => {
     // sweep brings it back on its detail page as No longer listed. A past one
     // happened whatever the crawler later did with the listing, so only a
     // cancelled show is refused. Same 404 as an unknown id either way.
+    // An upcoming show at a venue that is not active has no event page and
+    // never reaches Concerts or a crew's shows, so it cannot be newly marked.
     const markable =
       !eventRow.hiddenFromConsumer &&
       (isPast
         ? eventRow.status !== 'cancelled'
-        : eventRow.firstMissingAt === null);
+        : eventRow.firstMissingAt === null && eventRow.venueActive);
     if (!markable) {
       return ctx.json({ success: false, error: 'Event not found' }, 404);
     }

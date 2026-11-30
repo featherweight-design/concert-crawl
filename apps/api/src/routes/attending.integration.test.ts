@@ -162,6 +162,26 @@ describe('PUT/DELETE /v1/attending/:eventId', () => {
     expect(ok.status).toBe(200);
   });
 
+  it('refuses an upcoming show at an inactive venue but marks a past one', async () => {
+    setAuth();
+    await seedSupporter();
+    const venue = await seedVenue({ slug: 'closed-hall', active: false });
+    const upcoming = await seedEvent(venue.id, { date: UPCOMING });
+    const past = await seedEvent(venue.id, {
+      artist: 'Past Night',
+      date: '2026-01-10',
+    });
+
+    const refused = await app.request(`/v1/attending/${upcoming.id}`, {
+      method: 'PUT',
+    });
+    expect(refused.status).toBe(404);
+    const kept = await app.request(`/v1/attending/${past.id}`, {
+      method: 'PUT',
+    });
+    expect(kept.status).toBe(200);
+  });
+
   it('returns 404 for an event the crawler stopped seeing', async () => {
     setAuth();
     await seedSupporter();
