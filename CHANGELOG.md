@@ -1,3 +1,20 @@
+# [1.600.0](https://github.com/featherweight-design/concert-crawl/compare/v1.599.0...v1.600.0) (2026-11-30)
+
+
+### Bug Fixes
+
+* **api:** crew error strings say host, not keeper ([60644d4](https://github.com/featherweight-design/concert-crawl/commit/60644d46eac5db5730fcdb5ed68ee4027fd69741))
+* **api:** register guide draft progress in user data, test the write sweep ([71d7480](https://github.com/featherweight-design/concert-crawl/commit/71d74805c796196fadb67d8c43bb3b418900fdc8))
+* **email:** review fixes for one-click unsubscribe ([5256651](https://github.com/featherweight-design/concert-crawl/commit/5256651120b8b03b02fc1c5bf112431ba1aa99ac))
+* **web:** poll guide progress by fetch, sweep on write ([cdb94ad](https://github.com/featherweight-design/concert-crawl/commit/cdb94ad0a149a6bebc8a02d54db86bfeb6f24580))
+
+
+### Features
+
+* **api:** guide draft reports each page as it is read ([224c6a8](https://github.com/featherweight-design/concert-crawl/commit/224c6a8732f7344cb4ec6d770cb1bf88b1cb38e8))
+* **email:** one-click List-Unsubscribe and the restyled unsubscribe page ([5df1736](https://github.com/featherweight-design/concert-crawl/commit/5df1736d7e5907d2a0f7ac8c344828967baae0a5))
+* **web:** guide card ticks off pages as they are read ([7051bce](https://github.com/featherweight-design/concert-crawl/commit/7051bce7cadab69c21d9f239e2e03037df155905))
+
 # [1.599.0](https://github.com/featherweight-design/concert-crawl/compare/v1.598.0...v1.599.0) (2026-11-30)
 
 
