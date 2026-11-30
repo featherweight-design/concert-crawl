@@ -1,0 +1,58 @@
+{
+  "feature": "B+ addendum 14 \u00b7 3c shared grabber",
+  "note": "Plan: docs/superpowers/plans/2026-11-29-bplus-addendum-14.md (PR 6 of 7). Boards: addendum-14/screens/03-sheet-grabber. Two sheets reachable signed out: the Sort filter sheet (FilterSheet) and the calendar jump picker, on Electric and Light, at every width (the grabber shows on the phone widths; from lg up both are not bottom sheets). The account sheet, ModalShell, PhoneFilterSheet, BottomSheet and DeleteAccountSheet are the same SheetGrabber component, covered by the import-equality unit test. Behaviour (size, 8px, 45% and 70% while dragging) is the probe's job: apps/e2e/probes/sheet-grabber.mjs.",
+  "themes": [
+    {
+      "label": "electric",
+      "dataTheme": "electric",
+      "storage": {
+        "cc-theme": "electric"
+      },
+      "colorScheme": "dark"
+    },
+    {
+      "label": "light",
+      "dataTheme": "light",
+      "storage": {
+        "cc-theme": "light"
+      },
+      "colorScheme": "light"
+    }
+  ],
+  "rows": [
+    {
+      "id": "sort-sheet",
+      "label": "/venues: Sort filter sheet",
+      "steps": [
+        {
+          "goto": "/venues",
+          "settle": 3500
+        },
+        {
+          "click": "button:has-text(\"Sort\"):visible >> nth=0"
+        },
+        {
+          "wait": "[role=\"dialog\"]:visible >> nth=0",
+          "settle": 600
+        }
+      ]
+    },
+    {
+      "id": "jump-picker",
+      "label": "/events?view=cal: calendar jump",
+      "steps": [
+        {
+          "goto": "/events?view=cal",
+          "settle": 3500
+        },
+        {
+          "click": "button[aria-label*=\"Jump to a date\"]:visible >> nth=0"
+        },
+        {
+          "wait": "[role=\"dialog\"] [data-sheet-grabber]",
+          "settle": 600
+        }
+      ]
+    }
+  ]
+}
