@@ -24,6 +24,7 @@ describe('parseItemKey', () => {
     expect([...NEEDS_YOU_KINDS].sort()).toEqual([
       'artist',
       'bug',
+      'email-failing',
       'event-low-confidence',
       'price-batch',
       'price-check',
