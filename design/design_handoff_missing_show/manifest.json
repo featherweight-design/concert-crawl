@@ -3,7 +3,7 @@
   "section": "01-entry-points",
   "name": "ep-browse-end-m",
   "title": "Browse \u00b7 end of the list",
-  "note": "Under the last show of every Browse list, after Load more runs out. One quiet pill; opens the sheet with nothing preselected.",
+  "note": "After the last show, once there is no Load more. A quiet mono line and the dashed secondary link the empty states already use. Opens the sheet with nothing picked.",
   "w": 390,
   "h": 844
  },
@@ -11,7 +11,7 @@
   "section": "01-entry-points",
   "name": "ep-browse-empty-m",
   "title": "Browse \u00b7 filtered to nothing",
-  "note": "The empty state keeps Clear filters as the main action; the link sits under it. A venue filter preselects that venue, a date filter the date.",
+  "note": "The live Crickets card. Missing a show? Tell us is its secondary link, beside Clear filters. A venue filter preselects that venue.",
   "w": 390,
   "h": 844
  },
@@ -19,7 +19,7 @@
   "section": "01-entry-points",
   "name": "ep-search-empty-m",
   "title": "Search \u00b7 no results",
-  "note": "Under Browse all shows. The search words prefill Who\u2019s playing.",
+  "note": "Under the live no-results card. The search words prefill Who\u2019s playing.",
   "w": 390,
   "h": 844
  },
@@ -27,15 +27,15 @@
   "section": "01-entry-points",
   "name": "ep-venue-end-m",
   "title": "Venue page \u00b7 end of Upcoming",
-  "note": "A dashed row after the last show. Opens the sheet with this venue preselected.",
+  "note": "Centered under the last show. Opens the sheet with this venue picked.",
   "w": 390,
   "h": 844
  },
  {
   "section": "01-entry-points",
   "name": "ep-venue-zero-m",
-  "title": "Venue page \u00b7 nothing listed",
-  "note": "A venue with no upcoming shows makes it the main action of the empty card.",
+  "title": "Venue page \u00b7 nothing booked",
+  "note": "The live Nothing booked yet rail takes the link as its secondary action.",
   "w": 390,
   "h": 844
  },
@@ -43,7 +43,7 @@
   "section": "01-entry-points",
   "name": "ep-search-empty-320",
   "title": "Search \u00b7 no results, 320",
-  "note": "The link wraps under the button; nothing else moves.",
+  "note": "Nothing moves; the link stays on one line.",
   "w": 320,
   "h": 700
  },
@@ -51,15 +51,15 @@
   "section": "01-entry-points",
   "name": "ep-venue-d",
   "title": "Desktop \u00b7 venue page, end of Upcoming",
-  "note": "The same row with a Tell us button on the right.",
+  "note": "Same link, centered under the list.",
   "w": 1280,
   "h": 860
  },
  {
   "section": "01-entry-points",
   "name": "ep-search-d",
-  "title": "Desktop \u00b7 search, no results",
-  "note": "The same link under the button. \u2318K palette with no results gets the same line (not drawn).",
+  "title": "Desktop \u00b7 \u2318K search, no results",
+  "note": "The palette shares the no-results card, so it gets the same link.",
   "w": 1280,
   "h": 860
  },
@@ -67,15 +67,15 @@
   "section": "02-form",
   "name": "form-filled-m",
   "title": "Missing a show? \u00b7 filled, from a venue page",
-  "note": "Venue preselected and changeable. Artist and date required, link optional. Send is never disabled.",
+  "note": "The live Send feedback sheet with the kind fixed: no chips, its own title and line. Venue preselected with its tile and Change. Send is never disabled.",
   "w": 390,
   "h": 844
  },
  {
   "section": "02-form",
   "name": "form-empty-m",
-  "title": "Empty \u00b7 from Browse end of list",
-  "note": "Nothing preselected. The venue slot is a dashed row that opens the picker.",
+  "title": "Empty \u00b7 from Browse",
+  "note": "Nothing preselected. The dashed venue row opens the picker.",
   "w": 390,
   "h": 844
  },
@@ -83,7 +83,7 @@
   "section": "02-form",
   "name": "form-errors-m",
   "title": "Empty \u00b7 after Send",
-  "note": "Each missing field is marked in place; focus moves to the first. Errors clear as each is filled.",
+  "note": "The live FieldError under each missing field; focus moves to the first. Errors clear as each is filled.",
   "w": 390,
   "h": 844
  },
@@ -91,7 +91,7 @@
   "section": "02-form",
   "name": "form-prefill-search-m",
   "title": "From search \u00b7 artist prefilled",
-  "note": "The search words land in Who\u2019s playing, editable. Focus goes to the venue.",
+  "note": "The search words land in Who\u2019s playing, still editable.",
   "w": 390,
   "h": 844
  },
@@ -99,15 +99,15 @@
   "section": "02-form",
   "name": "form-picker-m",
   "title": "Venue picker",
-  "note": "Only venues we check. Typing filters. Not one of ours switches to Suggest a venue, carrying the typed name.",
+  "note": "A step inside the sheet. Only venues we check, as their tiles. Not one we check switches the kind to Suggest a venue.",
   "w": 390,
   "h": 844
  },
  {
   "section": "02-form",
   "name": "form-past-date-m",
-  "title": "Date in the past, bad link",
-  "note": "The date picker starts at today, so a past date only arrives from a restored draft. A link must look like a web address.",
+  "title": "Past date, bad link",
+  "note": "A past date only arrives from a restored draft; the picker starts at today.",
   "w": 390,
   "h": 844
  },
@@ -115,23 +115,23 @@
   "section": "02-form",
   "name": "form-filled-320",
   "title": "Filled \u00b7 320",
-  "note": "Same order and sizes; long values end in an ellipsis. On short phones the sheet scrolls and Send stays pinned.",
+  "note": "Long values end in an ellipsis; the sheet scrolls under the grabber.",
   "w": 320,
-  "h": 844
+  "h": 760
  },
  {
   "section": "02-form",
   "name": "form-menu-kind-m",
   "title": "From the menu \u00b7 Send feedback",
-  "note": "Missing a show becomes a sixth kind in Send feedback, before Suggest a venue. Picking it swaps in the same fields.",
+  "note": "Missing a show joins the live kind chips after An idea. Picking it swaps in the same four fields.",
   "w": 390,
   "h": 844
  },
  {
   "section": "02-form",
   "name": "form-d",
-  "title": "Desktop \u00b7 520 modal",
-  "note": "The same body in the feedback modal shell, \u00d7 top right. Esc and the scrim close it.",
+  "title": "Desktop \u00b7 the 520 feedback modal",
+  "note": "Same body, \u00d7 top right, Esc and the scrim close it.",
   "w": 1280,
   "h": 860
  },
@@ -139,7 +139,7 @@
   "section": "03-states",
   "name": "sending-m",
   "title": "Sending",
-  "note": "Fields lock and dim to 55%. \u00d7 still closes; the send carries on.",
+  "note": "The live sending state: fields dim to 55%, Send shows the spinner.",
   "w": 390,
   "h": 844
  },
@@ -147,7 +147,7 @@
   "section": "03-states",
   "name": "failed-m",
   "title": "Send failed",
-  "note": "The existing banner and auto-saved draft. Try again is the only button.",
+  "note": "The live Signal lost banner; the draft is already saved. Try again is the only button.",
   "w": 390,
   "h": 844
  },
@@ -155,7 +155,7 @@
   "section": "03-states",
   "name": "duplicate-m",
   "title": "We already have it",
-  "note": "Shown instead of Sent when the server finds a listed show at that venue on that date with a close artist match. Nothing is sent unless they say it\u2019s different.",
+  "note": "Instead of Sent, when a listed show at that venue that night has a close artist match. The show is the live Browse row. Nothing is sent unless they say it\u2019s different.",
   "w": 390,
   "h": 844
  },
@@ -171,15 +171,15 @@
   "section": "03-states",
   "name": "sent-m",
   "title": "Sent",
-  "note": "One button. Done closes and leaves them where they were. No promise of a follow-up.",
+  "note": "The live sent state, with one line naming the venue.",
   "w": 390,
   "h": 844
  },
  {
   "section": "03-states",
   "name": "signed-out-m",
-  "title": "Signed out",
-  "note": "Guests see the entry points. Sending needs an account; the picked venue, artist and date come back after sign-in.",
+  "title": "Signed out \u00b7 sign in with intent",
+  "note": "Feedback is members only today. A guest who taps the link goes to the live sign-in page with an intent card, and lands back on the sheet with the venue picked.",
   "w": 390,
   "h": 844
  },
@@ -195,14 +195,14 @@
   "section": "03-states",
   "name": "sent-d",
   "title": "Desktop \u00b7 sent",
-  "note": "Narrows to 440, like the feedback sent state.",
+  "note": "Narrows to 440, as the live sent state does.",
   "w": 1280,
   "h": 860
  },
  {
   "section": "03-states",
   "name": "signed-out-d",
-  "title": "Desktop \u00b7 signed out",
+  "title": "Desktop \u00b7 sign in with intent",
   "note": "",
   "w": 1280,
   "h": 860
@@ -211,23 +211,31 @@
   "section": "04-admin",
   "name": "admin-missing-show-d",
   "title": "Admin \u00b7 Feedback, a missing show",
-  "note": "Lands in the existing Operations \u203a Feedback triage as a new kind, MISSING SHOW (pink, the show tone). Repeat reports of the same show group into one item.",
+  "note": "The live Operations \u203a Feedback list and side panel. New kind MISSING SHOW and a Shows chip. Fields from the form, plus the venue\u2019s last crawl and what is listed that night. Add the show leads; Mark done stays.",
   "w": 1280,
-  "h": 760
+  "h": 800
+ },
+ {
+  "section": "04-admin",
+  "name": "admin-shows-chip-d",
+  "title": "Admin \u00b7 the Shows chip",
+  "note": "Only missing-show reports, newest first.",
+  "w": 1280,
+  "h": 800
  },
  {
   "section": "04-admin",
   "name": "admin-crawl-found-d",
   "title": "Admin \u00b7 the crawl found it",
-  "note": "When a crawl lists a matching show, the item closes itself and says so. Reopen if the match is wrong. The fan isn\u2019t told (no status tracking).",
+  "note": "When a crawl lists a matching show, the item moves to Done by itself with that line. Reopen if the match is wrong. The fan is not told.",
   "w": 1280,
-  "h": 760
+  "h": 800
  },
  {
   "section": "04-admin",
   "name": "admin-missing-show-m",
   "title": "Admin \u00b7 phone",
-  "note": "Full screen, answers pinned, as admin feedback items already are.",
+  "note": "The live phone item page, answers pinned.",
   "w": 390,
   "h": 844
  }
