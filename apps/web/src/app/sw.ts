@@ -5,6 +5,7 @@
 import { defaultCache } from '@serwist/next/worker';
 import type { PrecacheEntry, SerwistGlobalConfig } from 'serwist';
 import { ExpirationPlugin, NetworkFirst, NetworkOnly, Serwist } from 'serwist';
+import { isClerkProxyPath } from '@/lib/clerk-proxy';
 import {
   isApiOrigin,
   isPublicCacheableApi,
@@ -110,6 +111,16 @@ const gatedPagesNetworkOnly = {
   handler: new NetworkOnly(),
 };
 
+// The Clerk proxy (lib/clerk-proxy.ts) moves Clerk's API onto our own origin, where `defaultCache`
+// would NetworkFirst its answers into `others`: the signed-in client and its session token written
+// to Cache Storage, and replayed offline as if current. Auth must always be live, so nothing under
+// the proxy path is cached. Registered BEFORE defaultCache so it wins the route match.
+const clerkProxyNetworkOnly = {
+  matcher: ({ url }: { url: URL }) =>
+    url.origin === self.location.origin && isClerkProxyPath(url.pathname),
+  handler: new NetworkOnly(),
+};
+
 const serwist = new Serwist({
   // Conditional spread rather than passing the value directly: under
   // exactOptionalPropertyTypes the option must be an array or absent, never
@@ -118,7 +129,12 @@ const serwist = new Serwist({
   skipWaiting: true,
   clientsClaim: true,
   navigationPreload: true,
-  runtimeCaching: [publicApiCache, gatedPagesNetworkOnly, ...defaultCache],
+  runtimeCaching: [
+    publicApiCache,
+    clerkProxyNetworkOnly,
+    gatedPagesNetworkOnly,
+    ...defaultCache,
+  ],
   fallbacks: {
     entries: [
       {

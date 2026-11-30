@@ -4,6 +4,7 @@ import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 import { NextRequest, type NextResponse } from 'next/server';
 import { unstable_doesMiddlewareMatch } from 'next/experimental/testing/server';
 import { SENTRY_TUNNEL_ROUTE } from '@/lib/sentry-tunnel';
+import { CLERK_PROXY_PATH } from '@/lib/clerk-proxy';
 import { config, KNOWN_TOP_LEVEL_SEGMENTS } from './proxy';
 
 // The launch gate defaults to closed (#794), but every suite below this line
@@ -1145,6 +1146,31 @@ describe('proxy — the Sentry tunnel never meets the auth gate', () => {
     expect(KNOWN_TOP_LEVEL_SEGMENTS.has(SENTRY_TUNNEL_ROUTE.slice(1))).toBe(
       true,
     );
+  });
+});
+
+describe('proxy — the Clerk proxy path reaches the middleware', () => {
+  const runs = (path: string) =>
+    unstable_doesMiddlewareMatch({ config, url: `http://localhost${path}` });
+
+  // Clerk's scripts end in `.js`, which the main matcher entry skips. Without
+  // the `/__clerk` entry the script is never forwarded and sign-in hangs.
+  it('runs for the proxied API and for the script files under it', () => {
+    expect(runs(`${CLERK_PROXY_PATH}/v1/client?_clerk_js_version=6`)).toBe(
+      true,
+    );
+    expect(
+      runs(
+        `${CLERK_PROXY_PATH}/npm/@clerk/clerk-js@6.48.1/dist/clerk.browser.js`,
+      ),
+    ).toBe(true);
+    expect(
+      runs(`${CLERK_PROXY_PATH}/npm/@clerk/ui@1.46.0/dist/ui.browser.js`),
+    ).toBe(true);
+  });
+
+  it('still skips an ordinary script file', () => {
+    expect(runs('/scripts/app.js')).toBe(false);
   });
 });
 
