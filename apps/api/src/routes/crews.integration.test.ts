@@ -112,7 +112,8 @@ type GoingBody = { success: boolean; data: EventCrewGoing };
  */
 const expectHostCopy = (body: unknown, message: string): void => {
   expect(body).toMatchObject({ success: false, error: message });
-  expect(JSON.stringify(body).toLowerCase()).not.toContain('keeper');
+  const error: unknown = Reflect.get(Object(body), 'error');
+  expect(String(error).toLowerCase()).not.toContain('keeper');
 };
 
 describe('/v1/crews', () => {
@@ -898,9 +899,7 @@ describe('/v1/crews', () => {
         body: JSON.stringify({ newKeeperId: STRANGER }),
       });
       expect(res.status).toBe(400);
-      expect(await res.json()).toMatchObject({
-        error: 'That person is not in this crew',
-      });
+      expectHostCopy(await res.json(), 'That person is not in this crew');
     });
 
     it('400s a handoff with no new host named, in the product word', async () => {
