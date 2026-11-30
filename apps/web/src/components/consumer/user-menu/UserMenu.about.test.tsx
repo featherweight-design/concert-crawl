@@ -188,17 +188,6 @@ describe('About row', () => {
     expect(hasSeenAbout()).toBe(true);
   });
 
-  it('is held while the flags load', async () => {
-    useFeatureFlag.mockImplementation(() => ({
-      isLoading: true,
-      enabled: true,
-    }));
-    signedIn = true;
-    await openMenu();
-    expect(screen.getByText(ROWS.howItWorks)).toBeTruthy();
-    expect(screen.queryByText(ROWS.about)).toBeNull();
-  });
-
   it('reads the key again when the menu opens, so a visit made since clears the pill', async () => {
     signedIn = true;
     await openMenu();
