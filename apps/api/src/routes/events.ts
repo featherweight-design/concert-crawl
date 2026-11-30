@@ -92,6 +92,7 @@ import {
 import { servableArtistPhotoUrl } from '../lib/artist-photo.js';
 import { publicReadLimit } from '../middleware/public-read-limit.js';
 import {
+  bothOrTimeout,
   isStatementTimeout,
   SEARCH_STATEMENT_TIMEOUT_MS,
   SEARCH_TIMED_OUT_ERROR,
@@ -245,8 +246,10 @@ eventsRouter.get(
 
     const where = and(...conditions);
 
-    // The count and the page do not depend on each other, so they run together:
-    // one round trip of latency instead of two (perf audit rec 6).
+    // The count and the page do not depend on each other, so a filter read
+    // runs them together on the pool: one round trip of latency instead of two
+    // (perf audit rec 6). A text search runs them in one transaction, which is
+    // one connection, so there they queue, each under its own timeout.
     // Built against an executor so a text search can run inside a statement
     // timeout (its ILIKE scans are the one unbounded cost here) and a filter
     // read keeps its plain round trip.
@@ -313,24 +316,7 @@ eventsRouter.get(
         .limit(limit)
         .offset(offset);
 
-      // Settled rather than Promise.all: in a transaction the two share one
-      // connection, so a cancelled statement aborts the transaction and the
-      // other query then fails with 25P02. Rethrow the cancel when there is
-      // one, so the caller still reads it as a timeout and answers 503.
-      const [countSettled, rowsSettled] = await Promise.allSettled([
-        countQuery,
-        rowsQuery,
-      ]);
-      if (
-        countSettled.status === 'fulfilled' &&
-        rowsSettled.status === 'fulfilled'
-      ) {
-        return [countSettled.value, rowsSettled.value] as const;
-      }
-      const reasons = [countSettled, rowsSettled].flatMap((result) =>
-        result.status === 'rejected' ? [result.reason] : [],
-      );
-      throw reasons.find(isStatementTimeout) ?? reasons[0];
+      return bothOrTimeout(countQuery, rowsQuery);
     };
 
     let page: Awaited<ReturnType<typeof loadPage>>;
