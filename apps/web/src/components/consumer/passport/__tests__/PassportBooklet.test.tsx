@@ -323,10 +323,19 @@ describe('BookletStamp face', () => {
     for (const stamp of [first, second]) {
       expect(
         stamp.querySelector('[data-booklet-ring]')?.getAttribute('stroke'),
-      ).toBe('#4DA3FF');
+      ).toBe('var(--stamp-ring-ink)');
       expect(
         stamp.querySelector('[data-booklet-date]')?.getAttribute('fill'),
-      ).toBe('#4DA3FF');
+      ).toBe('var(--stamp-text-ink)');
+      // The ink pair the two vars resolve from: the board hex, and Light's
+      // darker ring and text (addendum 14, 3a).
+      expect(stamp.style.getPropertyValue('--stamp-ring')).toBe('#4DA3FF');
+      expect(stamp.style.getPropertyValue('--stamp-ring-light')).toBe(
+        '#438EDF',
+      );
+      expect(stamp.style.getPropertyValue('--stamp-text-light')).toBe(
+        '#3772B6',
+      );
       expect(
         stamp
           .querySelector('[data-venue-glyph="bluebird"] > g')

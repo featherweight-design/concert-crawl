@@ -1,7 +1,13 @@
 import { describe, expect, it } from 'vitest';
+import { readFileSync } from 'node:fs';
+import { resolve } from 'node:path';
 import { VENUE_SLUG_GLYPHS } from '@/components/consumer/venue-glyph';
+import { VENUE_GLYPHS } from '@/components/consumer/venue-glyph/definitions/glyphs';
+import { contrastRatio } from '@/theme/contrast';
+import { THEMES } from '@/theme/themes';
 import {
   STAMP_ACCENTS,
+  STAMP_LIGHT_INK,
   passportHandle,
   passportRotation,
   stampColorsFor,
@@ -20,7 +26,7 @@ describe('stampColorsFor', () => {
     ['cervantes-masterpiece-ballroom', '#FFB838', '#FF6A3D'],
     ['gothic-theatre', '#FFE36B', '#FFB838'],
   ])('draws %s with the board ring %s and glyph %s', (slug, ring, glyph) => {
-    expect(stampColorsFor(slug)).toEqual({ ring, glyph });
+    expect(stampColorsFor(slug)).toMatchObject({ ring, glyph });
   });
 
   it('never mixes the venue colour toward the theme text', () => {
@@ -36,6 +42,65 @@ describe('stampColorsFor', () => {
     expect(STAMP_ACCENTS).toContain(colors.ring);
     expect(colors.glyph).toBe(colors.ring);
     expect(stampColorsFor('the-velvet-room')).toEqual(colors);
+  });
+});
+
+// B+ addendum 14, 3a: on Light the ring takes a darker ink (3:1) and the
+// inscriptions a darker one still (4.5:1), on both Light `--bg` and
+// `--surface-1`. The values are Design's (`stamps-light-ink.json`); this reads
+// the same file, so a venue or accent added without ink fails here.
+describe('the Light stamp ink', () => {
+  const HANDOFF = resolve(
+    __dirname,
+    '../../../../../../design/design_handoff_bplus_redesign/addendum-14/stamps-light-ink.json',
+  );
+  const ink: {
+    venues: Record<
+      string,
+      { to: string; lightRing: string; lightText: string }
+    >;
+    fallbackAccents: Record<string, { lightRing: string; lightText: string }>;
+  } = JSON.parse(readFileSync(HANDOFF, 'utf8'));
+  const grounds = [THEMES.light.bg ?? '', THEMES.light['surface-1'] ?? ''];
+
+  it('stores the handoff value for every venue glyph and fallback accent', () => {
+    expect(Object.keys(ink.venues).sort()).toEqual(
+      Object.keys(VENUE_GLYPHS).sort(),
+    );
+    for (const [key, want] of Object.entries(ink.venues)) {
+      const def = VENUE_GLYPHS[key as keyof typeof VENUE_GLYPHS];
+      expect([key, def.to, def.lightRing, def.lightText]).toEqual([
+        key,
+        want.to,
+        want.lightRing,
+        want.lightText,
+      ]);
+    }
+    for (const accent of STAMP_ACCENTS) {
+      expect(STAMP_LIGHT_INK[accent]).toEqual(ink.fallbackAccents[accent]);
+    }
+  });
+
+  it('holds 3:1 for every ring and 4.5:1 for every inscription on both grounds', () => {
+    const all = [
+      ...Object.values(VENUE_GLYPHS),
+      ...Object.values(STAMP_LIGHT_INK),
+    ];
+    for (const { lightRing, lightText } of all) {
+      for (const ground of grounds) {
+        expect(contrastRatio(lightRing, ground) ?? 0).toBeGreaterThanOrEqual(3);
+        expect(contrastRatio(lightText, ground) ?? 0).toBeGreaterThanOrEqual(
+          4.5,
+        );
+      }
+    }
+  });
+
+  it("gives a venue with no glyph its accent's Light ink", () => {
+    const colors = stampColorsFor('the-velvet-room');
+    expect(colors.lightRing).toBe(
+      STAMP_LIGHT_INK[colors.ring as keyof typeof STAMP_LIGHT_INK].lightRing,
+    );
   });
 });
 

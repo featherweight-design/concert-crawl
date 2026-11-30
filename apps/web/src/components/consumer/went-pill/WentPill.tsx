@@ -17,7 +17,7 @@ import {
 } from '@/components/consumer/going/lib/attendance-toasts';
 import { useAttendingToggle } from '@/lib/queries/use-attending-toggle';
 import { pillInkFor } from '@/components/consumer/going/lib/pill-ink';
-import { stampColorsFor } from '@/lib/passport/stamp';
+import { stampColorsFor, stampRingFor } from '@/lib/passport/stamp';
 import { useThemeName } from '@/theme';
 import { useSheetToast } from './SheetToast';
 
@@ -59,10 +59,11 @@ export const WentPill = ({
 
   // The pill is filled in its VENUE's colour, as the stamp beside it is inked
   // (artist_past_m: orange for Red Rocks), so two venues are two colours.
-  const accent = stampColorsFor(venueSlug).ring;
+  const theme = useThemeName();
+  const accent = stampRingFor(stampColorsFor(venueSlug), theme);
   // The label ink is picked by contrast, as the going stub's is: white on a
   // pale venue colour fails AA on Light.
-  const ink = pillInkFor(accent, useThemeName());
+  const ink = pillInkFor(accent, theme);
 
   const unstamp = async () => {
     setWent(false);

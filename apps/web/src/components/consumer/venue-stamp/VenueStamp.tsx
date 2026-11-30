@@ -1,13 +1,20 @@
 import { IdentityArt } from '@/components/consumer/identity-art/IdentityArt';
 import { venueGlyphKey } from '@/components/consumer/venue-glyph';
 import { GlyphShapes } from '@/components/consumer/venue-glyph/VenueGlyph';
-import { stampColorsFor, stampGlowFor } from '@/lib/passport/stamp';
+import {
+  stampColorsFor,
+  stampGlowFor,
+  stampInkVars,
+} from '@/lib/passport/stamp';
 
 export type VenueStampVariant = 'solid' | 'dashed';
 
 // The geometry is the B+ boards' (`addendum-3/04/one-stamp-m`,
 // `addendum-2/03/concerts-round-stamps-{d,m}`), in px. The rings keep a fixed
 // inset and weight at every size; the glyph scales with the stamp.
+
+/** A ring's stroke: the theme's stamp ink (`stampInkVars`, globals.css). */
+const RING_INK = 'var(--stamp-ring-ink)';
 
 /** The outer ring sits this far inside the stamp's edge. */
 const OUTER_INSET = 1.5;
@@ -107,7 +114,9 @@ export function VenueStamp({
   return (
     <span
       data-venue-stamp={variant}
+      data-stamp-ink=""
       style={{
+        ...stampInkVars(colors),
         position: 'relative',
         display: 'inline-block',
         width: size,
@@ -143,6 +152,7 @@ export function VenueStamp({
         viewBox={`0 0 ${size} ${size}`}
         aria-hidden="true"
         focusable="false"
+        data-stamp-glow={dashed ? undefined : ''}
         style={{
           position: 'absolute',
           inset: 0,
@@ -157,7 +167,7 @@ export function VenueStamp({
             cy={centre}
             r={rings.outer}
             fill="none"
-            stroke={inVenueColour ? colors.ring : 'var(--border-strong)'}
+            stroke={inVenueColour ? RING_INK : 'var(--border-strong)'}
             strokeWidth={DASHED_STROKE}
             strokeDasharray={DASHED_RING}
           />
@@ -169,7 +179,7 @@ export function VenueStamp({
               cy={centre}
               r={rings.outer}
               fill="none"
-              stroke={colors.ring}
+              stroke={RING_INK}
               strokeWidth={OUTER_STROKE}
             />
             <circle
@@ -178,7 +188,7 @@ export function VenueStamp({
               cy={centre}
               r={rings.inner}
               fill="none"
-              stroke={colors.ring}
+              stroke={RING_INK}
               strokeWidth={INNER_STROKE}
               strokeDasharray={INNER_DASH}
             />
