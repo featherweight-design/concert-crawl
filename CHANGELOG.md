@@ -1,3 +1,10 @@
+## [1.597.1](https://github.com/featherweight-design/concert-crawl/compare/v1.597.0...v1.597.1) (2026-11-30)
+
+
+### Bug Fixes
+
+* **web:** raise the Clerk script pins to the SDK's release ([550ae33](https://github.com/featherweight-design/concert-crawl/commit/550ae3380b12c8db706f46ad5ee4eae766b54657))
+
 # [1.597.0](https://github.com/featherweight-design/concert-crawl/compare/v1.596.1...v1.597.0) (2026-11-30)
 
 
