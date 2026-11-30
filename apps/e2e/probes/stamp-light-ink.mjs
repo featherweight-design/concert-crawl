@@ -38,6 +38,16 @@ export default async function ({ goto, page, check }) {
     });
     check(seen.length > 0, `${theme}: the page draws a stamp`);
     if (seen.length === 0) continue;
+    const glows = seen.map((one) => one.glow);
+    check(
+      theme === 'light'
+        ? glows.every((glow) => glow === 'none')
+        : glows.some((glow) => glow !== 'none'),
+      theme === 'light'
+        ? 'light: the ring glow is off'
+        : 'electric: the stamps keep their glow',
+      glows.join(' | '),
+    );
     const rings = seen.map((one) => one.ring);
     const dates = seen.map((one) => one.date);
     for (const [dark, ring, text] of INK) {

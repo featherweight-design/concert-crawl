@@ -63,8 +63,8 @@ export interface StampColors {
  * A stamp's colours, from its venue (B+ addendum 3 rule 4: "filled in the
  * venue's stamp color"). The boards draw the rings and text in the venue's
  * `to` colour and the glyph in its `from`, both as pure hex: no mix toward
- * `--fg`. Every stamp board is on a dark theme, so the Light theme takes the
- * same hex until Design draws it.
+ * `--fg`. On the Light theme the ring and inscriptions take `lightRing` and
+ * `lightText` instead (addendum 14, 3a); the glyph keeps its colours.
  *
  * A venue with no glyph yet has no venue colours, so it takes one accent from
  * the existing stamp palette, hashed on its slug: still one colour per venue,
