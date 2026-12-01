@@ -143,20 +143,12 @@ const isCancelledForDetail = (
 // Renders above the event title: LiveReportBanner when the event is promoted,
 // PendingReportBanner when there is an unresolved community report.
 
-interface EventDetailBannersProps extends EventDetailSharedProps {
-  /**
-   * Who handles a cancelled show's refund, from the CTA's own link choice:
-   * the vendor (a ticket URL) or the venue (only its page). Picks the card's
-   * second sentence. Defaults to the vendor, as the no-link board does.
-   */
-  cancelledRefund?: 'vendor' | 'venue';
-}
+type EventDetailBannersProps = EventDetailSharedProps;
 
 export function EventDetailBanners({
   event,
   reports,
   currentUserId: _currentUserId,
-  cancelledRefund = 'vendor',
 }: EventDetailBannersProps) {
   const { getToken } = useAuth();
   const router = useRouter();
@@ -257,7 +249,7 @@ export function EventDetailBanners({
         {/* The stale sweep's cancellation: a neutral card, never the red
             Cancelled banner (B+ A5). */}
         {/* Shared with the public share page (EventStatusCard). */}
-        <EventStatusCard event={event} cancelledRefund={cancelledRefund} />
+        <EventStatusCard event={event} />
 
         {/* Pending community report banner */}
         {activePendingReport !== null && (

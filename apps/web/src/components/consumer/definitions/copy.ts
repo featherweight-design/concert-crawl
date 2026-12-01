@@ -467,7 +467,7 @@ export const CONSUMER_COPY = {
   },
 
   // ── Release notes ───────────────────────────────────────────────
-  // Shown on the About page and in the account menu's version footer
+  // Shown on the About page
   releaseNotes: {
     // The feature page (B+ B21, more-r3-whatsnew): the big capabilities, one
     // card each. The cards' own words live in lib/definitions/about.ts.
@@ -507,11 +507,6 @@ export const CONSUMER_COPY = {
         },
       ],
     },
-
-    versionFooter: {
-      ariaLabel: 'About',
-      label: 'About',
-    },
   },
 
   // ── User menu ───────────────────────────────────────────────────
@@ -548,6 +543,9 @@ export const CONSUMER_COPY = {
       // taking it — so this row leads to the thing that produces one rather
       // than to a route that would bounce a guest off a sign-in wall.
       howItWorksHref: '/sign-up',
+      // The same row as signed in: About is public, so it goes straight there.
+      about: 'About Concert Crawl',
+      aboutHref: '/about',
       terms: 'Terms',
       termsHref: '/legal/terms',
       privacy: 'Privacy',
@@ -568,9 +566,13 @@ export const CONSUMER_COPY = {
       // here is visiting, not being funnelled through it.
       howItWorks: 'How Concert Crawl works',
       howItWorksHref: '/onboarding?entry=menu',
+      // B+ addendum 16: the one way into About.
+      about: 'About Concert Crawl',
+      aboutHref: '/about',
       settings: 'Settings',
       sendFeedback: 'Send feedback',
-      sendFeedbackNew: 'New',
+      // The pill on a row this device has not opened yet: Send feedback, About.
+      newPill: 'New',
       admin: 'Admin',
       signOut: 'Sign out',
       // The Share Concert Crawl sheet's row: last in You when signed in, first
@@ -1092,9 +1094,9 @@ export const CONSUMER_COPY = {
     noTicketsAriaLabel: 'No tickets available',
     soldOut: 'Sold out',
     soldOutAriaLabel: 'Sold out',
-    // Cancelled: the ticket link stays, relabelled, since the vendor is who
-    // handles the refund.
-    refundInfo: 'Refund info from the vendor',
+    // Cancelled: the ticket link stays, neutral. It opens the vendor's page;
+    // it never promises that page holds a refund (admin addendum 9).
+    visitTicketVendor: 'Visit Ticket Vendor',
     // No longer listed card (B+ A5). The chip is the shared
     // `noLongerListedLabel` and the headline the shared `noLongerListedLine`,
     // as drawn in addendum 2 item 12 (no separate heading).

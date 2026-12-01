@@ -67,6 +67,11 @@ vi.mock('next/navigation', () => ({
   useRouter: () => ({ push: vi.fn() }),
 }));
 
+// The About row's flag; no /v1/flags fetch from these tests.
+vi.mock('@/lib/queries/use-feature-flags', () => ({
+  useFeatureFlag: () => ({ isLoading: false, enabled: true }),
+}));
+
 vi.mock('@/theme', () => ({
   useTheme: () => ({ theme: 'electric', setTheme: vi.fn() }),
 }));
@@ -159,7 +164,7 @@ describe('Send feedback row', () => {
   it('carries the New pill until the first open', async () => {
     signedIn = true;
     await openMenu();
-    expect(sendFeedbackRow().textContent).toContain(ROWS.sendFeedbackNew);
+    expect(sendFeedbackRow().textContent).toContain(ROWS.newPill);
   });
 
   it('closes the menu and opens the feedback modal', async () => {
@@ -184,6 +189,6 @@ describe('Send feedback row', () => {
     cleanup();
 
     await openMenu();
-    expect(sendFeedbackRow().textContent).not.toContain(ROWS.sendFeedbackNew);
+    expect(sendFeedbackRow().textContent).not.toContain(ROWS.newPill);
   });
 });

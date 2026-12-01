@@ -17,6 +17,8 @@ import { StatusChip } from '@/components/consumer/StatusChip';
 import { STATUS_CHIP } from '../list/events-rules';
 import type { EventDetail } from './event-detail';
 import { DateField, TimeField } from './pickers';
+import { CancelledFanPreview } from './CancelledFanPreview';
+import { resolveEventLinks } from '@/lib/event-link';
 
 const COPY = ADMIN_COPY.eventEdit;
 const PAST = COPY.past;
@@ -25,7 +27,7 @@ const FAILED = ADMIN_COPY.states.saveFailed;
 /** What the Save bar saves: Tickets available or Sold out. */
 export type Sale = 'available' | 'soldout';
 
-export type StatusDialog = 'postponed' | 'hide';
+export type StatusDialog = 'postponed' | 'cancelled' | 'hide';
 
 /** Postponed's New date: YYYY-MM-DD and an optional `HH:MM` show time. */
 export interface NewDate {
@@ -73,6 +75,7 @@ const Pills = ({
   current,
   onSale,
   onPostponed,
+  onCancelled,
 }: {
   chosen: Pill | null;
   /**
@@ -83,6 +86,7 @@ const Pills = ({
   current: Pill | null;
   onSale: (sale: Sale) => void;
   onPostponed: () => void;
+  onCancelled: () => void;
 }) => {
   const pills: { key: Pill; label: string; disabled: boolean }[] = [
     { key: 'available', label: COPY.status.available, disabled: saleLocked },
@@ -92,9 +96,12 @@ const Pills = ({
       label: COPY.status.postponed,
       disabled: current === 'postponed',
     },
-    // Mark cancelled waits for its Refund info field (Hugh 4b#7): drawn, and
-    // chosen only when the show already is.
-    { key: 'cancelled', label: COPY.status.cancelled, disabled: true },
+    // Mark cancelled confirms in a dialog (admin addendum 9, no refund field).
+    {
+      key: 'cancelled',
+      label: COPY.status.cancelled,
+      disabled: current === 'cancelled',
+    },
     // `06/event-edit`'s fifth pill (Hugh, 11-14): a show moves through the
     // Venue field, so this only says it did.
     { key: 'moved', label: COPY.status.moved, disabled: true },
@@ -119,6 +126,7 @@ const Pills = ({
             onClick={() => {
               if (disabled || on) return;
               if (key === 'postponed') onPostponed();
+              else if (key === 'cancelled') onCancelled();
               else if (key === 'available' || key === 'soldout') onSale(key);
             }}
             style={{
@@ -183,6 +191,7 @@ export const HideEventDialog = ({
 export const EventConfirm = ({
   title,
   confirmLabel,
+  cancelLabel,
   confirmIcon,
   danger,
   failedWhat,
@@ -194,6 +203,8 @@ export const EventConfirm = ({
 }: {
   title: string;
   confirmLabel: string;
+  /** Left out where the board draws the plain Cancel. */
+  cancelLabel?: string;
   /** Left out where the board draws a bare label (Mark postponed). */
   confirmIcon?: LucideIcon;
   danger: boolean;
@@ -212,6 +223,7 @@ export const EventConfirm = ({
     <ConfirmDialog
       title={title}
       confirmLabel={confirmLabel}
+      {...(cancelLabel !== undefined && { cancelLabel })}
       {...(confirmIcon !== undefined && { confirmIcon })}
       tone={danger ? 'danger' : 'default'}
       confirmVariant={danger ? 'dangerOutline' : 'gradient'}
@@ -303,6 +315,7 @@ export const StatusCard = ({
   sale,
   onSale,
   onPostpone,
+  onMarkCancelled,
   today,
   onHidden,
   dialog,
@@ -320,6 +333,8 @@ export const StatusCard = ({
   onSale: (sale: Sale) => void;
   /** Marks it postponed, with the New date when one is picked. */
   onPostpone: (newDate: NewDate | null) => Promise<void>;
+  /** Marks it cancelled: the PATCH carries `status` and nothing else. */
+  onMarkCancelled: () => Promise<void>;
   /** YYYY-MM-DD in Mountain Time: New date starts here. */
   today: string;
   onHidden: (hidden: boolean) => Promise<void>;
@@ -453,6 +468,7 @@ export const StatusCard = ({
             current={current}
             onSale={onSale}
             onPostponed={() => setDialog('postponed')}
+            onCancelled={() => setDialog('cancelled')}
           />
           {detail.moved !== null && (
             // `06/event-edit`: 12.5px muted under the pills, the venue bold.
@@ -592,6 +608,34 @@ export const StatusCard = ({
               </div>
             </div>
           )}
+        </EventConfirm>
+      )}
+      {dialog === 'cancelled' && (
+        <EventConfirm
+          title={COPY.cancelled.title(detail.artist)}
+          confirmLabel={COPY.cancelled.confirm}
+          cancelLabel={COPY.cancelled.keep}
+          danger
+          failedWhat={COPY.cancelled.failed}
+          failedSaved={COPY.statusSaved(
+            ADMIN_COPY.eventsList.status[detail.status],
+          )}
+          onCancel={close}
+          act={async () => {
+            await onMarkCancelled();
+            close();
+          }}
+        >
+          <div>
+            {`${COPY.cancelled.notice(detail.watchingCount)} ${COPY.cancelled.stays}`}
+          </div>
+          <CancelledFanPreview
+            links={resolveEventLinks({
+              ticketUrl: detail.ticketUrl,
+              eventUrl: detail.eventUrl,
+              venueWebsiteUrl: detail.venueWebsiteUrl,
+            })}
+          />
         </EventConfirm>
       )}
       {dialog === 'hide' && (

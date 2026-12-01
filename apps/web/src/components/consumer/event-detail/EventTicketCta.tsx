@@ -7,8 +7,9 @@
 // info.
 //
 // Four states, first match wins:
-//   cancelled + ticket URL → "Refund info from the vendor ›" on that URL: the
-//                        vendor handles the refund. The venue's event page or
+//   cancelled + ticket URL → "Visit Ticket Vendor ›" on that URL. Neutral on
+//                        purpose: the link opens the vendor, it never promises
+//                        a refund (admin addendum 9). The venue's event page or
 //                        homepage is not the vendor, so without a ticket URL a
 //                        cancelled show falls through, never to "Get tickets"
 //   sold out          → disabled "Sold out"
@@ -35,7 +36,7 @@ const copy = CONSUMER_COPY.eventDetail;
 /**
  * Whether the signed-in page renders its primary CTA slot at all. A past show
  * gets none: there is nothing left to buy (Hugh, 2026-11-22). A past cancelled
- * show keeps its refund or venue link and a past postponed show its Watch
+ * show keeps its vendor or venue link and a past postponed show its Watch
  * toggle, since neither is a purchase link (orchestrator, 2026-11-22). A No
  * longer listed show is not cancelled (see above), so a past one drops its
  * ticket link like any other past show.
@@ -73,7 +74,7 @@ const disabledStyle = {
   letterSpacing: '-0.005em',
 } satisfies React.CSSProperties;
 
-// The two link CTAs (tickets, refund info) share one shape.
+// The two link CTAs (tickets, the cancelled vendor link) share one shape.
 const linkClass =
   'flex h-12 w-full items-center justify-center gap-1.5 rounded-xl';
 const linkStyle = {
@@ -85,8 +86,8 @@ const linkStyle = {
   whiteSpace: 'nowrap',
 } satisfies React.CSSProperties;
 
-// A cancelled show's link is outlined, never the filled primary: refund info
-// in the danger tone, the venue's page in the neutral border (addendum 2,
+// A cancelled show's link is outlined, never the filled primary: the vendor
+// link in the danger tone, the venue's page in the neutral border (addendum 2,
 // 13-cancelled-variants/event-cancelled-venue-link).
 const CANCELLED_LINK_STYLE = {
   ...linkStyle,
@@ -98,13 +99,13 @@ const CANCELLED_VENUE_LINK_STYLE = {
 } satisfies React.CSSProperties;
 
 interface EventTicketCtaProps {
-  /** The show's lifecycle. Cancelled turns the ticket link into refund info. */
+  /** The show's lifecycle. Cancelled makes the ticket link the neutral vendor link. */
   status?: EventStatus | undefined;
   /** The stale sweep's marker: a delisted cancellation is not a cancellation. */
   delistedAt?: string | null | undefined;
   /**
    * The already-validated ticket URL (the vendor), or null. Only read on a
-   * cancelled show, where it is the refund link.
+   * cancelled show, where it is the vendor link.
    */
   ticketHref?: string | null | undefined;
   /** True when the show is sold out — takes precedence over any link. */
@@ -136,7 +137,7 @@ export const EventTicketCta = ({
         className={`${linkClass} text-fg`}
         style={CANCELLED_LINK_STYLE}
       >
-        {copy.refundInfo}
+        {copy.visitTicketVendor}
         <ChevronRight size={16} aria-hidden />
       </a>
     );
@@ -156,7 +157,7 @@ export const EventTicketCta = ({
   }
 
   // A cancelled show is never offered tickets: without a vendor link it keeps
-  // the venue's own page, in the refund link's outlined style rather than the
+  // the venue's own page, in the vendor link's outlined style rather than the
   // filled primary, since there is nothing left to buy.
   if (cancelled && href) {
     return (

@@ -4,6 +4,7 @@ import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 import { NextRequest, type NextResponse } from 'next/server';
 import { unstable_doesMiddlewareMatch } from 'next/experimental/testing/server';
 import { SENTRY_TUNNEL_ROUTE } from '@/lib/sentry-tunnel';
+import { CLERK_PROXY_PATH } from '@/lib/clerk-proxy';
 import { config, KNOWN_TOP_LEVEL_SEGMENTS } from './proxy';
 
 // The launch gate defaults to closed (#794), but every suite below this line
@@ -19,8 +20,15 @@ afterEach(() => {
 
 // The suite calls `middlewareHandler` directly, so this stub only has to let
 // the module's default export construct without a real Clerk runtime.
+// A spy so the proxy-wiring test can read the options the module passed in.
+const { clerkMiddlewareSpy } = vi.hoisted(() => ({
+  clerkMiddlewareSpy: vi.fn(
+    <Handler>(handler: Handler, _options?: unknown): Handler => handler,
+  ),
+}));
+
 vi.mock('@clerk/nextjs/server', () => ({
-  clerkMiddleware: <Handler>(handler: Handler): Handler => handler,
+  clerkMiddleware: clerkMiddlewareSpy,
   createRouteMatcher: (patterns: string[]) => (req: NextRequest) =>
     patterns.some((pattern) => {
       // A pattern without a trailing (.*) glob is an exact path in
@@ -1145,6 +1153,52 @@ describe('proxy — the Sentry tunnel never meets the auth gate', () => {
     expect(KNOWN_TOP_LEVEL_SEGMENTS.has(SENTRY_TUNNEL_ROUTE.slice(1))).toBe(
       true,
     );
+  });
+});
+
+describe('proxy — the Clerk proxy path reaches the middleware', () => {
+  const runs = (path: string) =>
+    unstable_doesMiddlewareMatch({ config, url: `http://localhost${path}` });
+
+  // Clerk's scripts end in `.js`, which the main matcher entry skips. Without
+  // the `/__clerk` entry the script is never forwarded and sign-in hangs.
+  it('runs for the proxied API and for the script files under it', () => {
+    expect(runs(`${CLERK_PROXY_PATH}/v1/client?_clerk_js_version=6`)).toBe(
+      true,
+    );
+    expect(
+      runs(
+        `${CLERK_PROXY_PATH}/npm/@clerk/clerk-js@6.48.1/dist/clerk.browser.js`,
+      ),
+    ).toBe(true);
+    expect(
+      runs(`${CLERK_PROXY_PATH}/npm/@clerk/ui@1.46.0/dist/ui.browser.js`),
+    ).toBe(true);
+  });
+
+  it('still skips an ordinary script file', () => {
+    expect(runs('/scripts/app.js')).toBe(false);
+  });
+
+  // The env is read when the module loads, so each case re-imports it.
+  const optionsOnImport = async (proxyUrl: string) => {
+    vi.stubEnv('NEXT_PUBLIC_CLERK_PROXY_URL', proxyUrl);
+    vi.resetModules();
+    clerkMiddlewareSpy.mockClear();
+    await import('./proxy');
+    return clerkMiddlewareSpy.mock.lastCall?.[1];
+  };
+
+  it('hands Clerk the forwarding option when the proxy URL is set', async () => {
+    expect(
+      await optionsOnImport(`https://concertcrawl.app${CLERK_PROXY_PATH}`),
+    ).toEqual({
+      frontendApiProxy: { enabled: true, path: CLERK_PROXY_PATH },
+    });
+  });
+
+  it('hands Clerk no proxy option when the URL is unset', async () => {
+    expect(await optionsOnImport('')).toEqual({});
   });
 });
 

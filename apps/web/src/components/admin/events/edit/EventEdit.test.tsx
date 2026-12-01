@@ -100,6 +100,8 @@ const DETAIL: EventDetail = {
   submittedPriceCount: 2,
   priceRetrievedAt: '2026-11-10T18:00:00.000Z',
   ticketUrl: 'https://www.larimerlounge.com/events/1',
+  eventUrl: 'https://larimer.example/shows/1',
+  venueWebsiteUrl: 'https://larimer.example',
   mySubmission: null,
   extractionStrategy: 'structured_data',
   firstSeenAt: '2026-09-30T18:00:00.000Z',
@@ -643,9 +645,24 @@ describe('EventEdit Status card', () => {
     );
   });
 
-  it('holds Cancelled, names a delisted show, and reads a past one only', () => {
+  it('confirms Cancelled in a dialog and sends the status alone', async () => {
+    patch.mockResolvedValue({});
     render(<EventEdit detail={DETAIL} today="2026-11-13" />);
-    expect(pill('cancelled')).toHaveAttribute('aria-disabled', 'true');
+    fireEvent.click(pill('cancelled'));
+    expect(screen.getByTestId('cancelled-fan-preview')).toBeInTheDocument();
+    fireEvent.click(
+      screen.getByRole('button', { name: COPY.cancelled.confirm }),
+    );
+    await waitFor(() =>
+      expect(patch).toHaveBeenCalledWith('/v1/admin/events/evt-1', 'token', {
+        status: 'cancelled',
+      }),
+    );
+    await waitFor(() => expect(refresh).toHaveBeenCalled());
+  });
+
+  it('names a delisted show, and reads a past one only', () => {
+    render(<EventEdit detail={DETAIL} today="2026-11-13" />);
     cleanup();
     render(
       <EventEdit

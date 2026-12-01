@@ -40,18 +40,12 @@ export const liveStatusOf = (event: StatusCardEvent): LiveStatus | null => {
 
 export interface EventStatusCardProps {
   event: StatusCardEvent;
-  /**
-   * Who handles a cancelled show's refund: the vendor (a ticket URL) or the
-   * venue (only its page). Picks the card's second sentence.
-   */
-  cancelledRefund?: 'vendor' | 'venue';
   /** The public share page: same card, marked read-only. */
   readOnly?: boolean;
 }
 
 export const EventStatusCard = ({
   event,
-  cancelledRefund = 'vendor',
   readOnly = false,
 }: EventStatusCardProps) => {
   const delisted = isDelisted(event.status, event.delistedAt);
@@ -94,7 +88,7 @@ export const EventStatusCard = ({
             : {})}
           body={
             live === 'cancelled'
-              ? copy.cancelledBody[cancelledRefund]
+              ? copy.cancelledBody
               : live === 'postponed'
                 ? readOnly
                   ? copy.postponedBodyReadOnly

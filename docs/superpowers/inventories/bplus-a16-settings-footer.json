@@ -1,0 +1,52 @@
+{
+  "feature": "B+ addendum 16: the static version footer on Settings",
+  "note": "/me mounts ThemeSync, so this sheet runs one theme pass, Electric; the audit account's saved theme must be Electric. Board: design/design_handoff_bplus_redesign/addendum-16/03-footer.",
+  "themes": [
+    {
+      "label": "electric",
+      "dataTheme": "electric",
+      "storage": {
+        "cc-theme": "electric"
+      },
+      "colorScheme": "dark"
+    }
+  ],
+  "widths": [
+    {
+      "label": "phone-320",
+      "width": 320,
+      "height": 568,
+      "touch": true
+    },
+    {
+      "label": "phone",
+      "width": 390,
+      "height": 844,
+      "touch": true
+    },
+    {
+      "label": "desktop",
+      "width": 1280,
+      "height": 900
+    }
+  ],
+  "rows": [
+    {
+      "id": "settings-footer",
+      "label": "Settings: the static footer at the end, inset for Tell us",
+      "steps": [
+        {
+          "goto": "/me",
+          "settle": 3000
+        },
+        {
+          "wait": "[data-testid=\"version-footer\"]:visible"
+        },
+        {
+          "scrollTo": "[data-testid=\"version-footer\"]:visible",
+          "settle": 400
+        }
+      ]
+    }
+  ]
+}

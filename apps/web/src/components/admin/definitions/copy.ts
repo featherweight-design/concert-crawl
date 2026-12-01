@@ -4791,6 +4791,31 @@ export const ADMIN_COPY = {
       confirm: 'Mark postponed',
       failed: 'mark it postponed',
     },
+    // Admin addendum 9: Mark cancelled, with no refund field. The body counts
+    // Watchers; the box shows what the fan page's button will be.
+    cancelled: {
+      title: (show: string) => `Mark ${show} cancelled?`,
+      notice: (watching: number) =>
+        watching === 0
+          ? 'Nobody is Watching it yet.'
+          : `${watching.toLocaleString('en-US')} ${watching === 1 ? 'Watcher gets' : 'Watchers get'} one notice.`,
+      stays: 'The show stays listed as Cancelled until its date passes.',
+      confirm: 'Mark cancelled',
+      keep: 'Keep it',
+      failed: 'mark it cancelled',
+      fanBox: {
+        label: 'ON THE FAN PAGE',
+        ticket: {
+          lead: 'Opens ',
+          tail: ', this show’s ticket link. Refunds are the vendor’s to give.',
+        },
+        venue: {
+          lead: 'No ticket link, so fans get ',
+          tail: ', the venue’s site.',
+        },
+        none: 'No ticket or venue link, so the button is the disabled one.',
+      },
+    },
     // B+ addendum 7 §6: `06/sold-out-mark-d`, `-confirm-d`, `-live-d`,
     // `06/sold-out-states`.
     soldOut: {

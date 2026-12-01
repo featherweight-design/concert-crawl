@@ -1194,6 +1194,7 @@ export const EventEdit = ({
           }),
         })
       }
+      onMarkCancelled={() => saveNow({ status: 'cancelled' })}
       today={today}
       onHidden={(hidden) => saveNow({ hiddenFromConsumer: hidden })}
       dialog={dialog}

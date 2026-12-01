@@ -84,6 +84,8 @@ const DETAIL: EventDetail = {
   submittedPriceCount: 2,
   priceRetrievedAt: '2026-11-10T18:00:00.000Z',
   ticketUrl: 'https://www.larimerlounge.com/events/1',
+  eventUrl: null,
+  venueWebsiteUrl: null,
   mySubmission: null,
   extractionStrategy: null,
   firstSeenAt: '2026-09-30T18:00:00.000Z',

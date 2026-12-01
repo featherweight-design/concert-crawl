@@ -1,0 +1,58 @@
+{
+  "feature": "Mark cancelled, fan side (neutral vendor button and banner)",
+  "note": "Fan page, signed in as the audit user (no CONTACT_SHEET_ROLE). Boards: design/design_handoff_admin_redesign/addendum-9/boards/03-fan-side. Needs three cancelled shows: CC_A9_TICKET_CANCELLED_ID, CC_A9_VENUE_CANCELLED_ID, CC_A9_NONE_CANCELLED_ID.",
+  "widths": [
+    {
+      "label": "phone-320",
+      "width": 320,
+      "height": 740,
+      "touch": true
+    },
+    {
+      "label": "phone",
+      "width": 390,
+      "height": 844,
+      "touch": true
+    },
+    {
+      "label": "desktop",
+      "width": 1300,
+      "height": 900
+    }
+  ],
+  "rows": [
+    {
+      "id": "fan-ticket",
+      "label": "/events/[id] cancelled, ticket link",
+      "steps": [
+        {
+          "goto": "/events/${CC_A9_TICKET_CANCELLED_ID}",
+          "wait": "text=Contact your ticket vendor",
+          "settle": 3000
+        }
+      ]
+    },
+    {
+      "id": "fan-venue",
+      "label": "/events/[id] cancelled, venue link",
+      "steps": [
+        {
+          "goto": "/events/${CC_A9_VENUE_CANCELLED_ID}",
+          "wait": "text=Contact your ticket vendor",
+          "settle": 3000
+        }
+      ]
+    },
+    {
+      "id": "fan-none",
+      "label": "/events/[id] cancelled, no link",
+      "steps": [
+        {
+          "goto": "/events/${CC_A9_NONE_CANCELLED_ID}",
+          "wait": "text=Contact your ticket vendor",
+          "settle": 3000
+        }
+      ]
+    }
+  ]
+}

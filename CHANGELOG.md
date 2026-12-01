@@ -1,3 +1,42 @@
+# [1.607.0](https://github.com/featherweight-design/concert-crawl/compare/v1.606.0...v1.607.0) (2026-12-01)
+
+
+### Bug Fixes
+
+* **admin:** drop the sold-out case from the cancelled fan preview ([c5fd019](https://github.com/featherweight-design/concert-crawl/commit/c5fd019aac54a87d38e23be90291ed3f6b8e179f))
+* **admin:** run the cancelled fan preview test in jsdom ([f3bcf94](https://github.com/featherweight-design/concert-crawl/commit/f3bcf946f514928425782fdd283abc5d1faaefdf))
+* **auth:** keep clerk proxy forwarding on for a malformed url ([1bb3ed7](https://github.com/featherweight-design/concert-crawl/commit/1bb3ed7b2b5dd8510506c5f16cc54d9167560d75))
+* **auth:** serve clerk's frontend api from /__clerk behind an env switch ([f4fc769](https://github.com/featherweight-design/concert-crawl/commit/f4fc76905396c17eafe9aa8ca343faf63294cf35))
+* **auth:** validate the clerk proxy url and test the middleware wiring ([f4aa5ff](https://github.com/featherweight-design/concert-crawl/commit/f4aa5ffd689a231de00603bb466aeb1d0b07e3aa))
+
+
+### Features
+
+* **admin:** keep it cancel label, contact-sheet inventories ([c0122eb](https://github.com/featherweight-design/concert-crawl/commit/c0122eb885e214c041a7ffdd697b5f7b3c103938))
+* **admin:** mark cancelled without a refund field ([64fd631](https://github.com/featherweight-design/concert-crawl/commit/64fd631947543a6e26067d28b6f869399cd9a8db))
+
+# [1.606.0](https://github.com/featherweight-design/concert-crawl/compare/v1.605.0...v1.606.0) (2026-12-01)
+
+
+### Features
+
+* **crawler:** keep fetched page bodies for 14 days in every crawl run ([a2aa1d3](https://github.com/featherweight-design/concert-crawl/commit/a2aa1d3adf62cf4e08bc0a3a9123a860bc367540))
+
+# [1.605.0](https://github.com/featherweight-design/concert-crawl/compare/v1.604.6...v1.605.0) (2026-11-30)
+
+
+### Bug Fixes
+
+* **web:** about row waits for flags and marks seen on press ([8eced2d](https://github.com/featherweight-design/concert-crawl/commit/8eced2dc5d209a99309a9735333d8155c5f18526))
+* **web:** keep the plan's accepted flag flicker on the about row ([3eb482f](https://github.com/featherweight-design/concert-crawl/commit/3eb482fc09700de7eae5a81066b553b1e40c41a6))
+* **web:** tighten copy editor validation and row caching ([e723c6b](https://github.com/featherweight-design/concert-crawl/commit/e723c6bc846445a4ac9a7bd9c9859e9c18583219))
+
+
+### Features
+
+* **web:** about row in the account menu, version footer goes static ([dbffcf6](https://github.com/featherweight-design/concert-crawl/commit/dbffcf66275bf7315b506e2b6a1198ef357cc02f))
+* **web:** adopt the staging copy editor for admins ([e87bd1f](https://github.com/featherweight-design/concert-crawl/commit/e87bd1fe3d00cdd9b4847d3100d8fa6bec3e2f4b))
+
 ## [1.604.6](https://github.com/featherweight-design/concert-crawl/compare/v1.604.5...v1.604.6) (2026-11-30)
 
 
