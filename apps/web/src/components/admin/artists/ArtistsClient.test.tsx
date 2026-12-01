@@ -8,6 +8,7 @@ import {
   screen,
   waitFor,
 } from '@testing-library/react';
+import { ADMIN_COPY } from '@/components/admin/definitions/copy';
 import { ArtistsClient } from './ArtistsClient';
 import type { AdminArtistRow } from './artists-api';
 
@@ -187,7 +188,11 @@ describe('ArtistsClient', () => {
     );
     expect(await screen.findByText('Not in Matched')).toBeTruthy();
     expect(
-      screen.getByText('That name is in To check or Not artists.'),
+      screen.getByText(
+        ADMIN_COPY.artists.noResults.elsewhereBody(
+          'To check, Series or Not artists',
+        ),
+      ),
     ).toBeTruthy();
   });
 
@@ -249,8 +254,7 @@ describe('ArtistsClient', () => {
   });
 
   it('notes under the Not artists list what the tab holds, on that tab only', async () => {
-    const FOOTNOTE =
-      'Tours, series, promoters and non-music acts. Their shows keep the venue photo. Not an artist also hides it from To check.';
+    const FOOTNOTE = ADMIN_COPY.artists.notArtistsFootnote;
     render(<ArtistsClient />);
     await screen.findByText('Kyle Emerson', { selector: 'div' });
     expect(screen.queryByText(FOOTNOTE)).toBeNull();
@@ -626,12 +630,13 @@ describe('ArtistsClient tabs on AdminTabs', () => {
     expect(tabs.map((tab) => tab.id)).toEqual([
       'artists-tab-to_check',
       'artists-tab-matched',
+      'artists-tab-series',
       'artists-tab-not_an_artist',
     ]);
     for (const tab of tabs) {
       expect(tab.getAttribute('aria-controls')).toBe('artists-tab-panel');
     }
-    expect(tabs.map((tab) => tab.tabIndex)).toEqual([0, -1, -1]);
+    expect(tabs.map((tab) => tab.tabIndex)).toEqual([0, -1, -1, -1]);
     const panel = await screen.findByRole('tabpanel');
     expect(panel.id).toBe('artists-tab-panel');
     expect(panel.getAttribute('aria-labelledby')).toBe('artists-tab-to_check');

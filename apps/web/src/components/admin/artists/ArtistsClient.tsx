@@ -40,6 +40,12 @@ const TABS_ORDER: ArtistTab[] = [
   'not_an_artist',
 ];
 
+/** "To check, Series or Not artists": commas, then one "or" before the last. */
+const joinLabels = (labels: string[]): string =>
+  labels.length < 2
+    ? labels.join('')
+    : `${labels.slice(0, -1).join(COPY.noResults.comma)}${COPY.noResults.or}${labels.at(-1)}`;
+
 /** The tab each write moves its row to. */
 const WRITE_DESTINATION: Record<ArtistWrite['kind'], ArtistTab> = {
   use: 'matched',
@@ -531,9 +537,11 @@ export function ArtistsClient() {
           body={
             list.elsewhere
               ? COPY.noResults.elsewhereBody(
-                  TABS_ORDER.filter((each) => each !== tab)
-                    .map((each) => TAB_LABEL[each])
-                    .join(COPY.noResults.or),
+                  joinLabels(
+                    TABS_ORDER.filter((each) => each !== tab).map(
+                      (each) => TAB_LABEL[each],
+                    ),
+                  ),
                 )
               : COPY.noResults.body
           }
