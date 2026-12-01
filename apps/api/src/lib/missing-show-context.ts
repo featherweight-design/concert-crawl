@@ -29,6 +29,8 @@ const storedShowSchema = z.object({
   link: z.string().optional(),
 });
 
+const storedArtist = sql`${feedback.metadata} -> 'show' ->> 'artist'`;
+
 /** The shows a venue lists that night, as the consumer page would show them. */
 const listedAtVenue = (venueId: string) =>
   and(
@@ -86,7 +88,11 @@ export const missingShowContext = async (
               sql`${feedback.metadata} ? 'show'`,
               sql`${feedback.metadata} -> 'show' ->> 'venueId' = ${venueId}`,
               sql`${feedback.metadata} -> 'show' ->> 'eventDate' = ${eventDate}`,
-              sql`similarity(lower(${feedback.metadata} -> 'show' ->> 'artist'), ${reported}) >= ${MISSING_SHOW_MATCH_THRESHOLD}`,
+              // The reported side is canonical (headliner only), the stored side
+              // is what the other fan typed. Word similarity takes a bare name
+              // inside a longer bill, so the match reads the same from either
+              // report's panel.
+              sql`(similarity(lower(${storedArtist}), ${reported}) >= ${MISSING_SHOW_MATCH_THRESHOLD} or word_similarity(${reported}, lower(${storedArtist})) >= 0.9)`,
               ne(feedback.id, reportId),
             ),
           )

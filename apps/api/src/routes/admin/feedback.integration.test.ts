@@ -592,6 +592,25 @@ describe('admin feedback (integration)', () => {
       expect(show?.alsoToldUs.map((other) => other.handle)).toEqual(['sam']);
     });
 
+    it('lists each of two reports with different bill text in the other', async () => {
+      setAuth('admin');
+      const venue = await seedVenue();
+      const withBill = await seedFeedback('unread', 'missing_show', {
+        metadata: showMeta(venue.id, 'Fontaines D.C. with Opener'),
+      });
+      const bare = await seedFeedback('unread', 'missing_show', {
+        userId: 'user_other',
+        metadata: showMeta(venue.id, 'Fontaines D.C.'),
+      });
+      const alsoCount = async (id: string) => {
+        const res = await app.request(`/v1/admin/feedback/${id}`);
+        const json = (await res.json()) as { data: AdminFeedbackItem };
+        return json.data.missingShow?.alsoToldUs.length;
+      };
+      expect(await alsoCount(withBill)).toBe(1);
+      expect(await alsoCount(bare)).toBe(1);
+    });
+
     it('reads as listed when the venue already lists that artist', async () => {
       setAuth('admin');
       const venue = await seedVenue();
