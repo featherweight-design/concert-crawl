@@ -38,7 +38,7 @@ const storedShowSchema = z.object({
 const reportSchema = z.object({ show: storedShowSchema });
 
 export interface MissingShowResolveResult {
-  /** Open reports at the venue, or 0 when the crawl inserted nothing to compare. */
+  /** Open reports at the venue for a date the crawl inserted a show on. */
   open: number;
   resolved: number;
 }
@@ -70,6 +70,56 @@ const matchInserted = async (
 };
 
 /**
+ * Moves one open report to Done when an inserted event answers it, with its
+ * system audit row. True when this call moved it.
+ */
+const resolveOne = async (
+  report: { id: string; status: string },
+  show: z.infer<typeof storedShowSchema>,
+  insertedEventIds: string[],
+  crawledAt: Date,
+): Promise<boolean> => {
+  const eventId = await matchInserted(
+    insertedEventIds,
+    show.artist,
+    show.eventDate,
+  );
+  if (eventId === null) return false;
+
+  const listedByCrawl = {
+    eventId,
+    crawledAt: crawledAt.toISOString(),
+  };
+  // Guarded on the status: an admin who moved it meanwhile wins.
+  const [row] = await db
+    .update(feedback)
+    .set({
+      status: 'resolved',
+      resolvedAt: crawledAt,
+      resolvedBy: null,
+      metadata: sql`coalesce(${feedback.metadata}, '{}'::jsonb) || ${JSON.stringify({ listedByCrawl })}::jsonb`,
+    })
+    .where(
+      and(
+        eq(feedback.id, report.id),
+        inArray(feedback.status, [...OPEN_STATUSES]),
+      ),
+    )
+    .returning({ id: feedback.id });
+  if (!row) return false;
+  await recordSystemAction({
+    action: 'feedback.update',
+    targetId: report.id,
+    metadata: {
+      status: { from: report.status, to: 'resolved' },
+      resolved: 'resolved',
+      listedByCrawl,
+    },
+  });
+  return true;
+};
+
+/**
  * Moves each open report at `venueId` that a just-inserted event answers to
  * Done by itself. Best effort: a failure is reported and never fails the crawl
  * that called it.
@@ -85,7 +135,19 @@ export async function resolveMissingShows({
 }): Promise<MissingShowResolveResult> {
   const result: MissingShowResolveResult = { open: 0, resolved: 0 };
   try {
-    if (insertedEventIds.length > 0) {
+    // Only a report for a date this crawl inserted a show on can match, so
+    // the dates bound the read: a stale report for another night is never
+    // loaded or scored.
+    const dates =
+      insertedEventIds.length > 0
+        ? (
+            await db
+              .selectDistinct({ date: events.date })
+              .from(events)
+              .where(inArray(events.id, insertedEventIds))
+          ).map((row) => row.date)
+        : [];
+    if (dates.length > 0) {
       // `metadata ? 'show'` lets the planner use the partial index from 0137.
       const reports = await db
         .select({
@@ -100,6 +162,7 @@ export async function resolveMissingShows({
             inArray(feedback.status, [...OPEN_STATUSES]),
             sql`${feedback.metadata} ? 'show'`,
             sql`${feedback.metadata} -> 'show' ->> 'venueId' = ${venueId}`,
+            inArray(sql`${feedback.metadata} -> 'show' ->> 'eventDate'`, dates),
           ),
         );
       result.open = reports.length;
@@ -107,44 +170,19 @@ export async function resolveMissingShows({
       for (const report of reports) {
         const show = reportSchema.safeParse(report.metadata).data?.show;
         if (!show) continue;
-        const eventId = await matchInserted(
-          insertedEventIds,
-          show.artist,
-          show.eventDate,
-        );
-        if (eventId === null) continue;
-
-        const listedByCrawl = {
-          eventId,
-          crawledAt: crawledAt.toISOString(),
-        };
-        // Guarded on the status: an admin who moved it meanwhile wins.
-        const [row] = await db
-          .update(feedback)
-          .set({
-            status: 'resolved',
-            resolvedAt: crawledAt,
-            resolvedBy: null,
-            metadata: sql`coalesce(${feedback.metadata}, '{}'::jsonb) || ${JSON.stringify({ listedByCrawl })}::jsonb`,
-          })
-          .where(
-            and(
-              eq(feedback.id, report.id),
-              inArray(feedback.status, [...OPEN_STATUSES]),
-            ),
-          )
-          .returning({ id: feedback.id });
-        if (!row) continue;
-        result.resolved += 1;
-        await recordSystemAction({
-          action: 'feedback.update',
-          targetId: report.id,
-          metadata: {
-            status: { from: report.status, to: 'resolved' },
-            resolved: 'resolved',
-            listedByCrawl,
-          },
-        });
+        // One report's failure is reported and never stops the rest.
+        try {
+          if (await resolveOne(report, show, insertedEventIds, crawledAt))
+            result.resolved += 1;
+        } catch (err) {
+          reportFailure({
+            event: 'crawl.missing_show_resolve_failed',
+            severity: 'warn',
+            venueId,
+            feedbackId: report.id,
+            error: String(err),
+          });
+        }
       }
     }
   } catch (err) {
