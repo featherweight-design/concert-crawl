@@ -1,3 +1,17 @@
+# [1.614.0](https://github.com/featherweight-design/concert-crawl/compare/v1.613.0...v1.614.0) (2026-12-01)
+
+
+### Bug Fixes
+
+* **admin:** series review findings, counts tolerate older API, phone wrap ([b86e938](https://github.com/featherweight-design/concert-crawl/commit/b86e938d2017517cd611eb9ef9721ed1a8d64b5a))
+* **admin:** series tab tests follow the four-tab list, import guard ignores the package scope ([c3fe513](https://github.com/featherweight-design/concert-crawl/commit/c3fe51332ab9605bfcbcfe0ef31d4ff0db9ec269))
+
+
+### Features
+
+* **admin:** series probe, contact sheet inventory, phone button wrap ([c685960](https://github.com/featherweight-design/concert-crawl/commit/c6859601b0dc63a66816d830144e86645aad53b3))
+* **admin:** series tab, looks-like-a-series suggestion and Series menu item ([6594929](https://github.com/featherweight-design/concert-crawl/commit/6594929a5c865b2324687bdefd80775d460e2bb3))
+
 # [1.613.0](https://github.com/featherweight-design/concert-crawl/compare/v1.612.0...v1.613.0) (2026-12-01)
 
 
