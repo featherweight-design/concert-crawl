@@ -21,7 +21,6 @@ describe('CancelledFanPreview', () => {
     render(
       <CancelledFanPreview
         links={links({ ticketUrl: 'https://www.axs.com/e/1' })}
-        soldOut={false}
       />,
     );
     expect(screen.getByText(FAN.visitTicketVendor)).toBeTruthy();
@@ -33,7 +32,6 @@ describe('CancelledFanPreview', () => {
     render(
       <CancelledFanPreview
         links={links({ venueWebsiteUrl: 'https://ninthkey.band/x' })}
-        soldOut={false}
       />,
     );
     expect(screen.getByText(FAN.visitVenueWebsite)).toBeTruthy();
@@ -41,24 +39,8 @@ describe('CancelledFanPreview', () => {
   });
 
   it('draws the disabled button with no link at all', () => {
-    render(<CancelledFanPreview links={links({})} soldOut={false} />);
+    render(<CancelledFanPreview links={links({})} />);
     expect(screen.getByText(FAN.noTicketsAvailable)).toBeTruthy();
     expect(screen.getByText(BOX.none)).toBeTruthy();
-  });
-
-  it('puts sold out ahead of the venue link, behind a ticket link', () => {
-    const venueOnly = links({ venueWebsiteUrl: 'https://v.example' });
-    const { unmount } = render(
-      <CancelledFanPreview links={venueOnly} soldOut />,
-    );
-    expect(screen.getByText(FAN.soldOut)).toBeTruthy();
-    unmount();
-    render(
-      <CancelledFanPreview
-        links={links({ ticketUrl: 'https://tix.example/1' })}
-        soldOut
-      />,
-    );
-    expect(screen.getByText(FAN.visitTicketVendor)).toBeTruthy();
   });
 });
