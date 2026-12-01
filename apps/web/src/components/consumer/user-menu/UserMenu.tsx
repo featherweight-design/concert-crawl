@@ -166,11 +166,12 @@ const AccountMenuBodyContext = createContext<MenuBodyProps | null>(null);
 export type AccountMenuMode = 'menu' | 'notifications';
 
 /**
- * The desktop popover in notifications mode (addendum 2, item 16): the account
- * panel swaps to What you missed, 390 wide under the avatar, and the whole
- * panel (back row, header, tabs, list) is bounded at 700 tall, clamped to the
- * viewport (88px = header + gap + breathing room), with the list scrolling
- * inside it. The mobile sheet grows to its content instead.
+ * The desktop popover's height bound. In notifications mode (addendum 2, item
+ * 16) the account panel swaps to What you missed, 390 wide under the avatar,
+ * and the whole panel (back row, header, tabs, list) is bounded at 700 tall,
+ * clamped to the viewport (88px = header + gap + breathing room), with the
+ * list scrolling inside it. The account menu takes the same bound and scrolls
+ * as a whole. The mobile sheet grows to its content instead.
  */
 const PANEL_MAX_HEIGHT = 'min(700px, calc(100dvh - 88px))';
 const PANEL_WIDTH = 390;
@@ -1191,7 +1192,26 @@ function UserMenuPopover(props: MenuBodyProps) {
       }}
     >
       {isNotifMode(props) && <NotifPanelEdge />}
-      <MenuShellContent props={props} panelMaxHeight={PANEL_MAX_HEIGHT} />
+      {isNotifMode(props) ? (
+        <MenuShellContent props={props} panelMaxHeight={PANEL_MAX_HEIGHT} />
+      ) : (
+        // The account menu shares the notifications panel's bound. With the
+        // What you missed block in it the menu runs taller than a laptop
+        // screen, so it scrolls inside the popover rather than off the page
+        // (the page itself is scroll-locked under the dim, so there would be
+        // no way to reach the cut-off rows).
+        <div
+          data-testid="account-menu-scroll"
+          style={{
+            maxHeight: PANEL_MAX_HEIGHT,
+            overflowY: 'auto',
+            overscrollBehavior: 'contain',
+            scrollbarWidth: 'thin',
+          }}
+        >
+          <MenuShellContent props={props} />
+        </div>
+      )}
     </div>
   );
 }
