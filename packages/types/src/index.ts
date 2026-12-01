@@ -2075,13 +2075,45 @@ export const ADMIN_FEEDBACK_VIEW_STATUSES = {
 
 // The admin feedback board's kind chips (P47-19 PR 4): Bugs takes in error
 // reports too; praise and other only list under To read.
-export const ADMIN_FEEDBACK_KINDS = ['bugs', 'ideas', 'venues'] as const;
+export const ADMIN_FEEDBACK_KINDS = [
+  'bugs',
+  'ideas',
+  'shows',
+  'venues',
+] as const;
 export type AdminFeedbackKind = (typeof ADMIN_FEEDBACK_KINDS)[number];
 export const ADMIN_FEEDBACK_KIND_CATEGORIES = {
   bugs: ['bug', 'error_report'],
   ideas: ['idea'],
+  shows: ['missing_show'],
   venues: ['venue_suggestion'],
 } as const satisfies Record<AdminFeedbackKind, readonly FeedbackCategory[]>;
+
+/**
+ * What an admin needs to act on a Missing a show? report (admin board
+ * `04/admin-missing-show-d`), read from the report's `metadata.show` and the
+ * rows the crawl already wrote. Reading it fetches nothing: the link is shown
+ * as text and never opened by the server.
+ */
+export interface AdminMissingShow {
+  venueId: string;
+  /** Null when the venue row is gone. */
+  venueName: string | null;
+  artist: string;
+  /** `YYYY-MM-DD`, Mountain Time. */
+  eventDate: string;
+  link: string | null;
+  /** The venue's last crawl, or null when it has never run. */
+  lastCrawledAt: string | null;
+  /** Listed shows the venue has from today on. */
+  upcomingCount: number;
+  /** True when a listed show at that venue and date matches the artist. */
+  listed: boolean;
+  /** Names of the shows listed at that venue on that date. */
+  listedThatNight: string[];
+  /** Other fans' reports of the same show: same venue and date, a close artist name. */
+  alsoToldUs: { handle: string | null; createdAt: string }[];
+}
 
 /** GET /v1/admin/feedback item. */
 export interface AdminFeedbackItem {
@@ -2101,6 +2133,8 @@ export interface AdminFeedbackItem {
   /** Handle of the admin who moved it into Done; null when not recorded or reopened. */
   resolvedBy: string | null;
   resolvedAt: string | null;
+  /** Set only on a `missing_show` report whose payload still reads. */
+  missingShow?: AdminMissingShow | null | undefined;
 }
 
 /** GET /v1/admin/feedback/counts. `unread` stays for the existing badge. */

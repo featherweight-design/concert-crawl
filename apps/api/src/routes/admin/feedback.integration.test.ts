@@ -25,7 +25,12 @@ import type {
 import { asc, eq } from 'drizzle-orm';
 import { z } from 'zod';
 import { createApp } from '../../app.js';
-import { clearTables, seedUserProfile } from '../../test/helpers/seed.js';
+import {
+  clearTables,
+  seedEvent,
+  seedUserProfile,
+  seedVenue,
+} from '../../test/helpers/seed.js';
 import { testDb } from '../../test/helpers/db.js';
 
 const app = createApp();
@@ -38,6 +43,7 @@ const countsBody = z.object({
     kinds: z.object({
       bugs: z.number(),
       ideas: z.number(),
+      shows: z.number(),
       venues: z.number(),
     }),
   }),
@@ -372,7 +378,7 @@ describe('admin feedback (integration)', () => {
         unread: 2,
         toRead: 4,
         done: 2,
-        kinds: { bugs: 3, ideas: 0, venues: 1 },
+        kinds: { bugs: 3, ideas: 0, shows: 0, venues: 1 },
       });
     });
 
@@ -384,10 +390,17 @@ describe('admin feedback (integration)', () => {
       await seedFeedback('unread', 'praise');
       await seedFeedback('resolved', 'bug');
       await seedFeedback('archived', 'venue_suggestion');
+      await seedFeedback('unread', 'missing_show');
+      await seedFeedback('resolved', 'missing_show');
 
       const res = await app.request('/v1/admin/feedback/counts');
       const json = countsBody.parse(await res.json());
-      expect(json.data.kinds).toEqual({ bugs: 2, ideas: 1, venues: 0 });
+      expect(json.data.kinds).toEqual({
+        bugs: 2,
+        ideas: 1,
+        shows: 1,
+        venues: 0,
+      });
     });
 
     it('is zero on an empty table', async () => {
@@ -398,7 +411,7 @@ describe('admin feedback (integration)', () => {
         unread: 0,
         toRead: 0,
         done: 0,
-        kinds: { bugs: 0, ideas: 0, venues: 0 },
+        kinds: { bugs: 0, ideas: 0, shows: 0, venues: 0 },
       });
     });
   });
@@ -512,6 +525,101 @@ describe('admin feedback (integration)', () => {
     it('refuses non-admins', async () => {
       setAuth('user', 'user_plain');
       expect((await list()).status).toBe(403);
+    });
+  });
+
+  describe('missing show context', () => {
+    const showMeta = (venueId: string, artist = 'Fontaines D.C.') => ({
+      show: {
+        venueId,
+        artist,
+        eventDate: '2026-12-12',
+        link: 'https://dice.fm/event/fontaines-dc-church',
+      },
+    });
+
+    it('filters Shows to missing_show', async () => {
+      setAuth('admin');
+      await seedFeedback('unread', 'bug');
+      const id = await seedFeedback('unread', 'missing_show');
+      const rows = await list('?kind=shows');
+      expect(rows.data.map((row) => row.id)).toEqual([id]);
+    });
+
+    it('adds the venue, last crawl, that night and the other reporters', async () => {
+      setAuth('admin');
+      const crawled = new Date('2026-11-30T09:04:00Z');
+      const venue = await seedVenue({
+        name: 'The Gothic',
+        lastCrawledAt: crawled,
+      });
+      await seedEvent(venue.id, {
+        artist: 'Someone Else',
+        date: '2026-12-12',
+        showTime: '20:00',
+      });
+      await seedUserProfile('user_other', { handle: 'sam' });
+      const id = await seedFeedback('unread', 'missing_show', {
+        metadata: showMeta(venue.id),
+      });
+      await seedFeedback('unread', 'missing_show', {
+        userId: 'user_other',
+        metadata: showMeta(venue.id, 'fontaines dc'),
+      });
+      // A different night, and a different artist that night: neither is "also".
+      await seedFeedback('unread', 'missing_show', {
+        metadata: {
+          show: { ...showMeta(venue.id).show, eventDate: '2026-12-13' },
+        },
+      });
+      await seedFeedback('unread', 'missing_show', {
+        metadata: showMeta(venue.id, 'Khruangbin'),
+      });
+
+      const res = await app.request(`/v1/admin/feedback/${id}`);
+      const json = (await res.json()) as { data: AdminFeedbackItem };
+      const show = json.data.missingShow;
+      expect(show).toMatchObject({
+        venueId: venue.id,
+        venueName: 'The Gothic',
+        artist: 'Fontaines D.C.',
+        eventDate: '2026-12-12',
+        link: 'https://dice.fm/event/fontaines-dc-church',
+        lastCrawledAt: crawled.toISOString(),
+        listed: false,
+        listedThatNight: ['Test Show — Someone Else'],
+      });
+      expect(show?.alsoToldUs.map((other) => other.handle)).toEqual(['sam']);
+    });
+
+    it('reads as listed when the venue already lists that artist', async () => {
+      setAuth('admin');
+      const venue = await seedVenue();
+      await seedEvent(venue.id, {
+        artist: 'Fontaines D.C.',
+        date: '2026-12-12',
+      });
+      const id = await seedFeedback('unread', 'missing_show', {
+        metadata: showMeta(venue.id),
+      });
+      const res = await app.request(`/v1/admin/feedback/${id}`);
+      const json = (await res.json()) as { data: AdminFeedbackItem };
+      expect(json.data.missingShow?.listed).toBe(true);
+    });
+
+    it('is null for a missing show whose payload does not read, and absent on other kinds', async () => {
+      setAuth('admin');
+      const broken = await seedFeedback('unread', 'missing_show', {
+        metadata: { show: { venueId: 'nope' } },
+      });
+      const bug = await seedFeedback('unread', 'bug');
+      const rows = await list();
+      expect(
+        rows.data.find((row) => row.id === broken)?.missingShow,
+      ).toBeNull();
+      expect(
+        rows.data.find((row) => row.id === bug)?.missingShow,
+      ).toBeUndefined();
     });
   });
 

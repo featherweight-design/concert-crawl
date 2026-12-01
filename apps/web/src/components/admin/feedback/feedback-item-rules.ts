@@ -2,6 +2,7 @@ import {
   ADMIN_FEEDBACK_VIEW_STATUSES,
   feedbackScreenshotOf,
   type AdminFeedbackItem,
+  type AdminMissingShow,
 } from '@concert-crawl/types';
 import { ADMIN_COPY } from '@/components/admin/definitions/copy';
 import {
@@ -48,6 +49,14 @@ export const headOf = (
     };
   if (kind === 'venueSuggestion')
     return { title: COPY.venueTitle, quote: item.message.trim() || null };
+  if (kind === 'missingShow' && item.missingShow)
+    return {
+      title: COPY.showTitle(
+        item.missingShow.artist,
+        item.missingShow.venueName,
+      ),
+      quote: item.message.trim() || null,
+    };
   const title = firstLine(item.message);
   const lines = item.message.split(/\r?\n/);
   const at = lines.findIndex((line) => line.trim() !== '');
@@ -101,6 +110,64 @@ export interface Field {
   mono?: boolean;
 }
 
+const hostOf = (link: string): string =>
+  URL.canParse(link) ? new URL(link).host.replace(/^www\./, '') : link;
+
+/**
+ * A missing show's lines in `04/admin-missing-show-d`'s order. The link shows
+ * its host and opens the fan's address in a new tab; nothing here fetches it.
+ */
+const missingShowFields = (
+  show: AdminMissingShow,
+  from: Field[],
+  page: Field,
+): Field[] => {
+  const named = show.alsoToldUs.flatMap((other) =>
+    other.handle ? [other.handle] : [],
+  );
+  const also = COPY.alsoToldUsList(
+    named,
+    show.alsoToldUs.length - named.length,
+  );
+  return [
+    ...from,
+    ...(also ? [{ key: 'alsoToldUs' as const, value: also }] : []),
+    ...(show.venueName
+      ? [{ key: 'venue' as const, value: show.venueName }]
+      : []),
+    {
+      key: 'date',
+      value: COPY.showDate(
+        formatISODate(`${show.eventDate}T12:00:00-07:00`, MT, {
+          weekday: 'short',
+          month: 'short',
+          day: 'numeric',
+        }),
+      ),
+    },
+    ...(show.link
+      ? [{ key: 'link' as const, value: hostOf(show.link), href: show.link }]
+      : []),
+    {
+      key: 'lastCrawl',
+      value: show.lastCrawledAt
+        ? COPY.lastCrawl(
+            whenLine(show.lastCrawledAt),
+            show.upcomingCount,
+            show.listed,
+          )
+        : COPY.neverCrawled,
+    },
+    {
+      key: 'listedThatNight',
+      value: show.listedThatNight.length
+        ? show.listedThatNight.join(', ')
+        : COPY.nothingThatNight,
+    },
+    { ...page, key: 'sentFrom' },
+  ];
+};
+
 /**
  * The item's field lines, in each board's order; a line with no value is
  * left out (addendum 7). `personHref` is the From line's link, when the
@@ -136,6 +203,8 @@ export const fieldsOf = (
 
   if (kind === 'venueSuggestion')
     return [...fromField, { ...page, key: 'sentFrom' }];
+  if (kind === 'missingShow' && item.missingShow)
+    return missingShowFields(item.missingShow, fromField, page);
   // `12/feedback-reopen-d`: a Done item leads with From, then Page and Device.
   if (isDoneItem(item))
     return [

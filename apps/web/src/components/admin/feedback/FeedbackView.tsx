@@ -20,6 +20,8 @@ import {
 } from '@/components/admin/events/list/FilterPicker';
 import { adminFetch } from '@/lib/api';
 import { FeedbackRow, type FeedbackItem } from './FeedbackRow';
+import { AddShow } from '@/components/admin/events/add/AddShow';
+import { draftFromReport } from '@/components/admin/events/add/add-show-rules';
 import { FeedbackItemView, type ItemFailure } from './FeedbackItemView';
 import { FeedbackSkeleton } from './FeedbackSkeleton';
 import {
@@ -75,6 +77,7 @@ export const FeedbackView = ({
   const router = useRouter();
   const isPhone = useIsPhone();
   const [chip, setChip] = useState<FeedbackChip>('to_read');
+  const [addingShow, setAddingShow] = useState(false);
   const [text, setText] = useState('');
   const [search, setSearch] = useState('');
   const [loaded, setLoaded] = useState<Loaded | null>(null);
@@ -180,6 +183,7 @@ export const FeedbackView = ({
 
   // Opening or closing an item replaces the URL, as Needs you's `?item=` does.
   const select = (id: string | null) => {
+    setAddingShow(false);
     setFailure(null);
     setHeld(null);
     router.replace(id ? itemHref(id) : LIST_HREF, { scroll: false });
@@ -486,9 +490,18 @@ export const FeedbackView = ({
           onDismissFailure={() => setFailure(null)}
           onClose={() => select(null)}
           onMarkDone={() => onStatusChange(openItem, 'resolved')}
+          onAddShow={() => setAddingShow(true)}
           // Back to To read as unread, so a reopened bug is in Needs you again.
           onReopen={() => onStatusChange(openItem, 'unread')}
           onNotes={(notes) => onNotesChange(openItem.id, notes)}
+        />
+      )}
+      {addingShow && openItem?.missingShow && (
+        // Rendered only while open, so closing drops the draft.
+        <AddShow
+          phone={isPhone}
+          initial={draftFromReport(openItem.missingShow)}
+          onClose={() => setAddingShow(false)}
         />
       )}
       {isDone && !pending && items.length > 0 && (

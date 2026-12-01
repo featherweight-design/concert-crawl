@@ -118,7 +118,7 @@ const COUNTS: AdminFeedbackCounts = {
   unread: 3,
   toRead: 4,
   done: 41,
-  kinds: { bugs: 2, ideas: 1, venues: 1 },
+  kinds: { bugs: 2, ideas: 1, shows: 1, venues: 1 },
 };
 
 let rows: AdminFeedbackItem[];
@@ -363,6 +363,69 @@ describe('each kind', () => {
     expect(button(COPY.markDone)).toBeInTheDocument();
     // Neither suggestion board draws GitHub.
     expect(screen.queryByRole('link', { name: COPY.github })).toBeNull();
+  });
+
+  it('draws a missing show: its title, fields in board order, Add the show and no GitHub', async () => {
+    rows = [
+      item({
+        category: 'missing_show',
+        message: 'Saw it on their Instagram',
+        metadata: null,
+        missingShow: {
+          venueId: 'v1',
+          venueName: 'The Gothic',
+          artist: 'Fontaines D.C.',
+          eventDate: '2026-12-12',
+          link: 'https://www.dice.fm/event/fontaines-dc-church',
+          lastCrawledAt: '2026-11-09T10:04:00Z',
+          upcomingCount: 15,
+          listed: false,
+          listedThatNight: [],
+          alsoToldUs: [
+            { handle: 'sam', createdAt: '2026-11-09T05:00:00Z' },
+            { handle: null, createdAt: '2026-11-09T05:30:00Z' },
+          ],
+        },
+      }),
+    ];
+    await openFirst();
+    expect(
+      screen.getByRole('heading', {
+        name: COPY.showTitle('Fontaines D.C.', 'The Gothic'),
+      }),
+    ).toBeInTheDocument();
+    expect(fieldKeys()).toEqual([
+      'from',
+      'alsoToldUs',
+      'venue',
+      'date',
+      'link',
+      'lastCrawl',
+      'listedThatNight',
+      'sentFrom',
+    ]);
+    expect(screen.getByTestId('feedback-field-alsoToldUs')).toHaveTextContent(
+      '@sam, 1 other',
+    );
+    expect(screen.getByTestId('feedback-field-date')).toHaveTextContent(
+      'Sat, Dec 12',
+    );
+    expect(
+      screen.getByTestId('feedback-field-listedThatNight'),
+    ).toHaveTextContent(COPY.nothingThatNight);
+    expect(screen.getByTestId('feedback-field-lastCrawl')).toHaveTextContent(
+      'not this one',
+    );
+    // The link shows its host only, and is an external link, never fetched.
+    const link = within(screen.getByTestId('feedback-field-link')).getByRole(
+      'link',
+    );
+    expect(link).toHaveTextContent('dice.fm');
+    expect(link).toHaveAttribute('rel', expect.stringContaining('noopener'));
+    expect(button(COPY.addTheShow)).toBeInTheDocument();
+    expect(button(COPY.markDone)).toBeInTheDocument();
+    expect(screen.queryByRole('link', { name: COPY.github })).toBeNull();
+    expect(screen.getByText(COPY.showFootnote)).toBeInTheDocument();
   });
 
   it('puts a phone suggestion’s date under its 22px title', async () => {

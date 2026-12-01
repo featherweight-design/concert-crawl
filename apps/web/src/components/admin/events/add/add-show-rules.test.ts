@@ -3,6 +3,7 @@ import {
   EMPTY_DRAFT,
   addAct,
   addActWithRole,
+  draftFromReport,
   lineupEntries,
   moveAct,
   moveActKeepingRoles,
@@ -280,5 +281,33 @@ describe('rolesOf and lineupEntries', () => {
       'support',
     ]);
     expect(withHeadliner([])).toEqual([]);
+  });
+});
+
+describe('draftFromReport', () => {
+  const report = {
+    venueId: VALID.venueId,
+    artist: 'Fontaines D.C.',
+    eventDate: '2026-12-12',
+    link: 'https://dice.fm/event/fontaines-dc-church',
+  };
+
+  it('fills the venue, artist, date and a web link', () => {
+    expect(draftFromReport(report)).toEqual({
+      venueId: VALID.venueId,
+      title: 'Fontaines D.C.',
+      date: '2026-12-12',
+      lineup: [{ name: 'Fontaines D.C.' }],
+      ticketUrl: 'https://dice.fm/event/fontaines-dc-church',
+    });
+  });
+
+  it('leaves the ticket link empty when the link is missing or not a web link', () => {
+    expect(draftFromReport({ ...report, link: null })).not.toHaveProperty(
+      'ticketUrl',
+    );
+    expect(
+      draftFromReport({ ...report, link: 'javascript:alert(1)' }),
+    ).not.toHaveProperty('ticketUrl');
   });
 });
