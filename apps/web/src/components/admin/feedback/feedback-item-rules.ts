@@ -157,15 +157,17 @@ const missingShowFields = (
       : []),
     {
       key: 'lastCrawl',
-      value: show.lastCrawledAt
-        ? show.listedByCrawlAt
-          ? COPY.lastCrawlListedIt(whenLine(show.lastCrawledAt))
-          : COPY.lastCrawl(
+      // Done by itself names the crawl that listed it, not the venue's
+      // latest one, so the line agrees with "The {date} crawl listed it".
+      value: show.listedByCrawlAt
+        ? COPY.lastCrawlListedIt(whenLine(show.listedByCrawlAt))
+        : show.lastCrawledAt
+          ? COPY.lastCrawl(
               whenLine(show.lastCrawledAt),
               show.upcomingCount,
               show.listed,
             )
-        : COPY.neverCrawled,
+          : COPY.neverCrawled,
     },
     {
       key: 'listedThatNight',

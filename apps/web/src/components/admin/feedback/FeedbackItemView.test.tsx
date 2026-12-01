@@ -740,6 +740,23 @@ describe('a Done item', () => {
     expect(screen.getByText(COPY.reopenFootnote)).toBeInTheDocument();
   });
 
+  it('names the crawl that listed it, not a later one', async () => {
+    const row = crawlFoundRow();
+    rows = [
+      {
+        ...row,
+        missingShow: row.missingShow && {
+          ...row.missingShow,
+          lastCrawledAt: '2026-12-05T10:04:00Z',
+        },
+      },
+    ];
+    await openFirst();
+    expect(screen.getByTestId('feedback-field-lastCrawl')).toHaveTextContent(
+      COPY.lastCrawlListedIt('Dec 1 · 3:04 AM'),
+    );
+  });
+
   it('forgets the crawl that listed it once Reopen moves it back', async () => {
     rows = [crawlFoundRow()];
     await openFirst();
