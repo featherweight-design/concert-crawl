@@ -192,11 +192,29 @@ describe('resolveMissingShows', () => {
     expect((await readReport(reportId)).status).toBe('unread');
   });
 
+  it('reads no report for a night the crawl inserted nothing on', async () => {
+    const venueId = await seedVenue();
+    const eventId = await seedEvent(venueId, 'Mannequin Pussy', {
+      date: '2027-03-15',
+    });
+    const reportId = await seedReport(venueId, 'Mannequin Pussy');
+
+    const result = await resolveMissingShows({
+      venueId,
+      insertedEventIds: [eventId],
+      crawledAt: CRAWLED_AT,
+    });
+
+    expect(result).toEqual({ open: 0, resolved: 0 });
+    expect((await readReport(reportId)).status).toBe('unread');
+  });
+
   it('skips a report whose stored show does not parse', async () => {
     const venueId = await seedVenue();
     const eventId = await seedEvent(venueId, 'Mannequin Pussy');
     const reportId = await seedReport(venueId, 'Mannequin Pussy', {
-      metadata: { show: { venueId } },
+      // No artist; the date is the crawl's, so the report is read and skipped.
+      metadata: { show: { venueId, eventDate: EVENT_DATE } },
     });
 
     const result = await resolveMissingShows({
