@@ -1,3 +1,17 @@
+# [1.612.0](https://github.com/featherweight-design/concert-crawl/compare/v1.611.0...v1.612.0) (2026-12-01)
+
+
+### Bug Fixes
+
+* **admin:** last crawl names the crawl that listed a missing show ([799ca9d](https://github.com/featherweight-design/concert-crawl/commit/799ca9d2226b28bc3689ebf8daa9122151fc6171))
+* **admin:** reopen forgets the crawl that listed a missing show in the open panel ([0858d44](https://github.com/featherweight-design/concert-crawl/commit/0858d44bfe658f4ff220f21bdbb9a9dfb7e4fc1b))
+* **crawler:** read only reports for the crawl's dates and isolate each report's failure ([538e923](https://github.com/featherweight-design/concert-crawl/commit/538e923d33cc2b584711929b2e75f8b44e0ff172))
+
+
+### Features
+
+* **crawler:** move a missing-show report to Done when a crawl lists it ([b050675](https://github.com/featherweight-design/concert-crawl/commit/b05067527b2743caa1c47ee34ac546019ac0d4d1))
+
 # [1.611.0](https://github.com/featherweight-design/concert-crawl/compare/v1.610.0...v1.611.0) (2026-12-01)
 
 
