@@ -92,11 +92,24 @@ while IFS='|' read -r wt_path branch; do
   if grep -qxF "$branch" <<<"$open_branches"; then
     echo "SKIP  (open PR): $branch"
     ((skipped++)) || true
+  elif [[ -n "$(git -C "$wt_path" status --porcelain 2>/dev/null)" ]]; then
+    # `git worktree remove` refuses a worktree with modified or untracked files
+    # (fatal, exit 128) and set -e would abort the whole sweep there, skipping
+    # every later branch, `git worktree prune` and the test-DB prune. Never
+    # --force: those files may be the only copy. Keep it and say why.
+    echo "SKIP  (uncommitted changes): $branch  [$wt_path]"
+    ((skipped++)) || true
   else
     echo "REMOVE: $wt_path  [$branch]"
     if [[ "$DRY_RUN" == false ]]; then
-      git worktree remove "$wt_path"
-      git branch -D "$branch" 2>/dev/null || true
+      if git worktree remove "$wt_path"; then
+        git branch -D "$branch" 2>/dev/null || true
+      else
+        # Any other refusal (locked worktree, submodule): keep it, carry on.
+        echo "SKIP  (git would not remove it): $branch"
+        ((skipped++)) || true
+        continue
+      fi
     fi
     ((removed++)) || true
   fi
@@ -111,7 +124,7 @@ done < <(git worktree list --porcelain | awk '
 
 echo ""
 if [[ "$DRY_RUN" == true ]]; then
-  echo "Dry run complete. Would remove: $removed worktree(s), would skip: $skipped (open PRs, out of scope, or detached HEAD)."
+  echo "Dry run complete. Would remove: $removed worktree(s), would skip: $skipped (open PRs, uncommitted changes, out of scope, or detached HEAD)."
 else
-  echo "Done. Removed: $removed worktree(s), skipped: $skipped (open PRs, out of scope, or detached HEAD)."
+  echo "Done. Removed: $removed worktree(s), skipped: $skipped (open PRs, uncommitted changes, out of scope, or detached HEAD)."
 fi
