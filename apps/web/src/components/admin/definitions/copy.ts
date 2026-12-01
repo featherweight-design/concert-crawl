@@ -4813,8 +4813,6 @@ export const ADMIN_COPY = {
           lead: 'No ticket link, so fans get ',
           tail: ', the venue’s site.',
         },
-        soldOut:
-          'No ticket link and the show is sold out, so the button is the disabled one.',
         none: 'No ticket or venue link, so the button is the disabled one.',
       },
     },

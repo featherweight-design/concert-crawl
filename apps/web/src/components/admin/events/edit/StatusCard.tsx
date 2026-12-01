@@ -635,7 +635,6 @@ export const StatusCard = ({
               eventUrl: detail.eventUrl,
               venueWebsiteUrl: detail.venueWebsiteUrl,
             })}
-            soldOut={detail.isSoldOut}
           />
         </EventConfirm>
       )}

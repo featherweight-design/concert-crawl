@@ -34,7 +34,7 @@ type Case = {
   danger: boolean;
 };
 
-const caseOf = (links: EventLinks, soldOut: boolean): Case => {
+const caseOf = (links: EventLinks): Case => {
   const host = (href: string) => (
     <b style={{ color: 'var(--fg)', fontWeight: 600 }}>{linkHost(href)}</b>
   );
@@ -50,14 +50,6 @@ const caseOf = (links: EventLinks, soldOut: boolean): Case => {
       ),
       disabled: false,
       danger: true,
-    };
-  }
-  if (soldOut) {
-    return {
-      label: FAN.soldOut,
-      line: BOX.soldOut,
-      disabled: true,
-      danger: false,
     };
   }
   if (links.ctaHref) {
@@ -82,14 +74,8 @@ const caseOf = (links: EventLinks, soldOut: boolean): Case => {
   };
 };
 
-export const CancelledFanPreview = ({
-  links,
-  soldOut,
-}: {
-  links: EventLinks;
-  soldOut: boolean;
-}) => {
-  const view = caseOf(links, soldOut);
+export const CancelledFanPreview = ({ links }: { links: EventLinks }) => {
+  const view = caseOf(links);
   return (
     <div
       data-testid="cancelled-fan-preview"

@@ -1,6 +1,6 @@
 {
   "feature": "Admin addendum 9 \u00b7 Mark cancelled, no refund field (dialog and sheet, ON THE FAN PAGE box, neutral fan button)",
-  "note": "Admin dialog and sheet. Run with CONTACT_SHEET_ROLE=admin. Plan docs/superpowers/plans/2026-11-30-admin-addendum-9-mark-cancelled.md. Boards: design/design_handoff_admin_redesign/addendum-9/boards/01-mark-cancelled and 02-link-cases. Needs three upcoming events: CC_A9_TICKET_ID (ticket link), CC_A9_VENUE_ID (no ticket link, a show-page link), CC_A9_NONE_ID (no ticket, show-page or venue link). Confirm is never pressed: nothing is mutated. Undrawn: sold out and zero Watchers (\ud83d\udd38 rows in the PR). The fan page is in admin-mark-cancelled-fan.json.",
+  "note": "Admin dialog and sheet. Run with CONTACT_SHEET_ROLE=admin. Plan docs/superpowers/plans/2026-11-30-admin-addendum-9-mark-cancelled.md. Boards: design/design_handoff_admin_redesign/addendum-9/boards/01-mark-cancelled and 02-link-cases. Needs three upcoming events: CC_A9_TICKET_ID (ticket link), CC_A9_VENUE_ID (no ticket link, a show-page link), CC_A9_NONE_ID (no ticket, show-page or venue link). Confirm is never pressed: nothing is mutated. Undrawn: zero Watchers (\ud83d\udd38 rows in the PR). The fan page is in admin-mark-cancelled-fan.json.",
   "widths": [
     {
       "label": "phone-320",
