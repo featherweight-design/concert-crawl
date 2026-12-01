@@ -58,7 +58,8 @@ describe('series suggestion rule', () => {
     const imports = source
       .split('\n')
       .filter((line) => /^\s*(import|\} from)/.test(line))
-      .join('\n');
+      .join('\n')
+      .replaceAll('@concert-crawl/', '');
     expect(imports).not.toMatch(/fetch|crawl|http|axios|robots/i);
     expect(source).not.toMatch(/\bfetch\s*\(/);
   });

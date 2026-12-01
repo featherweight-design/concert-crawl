@@ -3961,6 +3961,7 @@ export const ADMIN_COPY = {
       elsewhereTitle: (tab: string) => `Not in ${tab}`,
       elsewhereBody: (tabs: string) => `That name is in ${tabs}.`,
       or: ' or ',
+      comma: ', ',
     },
     /** A row's buttons name the artist for screen readers. */
     actionFor: (action: string, name: string) => `${action}: ${name}`,
