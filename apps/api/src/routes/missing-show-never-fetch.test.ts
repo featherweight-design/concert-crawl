@@ -19,9 +19,15 @@ const REPORT_PATH = [
 ];
 
 // Module specifiers the report path may never import: the crawler and its
-// dispatch, crawl scheduling, and any HTTP client.
+// dispatch, crawl scheduling, and any HTTP client. Matched against the
+// specifier with the workspace scope removed, since every package in it is
+// `@concert-crawl/...`; `@concert-crawl/crawler-core` still fails on `crawl`.
 const FORBIDDEN_IMPORT =
-  /crawl|dispatch|fetch|queue|undici|axios|node-fetch|got|playwright|node:https?/i;
+  /crawl|dispatch|fetch|queue|undici|axios|\bgot\b|playwright|node:https?/i;
+const WORKSPACE_SCOPE = /^@concert-crawl\//;
+
+const forbidden = (spec: string): boolean =>
+  FORBIDDEN_IMPORT.test(spec.replace(WORKSPACE_SCOPE, ''));
 
 const importsOf = (source: string): string[] =>
   [...source.matchAll(/(?:from|import)\s*\(?\s*['"]([^'"]+)['"]/g)].flatMap(
@@ -32,9 +38,13 @@ describe('the missing-show report path never fetches or queues a crawl', () => {
   it.each(REPORT_PATH)('%s imports no fetch or crawl helper', (file) => {
     const specifiers = importsOf(readFileSync(file, 'utf8'));
     expect(specifiers.length).toBeGreaterThan(0);
-    expect(specifiers.filter((spec) => FORBIDDEN_IMPORT.test(spec))).toEqual(
-      [],
-    );
+    expect(specifiers.filter(forbidden)).toEqual([]);
+  });
+
+  it('catches a crawl import inside the workspace scope', () => {
+    expect(forbidden('@concert-crawl/crawler-core')).toBe(true);
+    expect(forbidden('../lib/crawler-dispatch.js')).toBe(true);
+    expect(forbidden('@concert-crawl/db')).toBe(false);
   });
 
   it.each(REPORT_PATH)('%s makes no fetch call', (file) => {
