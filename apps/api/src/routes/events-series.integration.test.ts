@@ -93,7 +93,14 @@ describe('event series field', () => {
   });
 
   it('counts nights by date, so two shows on one date carry no weekday', async () => {
-    const { nights } = await seedBingo(['2099-06-05', '2099-06-05']);
+    const { venue, nights } = await seedBingo(['2099-06-05']);
+    // Same night, a second show: a later start keeps the row distinct.
+    await seedEvent(venue.id, {
+      artist: 'BASS BINGO',
+      canonicalArtist: 'bass bingo',
+      date: '2099-06-05',
+      showTime: '21:00:00',
+    });
     const first = nights[0];
     if (!first) throw new Error('no night seeded');
 

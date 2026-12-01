@@ -52,8 +52,7 @@ export async function loadSeriesByEventId(
   const result = new Map<string, EventSeries>();
   const pairs = new Map<string, { venueId: string; canonical: string }>();
   for (const candidate of candidates) {
-    if (candidate.venueId === null || candidate.seriesCanonical === null)
-      continue;
+    if (!candidate.venueId || !candidate.seriesCanonical) continue;
     pairs.set(`${candidate.venueId}\u0000${candidate.seriesCanonical}`, {
       venueId: candidate.venueId,
       canonical: candidate.seriesCanonical,
@@ -101,9 +100,9 @@ export async function loadSeriesByEventId(
 
   for (const candidate of candidates) {
     if (
-      candidate.venueId === null ||
-      candidate.seriesCanonical === null ||
-      candidate.seriesName === null
+      !candidate.venueId ||
+      !candidate.seriesCanonical ||
+      !candidate.seriesName
     )
       continue;
     result.set(candidate.id, {
