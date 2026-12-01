@@ -36,6 +36,10 @@ export const feedbackCategoryEnum = pgEnum('feedback_category', [
   // 0117 (admin redesign 5d). Nothing writes these until the Phase 6 fan modal.
   'error_report',
   'venue_suggestion',
+  // 0137 (Missing a show?). Its fields live in `metadata.show`, indexed on
+  // (venueId, eventDate) by `feedback_missing_show_key_idx`, a partial
+  // expression index declared in the migration only.
+  'missing_show',
 ]);
 
 export const feedbackStatusEnum = pgEnum('feedback_status', [

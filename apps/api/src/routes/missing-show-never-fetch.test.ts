@@ -1,0 +1,43 @@
+import { readFileSync } from 'node:fs';
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
+import { describe, expect, it } from 'vitest';
+
+/**
+ * Missing a show? invariant (plan 2026-12-01-missing-show): a fan report never
+ * queues a crawl and never fetches a URL. The fan's link is stored and shown to
+ * admins, never requested by us, so a report cannot point the crawler (or any
+ * server request) at a host the reporter chose. This holds the report path to
+ * that by its imports and calls: a later change that reaches for a fetch or a
+ * crawl helper fails here and has to argue with the plan.
+ */
+
+const here = path.dirname(fileURLToPath(import.meta.url));
+const REPORT_PATH = [
+  path.join(here, 'feedback.ts'),
+  path.join(here, '../lib/missing-show-match.ts'),
+];
+
+// Module specifiers the report path may never import: the crawler and its
+// dispatch, crawl scheduling, and any HTTP client.
+const FORBIDDEN_IMPORT =
+  /crawl|dispatch|fetch|queue|undici|axios|node-fetch|got|playwright|node:https?/i;
+
+const importsOf = (source: string): string[] =>
+  [...source.matchAll(/(?:from|import)\s*\(?\s*['"]([^'"]+)['"]/g)].flatMap(
+    (match) => (match[1] ? [match[1]] : []),
+  );
+
+describe('the missing-show report path never fetches or queues a crawl', () => {
+  it.each(REPORT_PATH)('%s imports no fetch or crawl helper', (file) => {
+    const specifiers = importsOf(readFileSync(file, 'utf8'));
+    expect(specifiers.length).toBeGreaterThan(0);
+    expect(specifiers.filter((spec) => FORBIDDEN_IMPORT.test(spec))).toEqual(
+      [],
+    );
+  });
+
+  it.each(REPORT_PATH)('%s makes no fetch call', (file) => {
+    expect(readFileSync(file, 'utf8')).not.toMatch(/\bfetch\s*\(/);
+  });
+});

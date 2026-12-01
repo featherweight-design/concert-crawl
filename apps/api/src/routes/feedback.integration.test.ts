@@ -16,7 +16,8 @@ vi.mock('@hono/clerk-auth', () => ({
 }));
 
 import { createApp } from '../app.js';
-import { clearTables } from '../test/helpers/seed.js';
+import { clearTables, seedEvent, seedVenue } from '../test/helpers/seed.js';
+import { deleteUserData } from '../lib/user-data.js';
 import { testDb } from '../test/helpers/db.js';
 import { feedback } from '@concert-crawl/db';
 import { MAX_FEEDBACK_SCREENSHOT_CHARS } from '@concert-crawl/types';
@@ -444,5 +445,303 @@ describe('POST /v1/feedback', () => {
     });
     expect(overflowRes.status).toBe(429);
     expect(Number(overflowRes.headers.get('Retry-After'))).toBeGreaterThan(0);
+  });
+});
+
+describe('POST /v1/feedback, missing_show', () => {
+  const DAY_MS = 24 * 60 * 60 * 1000;
+  // A month either side of today, so Mountain Time can never move either one
+  // across the boundary.
+  const future = new Date(Date.now() + 30 * DAY_MS).toISOString().slice(0, 10);
+  const past = new Date(Date.now() - 30 * DAY_MS).toISOString().slice(0, 10);
+
+  const send = (body: Record<string, unknown>) =>
+    app.request('/v1/feedback', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        category: 'missing_show',
+        message: '',
+        pageUrl: '/browse',
+        ...body,
+      }),
+    });
+
+  const rows = () => testDb.select().from(feedback);
+
+  it('stores the show in metadata, with an empty note', async () => {
+    setAuth('show-user');
+    const venue = await seedVenue();
+    const fetchSpy = vi.spyOn(globalThis, 'fetch');
+
+    const res = await send({
+      show: {
+        venueId: venue.id,
+        artist: '  Phoebe Bridgers  ',
+        eventDate: future,
+        link: 'https://tickets.example.com/phoebe',
+      },
+    });
+
+    expect(res.status).toBe(201);
+    // The link is stored, never fetched.
+    expect(fetchSpy).not.toHaveBeenCalled();
+    fetchSpy.mockRestore();
+    const [row] = await rows();
+    expect(row?.category).toBe('missing_show');
+    expect(row?.message).toBe('');
+    expect(row?.metadata).toEqual({
+      show: {
+        venueId: venue.id,
+        artist: 'Phoebe Bridgers',
+        eventDate: future,
+        link: 'https://tickets.example.com/phoebe',
+      },
+    });
+  });
+
+  it('refuses a missing show with no show fields', async () => {
+    setAuth('show-user');
+    const res = await send({});
+    expect(res.status).toBe(422);
+    expect(await rows()).toHaveLength(0);
+  });
+
+  it('refuses show fields on any other kind', async () => {
+    setAuth('show-user');
+    const venue = await seedVenue();
+    const res = await send({
+      category: 'idea',
+      message: 'An idea',
+      show: { venueId: venue.id, artist: 'Band', eventDate: future },
+    });
+    expect(res.status).toBe(422);
+    expect(await rows()).toHaveLength(0);
+  });
+
+  it('still requires a message on every other kind', async () => {
+    setAuth('show-user');
+    const res = await send({ category: 'idea', message: '' });
+    expect(res.status).toBe(422);
+  });
+
+  it.each([
+    ['a javascript: link', { link: 'javascript:alert(1)' }],
+    ['a link that is not a URL', { link: 'not a url' }],
+    ['a date that is not a calendar day', { eventDate: '2027-02-30' }],
+    ['an artist over the cap', { artist: 'x'.repeat(201) }],
+    ['a blank artist', { artist: '   ' }],
+    ['a field the form does not send', { extra: 'nope' }],
+  ])('refuses %s', async (_label, override) => {
+    setAuth('show-user');
+    const venue = await seedVenue();
+    const res = await send({
+      show: {
+        venueId: venue.id,
+        artist: 'Band',
+        eventDate: future,
+        ...override,
+      },
+    });
+    expect(res.status).toBe(422);
+    expect(await rows()).toHaveLength(0);
+  });
+
+  it('answers 422 to a date before today in Mountain Time', async () => {
+    setAuth('show-user');
+    const venue = await seedVenue();
+    const res = await send({
+      show: { venueId: venue.id, artist: 'Band', eventDate: past },
+    });
+    expect(res.status).toBe(422);
+    const body = (await res.json()) as {
+      details: { fieldErrors: Record<string, string[]> };
+    };
+    expect(body.details.fieldErrors['show.eventDate']).toBeDefined();
+    expect(await rows()).toHaveLength(0);
+  });
+
+  it('answers 422 to a venue we do not check, or one that does not exist', async () => {
+    setAuth('show-user');
+    const hidden = await seedVenue({ slug: 'hidden-venue', active: false });
+
+    for (const venueId of [hidden.id, '00000000-0000-4000-8000-000000000000']) {
+      const res = await send({
+        show: { venueId, artist: 'Band', eventDate: future },
+      });
+      expect(res.status).toBe(422);
+      const body = (await res.json()) as {
+        details: { fieldErrors: Record<string, string[]> };
+      };
+      expect(body.details.fieldErrors['show.venueId']).toBeDefined();
+    }
+    expect(await rows()).toHaveLength(0);
+  });
+
+  it('keeps a crawl-paused venue pickable', async () => {
+    setAuth('show-user');
+    const venue = await seedVenue({ crawlPausedAt: new Date() });
+    const res = await send({
+      show: { venueId: venue.id, artist: 'Band', eventDate: future },
+    });
+    expect(res.status).toBe(201);
+  });
+
+  describe('a show we already list', () => {
+    const seedListed = async () => {
+      const venue = await seedVenue();
+      const event = await seedEvent(venue.id, {
+        artist: 'Phoebe Bridgers',
+        canonicalArtist: 'phoebe bridgers',
+        canonicalSupporting: ['muna'],
+        date: future,
+      });
+      return { venue, event };
+    };
+
+    it('answers 200 with the listed show and stores nothing', async () => {
+      setAuth('show-user');
+      const { venue, event } = await seedListed();
+
+      const res = await send({
+        show: {
+          venueId: venue.id,
+          artist: 'phoebe bridgers',
+          eventDate: future,
+        },
+      });
+
+      expect(res.status).toBe(200);
+      expect(await res.json()).toEqual({
+        success: true,
+        duplicate: true,
+        eventId: event.id,
+      });
+      expect(await rows()).toHaveLength(0);
+    });
+
+    it('matches a supporting act on the bill, and a near spelling', async () => {
+      setAuth('show-user');
+      const { venue, event } = await seedListed();
+
+      for (const artist of ['MUNA', 'Phoebe Bridger']) {
+        const res = await send({
+          show: { venueId: venue.id, artist, eventDate: future },
+        });
+        expect(await res.json()).toMatchObject({ eventId: event.id });
+      }
+    });
+
+    it('stores a different artist that night, and the same artist another night', async () => {
+      setAuth('show-user');
+      const { venue } = await seedListed();
+      const other = new Date(Date.now() + 31 * DAY_MS)
+        .toISOString()
+        .slice(0, 10);
+
+      const differentArtist = await send({
+        show: { venueId: venue.id, artist: 'Big Thief', eventDate: future },
+      });
+      const differentNight = await send({
+        show: {
+          venueId: venue.id,
+          artist: 'Phoebe Bridgers',
+          eventDate: other,
+        },
+      });
+
+      expect(differentArtist.status).toBe(201);
+      expect(differentNight.status).toBe(201);
+      expect(await rows()).toHaveLength(2);
+    });
+
+    it('does not answer with a show the event page would 404', async () => {
+      setAuth('show-user');
+      const venue = await seedVenue();
+      await seedEvent(venue.id, {
+        artist: 'Phoebe Bridgers',
+        canonicalArtist: 'phoebe bridgers',
+        date: future,
+        hiddenFromConsumer: true,
+      });
+
+      const res = await send({
+        show: {
+          venueId: venue.id,
+          artist: 'Phoebe Bridgers',
+          eventDate: future,
+        },
+      });
+      expect(res.status).toBe(201);
+    });
+
+    it('stores a forced resend with the show it resembled', async () => {
+      setAuth('show-user');
+      const { venue, event } = await seedListed();
+      const show = {
+        venueId: venue.id,
+        artist: 'Phoebe Bridgers',
+        eventDate: future,
+      };
+
+      const res = await send({ show, forceNearMatch: true });
+
+      expect(res.status).toBe(201);
+      const [row] = await rows();
+      expect(row?.metadata).toEqual({ show, nearMatchOf: event.id });
+    });
+
+    it('refuses forceNearMatch on any other kind', async () => {
+      setAuth('show-user');
+      const res = await send({
+        category: 'idea',
+        message: 'An idea',
+        forceNearMatch: true,
+      });
+      expect(res.status).toBe(422);
+    });
+
+    it('counts the duplicate answer and the resend against the hourly cap', async () => {
+      const userId = `show-rate-${Date.now()}`;
+      setAuth(userId);
+      const { venue } = await seedListed();
+      const show = {
+        venueId: venue.id,
+        artist: 'Phoebe Bridgers',
+        eventDate: future,
+      };
+
+      // Five duplicate answers and five forced resends use up all ten.
+      for (let attempt = 0; attempt < 5; attempt += 1) {
+        expect((await send({ show })).status).toBe(200);
+        expect((await send({ show, forceNearMatch: true })).status).toBe(201);
+      }
+      expect((await send({ show })).status).toBe(429);
+    });
+  });
+
+  it('keeps the report when its reporter deletes their account, without them', async () => {
+    const userId = `show-delete-${Date.now()}`;
+    setAuth(userId);
+    const venue = await seedVenue();
+    const show = {
+      venueId: venue.id,
+      artist: 'Phoebe Bridgers',
+      eventDate: future,
+      link: 'https://tickets.example.com/phoebe',
+    };
+    expect((await send({ show, message: 'Saw it on their site' })).status).toBe(
+      201,
+    );
+
+    await deleteUserData(userId);
+
+    const [row] = await rows();
+    expect(row?.userId).toBeNull();
+    // The report stays actionable: the show (artist and link included) and
+    // the note are kept, as every feedback row's content is; only the
+    // attribution goes (USER_DATA_REGISTRY: feedback is 'anonymize').
+    expect(row?.metadata).toEqual({ show });
+    expect(row?.message).toBe('Saw it on their site');
   });
 });

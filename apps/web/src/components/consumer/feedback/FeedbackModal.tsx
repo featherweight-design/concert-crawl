@@ -15,13 +15,17 @@ import { useThemeName } from '@/theme/ThemeProvider';
 import { ModalShell } from '@/components/consumer/modal-shell';
 import { deviceSummary } from '@/components/consumer/error-report/lib/report-context';
 import { useIsMobileViewport } from '@/lib/hooks/useIsMobileViewport';
-import { clearDraft, loadDraft, saveDraft } from '@/lib/feedback-draft';
+import {
+  clearDraft,
+  loadDraft,
+  saveDraft,
+  type ModalFeedbackCategory as FeedbackCategory,
+} from '@/lib/feedback-draft';
 import {
   FEEDBACK_SCREENSHOT_TYPES,
   MAX_FEEDBACK_MESSAGE_LENGTH,
   MAX_FEEDBACK_SCREENSHOT_BYTES,
   isFeedbackScreenshotType,
-  type FanFeedbackCategory as FeedbackCategory,
 } from '@concert-crawl/types';
 
 // `error` is the send-failed state: the form stays as the fan left it and a

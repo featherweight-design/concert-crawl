@@ -2,26 +2,27 @@
 
 The full phase log up to 2026-10-31 is kept in the private archive. New rows go in the table below.
 
-| Phase | Name                                                                                                                                                | Status |
-| ----- | --------------------------------------------------------------------------------------------------------------------------------------------------- | ------ |
-| Ops   | Daily crawl started by a Vercel Cron Job, GitHub schedule as backup                                                                                 | ✅     |
-| Ramp  | Invite-code posters: multi-use codes (#76), poster page and pre-filled invite link (#79)                                                            | ✅     |
-| Edit  | Edit your Concerts: add a show you went to, from the Concerts rail (#127, PR4)                                                                      | ✅     |
-| Notif | Weekly digest is opt-in: every follower eligible, nobody mailed until they turn it on (migration 0124)                                              | ✅     |
-| Photo | Spotify photos re-fetched by stored id, dropped when Spotify no longer has them, never served past 30 days (artist-search PR 7)                     | ✅     |
-| Photo | Spotify photo refresh keeps up: own daily budget sized from the catalogue, oldest photo first, refetch at day 20 so none reaches the 30-day ceiling | ✅     |
-| Find  | Artist search API-A: MusicBrainz rows carry a type, follow-by-MBID returns the slug, list cap 8 (dark)                                              | ✅     |
-| Find  | Artist search U3: tap an act with no page for a preview, Follow in it, sheet, card and palette drill-in                                             | ✅     |
-| Find  | Artist preview follow-up: a visible Close, 84 and 96 plates, back row and palette footer hints, Open their page chevron                             | ✅     |
-| Admin | Add a venue 3c-2: test crawl of a draft venue keeps nothing and moves no streak, pause or block (migration 0129)                                    | ✅     |
-| Admin | Add a venue 3c-3a: Ask the venue, Go live and the suggested-venues list, with Not for us and Undo (migration 0132)                                  | ✅     |
-| Admin | Add a venue 3c-3b: a draft with no answer in 14 days reaches Needs you, and Ask the venue works on a blocked venue                                  | ✅     |
-| Admin | Add a venue 3e-2a: Source step with the live test crawl, and the draft resumes on it                                                                | ✅     |
-| Admin | Add a venue 3e-2a: Ask the venue sheet and dialog, recording the ask on Open in email or Copy                                                       | ✅     |
-| Admin | Add a venue 3e-2b: Review and Go live, Gone live, and the Venues + link replaces the old modal                                                      | ✅     |
-| Admin | Add a venue 3e-5: Go live also publishes the guide when its gate passes, and says so when it stays a draft                                          | ✅     |
-| Admin | Add a venue 3e-4: First-timer guide step drafted from the venue pages, editable sections, Skip for now                                              | ✅     |
-| Admin | Add a venue 3e-3b: Icon step with reference images, drafts, upload, the neon hero preview and the hero setting, Skip for now                        | ✅     |
-| B+    | About in the account menu: About Concert Crawl row with a New pill until /about is seen, static version footer                                      | ✅     |
-| Auth  | Clerk Frontend API proxy at /__clerk behind NEXT_PUBLIC_CLERK_PROXY_URL, so Brave Shields can't block sign-in; off until set per environment        | ✅     |
-| Data  | Recurring series verdict: series match status hides the row like Not an artist, old artist URL redirects to the next night (migration 0136)         | ✅     |
+| Phase | Name                                                                                                                                                  | Status |
+| ----- | ----------------------------------------------------------------------------------------------------------------------------------------------------- | ------ |
+| Ops   | Daily crawl started by a Vercel Cron Job, GitHub schedule as backup                                                                                   | ✅     |
+| Ramp  | Invite-code posters: multi-use codes (#76), poster page and pre-filled invite link (#79)                                                              | ✅     |
+| Edit  | Edit your Concerts: add a show you went to, from the Concerts rail (#127, PR4)                                                                        | ✅     |
+| Notif | Weekly digest is opt-in: every follower eligible, nobody mailed until they turn it on (migration 0124)                                                | ✅     |
+| Photo | Spotify photos re-fetched by stored id, dropped when Spotify no longer has them, never served past 30 days (artist-search PR 7)                       | ✅     |
+| Photo | Spotify photo refresh keeps up: own daily budget sized from the catalogue, oldest photo first, refetch at day 20 so none reaches the 30-day ceiling   | ✅     |
+| Find  | Artist search API-A: MusicBrainz rows carry a type, follow-by-MBID returns the slug, list cap 8 (dark)                                                | ✅     |
+| Find  | Artist search U3: tap an act with no page for a preview, Follow in it, sheet, card and palette drill-in                                               | ✅     |
+| Find  | Artist preview follow-up: a visible Close, 84 and 96 plates, back row and palette footer hints, Open their page chevron                               | ✅     |
+| Admin | Add a venue 3c-2: test crawl of a draft venue keeps nothing and moves no streak, pause or block (migration 0129)                                      | ✅     |
+| Admin | Add a venue 3c-3a: Ask the venue, Go live and the suggested-venues list, with Not for us and Undo (migration 0132)                                    | ✅     |
+| Admin | Add a venue 3c-3b: a draft with no answer in 14 days reaches Needs you, and Ask the venue works on a blocked venue                                    | ✅     |
+| Admin | Add a venue 3e-2a: Source step with the live test crawl, and the draft resumes on it                                                                  | ✅     |
+| Admin | Add a venue 3e-2a: Ask the venue sheet and dialog, recording the ask on Open in email or Copy                                                         | ✅     |
+| Admin | Add a venue 3e-2b: Review and Go live, Gone live, and the Venues + link replaces the old modal                                                        | ✅     |
+| Admin | Add a venue 3e-5: Go live also publishes the guide when its gate passes, and says so when it stays a draft                                            | ✅     |
+| Admin | Add a venue 3e-4: First-timer guide step drafted from the venue pages, editable sections, Skip for now                                                | ✅     |
+| Admin | Add a venue 3e-3b: Icon step with reference images, drafts, upload, the neon hero preview and the hero setting, Skip for now                          | ✅     |
+| B+    | About in the account menu: About Concert Crawl row with a New pill until /about is seen, static version footer                                        | ✅     |
+| Auth  | Clerk Frontend API proxy at /__clerk behind NEXT_PUBLIC_CLERK_PROXY_URL, so Brave Shields can't block sign-in; off until set per environment          | ✅     |
+| Data  | Recurring series verdict: series match status hides the row like Not an artist, old artist URL redirects to the next night (migration 0136)           | ✅     |
+| Data  | Missing a show? API: fan reports a show we lack, with a duplicate check against listed shows; stored for admin review, never fetched (migration 0137) | ✅     |
