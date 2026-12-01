@@ -63,6 +63,10 @@ vi.mock('next/navigation', () => ({
 vi.mock('@/theme/ThemeProvider', () => ({
   useThemeName: () => 'electric',
 }));
+// The Missing a show? picker reads the venue list; these tests never open it.
+vi.mock('@/lib/queries/use-venue-picks', () => ({
+  useVenuePicks: () => ({ data: [], isPending: false, isError: false }),
+}));
 
 import { FeedbackModal } from './FeedbackModal';
 
