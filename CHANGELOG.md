@@ -1,3 +1,16 @@
+# [1.610.0](https://github.com/featherweight-design/concert-crawl/compare/v1.609.0...v1.610.0) (2026-12-01)
+
+
+### Bug Fixes
+
+* **series:** review findings on the series field ([c3eb0a7](https://github.com/featherweight-design/concert-crawl/commit/c3eb0a7b9330b70bab9c70e15061f2613d88d604))
+* **series:** skip rows with no series identity, fix test setup ([2db79a5](https://github.com/featherweight-design/concert-crawl/commit/2db79a5be086a8d2d728d1f55c2fe7e028e5db4c))
+
+
+### Features
+
+* **series:** series field on events, repeat chip, More nights block ([9159092](https://github.com/featherweight-design/concert-crawl/commit/9159092a2d12cb9beed44c38d272c448700d59e5))
+
 # [1.609.0](https://github.com/featherweight-design/concert-crawl/compare/v1.608.1...v1.609.0) (2026-12-01)
 
 
