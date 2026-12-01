@@ -404,6 +404,103 @@ describe('admin artists routes', () => {
     });
   });
 
+  describe('GET /v1/admin/artists series suggestion', () => {
+    // Four Sundays and one Monday-based set, all inside the Denver window.
+    const nextSundays = (count: number): string[] => {
+      const start = new Date(`${todayInDenver()}T12:00:00Z`);
+      const ahead = (7 - start.getUTCDay()) % 7 || 7;
+      return Array.from({ length: count }, (_, i) =>
+        new Date(start.getTime() + (ahead + i * 7) * 86_400_000)
+          .toISOString()
+          .slice(0, 10),
+      );
+    };
+
+    const seedNights = async (
+      canonical: string,
+      venueName: string,
+      dates: string[],
+    ) => {
+      const venue = await seedVenue({
+        name: venueName,
+        slug: `${venueName}-${canonical}`.toLowerCase().replace(/\W+/g, '-'),
+      });
+      for (const date of dates) {
+        await seedEvent(venue.id, {
+          artist: canonical,
+          canonicalArtist: canonical,
+          date,
+        });
+      }
+    };
+
+    const listAll = async () => {
+      const res = await app.request('/v1/admin/artists?upcoming=false', {
+        headers: ADMIN_HEADERS,
+      });
+      expect(res.status).toBe(200);
+      return (await res.json()).data as Array<Record<string, unknown>>;
+    };
+
+    const seriesOf = (rows: Array<Record<string, unknown>>, name: string) =>
+      rows.find((row) => row.canonicalName === name)?.series;
+
+    it('suggests three or more nights on one weekday at one venue', async () => {
+      await seedArtist({ canonicalName: 'jazz jam', matchStatus: 'unmatched' });
+      await seedNights('jazz jam', 'Hi-Dive', nextSundays(4));
+
+      expect(seriesOf(await listAll(), 'jazz jam')).toMatchObject({
+        venueName: 'Hi-Dive',
+        weekday: 7,
+        nights: 4,
+      });
+    });
+
+    it('does not suggest two nights, a matched row or a Spotify id', async () => {
+      await seedArtist({
+        canonicalName: 'two nights',
+        matchStatus: 'unmatched',
+      });
+      await seedNights('two nights', 'Hi-Dive', nextSundays(2));
+      await seedArtist({ canonicalName: 'real band', matchStatus: 'matched' });
+      await seedNights('real band', 'Hi-Dive', nextSundays(4));
+      await seedArtist({
+        canonicalName: 'has spotify',
+        matchStatus: 'unmatched',
+        spotifyArtistId: 'sp-1',
+      });
+      await seedNights('has spotify', 'Hi-Dive', nextSundays(4));
+
+      const rows = await listAll();
+      expect(seriesOf(rows, 'two nights')).toBeNull();
+      expect(seriesOf(rows, 'real band')).toBeNull();
+      expect(seriesOf(rows, 'has spotify')).toBeNull();
+    });
+
+    it('does not suggest nights spread over two venues', async () => {
+      await seedArtist({ canonicalName: 'split', matchStatus: 'unmatched' });
+      const [first = '', second = '', third = '', fourth = ''] = nextSundays(4);
+      await seedNights('split', 'Hi-Dive', [first, second]);
+      await seedNights('split', 'Globe Hall', [third, fourth]);
+
+      expect(seriesOf(await listAll(), 'split')).toBeNull();
+    });
+
+    it('returns stats for a ruled series and lists it under status=series', async () => {
+      await seedArtist({ canonicalName: 'bass bingo', matchStatus: 'series' });
+      await seedNights('bass bingo', 'Cervantes', nextSundays(3));
+      await seedArtist({ canonicalName: 'other', matchStatus: 'matched' });
+
+      const res = await app.request(
+        '/v1/admin/artists?status=series&upcoming=false',
+        { headers: ADMIN_HEADERS },
+      );
+      const rows = (await res.json()).data as Array<Record<string, unknown>>;
+      expect(rows.map((row) => row.canonicalName)).toEqual(['bass bingo']);
+      expect(rows[0]?.series).toMatchObject({ nights: 3, weekday: 7 });
+    });
+  });
+
   describe('GET /v1/admin/artists/counts', () => {
     it('returns a count per match status', async () => {
       await seedArtist({ canonicalName: 'aaa', matchStatus: 'ambiguous' });

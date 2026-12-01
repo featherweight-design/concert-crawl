@@ -50,6 +50,10 @@ import {
   upcomingShowCountExpr,
 } from '../../lib/artist-upcoming.js';
 import {
+  isSuggestionCandidate,
+  loadSeriesStatsByCanonical,
+} from '../../lib/series-suggestion.js';
+import {
   dedupeCandidates,
   toCandidateSnapshot,
 } from '../../lib/artist-match.js';
@@ -323,15 +327,35 @@ artistsAdminRouter.get(
       .from(artists)
       .where(where);
 
+    // The series stats ride the page in one grouped query: a Series row's
+    // venue, weekday and nights, and the read-time "Looks like a series"
+    // suggestion on an unresolved row (nothing is stored; see
+    // `SERIES_SUGGESTION`).
+    const seriesStats = await loadSeriesStatsByCanonical(
+      rows
+        .filter(
+          (row) => row.matchStatus === 'series' || isSuggestionCandidate(row),
+        )
+        .map((row) => row.canonicalName),
+    );
+
     return ctx.json({
       success: true,
-      data: rows.map(({ nextShowDate, nextShowVenue, ...row }) => ({
-        ...row,
-        nextShow:
-          nextShowDate === null
-            ? null
-            : { date: nextShowDate, venueName: nextShowVenue },
-      })),
+      data: rows.map(({ nextShowDate, nextShowVenue, ...row }) => {
+        const stats = seriesStats.get(row.canonicalName);
+        const series =
+          stats && (row.matchStatus === 'series' || stats.suggested)
+            ? stats.best
+            : null;
+        return {
+          ...row,
+          series,
+          nextShow:
+            nextShowDate === null
+              ? null
+              : { date: nextShowDate, venueName: nextShowVenue },
+        };
+      }),
       total: totalRow?.total ?? 0,
     });
   },
