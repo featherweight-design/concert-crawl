@@ -1,5 +1,6 @@
 // @vitest-environment jsdom
 
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import React from 'react';
 import { act, fireEvent, render, screen } from '@testing-library/react';
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
@@ -696,12 +697,18 @@ describe('FeedbackModal — Missing a show?', () => {
   const SHOW_COPY = MODAL.missingShow;
 
   function openOnShow(): void {
+    // The duplicate screen reads the listed show through a query.
+    const client = new QueryClient({
+      defaultOptions: { queries: { retry: false } },
+    });
     render(
-      <FeedbackModal
-        open={true}
-        onClose={vi.fn()}
-        prefill={{ venueId: VENUE_ID, artist: 'Jai Wolf' }}
-      />,
+      <QueryClientProvider client={client}>
+        <FeedbackModal
+          open={true}
+          onClose={vi.fn()}
+          prefill={{ venueId: VENUE_ID, artist: 'Jai Wolf' }}
+        />
+      </QueryClientProvider>,
     );
     fireEvent.change(screen.getByTestId('missing-show-date'), {
       target: { value: '2099-01-01' },
