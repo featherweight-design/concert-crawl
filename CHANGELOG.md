@@ -1,3 +1,16 @@
+# [1.611.0](https://github.com/featherweight-design/concert-crawl/compare/v1.610.0...v1.611.0) (2026-12-01)
+
+
+### Bug Fixes
+
+* **admin:** missing show review findings ([8d92568](https://github.com/featherweight-design/concert-crawl/commit/8d925681dd853a89d2abc69e6fc6db95cbeb1c9b))
+* **api:** read the feedback table lazily in missing show context ([d4be948](https://github.com/featherweight-design/concert-crawl/commit/d4be948e8e5ee036c870d272ef58fb9b6e1b69bc))
+
+
+### Features
+
+* **admin:** missing show reports in Feedback ([06337ed](https://github.com/featherweight-design/concert-crawl/commit/06337edf59ddcaca7527298d77e4f86de9656384))
+
 # [1.610.0](https://github.com/featherweight-design/concert-crawl/compare/v1.609.0...v1.610.0) (2026-12-01)
 
 
