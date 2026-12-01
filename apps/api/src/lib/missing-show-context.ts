@@ -29,6 +29,9 @@ const storedShowSchema = z.object({
   link: z.string().optional(),
 });
 
+/** A bare reported name this whole inside a longer stored bill counts as the same show. */
+const CONTAINED_NAME_THRESHOLD = 0.9;
+
 const storedArtist = () => sql`${feedback.metadata} -> 'show' ->> 'artist'`;
 
 /** The shows a venue lists that night, as the consumer page would show them. */
@@ -92,7 +95,7 @@ export const missingShowContext = async (
               // is what the other fan typed. Word similarity takes a bare name
               // inside a longer bill, so the match reads the same from either
               // report's panel.
-              sql`(similarity(lower(${storedArtist()}), ${reported}) >= ${MISSING_SHOW_MATCH_THRESHOLD} or word_similarity(${reported}, lower(${storedArtist()})) >= 0.9)`,
+              sql`(similarity(lower(${storedArtist()}), ${reported}) >= ${MISSING_SHOW_MATCH_THRESHOLD} or word_similarity(${reported}, lower(${storedArtist()})) >= ${CONTAINED_NAME_THRESHOLD})`,
               ne(feedback.id, reportId),
             ),
           )
