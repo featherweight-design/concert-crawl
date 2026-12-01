@@ -103,6 +103,9 @@ export const AUTH_FLOW_COPY = {
     artistEyebrow: (dates: number) =>
       `Artist · ${dates} Denver ${dates === 1 ? 'date' : 'dates'}`,
     artistEyebrowNone: 'Artist',
+    missingShow: 'Sign in to tell us about a show',
+    missingShowSub: (venue: string) =>
+      `We’ll bring you back with ${venue} picked.`,
     page: (page: string) => `Sign in to see ${page}`,
     pageSub: 'It’s only for your account.',
   },

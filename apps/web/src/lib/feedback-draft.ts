@@ -14,16 +14,10 @@ import {
   MAX_FEEDBACK_MESSAGE_LENGTH,
   type FanFeedbackCategory,
 } from '@concert-crawl/types';
+import { EMPTY_MISSING_SHOW, type MissingShowFields } from '@/lib/missing-show';
 
-/**
- * The kinds the Send feedback modal offers. A missing show is a fan kind the
- * API takes, but its form (missing-show plan PR 3) has not shipped, so no fan
- * surface offers it and no stored draft restores it. PR 3 drops the Exclude.
- */
-export type ModalFeedbackCategory = Exclude<
-  FanFeedbackCategory,
-  'missing_show'
->;
+/** The kinds the Send feedback modal offers: every fan kind. */
+export type ModalFeedbackCategory = FanFeedbackCategory;
 
 export const FEEDBACK_DRAFT_KEY = 'feedback-draft-v2';
 
@@ -52,12 +46,16 @@ export interface FeedbackDraft {
   // has neither key, and loads with both empty.
   venueName: string;
   website: string;
+  // Missing a show?'s own fields. A draft saved before they existed has no
+  // key, and loads with them empty. A saved past date stays: the form says
+  // "That date has passed." rather than dropping what the fan typed.
+  show: MissingShowFields;
   savedAt: number;
 }
 
-// What a stored entry may hold: the venue keys can be missing.
-type StoredDraft = Omit<FeedbackDraft, 'venueName' | 'website'> &
-  Partial<Pick<FeedbackDraft, 'venueName' | 'website'>>;
+// What a stored entry may hold: the venue and show keys can be missing.
+type StoredDraft = Omit<FeedbackDraft, 'venueName' | 'website' | 'show'> &
+  Partial<Pick<FeedbackDraft, 'venueName' | 'website' | 'show'>>;
 
 function isBrowser(): boolean {
   if (typeof window === 'undefined') return false;
@@ -81,7 +79,6 @@ function isRecord(val: unknown): val is Record<string, unknown> {
 function isFeedbackCategory(val: unknown): val is ModalFeedbackCategory {
   return (
     typeof val === 'string' &&
-    val !== 'missing_show' &&
     FAN_FEEDBACK_CATEGORIES.some((category) => category === val)
   );
 }
@@ -97,6 +94,16 @@ function isScreenshot(val: unknown): val is FeedbackDraftScreenshot {
   );
 }
 
+function isShowFields(val: unknown): val is MissingShowFields {
+  return (
+    isRecord(val) &&
+    (val['venueId'] === null || typeof val['venueId'] === 'string') &&
+    typeof val['artist'] === 'string' &&
+    typeof val['date'] === 'string' &&
+    typeof val['link'] === 'string'
+  );
+}
+
 function isStoredDraft(val: unknown): val is StoredDraft {
   if (!isRecord(val)) return false;
   const categoryOk =
@@ -108,7 +115,10 @@ function isStoredDraft(val: unknown): val is StoredDraft {
     typeof val['savedAt'] === 'number' && Number.isFinite(val['savedAt']);
   const venueOk =
     isOptionalString(val['venueName']) && isOptionalString(val['website']);
-  return categoryOk && messageOk && screenshotOk && savedAtOk && venueOk;
+  const showOk = val['show'] === undefined || isShowFields(val['show']);
+  return (
+    categoryOk && messageOk && screenshotOk && savedAtOk && venueOk && showOk
+  );
 }
 
 export function saveDraft(
@@ -186,6 +196,7 @@ export function loadDraft(
       message: parsed.message.slice(0, MAX_FEEDBACK_MESSAGE_LENGTH),
       venueName: parsed.venueName ?? '',
       website: parsed.website ?? '',
+      show: parsed.show ?? EMPTY_MISSING_SHOW,
     };
   } catch (err) {
     // JSON.parse threw (truncated/invalid payload) or some other read

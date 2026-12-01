@@ -15,10 +15,15 @@ import {
   stripIntentParams,
   type IntentAction,
 } from '@/lib/auth/intent';
+import { requestMissingShow } from '@/lib/missing-show-sheet';
 import { useWatching } from '@/lib/queries/use-watching';
 import { useWatchToggle } from '@/lib/queries/use-watch-toggle';
 
 const copy = CONSUMER_COPY.returnSeam;
+
+// The two replays that confirm with the welcome-back strip. A missing-show
+// intent reopens the sheet instead and has no strip.
+type StripAction = Exclude<IntentAction, 'missing-show'>;
 
 // How long the welcome-back strip stays (logged-out UX deliverable 7).
 const STRIP_MS = 6000;
@@ -57,7 +62,7 @@ export const ReturnSeamReplay = () => {
   // is what stops a refresh replaying, so the label and the verb have to be
   // captured before that.
   const [label, setLabel] = useState<string | null>(null);
-  const [action, setAction] = useState<IntentAction | null>(null);
+  const [action, setAction] = useState<StripAction | null>(null);
   // The show the strip names, so it can draw that show's artwork.
   const [shownEventId, setShownEventId] = useState<string | null>(null);
   // The artist the follow strip names: its page is where View goes, and its
@@ -137,6 +142,17 @@ export const ReturnSeamReplay = () => {
     }
 
     const stripped = stripIntentParams(pathname, params, hash);
+
+    if (intent.action === 'missing-show') {
+      // Like a follow, it needs the session, and the params are about to be
+      // stripped. The sheet opens with the venue picked; nothing is sent.
+      if (!isLoaded || !isSignedIn) return;
+      handled.current = rawIntent;
+      router.replace(stripped);
+      requestMissingShow({ venueId: intent.venueId });
+      return;
+    }
+
     handled.current = rawIntent;
     setLabel(rawLabel);
     setAction(intent.action);
@@ -190,7 +206,7 @@ export const ReturnSeamReplay = () => {
   // were away". Once per replayed intent, only when it can be named, announced
   // once, and gone after STRIP_MS or on any navigation.
   const [strip, setStrip] = useState<{
-    action: IntentAction;
+    action: StripAction;
     label: string;
     at: string;
     eventId: string | null;

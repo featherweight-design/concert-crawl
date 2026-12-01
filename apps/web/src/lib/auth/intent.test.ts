@@ -29,6 +29,14 @@ describe('intent codec (#794)', () => {
     );
   });
 
+  it('round-trips a missing-show intent, by the venue id', () => {
+    expect(
+      decodeIntent(encodeIntent({ action: 'missing-show', venueId: ID })),
+    ).toEqual({ action: 'missing-show', venueId: ID });
+    expect(decodeIntent('missing-show:venue-slug')).toBeNull();
+    expect(decodeIntent('missing-show:')).toBeNull();
+  });
+
   it.each([
     ['null', null],
     ['undefined', undefined],
