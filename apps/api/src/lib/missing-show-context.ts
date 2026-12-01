@@ -29,6 +29,9 @@ const storedShowSchema = z.object({
   link: z.string().optional(),
 });
 
+/** `metadata.listedByCrawl` as the crawl's Done by itself matcher writes it. */
+const listedByCrawlSchema = z.object({ crawledAt: z.iso.datetime() });
+
 /** A bare reported name this whole inside a longer stored bill counts as the same show. */
 const CONTAINED_NAME_THRESHOLD = 0.9;
 
@@ -103,6 +106,9 @@ export const missingShowContext = async (
   ]);
 
   const venue = venueRows[0];
+  const listedByCrawl = listedByCrawlSchema.safeParse(
+    isRecord(metadata) ? metadata['listedByCrawl'] : undefined,
+  ).data;
   return {
     venueId,
     venueName: venue?.name ?? null,
@@ -117,5 +123,6 @@ export const missingShowContext = async (
       handle: row.handle ?? null,
       createdAt: row.createdAt.toISOString(),
     })),
+    listedByCrawlAt: listedByCrawl?.crawledAt ?? null,
   };
 };

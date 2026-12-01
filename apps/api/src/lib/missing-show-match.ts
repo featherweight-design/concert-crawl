@@ -6,17 +6,19 @@
 // holds that to the imports).
 
 import { and, desc, eq, sql } from 'drizzle-orm';
-import { db, events, venues } from '@concert-crawl/db';
+import {
+  db,
+  events,
+  MISSING_SHOW_MATCH_THRESHOLD,
+  missingShowScore,
+  venues,
+} from '@concert-crawl/db';
 import { listedOrDelisted } from '@concert-crawl/db/upcoming-events';
 import { canonicalizeArtist } from '@concert-crawl/types';
 
-/**
- * How alike (pg_trgm `similarity`, 0 to 1) a reported artist and a listed
- * name must be to count as the same show. One constant, to tune on staging
- * data. 0.5 takes "Phoebe Bridgers" against "phoebe bridgers & friends" and
- * leaves two different bands that share a word apart.
- */
-export const MISSING_SHOW_MATCH_THRESHOLD = 0.5;
+// The score and threshold live in `@concert-crawl/db`, shared with the crawl's
+// Done by itself matcher; re-exported for the admin panel's reads.
+export { MISSING_SHOW_MATCH_THRESHOLD };
 
 interface ReportedShow {
   venueId: string;
@@ -37,18 +39,7 @@ export const findListedShow = async ({
   const reported = canonicalizeArtist(artist);
   if (reported.length === 0) return null;
 
-  // The best name on the row: the canonical headliner, then every billed name
-  // (headliners and support), each compared on its own.
-  const score = sql<number>`greatest(
-    similarity(${events.canonicalArtist}, ${reported}),
-    coalesce((
-      select max(similarity(name, ${reported}))
-      from unnest(
-        coalesce(${events.canonicalHeadliners}, '{}'::text[])
-        || coalesce(${events.canonicalSupporting}, '{}'::text[])
-      ) as name
-    ), 0)
-  )`;
+  const score = missingShowScore(reported);
 
   const [match] = await db
     .select({ id: events.id })

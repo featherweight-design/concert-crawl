@@ -325,9 +325,13 @@ feedbackAdminRouter.patch(
             resolvedBy: actor.userId,
             resolvedAt: new Date(),
           }),
+          // Reopening also drops a crawl's Done by itself record, so the item
+          // no longer reads "The {date} crawl listed it" (missing-show plan,
+          // decision 4). `-` on a jsonb without the key is a no-op.
           ...(transition === 'reopened' && {
             resolvedBy: null,
             resolvedAt: null,
+            metadata: sql`${feedback.metadata} - 'listedByCrawl'`,
           }),
         })
         .where(eq(feedback.id, id))

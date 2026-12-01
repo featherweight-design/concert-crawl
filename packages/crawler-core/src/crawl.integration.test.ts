@@ -2745,3 +2745,104 @@ describe('crawlVenue — a test crawl of a draft venue', () => {
     );
   });
 });
+
+describe('crawlVenue — Missing a show? Done by itself', () => {
+  async function seedReport(venueId: string, artist: string, date: string) {
+    const { feedback } = await import('@concert-crawl/db');
+    const [row] = await db
+      .insert(feedback)
+      .values({
+        userId: 'user_fan',
+        pageUrl: '/browse',
+        category: 'missing_show',
+        message: `${artist} is missing`,
+        metadata: { show: { venueId, artist, eventDate: date } },
+      })
+      .returning({ id: feedback.id });
+    if (!row) throw new Error('seedReport: no row');
+    return row.id;
+  }
+
+  async function reportState(id: string) {
+    const { feedback } = await import('@concert-crawl/db');
+    const [row] = await db
+      .select({ status: feedback.status, resolvedBy: feedback.resolvedBy })
+      .from(feedback)
+      .where(eq(feedback.id, id));
+    return row;
+  }
+
+  beforeEach(async () => {
+    await db.execute(sql`TRUNCATE feedback RESTART IDENTITY CASCADE`);
+  });
+
+  it('a crawl that inserts the reported show moves the report to Done', async () => {
+    const venue = await seedTestVenue();
+    const date = futureDate(12);
+    const reportId = await seedReport(venue.id, 'Reported Artist', date);
+    mockFetchPage.mockResolvedValue({
+      html: HTML_BASE,
+      httpStatus: 200,
+      finalUrl: venue.url,
+    });
+    mockExtractWithLlm.mockResolvedValue({
+      events: [makeEvent('Reported Artist', date, venue.url)],
+      usage: { inputTokens: 100, outputTokens: 50 },
+    });
+
+    const run = await crawlVenue(venue.id, mockBrowser);
+
+    expect(run.status).toBe('success');
+    expect(await reportState(reportId)).toEqual({
+      status: 'resolved',
+      resolvedBy: null,
+    });
+  });
+
+  it('a trial re-crawl leaves the report open', async () => {
+    const [venue] = await db
+      .insert(venues)
+      .values({
+        name: `Trial Missing Show ${crypto.randomUUID()}`,
+        slug: `trial-missing-${crypto.randomUUID()}`,
+        websiteUrl: 'https://trial-missing.example.com',
+        city: 'Denver',
+        timezone: 'America/Denver',
+        active: true,
+        verified: true,
+        crawlMode: 'browser',
+        consecutiveFailures: 3,
+        crawlPausedAt: new Date('2026-11-01T09:00:00.000Z'),
+      })
+      .returning();
+    if (!venue) throw new Error('venue insert returned no row');
+    const date = futureDate(12);
+    const reportId = await seedReport(venue.id, 'Reported Artist', date);
+    mockFetchPage.mockResolvedValue({
+      html: HTML_BASE,
+      httpStatus: 200,
+      finalUrl: venue.websiteUrl,
+    });
+    mockExtractWithLlm.mockResolvedValue({
+      events: [makeEvent('Reported Artist', date, venue.websiteUrl)],
+      usage: { inputTokens: 100, outputTokens: 50 },
+    });
+
+    const run = await crawlVenue(
+      venue.id,
+      mockBrowser,
+      undefined,
+      [],
+      false,
+      null,
+      true,
+    );
+
+    expect(run.trial).toBe(true);
+    expect(run.eventsInserted).toBe(1);
+    expect(await reportState(reportId)).toEqual({
+      status: 'unread',
+      resolvedBy: null,
+    });
+  });
+});

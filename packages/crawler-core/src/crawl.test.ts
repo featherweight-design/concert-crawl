@@ -20,6 +20,16 @@ vi.mock('./lib/email.js', () => ({
 const mockDispatch = vi.hoisted(() => vi.fn());
 vi.mock('./lib/fetchers/index.js', () => ({ dispatch: mockDispatch }));
 
+// Missing a show? Done by itself runs at the end of the success path. Its
+// own reads and writes are covered in missing-show-resolve.integration.test;
+// here it is stubbed so this file's db mock never sees its queries.
+const mockResolveMissingShows = vi.hoisted(() =>
+  vi.fn(async () => ({ open: 0, resolved: 0 })),
+);
+vi.mock('./lib/missing-show-resolve.js', () => ({
+  resolveMissingShows: mockResolveMissingShows,
+}));
+
 import {
   crawlVenue,
   DEBUG_CAPTURE_CHUNK_CHARS,

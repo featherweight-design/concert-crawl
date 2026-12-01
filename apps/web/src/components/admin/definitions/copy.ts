@@ -2278,6 +2278,9 @@ export const ADMIN_COPY = {
       // "Nov 7 · 9:02 PM · 15 shows, not this one"
       lastCrawl: (when: string, upcoming: number, listed: boolean) =>
         `${when} · ${upcoming.toLocaleString('en-US')} ${upcoming === 1 ? 'show' : 'shows'}${listed ? '' : ', not this one'}`,
+      // `04/admin-crawl-found-d`: "Dec 1 · 3:04 AM · listed it", once a crawl
+      // moved the report to Done by itself.
+      lastCrawlListedIt: (when: string) => `${when} · listed it`,
       // "@maya, @sam" or "2 others"; a reporter with no handle counts as an other.
       alsoToldUsList: (handles: string[], anonymous: number) => {
         const parts = [
@@ -2290,7 +2293,7 @@ export const ADMIN_COPY = {
       },
       addTheShow: 'Add the show',
       showFootnote:
-        'Add the show opens Add a show with the venue, artist, date and link filled in.',
+        'Add the show opens Add a show with the venue, artist, date and link filled in. When a crawl lists it, this moves to Done by itself.',
       copy: 'Copy',
       copied: 'Copied',
       copyFailed: "Couldn't copy",
@@ -2299,6 +2302,9 @@ export const ADMIN_COPY = {
       // Beside the Done pill (`12/feedback-reopen-d`), which already says Done.
       doneBy: (handle: string, day: string | null) =>
         `by @${handle}${day ? `, ${day}` : ''}`,
+      // `04/admin-crawl-found-d`: beside the Done pill when a crawl, not an
+      // admin, moved a missing show there. "The Dec 1 crawl listed it"
+      crawlListedIt: (day: string) => `The ${day} crawl listed it`,
       copyLabel: (field: string) => `Copy ${field}`,
       note: 'Note to yourself',
       notePlaceholder: 'Saved as you type',
