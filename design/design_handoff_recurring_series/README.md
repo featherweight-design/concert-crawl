@@ -17,9 +17,9 @@ Some venues list recurring nights that are not bands, such as BASS BINGO and Swi
 | 4 | Search and the artist index | **Never an artist.** Out of artist search (both scopes), the Follow someone rail on Browse, the onboarding picker and the sitemap. The nights still match show search by name and carry the chip; the result opens the next night. | `04-search/*` |
 | 5 | Admin: mark and undo | **A Series verdict and tab; the crawl only suggests.** A row with one name at one venue on 3+ upcoming nights that share a weekday, and no Spotify match, shows **Looks like a series** (signal) in To check with the venue and count, and **Series** replaces Use selected as the primary. Not an artist stays. Nothing changes for fans until a person taps it (no confirm: it's one tap to undo). New **Series** tab between Matched and Not artists: venue, weekday, nights, next date, with **It's an artist** (back to To check, as on Not artists) and **Not an artist**. The Matched row's ⋯ menu gains **Series…** beside Not an artist… (not drawn). | `05-admin/*` |
 
-## Decisions only Hugh can make (drawn on the recommendation)
+## Decisions only Hugh can make (drawn on the recommendation; 1 is ruled)
 
-1. **No way to follow a series.** Recommended: Watching each night covers it with no new word or notification. Alternative: a series subscription under its own word (for example "Remind me"), which needs a new notification and a place in My shows.
+1. **No way to follow a series.** Ruled by Hugh, 2026-12-01: fans Watch each night; no series subscription and no new word.
 2. **The crawl only suggests.** Recommended. Alternative: the crawl applies it and admin undoes; a wrong call hides a real residency's page until someone notices.
 3. **Old artist links go to the next night.** Recommended. Alternative: not found straight away, as Not an artist does today.
 
