@@ -19,7 +19,7 @@
               "unread": 2,
               "toRead": 4,
               "done": 41,
-              "kinds": { "bugs": 2, "ideas": 1, "venues": 1 }
+              "kinds": { "bugs": 2, "ideas": 1, "shows": 0, "venues": 1 }
             }
           }
         },
@@ -69,7 +69,7 @@
               "unread": 2,
               "toRead": 4,
               "done": 41,
-              "kinds": { "bugs": 2, "ideas": 1, "venues": 1 }
+              "kinds": { "bugs": 2, "ideas": 1, "shows": 0, "venues": 1 }
             }
           }
         },
@@ -115,7 +115,7 @@
               "unread": 2,
               "toRead": 4,
               "done": 41,
-              "kinds": { "bugs": 2, "ideas": 1, "venues": 1 }
+              "kinds": { "bugs": 2, "ideas": 1, "shows": 0, "venues": 1 }
             }
           }
         },
@@ -168,7 +168,7 @@
               "unread": 2,
               "toRead": 4,
               "done": 41,
-              "kinds": { "bugs": 2, "ideas": 1, "venues": 1 }
+              "kinds": { "bugs": 2, "ideas": 1, "shows": 0, "venues": 1 }
             }
           }
         },
@@ -214,7 +214,7 @@
               "unread": 2,
               "toRead": 4,
               "done": 41,
-              "kinds": { "bugs": 2, "ideas": 1, "venues": 1 }
+              "kinds": { "bugs": 2, "ideas": 1, "shows": 0, "venues": 1 }
             }
           }
         },

@@ -60,7 +60,7 @@ const serve = (items: FeedbackItem[], unread = 0) =>
               unread,
               toRead: items.length,
               done: 0,
-              kinds: { bugs: items.length, ideas: 0, venues: 0 },
+              kinds: { bugs: items.length, ideas: 0, shows: 0, venues: 0 },
             },
           })
         : json({ success: true, data: items }),
