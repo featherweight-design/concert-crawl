@@ -2290,7 +2290,7 @@ export const ADMIN_COPY = {
       },
       addTheShow: 'Add the show',
       showFootnote:
-        'Add the show opens Add a show with the venue, artist, date and link filled in. When a crawl lists it, this moves to Done by itself.',
+        'Add the show opens Add a show with the venue, artist, date and link filled in.',
       copy: 'Copy',
       copied: 'Copied',
       copyFailed: "Couldn't copy",
