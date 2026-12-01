@@ -500,6 +500,34 @@ describe('POST /v1/feedback, missing_show', () => {
     });
   });
 
+  it('stores a blank note as no note', async () => {
+    setAuth('show-user');
+    const venue = await seedVenue();
+    const res = await send({
+      message: '   ',
+      show: { venueId: venue.id, artist: 'Band', eventDate: future },
+    });
+    expect(res.status).toBe(201);
+    const [row] = await rows();
+    expect(row?.message).toBe('');
+  });
+
+  it('never lets client metadata set the show or nearMatchOf', async () => {
+    setAuth('show-user');
+    const venue = await seedVenue();
+    const show = { venueId: venue.id, artist: 'Band', eventDate: future };
+    const res = await send({
+      show,
+      metadata: {
+        nearMatchOf: '00000000-0000-4000-8000-000000000000',
+        show: { venueId: venue.id, artist: 'Other', eventDate: future },
+      },
+    });
+    expect(res.status).toBe(201);
+    const [row] = await rows();
+    expect(row?.metadata).toEqual({ show });
+  });
+
   it('refuses a missing show with no show fields', async () => {
     setAuth('show-user');
     const res = await send({});
