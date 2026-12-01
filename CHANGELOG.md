@@ -1,3 +1,16 @@
+# [1.613.0](https://github.com/featherweight-design/concert-crawl/compare/v1.612.0...v1.613.0) (2026-12-01)
+
+
+### Bug Fixes
+
+* **web:** missing-show form review findings ([ab63abd](https://github.com/featherweight-design/concert-crawl/commit/ab63abdabd15917ff45bbe1690464e5162b1f4f0))
+* **web:** missing-show send keeps no stray note, clears draft on a match ([b873143](https://github.com/featherweight-design/concert-crawl/commit/b873143b24975f9577c58355e02d5acd2b5d76ae))
+
+
+### Features
+
+* **web:** missing a show? fan form in send feedback ([4bd6147](https://github.com/featherweight-design/concert-crawl/commit/4bd61471029a4dd5970ce3d16e2638f3293cdc8b))
+
 # [1.612.0](https://github.com/featherweight-design/concert-crawl/compare/v1.611.0...v1.612.0) (2026-12-01)
 
 

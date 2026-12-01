@@ -1,6 +1,6 @@
 {
   "name": "concert-crawl",
-  "version": "1.612.0",
+  "version": "1.613.0",
   "private": true,
   "scripts": {
     "dev": "pnpm db:migrate && turbo run dev",
