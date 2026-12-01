@@ -397,7 +397,9 @@ const FeedbackSheet = ({ open, onClose, prefill }: FeedbackModalProps) => {
     const missing = category === 'missing_show';
     return {
       category,
-      message,
+      // The form has no note box, so a note typed under another kind is not
+      // this report's.
+      message: missing ? '' : message,
       screenshot: venue || missing ? null : screenshot,
       venueName: venue ? venueName : '',
       website: venue ? website : '',
@@ -512,7 +514,9 @@ const FeedbackSheet = ({ open, onClose, prefill }: FeedbackModalProps) => {
             category,
             message: venue
               ? capMessage(venueMessage(venueName, website, message))
-              : message.trim(),
+              : missing
+                ? ''
+                : message.trim(),
             pageUrl: pathname,
             ...(showPayload
               ? {
@@ -552,6 +556,9 @@ const FeedbackSheet = ({ open, onClose, prefill }: FeedbackModalProps) => {
           const matched = await readDuplicate(res);
           if (matched) {
             if (landedClosed()) return;
+            // Nothing was stored, so a draft saved by an earlier failed try
+            // goes too: the show is listed.
+            clearDraft(draftOwner);
             setDuplicateId(matched);
             setState('duplicate');
             return;
