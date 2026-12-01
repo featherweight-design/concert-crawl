@@ -151,9 +151,9 @@ export const FeedbackView = ({
     loadRef.current = load;
   }, [load]);
 
-  // The phone draws no Venues chip, so a view narrowed to it falls back.
+  // The phone draws no Shows or Venues chip, so a view narrowed to one falls back.
   useEffect(() => {
-    if (isPhone && chip === 'venues') setChip('to_read');
+    if (isPhone && (chip === 'venues' || chip === 'shows')) setChip('to_read');
   }, [isPhone, chip]);
 
   // Typing settles before it reaches the read.
