@@ -1,3 +1,4 @@
+import type { CSSProperties } from 'react';
 import { cn } from '@/lib/utils';
 import type { EventSeries } from '@concert-crawl/types';
 import { GenreDot } from './GenreDot';
@@ -15,6 +16,20 @@ interface GenreChipsProps {
    */
   series?: EventSeries | null;
 }
+
+const CHIP_CLASS =
+  'inline-flex items-center rounded-[5px] border border-border bg-surface-2 text-fg-muted';
+
+const CHIP_STYLE: CSSProperties = {
+  gap: 5,
+  padding: '2px 7px 2px 6px',
+  fontFamily: 'var(--font-mono)',
+  fontSize: 9.5,
+  fontWeight: 700,
+  letterSpacing: '0.08em',
+  textTransform: 'uppercase',
+  lineHeight: 1.5,
+};
 
 /**
  * Neutral genre chips (B+ rule 2): a surface fill, a muted label and a
@@ -43,17 +58,8 @@ export function GenreChips({
       {series !== null && (
         <span
           data-testid="series-chip"
-          className="inline-flex items-center rounded-[5px] border border-border bg-surface-2 text-fg-muted"
-          style={{
-            gap: 5,
-            padding: '2px 7px 2px 6px',
-            fontFamily: 'var(--font-mono)',
-            fontSize: 9.5,
-            fontWeight: 700,
-            letterSpacing: '0.08em',
-            textTransform: 'uppercase',
-            lineHeight: 1.5,
-          }}
+          className={CHIP_CLASS}
+          style={CHIP_STYLE}
         >
           <RepeatMark />
           <span className="ph-no-capture sr-only">
@@ -70,17 +76,8 @@ export function GenreChips({
         <span
           key={tag}
           data-testid="genre-chip"
-          className="inline-flex items-center rounded-[5px] border border-border bg-surface-2 text-fg-muted"
-          style={{
-            gap: 5,
-            padding: '2px 7px 2px 6px',
-            fontFamily: 'var(--font-mono)',
-            fontSize: 9.5,
-            fontWeight: 700,
-            letterSpacing: '0.08em',
-            textTransform: 'uppercase',
-            lineHeight: 1.5,
-          }}
+          className={CHIP_CLASS}
+          style={CHIP_STYLE}
         >
           <GenreDot genre={tag} />
           <span>{tag}</span>

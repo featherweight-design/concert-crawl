@@ -302,7 +302,10 @@ describe('SearchResultsState', () => {
       />,
     );
     fireEvent.click(screen.getByText('Radiohead'));
-    expect(mockNavigateTo).toHaveBeenCalledWith('artist', 'Radiohead');
+    expect(mockNavigateTo).toHaveBeenCalledWith(
+      'show',
+      expect.objectContaining({ name: 'Radiohead' }),
+    );
   });
 
   it('calls onNavigateTo with venue on tap', () => {

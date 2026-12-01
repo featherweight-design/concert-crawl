@@ -90,6 +90,17 @@ describe('event series field', () => {
     expect(body.data.series?.weekday).toBeNull();
   });
 
+  it('counts nights by date, so two shows on one date carry no weekday', async () => {
+    const { nights } = await seedBingo(['2099-06-05', '2099-06-05']);
+    const first = nights[0];
+    if (!first) throw new Error('no night seeded');
+
+    const res = await app.request(`/v1/events/${first.id}`);
+    const body: DetailBody = await res.json();
+
+    expect(body.data.series?.weekday).toBeNull();
+  });
+
   it('is null for an ordinary act', async () => {
     const venue = await seedVenue();
     const event = await seedEvent(venue.id, { date: '2099-06-05' });

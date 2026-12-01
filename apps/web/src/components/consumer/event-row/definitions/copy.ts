@@ -1,11 +1,6 @@
 import { CONSUMER_COPY } from '@/components/consumer/definitions/copy';
 import { SEPARATORS } from '@/components/consumer/event-title-block/lib/supportingLine';
 
-/**
- * Every customer-facing string the row renders. Provenance labels match the
- * ones admin already uses, so a price is described the same way wherever it
- * is read.
- */
 // Monday first: the API sends the ISO weekday (1 to 7).
 const SERIES_WEEKDAYS = [
   'Mondays',
@@ -17,6 +12,11 @@ const SERIES_WEEKDAYS = [
   'Sundays',
 ] as const;
 
+/**
+ * Every customer-facing string the row renders. Provenance labels match the
+ * ones admin already uses, so a price is described the same way wherever it
+ * is read.
+ */
 export const EVENT_ROW_COPY = {
   // Rendered glyphs, kept here rather than inline in JSX. Each is decorative:
   // every one of them sits behind aria-hidden with an sr-only sentence beside
