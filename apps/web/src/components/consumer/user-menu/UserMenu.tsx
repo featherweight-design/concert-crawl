@@ -219,7 +219,10 @@ export function AccountMenuProvider({
   // is waiting and is taken here.
   const [missingShowPrefill, setMissingShowPrefill] =
     useState<MissingShowPrefill | null>(null);
+  // Only a signed-in fan has the sheet, so a request made before then waits.
+  const sheetAvailable = isSignedIn === true;
   useEffect(() => {
+    if (!sheetAvailable) return;
     const open = () => {
       const request = takeMissingShowRequest();
       if (!request) return;
@@ -229,7 +232,7 @@ export function AccountMenuProvider({
     open();
     window.addEventListener(MISSING_SHOW_EVENT, open);
     return () => window.removeEventListener(MISSING_SHOW_EVENT, open);
-  }, []);
+  }, [sheetAvailable]);
   // Starts true so the server render and first paint carry no pill; the
   // effect below reads the device's flag once mounted.
   const [feedbackMenuSeen, setFeedbackMenuSeen] = useState(true);
