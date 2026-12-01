@@ -154,8 +154,9 @@ export const feedback = pgTable('feedback', {
   issueUrl: text('issue_url'),
   // 0117: the admin (Clerk id) who moved the item into Done, and when. Both
   // are cleared when it is reopened. NULL on an item that reached Done before
-  // 0117. Done is `issue_opened`, `resolved` or `archived` (admin redesign
-  // decision 3).
+  // 0117, and on a missing show a crawl moved to Done by itself (its
+  // `metadata.listedByCrawl` says which). Done is `issue_opened`, `resolved`
+  // or `archived` (admin redesign decision 3).
   resolvedBy: text('resolved_by'),
   resolvedAt: timestamp('resolved_at', { withTimezone: true }),
   createdAt: timestamp('created_at', { withTimezone: true })

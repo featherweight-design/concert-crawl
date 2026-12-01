@@ -52,6 +52,7 @@ import { checkEventCeiling } from './lib/event-ceiling-alert.js';
 import { checkUrlCoverage } from './lib/url-coverage-alert.js';
 import { reconcileDriftDuplicates } from './reconcile-drift-duplicates.js';
 import { recordSystemAction } from './lib/system-audit.js';
+import { resolveMissingShows } from './lib/missing-show-resolve.js';
 import {
   fetchPage,
   fetchPageHttp,
@@ -2637,6 +2638,18 @@ export async function crawlVenue(
       eventsUsable: seenEventCoords.length,
       lastUrlCoverageAlertAt: venue.lastUrlCoverageAlertAt,
     });
+
+    // Missing a show? Done by itself: an open report at this venue that a
+    // show this crawl just inserted answers moves to Done with no admin. It
+    // reads only our own rows and never fails the crawl. A trial is a test of
+    // a paused venue, so it resolves nothing.
+    if (!trial) {
+      await resolveMissingShows({
+        venueId,
+        insertedEventIds,
+        crawledAt: startedAtDate,
+      });
+    }
 
     return { ...crawlRun, insertedEventIds };
   } catch (err) {

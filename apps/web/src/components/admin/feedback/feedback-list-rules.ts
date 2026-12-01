@@ -47,6 +47,8 @@ const missingShowSchema = z.object({
   alsoToldUs: z.array(
     z.object({ handle: z.string().nullable(), createdAt: z.string() }),
   ),
+  // Defaults to null so an API deployed before Done by itself still reads.
+  listedByCrawlAt: z.string().nullable().default(null),
 }) satisfies z.ZodType<AdminMissingShow>;
 
 const itemSchema = z.object({

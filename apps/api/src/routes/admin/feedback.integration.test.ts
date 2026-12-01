@@ -592,6 +592,30 @@ describe('admin feedback (integration)', () => {
       expect(show?.alsoToldUs.map((other) => other.handle)).toEqual(['sam']);
     });
 
+    it('says when a crawl moved it to Done by itself, and forgets it on reopen', async () => {
+      setAuth('admin');
+      const venue = await seedVenue();
+      const crawledAt = '2026-12-01T10:04:00.000Z';
+      const id = await seedFeedback('resolved', 'missing_show', {
+        resolvedBy: null,
+        resolvedAt: new Date(crawledAt),
+        metadata: {
+          ...showMeta(venue.id),
+          listedByCrawl: { eventId: 'e1', crawledAt },
+        },
+      });
+      const res = await app.request(`/v1/admin/feedback/${id}`);
+      const json = (await res.json()) as { data: AdminFeedbackItem };
+      expect(json.data.resolvedBy).toBeNull();
+      expect(json.data.missingShow?.listedByCrawlAt).toBe(crawledAt);
+
+      const reopened = await patch(id, { status: 'unread' });
+      expect(reopened.status).toBe(200);
+      expect(reopened.data.missingShow?.listedByCrawlAt).toBeNull();
+      // The fan's show stays; only the crawl's mark goes.
+      expect((await readRow(id))?.metadata).toEqual(showMeta(venue.id));
+    });
+
     it('lists each of two reports with different bill text in the other', async () => {
       setAuth('admin');
       const venue = await seedVenue();

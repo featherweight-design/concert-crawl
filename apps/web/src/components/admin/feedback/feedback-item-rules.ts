@@ -90,14 +90,21 @@ export const deviceOf = (item: AdminFeedbackItem): string => {
   return summary === UNREAD_AGENT ? COPY.unknownDevice : summary;
 };
 
-/** Beside the Done pill: "by @hugh, Nov 3", or nothing with no resolver. */
-export const doneByOf = (item: AdminFeedbackItem): string | null =>
-  item.resolvedBy
-    ? COPY.doneBy(
-        item.resolvedBy,
-        item.resolvedAt ? shortDay(item.resolvedAt) : null,
-      )
-    : null;
+/**
+ * Beside the Done pill: "by @hugh, Nov 3"; "The Dec 1 crawl listed it" when a
+ * crawl moved a missing show there by itself (`04/admin-crawl-found-d`); or
+ * nothing with no resolver.
+ */
+export const doneByOf = (item: AdminFeedbackItem): string | null => {
+  if (item.resolvedBy) {
+    return COPY.doneBy(
+      item.resolvedBy,
+      item.resolvedAt ? shortDay(item.resolvedAt) : null,
+    );
+  }
+  const crawledAt = item.missingShow?.listedByCrawlAt;
+  return crawledAt ? COPY.crawlListedIt(shortDay(crawledAt)) : null;
+};
 
 export type FieldKey = keyof typeof COPY.fields;
 
@@ -151,11 +158,13 @@ const missingShowFields = (
     {
       key: 'lastCrawl',
       value: show.lastCrawledAt
-        ? COPY.lastCrawl(
-            whenLine(show.lastCrawledAt),
-            show.upcomingCount,
-            show.listed,
-          )
+        ? show.listedByCrawlAt
+          ? COPY.lastCrawlListedIt(whenLine(show.lastCrawledAt))
+          : COPY.lastCrawl(
+              whenLine(show.lastCrawledAt),
+              show.upcomingCount,
+              show.listed,
+            )
         : COPY.neverCrawled,
     },
     {

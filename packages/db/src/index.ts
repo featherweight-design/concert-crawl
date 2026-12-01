@@ -10,3 +10,4 @@ export * from './event-artists-sync.js';
 export * from './email-send-count.js';
 export * from './artist-follow-hold.js';
 export * from './hiding-match-statuses.js';
+export * from './missing-show-score.js';

@@ -1,5 +1,5 @@
 {
-  "feature": "Admin · Missing a show reports (missing-show PR 5)",
+  "feature": "Admin \u00b7 Missing a show reports (missing-show PRs 5 and 6)",
   "note": "Boards: design/design_handoff_missing_show/boards (admin-missing-show-d and the phone board). CONTACT_SHEET_ROLE=admin. Each row answers the feedback reads with a mocked missing-show item, so the sheet needs no seeded report. The Shows chip is desktop only; Add the show opens Add a show prefilled and is covered by FeedbackItemView.test.tsx and add-show-rules.test.ts. ui-probe: apps/e2e/probes/admin-missing-show-panel.mjs.",
   "widths": [
     {
@@ -83,7 +83,8 @@
                       "handle": "sam.t",
                       "createdAt": "2026-11-30T18:02:00Z"
                     }
-                  ]
+                  ],
+                  "listedByCrawlAt": null
                 }
               }
             ]
@@ -153,7 +154,83 @@
                   "upcomingCount": 41,
                   "listed": true,
                   "listedThatNight": ["Bluebird: Sunday Soul"],
-                  "alsoToldUs": []
+                  "alsoToldUs": [],
+                  "listedByCrawlAt": null
+                }
+              }
+            ]
+          }
+        },
+        {
+          "goto": "/admin/operations?tab=feedback&item=00000000-0000-4000-8000-0000000000d1",
+          "wait": "[data-testid='feedback-item']",
+          "settle": 2000
+        }
+      ]
+    },
+    {
+      "id": "crawl-found",
+      "label": "A missing show a crawl moved to Done by itself (04/admin-crawl-found-d): Done pill, 'The Dec 1 crawl listed it', Last crawl '\u2026 \u00b7 listed it', Reopen and its footnote",
+      "steps": [
+        {
+          "route": "**/v1/admin/feedback/counts",
+          "body": {
+            "success": true,
+            "data": {
+              "unread": 3,
+              "toRead": 3,
+              "done": 1,
+              "kinds": {
+                "bugs": 1,
+                "ideas": 1,
+                "shows": 1,
+                "venues": 0
+              }
+            }
+          }
+        },
+        {
+          "route": "**/v1/admin/feedback?view=**",
+          "body": {
+            "success": true,
+            "data": [
+              {
+                "id": "00000000-0000-4000-8000-0000000000d1",
+                "userId": "user_ana",
+                "submittedBy": "sam.r",
+                "pageUrl": "https://concertcrawl.app/events",
+                "category": "missing_show",
+                "message": "Saw it on their Instagram",
+                "metadata": {
+                  "show": {
+                    "venueId": "00000000-0000-4000-8000-0000000000e1",
+                    "artist": "Mannequin Pussy",
+                    "eventDate": "2026-12-04",
+                    "link": "https://gothictheatre.com/events"
+                  },
+                  "listedByCrawl": {
+                    "eventId": "00000000-0000-4000-8000-0000000000f1",
+                    "crawledAt": "2026-12-01T10:04:00Z"
+                  }
+                },
+                "status": "resolved",
+                "adminNotes": null,
+                "issueUrl": null,
+                "createdAt": "2026-11-27T15:00:00Z",
+                "resolvedBy": null,
+                "resolvedAt": "2026-12-01T10:04:00Z",
+                "missingShow": {
+                  "venueId": "00000000-0000-4000-8000-0000000000e1",
+                  "venueName": "Gothic Theatre",
+                  "artist": "Mannequin Pussy",
+                  "eventDate": "2026-12-04",
+                  "link": "https://gothictheatre.com/events",
+                  "lastCrawledAt": "2026-12-01T10:04:00Z",
+                  "upcomingCount": 41,
+                  "listed": true,
+                  "listedThatNight": ["Mannequin Pussy"],
+                  "alsoToldUs": [],
+                  "listedByCrawlAt": "2026-12-01T10:04:00Z"
                 }
               }
             ]
@@ -228,7 +305,8 @@
                       "handle": "sam.t",
                       "createdAt": "2026-11-30T18:02:00Z"
                     }
-                  ]
+                  ],
+                  "listedByCrawlAt": null
                 }
               },
               {
@@ -239,7 +317,7 @@
                 "category": "bug",
                 "message": "Map button does nothing\nTapped twice.",
                 "metadata": {
-                  "device": "iPhone · Safari 18"
+                  "device": "iPhone \u00b7 Safari 18"
                 },
                 "status": "unread",
                 "adminNotes": null,

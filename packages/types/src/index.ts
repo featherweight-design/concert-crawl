@@ -2123,6 +2123,11 @@ export interface AdminMissingShow {
   listedThatNight: string[];
   /** Other fans' reports of the same show: same venue and date, a close artist name. */
   alsoToldUs: { handle: string | null; createdAt: string }[];
+  /**
+   * When a crawl that listed the show moved the report to Done by itself
+   * (`metadata.listedByCrawl`); null when it did not, or since it was reopened.
+   */
+  listedByCrawlAt: string | null;
 }
 
 /** GET /v1/admin/feedback item. */
