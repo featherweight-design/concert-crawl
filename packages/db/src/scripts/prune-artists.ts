@@ -50,7 +50,7 @@
 import { sql } from 'drizzle-orm';
 import type { Database } from '../client.js';
 import { heldByMbidFollow } from '../artist-follow-hold.js';
-import { hidingMatchStatusesSql } from '../schema/artists.js';
+import { hidingMatchStatusesSql } from '../hiding-match-statuses.js';
 
 export interface PruneArtistsResult {
   /** Rows the predicate condemns. Equals `deleted` unless this was a dry run. */

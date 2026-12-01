@@ -283,13 +283,14 @@ describe('addShowApi reads', () => {
     );
   });
 
-  it('drops not-an-artist rows from the suggestions', async () => {
+  it('drops not-an-artist and series rows from the suggestions', async () => {
     adminFetch.mockResolvedValue(
       reply(200, {
         success: true,
         data: [
           { id: 'a1', name: 'Kaleo', matchStatus: 'matched' },
           { id: 'a2', name: 'Kaleo Live', matchStatus: 'not_an_artist' },
+          { id: 'a3', name: 'Kaleo Nights', matchStatus: 'series' },
         ],
       }),
     );
