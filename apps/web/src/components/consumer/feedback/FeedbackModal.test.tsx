@@ -688,3 +688,102 @@ describe('FeedbackModal — Suggest a venue', () => {
     ).toBe('dazzledenver.com');
   });
 });
+
+// ── Missing a show? ────────────────────────────────────────────────────────
+
+describe('FeedbackModal — Missing a show?', () => {
+  const VENUE_ID = '433d3fac-9b31-4ab6-a6ac-4349ff3388d6';
+  const SHOW_COPY = MODAL.missingShow;
+
+  function openOnShow(): void {
+    render(
+      <FeedbackModal
+        open={true}
+        onClose={vi.fn()}
+        prefill={{ venueId: VENUE_ID, artist: 'Jai Wolf' }}
+      />,
+    );
+    fireEvent.change(screen.getByTestId('missing-show-date'), {
+      target: { value: '2099-01-01' },
+    });
+  }
+
+  async function send(): Promise<void> {
+    await submitAndWait();
+    await act(async () => {
+      await Promise.resolve();
+      await Promise.resolve();
+    });
+  }
+
+  it('holds the send when no venue is picked', async () => {
+    const fetchMock = vi
+      .spyOn(globalThis, 'fetch')
+      .mockResolvedValue(new Response('{"success":true}', { status: 201 }));
+    render(<FeedbackModal open={true} onClose={vi.fn()} />);
+    fillCategoryAndMessage('a bug note');
+    fireEvent.click(
+      screen.getByRole('button', { name: MODAL.categories.missingShow }),
+    );
+    fireEvent.change(screen.getByTestId('missing-show-artist'), {
+      target: { value: 'Jai Wolf' },
+    });
+    fireEvent.change(screen.getByTestId('missing-show-date'), {
+      target: { value: '2099-01-01' },
+    });
+    // The venue arrives by the picker in the app; here the form holds none.
+    await send();
+    expect(fetchMock).not.toHaveBeenCalled();
+    fetchMock.mockRestore();
+  });
+
+  it('posts show fields and an empty note once a venue is set', async () => {
+    const fetchMock = vi
+      .spyOn(globalThis, 'fetch')
+      .mockResolvedValue(new Response('{"success":true}', { status: 201 }));
+    openOnShow();
+    await send();
+    const init = fetchMock.mock.calls[0]?.[1];
+    const body: unknown = JSON.parse(String(init?.body));
+    expect(body).toMatchObject({
+      category: 'missing_show',
+      message: '',
+      show: { venueId: VENUE_ID, artist: 'Jai Wolf', eventDate: '2099-01-01' },
+    });
+    expect(body).not.toHaveProperty('forceNearMatch');
+    fetchMock.mockRestore();
+  });
+
+  it('shows the server word on the date under the field', async () => {
+    const fetchMock = vi.spyOn(globalThis, 'fetch').mockResolvedValue(
+      new Response(
+        JSON.stringify({
+          details: { fieldErrors: { 'show.eventDate': ['past'] } },
+        }),
+        { status: 422 },
+      ),
+    );
+    openOnShow();
+    await send();
+    expect(screen.getByText(SHOW_COPY.errors.datePast)).toBeTruthy();
+    fetchMock.mockRestore();
+  });
+
+  it('answers a listed show with the duplicate screen and drops the draft', async () => {
+    const fetchMock = vi.spyOn(globalThis, 'fetch').mockResolvedValue(
+      new Response(
+        JSON.stringify({
+          success: true,
+          duplicate: true,
+          eventId: '11111111-1111-4111-8111-111111111111',
+        }),
+        { status: 200 },
+      ),
+    );
+    openOnShow();
+    await send();
+    expect(screen.getByText(SHOW_COPY.duplicate.heading)).toBeTruthy();
+    expect(localStorage.getItem(FEEDBACK_DRAFT_KEY)).toBeNull();
+    fetchMock.mockRestore();
+  });
+});

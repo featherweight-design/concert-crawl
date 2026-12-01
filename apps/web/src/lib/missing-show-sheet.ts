@@ -7,7 +7,7 @@
  * after sign-in) waits in `pending`, and the menu takes it when it mounts.
  */
 export interface MissingShowPrefill {
-  /** A venue we check, picked in the form. An id we do not list is ignored. */
+  /** A venue we check, picked in the form. An id we do not list shows as unpicked. */
   venueId?: string;
   /** The artist the fan searched for, so they need not type it again. */
   artist?: string;
