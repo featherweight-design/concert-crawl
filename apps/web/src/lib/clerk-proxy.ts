@@ -27,18 +27,17 @@ export function isClerkProxyPath(pathname: string): boolean {
  * The `clerkMiddleware` options for the proxy: forwarding on when the proxy URL is set, nothing
  * otherwise, so an unset variable leaves Clerk exactly as it was.
  *
- * The middleware only ever forwards `CLERK_PROXY_PATH`, while the SDK sends the browser wherever
- * the URL points. A URL that is relative, or ends in another path, would send Clerk's requests to
- * a path nothing forwards, so it turns forwarding off and says why in the server log rather than
- * half-enabling the proxy.
+ * Clerk's SDK reads the same variable and sends the browser wherever it points, whatever this
+ * function returns. So a malformed value (relative, http, another path) cannot be switched off
+ * here: forwarding stays on, which still serves any request that does reach `/__clerk`, and the
+ * server log names the mistake, because sign-in is broken until the value is fixed or unset.
  */
 export function clerkProxyOptions(proxyUrl: string | undefined) {
   if (!proxyUrl) return {};
   if (!isUsableProxyUrl(proxyUrl)) {
     console.error(
-      `NEXT_PUBLIC_CLERK_PROXY_URL must be an absolute https URL ending in ${CLERK_PROXY_PATH}; the Clerk proxy is off.`,
+      `NEXT_PUBLIC_CLERK_PROXY_URL must be an absolute https URL ending in ${CLERK_PROXY_PATH}. Clerk loads from that value, so sign-in fails until it is fixed or unset.`,
     );
-    return {};
   }
   return { frontendApiProxy: { enabled: true, path: CLERK_PROXY_PATH } };
 }
