@@ -9,6 +9,7 @@ import { adminFetch } from '@/lib/api';
 import { anySignal, type GetToken } from '../../invite-codes/codes-api';
 import {
   ADD_SHOW_ERROR_CODES,
+  HIDING_MATCH_STATUSES,
   type AddShowErrorCode,
 } from '@concert-crawl/types';
 import type { AddShowBody } from './add-show-rules';
@@ -216,7 +217,7 @@ export const addShowApi = (getToken: GetToken) => ({
   ): Promise<ArtistSuggestion[]> => {
     // A blank search would list the first six artists, which suggests nothing.
     if (search.trim() === '') return [];
-    // Asks for twice the shown count, since not-an-artist rows are dropped
+    // Asks for twice the shown count, since not-an-artist and series rows are dropped
     // here, after the server's limit.
     const query = new URLSearchParams({
       search,
@@ -231,7 +232,9 @@ export const addShowApi = (getToken: GetToken) => ({
       rows
         .filter(
           (row) =>
-            row.matchStatus !== 'not_an_artist' && row.matchStatus !== 'series',
+            !HIDING_MATCH_STATUSES.some(
+              (verdict) => verdict === row.matchStatus,
+            ),
         )
         .slice(0, ARTIST_SUGGESTIONS)
         // Event edit tints a pick Artists calls Unsure amber (`06/event-edit`).

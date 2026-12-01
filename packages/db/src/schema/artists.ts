@@ -46,23 +46,6 @@ export type SpotifyCandidateSnapshot = {
 export const MATCH_ATTEMPT_LIMIT = 3;
 
 /**
- * The human verdicts that say "there is no act here": Not an artist, and
- * Series (a recurring night). Each hides the row from every public artist
- * surface, the match job never picks it up again, and the reaper and the MBID
- * backfill leave it alone. Only "It's an artist" lifts one.
- */
-export const HIDING_MATCH_STATUSES = ['not_an_artist', 'series'] as const;
-
-/**
- * `HIDING_MATCH_STATUSES` as a SQL value list, for raw `IN (...)` checks in
- * the db scripts, so they read the one list rather than repeat it.
- */
-export const hidingMatchStatusesSql = sql.join(
-  HIDING_MATCH_STATUSES.map((status) => sql`${status}`),
-  sql`, `,
-);
-
-/**
  * Where an artist sits in the Spotify identity-match lifecycle (#1115).
  *
  * `ambiguous` is a human queue, not an error: more than one Spotify artist

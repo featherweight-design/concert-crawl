@@ -35,7 +35,7 @@ import { sql } from 'drizzle-orm';
 import type { Database } from '../client.js';
 import { foldedArtistName } from './artist-name-fold.js';
 import { nameMatchAreaSql } from './name-match-area.js';
-import { hidingMatchStatusesSql } from '../schema/artists.js';
+import { hidingMatchStatusesSql } from '../hiding-match-statuses.js';
 
 export const MBID_OUTCOMES = [
   'spotify:filled',
