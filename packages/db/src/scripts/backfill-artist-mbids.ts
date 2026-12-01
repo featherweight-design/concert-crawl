@@ -139,7 +139,7 @@ export async function backfillArtistMbids(
       FROM artists
       WHERE artists.mbid IS NULL
         AND artists.spotify_artist_id IS NULL
-        AND artists.match_status <> 'not_an_artist'
+        AND artists.match_status NOT IN ('not_an_artist', 'series')
     ),
     mb_names AS (
       SELECT mb.mbid, mb.area, ${foldedArtistName('mb.name')} AS folded
@@ -201,7 +201,7 @@ export async function backfillArtistMbids(
         AND artists.spotify_artist_id IS NOT DISTINCT FROM decided.spotify_id
         AND (
           artists.match_status = 'matched'
-          OR (decided.spotify_id IS NULL AND artists.match_status <> 'not_an_artist')
+          OR (decided.spotify_id IS NULL AND artists.match_status NOT IN ('not_an_artist', 'series'))
         )
       RETURNING artists.id
     )

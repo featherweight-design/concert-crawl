@@ -3,7 +3,13 @@ import { getAuth } from '@hono/clerk-auth';
 import { zValidator } from '@hono/zod-validator';
 import { z } from 'zod';
 import { and, asc, desc, eq, inArray, isNull, like, ne, or } from 'drizzle-orm';
-import { db, artists, mbArtists, userArtistFollows } from '@concert-crawl/db';
+import {
+  HIDING_MATCH_STATUSES,
+  db,
+  artists,
+  mbArtists,
+  userArtistFollows,
+} from '@concert-crawl/db';
 import {
   ARTIST_SLUG_MAX_LENGTH,
   BULK_FOLLOW_MAX_SLUGS,
@@ -169,11 +175,13 @@ const targetColumns = () => ({
 });
 
 /**
- * No page, no follow: a row an admin hid (#1342) or ruled not an act reads as
- * not found, exactly as it does on the artist page.
+ * No page, no follow: a row an admin hid (#1342) or ruled not an act (Not an
+ * artist, or a Series night) reads as not found, exactly as it does on the
+ * artist page. Follows made before a Series ruling stay stored.
  */
 const unfollowable = (row: { hidden: boolean; matchStatus: string }) =>
-  row.hidden || row.matchStatus === 'not_an_artist';
+  row.hidden ||
+  HIDING_MATCH_STATUSES.some((verdict) => verdict === row.matchStatus);
 
 /**
  * Finds the `artists` row a follow of this MBID lands on, without writing.

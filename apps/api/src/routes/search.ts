@@ -10,6 +10,7 @@ import {
 } from '../lib/statement-timeout.js';
 import { z } from 'zod';
 import {
+  HIDING_MATCH_STATUSES,
   db,
   artists,
   events,
@@ -537,12 +538,13 @@ searchRouter.get(
 
     if (scope === 'all') {
       // Ours with shows, then ours without. A row a human marked as no act at
-      // all (`not_an_artist`) has nothing to offer without shows, so it stays
-      // out, exactly as it would have no page to land on.
+      // all (`not_an_artist`, or a recurring `series` night) has nothing to
+      // offer without shows, so it stays out, exactly as it would have no page
+      // to land on.
       const withoutShows = candidates.filter(
         (row) =>
           !hasVisibleEvent.has(row.canonicalName) &&
-          row.matchStatus !== 'not_an_artist',
+          !HIDING_MATCH_STATUSES.some((verdict) => verdict === row.matchStatus),
       );
       const ours = [...visible, ...withoutShows].slice(
         0,

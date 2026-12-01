@@ -371,6 +371,14 @@ export interface ArtistInfoSummary {
   licenseUrl: 'https://creativecommons.org/licenses/by-sa/4.0/';
 }
 
+/**
+ * `GET /v1/artists/:slug/next-night`: the next listed night of a row an admin
+ * ruled a recurring Series, which its old artist URL redirects to.
+ */
+export interface ArtistNextNightResponse {
+  eventId: string;
+}
+
 export interface ArtistInfoResponse {
   image: ArtistInfoImage | null;
   /** Null when the artist has no MBID or the slim table has no row for it. */

@@ -1,6 +1,6 @@
 import { and, eq, isNotNull } from 'drizzle-orm';
 import { z } from 'zod';
-import { artists, db } from '@concert-crawl/db';
+import { HIDING_MATCH_STATUSES, artists, db } from '@concert-crawl/db';
 import { closeOpenArtistReports } from '../../../lib/artist-reports.js';
 import { httpUrl } from '../../../lib/url-schema.js';
 
@@ -10,7 +10,19 @@ export const matchStatusSchema = z.enum([
   'ambiguous',
   'no_match',
   'not_an_artist',
+  'series',
 ]);
+
+type MatchStatus = z.infer<typeof matchStatusSchema>;
+
+type HidingVerdict = (typeof HIDING_MATCH_STATUSES)[number];
+
+/**
+ * Not an artist or Series: a human verdict that hides the row, lifted only by
+ * "It's an artist", which sends the row back to To check as `unmatched`.
+ */
+export const isHidingVerdict = (status: MatchStatus): status is HidingVerdict =>
+  HIDING_MATCH_STATUSES.some((verdict) => verdict === status);
 
 export const artistMatchBodySchema = z
   .object({
@@ -43,9 +55,9 @@ export type ApplyArtistMatchResult =
   | {
       ok: true;
       artist: typeof artists.$inferSelect;
-      nextStatus: z.infer<typeof matchStatusSchema>;
+      nextStatus: MatchStatus;
       previousAutoMatchedAt: Date | null;
-      // True when "It's an artist" lifted the not-an-artist hide, so the audit
+      // True when "It's an artist" lifted a verdict's hide, so the audit
       // records the visibility change as well as the match.
       unhid: boolean;
     }
@@ -103,10 +115,13 @@ export const applyArtistMatch = async (
     return { ok: false, status: 404, error: 'Artist not found' };
   }
 
-  // "It's an artist": the one write that lifts the hide a not-an-artist
-  // verdict set. Any other write leaves `hidden` as it is, on purpose.
-  const unhide =
-    existing.matchStatus === 'not_an_artist' && nextStatus === 'unmatched';
+  // "It's an artist": the one write that lifts the hide a not-an-artist or
+  // series verdict set. Any other write leaves `hidden` as it is, on purpose,
+  // including a move from one hiding verdict to the other.
+  const unhideFrom = isHidingVerdict(existing.matchStatus)
+    ? existing.matchStatus
+    : null;
+  const unhide = unhideFrom !== null && nextStatus === 'unmatched';
   // There is no implicit status guard: a harmless concurrent change, such as
   // the match job moving a row from unmatched to ambiguous, must never refuse
   // an admin's answer. A client that wants the write to land only on the row
@@ -178,8 +193,9 @@ export const applyArtistMatch = async (
         // The one exception is that action: "It's an artist" on the Not artists
         // tab (admin redesign 4c) sends the row back to To check as
         // `unmatched`, and undoes the hide the verdict set in the same write,
-        // so the row is never half-restored.
-        ...(nextStatus === 'not_an_artist'
+        // so the row is never half-restored. A Series verdict (a recurring
+        // night, not an act) hides and un-hides the same way.
+        ...(isHidingVerdict(nextStatus)
           ? { hidden: true }
           : unhide
             ? { hidden: false }
@@ -199,7 +215,9 @@ export const applyArtistMatch = async (
                 eq(artists.spotifyArtistId, body.spotifyArtistId ?? ''),
               )
             : undefined,
-          unhide ? eq(artists.matchStatus, 'not_an_artist') : undefined,
+          unhide && unhideFrom !== null
+            ? eq(artists.matchStatus, unhideFrom)
+            : undefined,
           body.expectedStatus !== undefined
             ? eq(artists.matchStatus, body.expectedStatus)
             : undefined,

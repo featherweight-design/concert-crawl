@@ -404,6 +404,7 @@ artistsAdminRouter.get(
       ambiguous: 0,
       no_match: 0,
       not_an_artist: 0,
+      series: 0,
       exhausted: 0,
       auto_matched: 0,
     };

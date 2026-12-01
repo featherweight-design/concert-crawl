@@ -35,6 +35,7 @@ import {
 import type {
   ArtistDetailResponse,
   ArtistMatchSummary,
+  ArtistNextNightResponse,
   ArtistPastShow,
   ArtistShow,
   ArtistSuggestion,
@@ -591,6 +592,65 @@ artistsPublicRouter.get(
       match: matchSummary(artist.spotifyArtistId, artist.spotifyCandidates),
     };
 
+    return ctx.json({ success: true, data });
+  },
+);
+
+// GET /v1/artists/:slug/next-night — where an old artist URL goes once an admin
+// rules the row a recurring Series night (recurring-series plan, decision 7).
+//
+// The detail route above keeps its 404 for every hidden row, a series
+// included. This is the one narrow lookup the artist page makes after that 404:
+// the series' next listed night, so `/artists/{slug}` can redirect there
+// (temporarily: "It's an artist" lifts the verdict). Anything that is not a
+// series, a Not an artist row included, and a series with no night ahead,
+// answers the same 404, so the page falls through to not found as before.
+//
+// The night must be one a fan can open and attend: on sale or announced
+// (`upcoming`, not cancelled or postponed), visible, at an active venue, today
+// or later in Denver's calendar.
+artistsPublicRouter.get(
+  '/:slug/next-night',
+  publicReadLimit('detail'),
+  zValidator('param', slugParamSchema, (result, ctx) => {
+    if (!result.success) {
+      return ctx.json({ success: false, error: 'Not found' }, 404);
+    }
+  }),
+  async (ctx) => {
+    const { slug } = ctx.req.valid('param');
+
+    const [series] = await db
+      .select({ canonicalName: artists.canonicalName })
+      .from(artists)
+      .where(and(eq(artists.slug, slug), eq(artists.matchStatus, 'series')));
+    if (!series) {
+      return ctx.json({ success: false, error: 'Not found' }, 404);
+    }
+
+    const [night] = await db
+      .select({ eventId: events.id })
+      .from(events)
+      .innerJoin(
+        venues,
+        and(eq(events.venueId, venues.id), eq(venues.active, true)),
+      )
+      .where(
+        and(
+          billsCanonicalName(series.canonicalName),
+          eq(events.hiddenFromConsumer, false),
+          isNull(events.firstMissingAt),
+          eq(events.status, 'upcoming'),
+          gte(events.date, todayInDenver()),
+        ),
+      )
+      .orderBy(asc(events.date), asc(events.showTime), asc(events.id))
+      .limit(1);
+    if (!night) {
+      return ctx.json({ success: false, error: 'Not found' }, 404);
+    }
+
+    const data: ArtistNextNightResponse = { eventId: night.eventId };
     return ctx.json({ success: true, data });
   },
 );

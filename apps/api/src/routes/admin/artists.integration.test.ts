@@ -427,6 +427,7 @@ describe('admin artists routes', () => {
         ambiguous: 2,
         no_match: 0,
         not_an_artist: 0,
+        series: 0,
         exhausted: 0,
         auto_matched: 0,
       });
@@ -498,6 +499,18 @@ describe('admin artists routes', () => {
       expect(body.data.not_an_artist).toBe(1);
     });
 
+    it('counts a series row under its own key', async () => {
+      await seedArtist({ canonicalName: 'bass bingo', matchStatus: 'series' });
+
+      const res = await app.request('/v1/admin/artists/counts?upcoming=false', {
+        headers: ADMIN_HEADERS,
+      });
+      const body = await res.json();
+
+      expect(body.data.series).toBe(1);
+      expect(body.data.not_an_artist).toBe(0);
+    });
+
     // Counted once, under `exhausted`. A row counted in both buckets never
     // lets the ambiguous number visibly drop, which is the entire point of
     // giving up on it.
@@ -531,6 +544,7 @@ describe('admin artists routes', () => {
         ambiguous: 1,
         no_match: 0,
         not_an_artist: 0,
+        series: 0,
         exhausted: 2,
         auto_matched: 0,
       });
@@ -1175,6 +1189,96 @@ describe('admin artists routes', () => {
       expect(res.status).toBe(200);
       expect(body.data.matchStatus).toBe('unmatched');
       expect(body.data.hidden).toBe(false);
+    });
+
+    it('hides a row ruled a series and drops its Spotify identity', async () => {
+      const id = await seedArtist({
+        canonicalName: 'bass bingo',
+        matchStatus: 'matched',
+        spotifyArtistId: 'sp_bass_bingo',
+        photoUrl: 'https://i.scdn.co/image/bass-bingo',
+      });
+
+      const res = await app.request(`/v1/admin/artists/${id}`, {
+        method: 'PATCH',
+        headers: ADMIN_HEADERS,
+        body: JSON.stringify({ spotifyArtistId: null, matchStatus: 'series' }),
+      });
+      const body = await res.json();
+
+      expect(res.status).toBe(200);
+      expect(body.data.matchStatus).toBe('series');
+      expect(body.data.hidden).toBe(true);
+      expect(body.data.spotifyArtistId).toBeNull();
+      expect(body.data.photoUrl).toBeNull();
+    });
+
+    it("un-hides a series row sent back as unmatched (It's an artist)", async () => {
+      const id = await seedArtist({
+        canonicalName: 'swing nights',
+        matchStatus: 'series',
+        hidden: true,
+      });
+
+      const res = await app.request(`/v1/admin/artists/${id}`, {
+        method: 'PATCH',
+        headers: ADMIN_HEADERS,
+        body: JSON.stringify({
+          spotifyArtistId: null,
+          matchStatus: 'unmatched',
+        }),
+      });
+      const body = await res.json();
+
+      expect(res.status).toBe(200);
+      expect(body.data.matchStatus).toBe('unmatched');
+      expect(body.data.hidden).toBe(false);
+    });
+
+    it('keeps the hide when a series is re-ruled not an artist, and back', async () => {
+      const id = await seedArtist({
+        canonicalName: 'swing nights',
+        matchStatus: 'series',
+        hidden: true,
+      });
+
+      const toNotArtist = await app.request(`/v1/admin/artists/${id}`, {
+        method: 'PATCH',
+        headers: ADMIN_HEADERS,
+        body: JSON.stringify({
+          spotifyArtistId: null,
+          matchStatus: 'not_an_artist',
+        }),
+      });
+      expect((await toNotArtist.json()).data.hidden).toBe(true);
+
+      const toSeries = await app.request(`/v1/admin/artists/${id}`, {
+        method: 'PATCH',
+        headers: ADMIN_HEADERS,
+        body: JSON.stringify({ spotifyArtistId: null, matchStatus: 'series' }),
+      });
+      const body = await toSeries.json();
+      expect(body.data.matchStatus).toBe('series');
+      expect(body.data.hidden).toBe(true);
+    });
+
+    it('lists series rows by status filter', async () => {
+      await seedArtist({ canonicalName: 'bass bingo', matchStatus: 'series' });
+      await seedArtist({
+        canonicalName: 'real band',
+        matchStatus: 'unmatched',
+      });
+
+      const res = await app.request(
+        '/v1/admin/artists?status=series&upcoming=false',
+        { headers: ADMIN_HEADERS },
+      );
+      const body = await res.json();
+
+      expect(res.status).toBe(200);
+      expect(
+        body.data.map((row: { canonicalName: string }) => row.canonicalName),
+      ).toEqual(['bass bingo']);
     });
 
     it('keeps a hidden row hidden when it goes unmatched from anything but not-an-artist', async () => {

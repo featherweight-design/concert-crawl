@@ -56,14 +56,25 @@ export const MATCH_ATTEMPT_LIMIT = 3;
  * match? `not_an_artist` answers a different one: there is nothing here to
  * match. It is set by a human and never by the match job, and it is sticky,
  * because a row that keeps returning to the queue is the whole problem it
- * solves.
+ * solves. `series` is the same kind of human verdict for a recurring night
+ * (a bingo, a weekly swing dance): sticky, hidden from every public artist
+ * surface, and lifted only by "It's an artist".
  */
+/**
+ * The human verdicts that say "there is no act here": Not an artist, and
+ * Series (a recurring night). Each hides the row from every public artist
+ * surface, the match job never picks it up again, and the reaper and the MBID
+ * backfill leave it alone. Only "It's an artist" lifts one.
+ */
+export const HIDING_MATCH_STATUSES = ['not_an_artist', 'series'] as const;
+
 export const artistMatchStatusEnum = pgEnum('artist_match_status', [
   'unmatched', // never attempted
   'matched', // confidence cleared the bar, spotifyArtistId is trustworthy
   'ambiguous', // candidates found, none cleared the bar — needs a human
   'no_match', // searched, nothing plausible
   'not_an_artist', // a human confirmed there is no act here to match
+  'series', // a human ruled it a recurring night (bingo, swing night), not an act
 ]);
 
 /**
