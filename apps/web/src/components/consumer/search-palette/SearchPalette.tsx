@@ -273,7 +273,7 @@ export function SearchPalette({ open, onClose }: SearchPaletteProps) {
       } else {
         const artist = artistResults[venueFirst ? rest - firstCount : rest];
         if (artist) {
-          navigateTo('artist', artist.name);
+          navigateTo('show', artist);
           onClose();
         }
       }

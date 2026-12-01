@@ -34,6 +34,7 @@ import { WatchZone } from '@/components/consumer/watchers';
 import { WatchShowButton } from '@/components/consumer/watch-show-button';
 import { EventDetailCtaBlock } from '@/components/consumer/going';
 import { CrewGoingZone } from '@/components/consumer/crews';
+import { MoreNightsBlock } from '@/components/consumer/event-detail/MoreNightsBlock';
 import { GenreChips } from '@/components/consumer/GenreChips';
 import {
   WhereItsSoldAnchors,
@@ -153,6 +154,31 @@ async function fetchRelatedById(
   }
 }
 
+// The other nights of this show's series. Empty when it is not a series night
+// (the endpoint answers an empty list) and on any failure: the block just hides.
+async function fetchRelatedNights(
+  eventId: string,
+  token: string | null,
+): Promise<RelatedEvent[]> {
+  try {
+    const result = token
+      ? await apiClient.get<EventsRelatedResponse>(
+          `/v1/events/${eventId}/related-nights`,
+          token,
+        )
+      : await publicCatalogGet<EventsRelatedResponse>(
+          `/v1/events/${eventId}/related-nights`,
+        );
+    return result.data;
+  } catch (err) {
+    console.error('[event detail] related-nights fetch failed', {
+      eventId,
+      err,
+    });
+    return [];
+  }
+}
+
 async function EventDetailPageInner({ params }: EventDetailPageProps) {
   const { id } = await params;
   const { getToken, userId, sessionClaims } = await auth();
@@ -173,10 +199,11 @@ async function EventDetailPageInner({ params }: EventDetailPageProps) {
   // The new id-keyed /v1/events/:id/related resolves the venue server-side, so
   // all three round-trips run concurrently and the page load drops by one
   // full Vercel→Render hop (~400-700ms warm, much more on cold start).
-  const [event, reports, related, follows] = await Promise.all([
+  const [event, reports, related, nights, follows] = await Promise.all([
     fetchEvent(id, token),
     fetchReports(id, token),
     fetchRelatedById(id, token),
+    fetchRelatedNights(id, token),
     // Resolves `undefined` on failure, which `followedSlugSet` reads as an
     // empty set — so a failed seed draws every act as not-yet-followed.
     // Deliberate rather than ideal: the optimistic write takes the SERVER's
@@ -290,9 +317,21 @@ async function EventDetailPageInner({ params }: EventDetailPageProps) {
     event.artist,
     event.supportingArtists ?? [],
   );
+  // A series is not an artist, so its name in the title carries no link; a
+  // guest billed beside it keeps theirs.
+  const seriesTitle = event.series?.name.trim().toLowerCase() ?? null;
+  const titleHeadliners =
+    seriesTitle === null || event.headliners === null
+      ? event.headliners
+      : event.headliners.map((act) =>
+          act.name.trim().toLowerCase() === seriesTitle
+            ? { ...act, slug: null }
+            : act,
+        );
   const stageChips = (
     <GenreChips
       genres={event.genre}
+      series={event.series ?? null}
       className={`mt-3 justify-center lg:justify-start ${delistedStage ? 'max-lg:hidden' : ''}`}
     />
   );
@@ -332,7 +371,11 @@ async function EventDetailPageInner({ params }: EventDetailPageProps) {
           ? {
               belowHero: (
                 <>
-                  <GenreChips genres={event.genre} className="justify-center" />
+                  <GenreChips
+                    genres={event.genre}
+                    series={event.series ?? null}
+                    className="justify-center"
+                  />
                   {stageMetaEl}
                 </>
               ),
@@ -349,8 +392,8 @@ async function EventDetailPageInner({ params }: EventDetailPageProps) {
           delistedCardBelow
           surface="detail"
           headlinerAs="h1"
-          artistSlug={event.artistSlug}
-          headliners={event.headliners}
+          artistSlug={event.series ? null : event.artistSlug}
+          headliners={titleHeadliners}
           supportingArtistSlugs={event.supportingArtistSlugs}
           linkArtists
           headSize="var(--stage-head)"
@@ -484,6 +527,12 @@ async function EventDetailPageInner({ params }: EventDetailPageProps) {
 
           {/* About — after CTA, per design */}
           <EventAbout description={event.description} status={event.status} />
+
+          <MoreNightsBlock
+            series={event.series ?? null}
+            nights={nights}
+            signedIn
+          />
 
           {/* Related shows */}
           {related.length > 0 && (

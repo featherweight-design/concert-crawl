@@ -4,6 +4,7 @@ import { useState, useEffect, useCallback, useRef } from 'react';
 import { useRouter } from 'next/navigation';
 import type {
   ArtistSearchAllResult,
+  EventSeries,
   TierPriceBlock,
 } from '@concert-crawl/types';
 import { pickApprovedHeadline } from '@/components/consumer/price-region/lib/pick-headline';
@@ -16,6 +17,10 @@ const DEBOUNCE_MS = 300;
 
 export interface ArtistResult {
   name: string;
+  /** The soonest night's id: where a series result opens. */
+  eventId?: string;
+  /** Set when the name is a recurring series, not an act. */
+  series?: EventSeries | null;
   nextDate: string;
   venueShort: string;
   /**
@@ -69,6 +74,7 @@ interface EventRow {
   artistPhotoUrl?: string | null;
   ticketPriceMin?: string | null;
   priceByTier?: TierPriceBlock[] | null;
+  series?: EventSeries | null;
 }
 
 function readRecent(): string[] {
@@ -98,6 +104,8 @@ function deriveArtistResults(rows: EventRow[]): ArtistResult[] {
     if (!existing || row.date < existing.nextDate) {
       map.set(row.artist, {
         name: row.artist,
+        eventId: row.id,
+        series: row.series ?? null,
         nextDate: row.date,
         venueShort: row.venue.name,
         genres: row.genre ?? null,
@@ -340,8 +348,8 @@ export function useSearch() {
 
   const navigateTo = useCallback(
     (
-      type: 'artist' | 'artistPage' | 'venue',
-      value: string | { slug: string; matchingEventId?: string },
+      type: 'artist' | 'show' | 'artistPage' | 'venue',
+      value: string | ArtistResult | { slug: string; matchingEventId?: string },
     ) => {
       if (query.trim()) {
         const updated = addToRecent(query.trim(), recentSearches);
@@ -351,10 +359,30 @@ export function useSearch() {
 
       if (type === 'artist' && typeof value === 'string') {
         router.push(`/events?search=${encodeURIComponent(value)}`);
-      } else if (type === 'artistPage' && typeof value === 'object') {
+      } else if (
+        type === 'show' &&
+        typeof value === 'object' &&
+        'name' in value
+      ) {
+        // A series has no page of its own to land on: its result opens the
+        // next night. An act's result stays a filtered browse.
+        router.push(
+          value.series && value.eventId
+            ? `/events/${value.eventId}`
+            : `/events?search=${encodeURIComponent(value.name)}`,
+        );
+      } else if (
+        type === 'artistPage' &&
+        typeof value === 'object' &&
+        'slug' in value
+      ) {
         // The artist's own page — not a filtered browse query.
         router.push(`/artists/${value.slug}`);
-      } else if (type === 'venue' && typeof value === 'object') {
+      } else if (
+        type === 'venue' &&
+        typeof value === 'object' &&
+        'slug' in value
+      ) {
         const url = value.matchingEventId
           ? `/venues/${value.slug}?highlight=${value.matchingEventId}`
           : `/venues/${value.slug}`;

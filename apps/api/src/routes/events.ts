@@ -59,6 +59,11 @@ import {
   portraitCanonicalName,
 } from '../lib/event-billing.js';
 import { isImminentEvent, todayInDenver } from '../lib/time.js';
+import {
+  loadSeriesByEventId,
+  seriesSelect,
+  seriesNightsCondition,
+} from '../lib/event-series.js';
 import { apiLogger } from '../lib/logger.js';
 import { isOnSale, isSoldOutForFansSql } from '../lib/sold-out.js';
 import { loadPromotedReportSummary } from '../lib/promoted-report.js';
@@ -291,6 +296,7 @@ eventsRouter.get(
           createdAt: events.createdAt,
           updatedAt: events.updatedAt,
           artistPhotoUrl: servableArtistPhotoUrl(),
+          ...seriesSelect(),
           venue: {
             id: venues.id,
             name: venues.name,
@@ -387,14 +393,23 @@ eventsRouter.get(
       loadPriceByTierByEventId(rows.map((row) => row.id)),
     ]);
 
-    const enrichedRows = rows.map((row) => ({
-      ...row,
-      priceVendor:
-        row.priceSource === 'community'
-          ? (vendorByEventId[row.id] ?? null)
-          : null,
-      priceByTier: priceByTierByEventId.get(row.id) ?? null,
-    }));
+    const seriesByEventId = await loadSeriesByEventId(rows);
+
+    const enrichedRows = rows.map(
+      ({
+        seriesName: _seriesName,
+        seriesCanonical: _seriesCanonical,
+        ...row
+      }) => ({
+        ...row,
+        series: seriesByEventId.get(row.id) ?? null,
+        priceVendor:
+          row.priceSource === 'community'
+            ? (vendorByEventId[row.id] ?? null)
+            : null,
+        priceByTier: priceByTierByEventId.get(row.id) ?? null,
+      }),
+    );
 
     // Anonymous: the same for everyone, so the edge may hold it. A signed-in
     // list can carry the following scope, so it stays out of any shared
@@ -555,6 +570,7 @@ eventsRouter.get('/:id', clerkAuth, publicReadLimit('detail'), async (ctx) => {
       // response below in favour of the boolean.
       venueGuidePublishedAt: venues.guidePublishedAt,
       artistPhotoUrl: servableArtistPhotoUrl(),
+      ...seriesSelect(),
       venue: {
         id: venues.id,
         name: venues.name,
@@ -1166,14 +1182,21 @@ eventsRouter.get('/:id', clerkAuth, publicReadLimit('detail'), async (ctx) => {
     canonicalHeadliners,
     canonicalSupporting,
     venueGuidePublishedAt,
+    seriesName,
+    seriesCanonical,
     ...publicRow
   } = row;
+  const series =
+    (await loadSeriesByEventId([{ ...row, seriesName, seriesCanonical }])).get(
+      row.id,
+    ) ?? null;
 
   markViewerScoped(ctx, isAuthed);
   return ctx.json({
     success: true,
     data: {
       ...publicRow,
+      series,
       artistSlug,
       supportingArtistSlugs,
       headliners,
@@ -1213,6 +1236,130 @@ eventsRouter.get('/:id', clerkAuth, publicReadLimit('detail'), async (ctx) => {
   });
 });
 
+// The slim same-venue card query the related panel and More nights share:
+// the list endpoint's columns, no priceByTier aggregation. `series` is resolved
+// with one grouped query for the (at most three) rows, never one per row.
+async function loadRelatedRows(conditions: SQL[]) {
+  const rows = await db
+    .select({
+      id: events.id,
+      isSoldOut: isSoldOutForFansSql(),
+      venueId: events.venueId,
+      title: events.title,
+      artist: displayHeadliner(),
+      supportingArtists: events.supportingArtists,
+      tourName: events.tourName,
+      date: events.date,
+      doorsTime: events.doorsTime,
+      showTime: events.showTime,
+      ticketUrl: events.ticketUrl,
+      ticketLinks: events.ticketLinks,
+      // eventUrl and pipelineExhaustedAt are required on the shared Event
+      // interface, so omitting them here made the response a lie about its own
+      // type. Slim means no side-table aggregation, not missing base columns.
+      eventUrl: events.eventUrl,
+      ticketPriceMin: events.ticketPriceMin,
+      ticketPriceMax: events.ticketPriceMax,
+      priceSource: events.priceSource,
+      pipelineExhaustedAt: events.pipelineExhaustedAt,
+      description: events.description,
+      imageUrl: events.imageUrl,
+      genre: events.genre,
+      status: events.status,
+      confidenceScore: events.confidenceScore,
+      verified: events.verified,
+      sourceUrl: events.sourceUrl,
+      createdAt: events.createdAt,
+      updatedAt: events.updatedAt,
+      artistPhotoUrl: servableArtistPhotoUrl(),
+      ...seriesSelect(),
+      venue: {
+        id: venues.id,
+        name: venues.name,
+        slug: venues.slug,
+        city: venues.city,
+        timezone: venues.timezone,
+        websiteUrl: venues.websiteUrl,
+      },
+    })
+    .from(events)
+    .innerJoin(
+      venues,
+      and(eq(events.venueId, venues.id), eq(venues.active, true)),
+    )
+    .leftJoin(artists, eq(portraitCanonicalName(), artists.canonicalName))
+    .where(and(...conditions))
+    .orderBy(asc(events.date), asc(events.showTime))
+    .limit(3);
+  const seriesByEventId = await loadSeriesByEventId(rows);
+  return rows.map(
+    ({
+      seriesName: _seriesName,
+      seriesCanonical: _seriesCanonical,
+      ...row
+    }) => ({
+      ...row,
+      series: seriesByEventId.get(row.id) ?? null,
+    }),
+  );
+}
+
+// The source event of a related read: its venue, and its series identity when
+// its headliner's artist row carries the `series` verdict. Null when the event
+// is not readable or has no venue (draft or admin-entered rows pending venue
+// assignment): without a venue there is nothing to group related shows by, so
+// it answers "not found" rather than returning every venueless event.
+async function loadRelatedSource(eventId: string) {
+  const [sourceEvent] = await db
+    .select({ venueId: events.venueId, ...seriesSelect() })
+    .from(events)
+    .leftJoin(artists, eq(portraitCanonicalName(), artists.canonicalName))
+    .where(
+      and(
+        eq(events.id, eventId),
+        eq(events.hiddenFromConsumer, false),
+        listedOrDelisted(),
+      ),
+    )
+    .limit(1);
+  if (!sourceEvent || sourceEvent.venueId === null) return null;
+  return { ...sourceEvent, venueId: sourceEvent.venueId };
+}
+
+type RelatedCards = Awaited<ReturnType<typeof loadRelatedRows>>;
+
+// Adds the viewer's own watch state to a card list and answers. Optional auth,
+// matching the sibling '/:id' handler: signed-out callers get the same panel,
+// minus the per-row watch state.
+async function respondRelated(ctx: Context, relatedRows: RelatedCards) {
+  const authInfo = getAuth(ctx);
+  const watchedIds = new Set<string>();
+  if (authInfo?.userId && relatedRows.length > 0) {
+    const watchRows = await db
+      .select({ eventId: userEvents.eventId })
+      .from(userEvents)
+      .where(
+        and(
+          eq(userEvents.userId, authInfo.userId),
+          eq(userEvents.status, 'watching'),
+          inArray(
+            userEvents.eventId,
+            relatedRows.map((row) => row.id),
+          ),
+        ),
+      );
+    for (const row of watchRows) watchedIds.add(row.eventId);
+  }
+
+  const related = relatedRows.map((row) => ({
+    ...row,
+    isWatching: watchedIds.has(row.id),
+  }));
+
+  markViewerScoped(ctx, authInfo?.userId != null);
+  return ctx.json({ success: true, data: { data: related } });
+}
+
 // GET /v1/events/:id/related — slim list of other upcoming events at the same
 // venue. Keyed by event id (not venue slug) so the consumer event detail page
 // can fetch related shows in parallel with /v1/events/:id and
@@ -1235,129 +1382,69 @@ eventsRouter.get(
   clerkAuth,
   publicReadLimit('detail'),
   async (ctx) => {
-    const rawId = ctx.req.param('id');
-    const parsed = idSchema.safeParse(rawId);
+    const parsed = idSchema.safeParse(ctx.req.param('id'));
     if (!parsed.success)
       return ctx.json({ success: false, error: 'Event not found' }, 404);
     const eventId = parsed.data;
 
-    const [sourceEvent] = await db
-      .select({ venueId: events.venueId })
-      .from(events)
-      .where(
-        and(
-          eq(events.id, eventId),
-          eq(events.hiddenFromConsumer, false),
-          listedOrDelisted(),
-        ),
-      )
-      .limit(1);
-
-    if (!sourceEvent || sourceEvent.venueId === null) {
-      // venueId is nullable on the events row (draft events or admin-entered
-      // rows pending venue assignment). Without a venue we have nothing to
-      // group related shows by — treat the same as "not found" rather than
-      // returning every venueless event in the system.
+    const source = await loadRelatedSource(eventId);
+    if (!source)
       return ctx.json({ success: false, error: 'Event not found' }, 404);
-    }
 
-    // Slim same-venue query — mirrors the list endpoint shape but skips the
-    // priceByTier batch + the price_submissions-based priceVendor lookup
-    // the list endpoint runs. The related panel's EventCard renders without
-    // the vendor pill (priceVendor is intentionally undefined here) and
-    // falls back to the ticketPriceMin/priceSource fields that ARE on the
-    // events row. Keeping the related payload slim is the whole point —
-    // the panel is decorative, not the primary price surface.
+    // A series night's other nights have their own block (More nights), so the
+    // venue panel stops repeating them.
     const relatedConditions: SQL[] = [
-      eq(events.venueId, sourceEvent.venueId),
+      eq(events.venueId, source.venueId),
       ...upcomingEventConditions({
         from: todayInDenver(),
         statuses: SCHEDULED_STATUSES,
       }),
       sql`${events.id} != ${eventId}`,
     ];
-
-    const relatedRows = await db
-      .select({
-        id: events.id,
-        isSoldOut: isSoldOutForFansSql(),
-        venueId: events.venueId,
-        title: events.title,
-        artist: displayHeadliner(),
-        supportingArtists: events.supportingArtists,
-        tourName: events.tourName,
-        date: events.date,
-        doorsTime: events.doorsTime,
-        showTime: events.showTime,
-        ticketUrl: events.ticketUrl,
-        ticketLinks: events.ticketLinks,
-        // eventUrl and pipelineExhaustedAt are required on the shared Event
-        // interface, so omitting them here made the response a lie about its own
-        // type. Slim means no side-table aggregation, not missing base columns.
-        eventUrl: events.eventUrl,
-        ticketPriceMin: events.ticketPriceMin,
-        ticketPriceMax: events.ticketPriceMax,
-        priceSource: events.priceSource,
-        pipelineExhaustedAt: events.pipelineExhaustedAt,
-        description: events.description,
-        imageUrl: events.imageUrl,
-        genre: events.genre,
-        status: events.status,
-        confidenceScore: events.confidenceScore,
-        verified: events.verified,
-        sourceUrl: events.sourceUrl,
-        createdAt: events.createdAt,
-        updatedAt: events.updatedAt,
-        artistPhotoUrl: servableArtistPhotoUrl(),
-        venue: {
-          id: venues.id,
-          name: venues.name,
-          slug: venues.slug,
-          city: venues.city,
-          timezone: venues.timezone,
-          websiteUrl: venues.websiteUrl,
-        },
-      })
-      .from(events)
-      .innerJoin(
-        venues,
-        and(eq(events.venueId, venues.id), eq(venues.active, true)),
-      )
-      .leftJoin(artists, eq(portraitCanonicalName(), artists.canonicalName))
-      .where(and(...relatedConditions))
-      .orderBy(asc(events.date), asc(events.showTime))
-      .limit(3);
-
-    // One batched read for the whole panel rather than a query per row. The set is
-    // empty for an anonymous caller, so every row reports not-watching — which is
-    // also what the service worker's public cache stores, since it refuses to cache
-    // any request carrying an Authorization header.
-    const authInfo = getAuth(ctx);
-    const watchedIds = new Set<string>();
-    if (authInfo?.userId && relatedRows.length > 0) {
-      const watchRows = await db
-        .select({ eventId: userEvents.eventId })
-        .from(userEvents)
-        .where(
-          and(
-            eq(userEvents.userId, authInfo.userId),
-            eq(userEvents.status, 'watching'),
-            inArray(
-              userEvents.eventId,
-              relatedRows.map((row) => row.id),
-            ),
-          ),
-        );
-      for (const row of watchRows) watchedIds.add(row.eventId);
+    if (source.seriesCanonical !== null) {
+      relatedConditions.push(
+        sql`${portraitCanonicalName()} IS DISTINCT FROM ${source.seriesCanonical}`,
+      );
     }
 
-    const related = relatedRows.map((row) => ({
-      ...row,
-      isWatching: watchedIds.has(row.id),
-    }));
+    return respondRelated(ctx, await loadRelatedRows(relatedConditions));
+  },
+);
 
-    markViewerScoped(ctx, authInfo?.userId != null);
-    return ctx.json({ success: true, data: { data: related } });
+// GET /v1/events/:id/related-nights — the other upcoming nights of the event's
+// series at its venue, for More {series} nights. Cap 3 like `related`, the
+// current night excluded, nearest first, no "see all". An event that is not a
+// series night answers an empty list (the block hides at zero), not a 404.
+// Reads events the crawl already stored; nothing here fetches or queues.
+eventsRouter.get(
+  '/:id/related-nights',
+  clerkAuth,
+  publicReadLimit('detail'),
+  async (ctx) => {
+    const parsed = idSchema.safeParse(ctx.req.param('id'));
+    if (!parsed.success)
+      return ctx.json({ success: false, error: 'Event not found' }, 404);
+    const eventId = parsed.data;
+
+    const source = await loadRelatedSource(eventId);
+    if (!source)
+      return ctx.json({ success: false, error: 'Event not found' }, 404);
+    if (source.seriesCanonical === null) return respondRelated(ctx, []);
+
+    return respondRelated(
+      ctx,
+      await loadRelatedRows([
+        ...upcomingEventConditions({
+          from: todayInDenver(),
+          statuses: SCHEDULED_STATUSES,
+        }),
+        ...seriesNightsCondition(
+          source.venueId,
+          source.seriesCanonical,
+          eventId,
+        ),
+      ]),
+    );
   },
 );
 

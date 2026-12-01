@@ -33,6 +33,7 @@ import {
   EventStageMeta,
   eventCountdown,
 } from '@/components/consumer/event-stage';
+import { MoreNightsBlock } from './MoreNightsBlock';
 import { GenreChips } from '@/components/consumer/GenreChips';
 import { EventTitleBlock } from '@/components/consumer/event-title-block';
 import {
@@ -65,6 +66,8 @@ export interface PublicEventDetailProps {
   event: EventDetailResponse;
   /** Other upcoming shows at the same venue. Empty when the fetch failed. */
   related: EventWithVenue[];
+  /** Other upcoming nights of this show's series. Empty when none. */
+  nights?: EventWithVenue[];
   /**
    * The bill follow block (native following, PR 7), rendered directly under
    * the primary CTA. A SLOT rather than data: the block is a client component
@@ -83,6 +86,7 @@ export interface PublicEventDetailProps {
 export const PublicEventDetail = ({
   event,
   related,
+  nights = [],
   billBlock,
 }: PublicEventDetailProps) => {
   const showTime = formatShowTime(event.showTime);
@@ -160,6 +164,7 @@ export const PublicEventDetail = ({
           beforePill={
             <GenreChips
               genres={event.genre}
+              series={event.series ?? null}
               className="mt-3 justify-center lg:justify-start"
             />
           }
@@ -320,6 +325,12 @@ export const PublicEventDetail = ({
           </div>
 
           <EventAbout description={event.description} status={event.status} />
+
+          <MoreNightsBlock
+            series={event.series ?? null}
+            nights={nights.map((night) => ({ ...night, isWatching: false }))}
+            signedIn={false}
+          />
 
           {/* Same EventRow as the public browse list. */}
           {related.length > 0 && (

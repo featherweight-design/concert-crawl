@@ -11,6 +11,8 @@ export interface ChipSpec {
   srLabel?: string;
   /** The raw genre whose color the chip's dot carries (B+ rule 2). */
   genreDot?: string;
+  /** The repeat glyph a series chip carries where a genre chip has its dot. */
+  seriesMark?: true;
   /**
    * The second half of a paired chip, rendered after a separator. `MetaRow` may
    * drop it under width pressure, which is the one place the system degrades
@@ -66,6 +68,22 @@ export function rowChips(
           show.crewGoing.names,
           show.crewGoing.count,
         ),
+      });
+    }
+
+    if (kind === 'series' && show.series !== null) {
+      // Informational, never interactive. The shared weekday when every
+      // upcoming night falls on one, else the plain word.
+      const weekdayLabel =
+        show.series.weekday === null
+          ? null
+          : copy.meta.seriesWeekday(show.series.weekday);
+      chips.push({
+        key: 'series',
+        label: weekdayLabel ?? copy.meta.series,
+        tone: 'neutral',
+        srLabel: copy.a11y.series(weekdayLabel),
+        seriesMark: true,
       });
     }
 
