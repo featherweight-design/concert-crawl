@@ -1,3 +1,11 @@
+## [1.608.1](https://github.com/featherweight-design/concert-crawl/compare/v1.608.0...v1.608.1) (2026-12-01)
+
+
+### Bug Fixes
+
+* **scripts:** give the prune test repo a git identity ([f2caa75](https://github.com/featherweight-design/concert-crawl/commit/f2caa7562e722dc9c6c9c2fc31f13ceca8bc9abb))
+* **scripts:** keep a worktree with uncommitted changes instead of aborting the prune ([4f302a8](https://github.com/featherweight-design/concert-crawl/commit/4f302a8023168a93c23fecd2a1403e223c8591f7))
+
 # [1.608.0](https://github.com/featherweight-design/concert-crawl/compare/v1.607.1...v1.608.0) (2026-12-01)
 
 
