@@ -1,0 +1,17 @@
+-- A sixth `artist_match_status`: a recurring night, not an act.
+--
+-- A bingo night or a weekly swing dance is billed like a band, so the crawl
+-- projects it into `artists`, where it gets an artist page, a Follow button and
+-- a place on the bill. `not_an_artist` hides it but loses what it is: the
+-- nights are real, recurring shows at one venue. `series` is the human verdict
+-- that keeps that meaning. Like `not_an_artist`, it is set only by an admin,
+-- never by the match job, it hides the row from every public artist surface,
+-- and "It's an artist" lifts it.
+--
+-- Expand-only: one new enum value and nothing else in this file, because a
+-- value added by ALTER TYPE ... ADD VALUE cannot be used in the transaction
+-- that added it. `IF NOT EXISTS` so a retried migration does not fail.
+--
+-- Down: Postgres cannot drop an enum value. To retire it, move every `series`
+-- row back to `unmatched` (un-hiding it) first; the unused value is harmless.
+ALTER TYPE artist_match_status ADD VALUE IF NOT EXISTS 'series';

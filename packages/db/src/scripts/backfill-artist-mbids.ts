@@ -18,7 +18,8 @@
  * A Spotify-matched artist never reaches the name bucket. Plan decision 7
  * accepts an MB answer for such a row only when its Spotify relation agrees
  * with ours, and the Spotify bucket already covers every row where it does.
- * Rows a human ruled `not_an_artist` are skipped: there is no act to identify.
+ * Rows a human ruled not an act (`not_an_artist`, `series`) are skipped: there
+ * is nothing to identify.
  *
  * `artists_mbid_idx` lets one MBID belong to one row. An MBID another row
  * already holds, or one two rows would claim in the same run, is left unfilled
@@ -34,6 +35,7 @@ import { sql } from 'drizzle-orm';
 import type { Database } from '../client.js';
 import { foldedArtistName } from './artist-name-fold.js';
 import { nameMatchAreaSql } from './name-match-area.js';
+import { hidingMatchStatusesSql } from '../hiding-match-statuses.js';
 
 export const MBID_OUTCOMES = [
   'spotify:filled',
@@ -139,7 +141,7 @@ export async function backfillArtistMbids(
       FROM artists
       WHERE artists.mbid IS NULL
         AND artists.spotify_artist_id IS NULL
-        AND artists.match_status <> 'not_an_artist'
+        AND artists.match_status NOT IN (${hidingMatchStatusesSql})
     ),
     mb_names AS (
       SELECT mb.mbid, mb.area, ${foldedArtistName('mb.name')} AS folded
@@ -201,7 +203,7 @@ export async function backfillArtistMbids(
         AND artists.spotify_artist_id IS NOT DISTINCT FROM decided.spotify_id
         AND (
           artists.match_status = 'matched'
-          OR (decided.spotify_id IS NULL AND artists.match_status <> 'not_an_artist')
+          OR (decided.spotify_id IS NULL AND artists.match_status NOT IN (${hidingMatchStatusesSql}))
         )
       RETURNING artists.id
     )

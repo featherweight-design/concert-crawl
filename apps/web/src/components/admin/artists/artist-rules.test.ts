@@ -76,6 +76,18 @@ describe('belongsTo', () => {
   });
 });
 
+// A Series row has no tab until the Series tab lands (recurring-series plan,
+// PR 4): it is not To check, not Matched and not Not artists.
+describe('a series row', () => {
+  it('belongs to no tab yet', () => {
+    const series = row({ matchStatus: 'series' });
+    expect(isToCheck(series)).toBe(false);
+    expect(belongsTo('to_check', series)).toBe(false);
+    expect(belongsTo('matched', series)).toBe(false);
+    expect(belongsTo('not_an_artist', series)).toBe(false);
+  });
+});
+
 describe('showLine', () => {
   it('writes the venue and the calendar day', () => {
     expect(showLine(row())).toBe('Lost Lake · Sun Nov 15');

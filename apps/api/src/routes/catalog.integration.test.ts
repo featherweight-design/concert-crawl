@@ -136,8 +136,14 @@ describe('GET /v1/catalog/sitemap — integration', () => {
       date: FUTURE,
       showTime: '22:00',
     });
+    await seedEvent(venue.id, {
+      artist: 'Swing Nights',
+      date: FUTURE,
+      showTime: '19:00',
+    });
     const billed = await seedArtist({ name: 'Listed Band' });
     await seedArtist({ name: 'Bass Bingo', matchStatus: 'not_an_artist' });
+    await seedArtist({ name: 'Swing Nights', matchStatus: 'series' });
     await seedArtist({ name: 'Past Band' });
     await seedArtist({ name: 'Closed Band' });
     await seedArtist({ name: 'Hidden Show' });
@@ -151,7 +157,7 @@ describe('GET /v1/catalog/sitemap — integration', () => {
     expect(data.events.map((row) => row.id)).toEqual(
       expect.arrayContaining([listed.id, hiddenArtistShow.id]),
     );
-    expect(data.events).toHaveLength(3);
+    expect(data.events).toHaveLength(4);
     expect(data.venues.map((row) => row.slug)).toEqual(['bluebird']);
     expect(data.artists.map((row) => row.slug)).toEqual([billed.slug]);
   });

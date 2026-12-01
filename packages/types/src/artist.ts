@@ -371,6 +371,23 @@ export interface ArtistInfoSummary {
   licenseUrl: 'https://creativecommons.org/licenses/by-sa/4.0/';
 }
 
+/**
+ * The human verdicts that say "there is no act here": Not an artist, and
+ * Series (a recurring night). Each hides the row from every public artist
+ * surface, the match job never picks it up again, and the reaper and the MBID
+ * backfill leave it alone. Only "It's an artist" lifts one. Lives here so the
+ * web admin and `@concert-crawl/db` read the one list.
+ */
+export const HIDING_MATCH_STATUSES = ['not_an_artist', 'series'] as const;
+
+/**
+ * `GET /v1/artists/:slug/next-night`: the next listed night of a row an admin
+ * ruled a recurring Series, which its old artist URL redirects to.
+ */
+export interface ArtistNextNightResponse {
+  eventId: string;
+}
+
 export interface ArtistInfoResponse {
   image: ArtistInfoImage | null;
   /** Null when the artist has no MBID or the slim table has no row for it. */

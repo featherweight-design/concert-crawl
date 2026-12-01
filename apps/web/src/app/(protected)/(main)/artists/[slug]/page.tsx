@@ -14,8 +14,9 @@
 import type {
   ArtistDetailResponse,
   ArtistInfoResponse,
+  ArtistNextNightResponse,
 } from '@concert-crawl/types';
-import { notFound } from 'next/navigation';
+import { notFound, redirect } from 'next/navigation';
 import React from 'react';
 
 import { ArtistPageContent } from '@/components/consumer/artist-page/ArtistPageContent';
@@ -82,6 +83,27 @@ const fetchInfo = async (slug: string): Promise<ArtistInfoResponse | null> => {
   }
 };
 
+/**
+ * An old URL of a row an admin ruled a recurring Series night: the next listed
+ * night's event id, or null (not a series, or no night ahead). Asked only after
+ * the detail route's 404, so a real artist page never pays for it. Any failure
+ * is null, so the page falls back to the not-found it showed before.
+ */
+const fetchNextNight = async (slug: string): Promise<string | null> => {
+  try {
+    const { eventId } = await publicApiClient.get<ArtistNextNightResponse>(
+      `/v1/artists/${slug}/next-night`,
+    );
+    return eventId;
+  } catch (err) {
+    // A 404 is the usual answer (not a series, or no night ahead).
+    if (!(err instanceof ApiError && err.status === 404)) {
+      console.error('[artist page] next-night fetch failed', { slug, err });
+    }
+    return null;
+  }
+};
+
 const ArtistPage = async ({
   params,
   searchParams,
@@ -95,7 +117,14 @@ const ArtistPage = async ({
   const token = await getToken();
 
   const data = await fetchArtist(slug, token, past);
-  if (!data) notFound();
+  if (!data) {
+    // A series has no artist page; its old URL goes to the next night. The
+    // redirect is temporary (307), since "It's an artist" lifts the verdict.
+    // It sits outside fetchNextNight's try because `redirect` throws.
+    const nextNight = await fetchNextNight(slug);
+    if (nextNight) redirect(`/events/${nextNight}`);
+    notFound();
+  }
 
   // Only an act with nothing upcoming reads from the info route; a booked
   // artist's page is as built.

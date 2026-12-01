@@ -43,13 +43,14 @@
  * if another artist has claimed the base slug in the meantime. An unhide is a
  * repair, not a URL guarantee.
  *
- * One row is spared on purpose: a `not_an_artist` tombstone. See
- * `HUMAN_RULED_NOT_AN_ARTIST` below.
+ * One row is spared on purpose: a tombstone a human ruled not an act (Not an
+ * artist or Series). See `HUMAN_RULED_NO_ACT` below.
  */
 
 import { sql } from 'drizzle-orm';
 import type { Database } from '../client.js';
 import { heldByMbidFollow } from '../artist-follow-hold.js';
+import { hidingMatchStatusesSql } from '../hiding-match-statuses.js';
 
 export interface PruneArtistsResult {
   /** Rows the predicate condemns. Equals `deleted` unless this was a dry run. */
@@ -192,14 +193,15 @@ const BILLED_IN_LIVE_TITLE = sql`
 `;
 
 /**
- * `true` when a human has already ruled this row is not an act.
+ * `true` when a human has already ruled this row is not an act: Not an artist,
+ * or a recurring Series night (its nights end, but the ruling must not).
  *
  * Reaping the tombstone would undo the ruling rather than honour it: the row is
  * unreferenced precisely because it is junk, so deleting it lets the next
  * backfill project the same canonical name again as `unmatched` and put it
  * straight back in the queue the human just cleared it from.
  */
-const HUMAN_RULED_NOT_AN_ARTIST = sql`artists.match_status = 'not_an_artist'`;
+const HUMAN_RULED_NO_ACT = sql`artists.match_status IN (${hidingMatchStatusesSql})`;
 
 /**
  * A user followed this act by MBID (artist-search plan PR 5). The row may have
@@ -215,7 +217,7 @@ const HELD_BY_MBID_FOLLOW = heldByMbidFollow;
 const DOOMED = sql`
   ${UNREFERENCED}
   AND NOT ${BILLED_IN_LIVE_TITLE}
-  AND NOT ${HUMAN_RULED_NOT_AN_ARTIST}
+  AND NOT ${HUMAN_RULED_NO_ACT}
   AND NOT ${HELD_BY_MBID_FOLLOW}
 `;
 

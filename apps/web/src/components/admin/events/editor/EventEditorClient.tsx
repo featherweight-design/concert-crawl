@@ -72,6 +72,25 @@ const toDraft = (event: EditorEvent): DraftState => ({
   tourName: event.tourName ?? '',
 });
 
+// A postponed or cancelled show is not on sale, and the API refuses a
+// sold-out mark on one (409 not_on_sale). Picking either pill drops an unsaved
+// sale choice so Save cannot send one the server will refuse.
+const withStatus = (
+  prev: DraftState,
+  next: LifecycleStatus,
+  event: EditorEvent,
+): DraftState => {
+  if (next !== 'postponed' && next !== 'cancelled') {
+    return { ...prev, status: next };
+  }
+  return {
+    ...prev,
+    status: next,
+    isSoldOut: event.isSoldOut,
+    provenance: emptyProvenance(),
+  };
+};
+
 interface PatchBody {
   status?: LifecycleStatus;
   verified?: boolean;
@@ -322,7 +341,7 @@ export const EventEditorClient = ({ event }: EventEditorClientProps) => {
         editedIsSoldOut={draft.isSoldOut}
         editedProvenance={draft.provenance}
         onStatusChange={(next) =>
-          setDraft((prev) => ({ ...prev, status: next }))
+          setDraft((prev) => withStatus(prev, next, event))
         }
         onVerifiedChange={(next) =>
           setDraft((prev) => ({ ...prev, verified: next }))

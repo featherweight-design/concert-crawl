@@ -23,6 +23,8 @@ const MBID = {
   heldAct: '00000000-0000-4000-8000-000000000008',
   sharedAct: '00000000-0000-4000-8000-000000000009',
   notAnAct: '00000000-0000-4000-8000-00000000000a',
+  series: '00000000-0000-4000-8000-00000000000b',
+  seriesHeld: '00000000-0000-4000-8000-00000000000c',
 } as const;
 
 const mbAct = (
@@ -50,7 +52,8 @@ const artist = (
   extra: {
     spotifyArtistId?: string;
     mbid?: string;
-    matchStatus?: 'matched' | 'unmatched' | 'ambiguous' | 'not_an_artist';
+    matchStatus?:
+      'matched' | 'unmatched' | 'ambiguous' | 'not_an_artist' | 'series';
   } = {},
 ): typeof artists.$inferInsert => {
   const slug = name.toLowerCase().replace(/[^a-z0-9]+/g, '-');
@@ -274,6 +277,8 @@ describe('backfill-artist-mbids integration', () => {
       .values([
         mbAct(MBID.notAnAct, 'Trivia Night'),
         mbAct(MBID.heldAct, 'Karaoke', { spotifyId: 'sp-karaoke' }),
+        mbAct(MBID.series, 'Swing Nights'),
+        mbAct(MBID.seriesHeld, 'Bass Bingo', { spotifyId: 'sp-bingo' }),
         mbAct(MBID.radiohead, 'Radiohead', { spotifyId: 'sp-radiohead' }),
       ]);
     await testDb.insert(artists).values([
@@ -281,6 +286,12 @@ describe('backfill-artist-mbids integration', () => {
       artist('Karaoke', {
         spotifyArtistId: 'sp-karaoke',
         matchStatus: 'not_an_artist',
+      }),
+      // A Series ruling is the same "no act here" verdict.
+      artist('Swing Nights', { matchStatus: 'series' }),
+      artist('Bass Bingo', {
+        spotifyArtistId: 'sp-bingo',
+        matchStatus: 'series',
       }),
       // A tentative Spotify id on an ambiguous row is not a match.
       artist('Radiohead', {
@@ -295,8 +306,10 @@ describe('backfill-artist-mbids integration', () => {
       true,
     );
     expect(await mbidsByName()).toEqual({
+      'Bass Bingo': null,
       Karaoke: null,
       Radiohead: null,
+      'Swing Nights': null,
       'Trivia Night': null,
     });
   });

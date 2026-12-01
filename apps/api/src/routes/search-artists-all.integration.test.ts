@@ -195,6 +195,12 @@ describe('GET /v1/search/artists?scope=all', () => {
     ]);
   });
 
+  it('leaves out a series row with no shows', async () => {
+    await seedArtist({ name: 'Doors Bingo', matchStatus: 'series' });
+
+    expect(await search('/v1/search/artists?q=doors&scope=all')).toEqual([]);
+  });
+
   it('finds a MusicBrainz act by alias', async () => {
     await testDb.insert(mbArtists).values([
       mbAct(MBID.wolfmother, 'Wolfmother', {

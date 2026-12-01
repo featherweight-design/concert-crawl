@@ -24,3 +24,4 @@ The full phase log up to 2026-10-31 is kept in the private archive. New rows go 
 | Admin | Add a venue 3e-3b: Icon step with reference images, drafts, upload, the neon hero preview and the hero setting, Skip for now                        | ✅     |
 | B+    | About in the account menu: About Concert Crawl row with a New pill until /about is seen, static version footer                                      | ✅     |
 | Auth  | Clerk Frontend API proxy at /__clerk behind NEXT_PUBLIC_CLERK_PROXY_URL, so Brave Shields can't block sign-in; off until set per environment        | ✅     |
+| Data  | Recurring series verdict: series match status hides the row like Not an artist, old artist URL redirects to the next night (migration 0136)         | ✅     |

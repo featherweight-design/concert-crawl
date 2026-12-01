@@ -1,3 +1,15 @@
+# [1.608.0](https://github.com/featherweight-design/concert-crawl/compare/v1.607.1...v1.608.0) (2026-12-01)
+
+
+### Bug Fixes
+
+* **admin:** drop an unsaved sold-out choice when a postponed or cancelled pill is picked ([0a2b253](https://github.com/featherweight-design/concert-crawl/commit/0a2b253e020cd18cde8c36463fb4e3bd7e6c0f20))
+
+
+### Features
+
+* **artists:** series verdict, migration 0136 and old-url redirect ([48bd13c](https://github.com/featherweight-design/concert-crawl/commit/48bd13c7c8949e9f1035aff945952815410c3a63)), closes [#972](https://github.com/featherweight-design/concert-crawl/issues/972)
+
 ## [1.607.1](https://github.com/featherweight-design/concert-crawl/compare/v1.607.0...v1.607.1) (2026-12-01)
 
 

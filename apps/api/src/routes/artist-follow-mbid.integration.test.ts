@@ -186,6 +186,17 @@ describe('POST /v1/artists/follow — integration', () => {
     expect(await followRows()).toHaveLength(0);
   });
 
+  it('404s an act whose name an unhidden series row holds', async () => {
+    authState.current = { userId: USER_ID };
+    await testDb.insert(mbArtists).values({ mbid: MBID, name: 'Big Thief' });
+    // `hidden` false on purpose: the status alone must refuse the follow.
+    await seedArtist({ name: 'Big Thief', matchStatus: 'series' });
+
+    const res = await followMbid({ mbid: MBID });
+    expect(res.status).toBe(404);
+    expect(await followRows()).toHaveLength(0);
+  });
+
   it('429s past the hourly limit', async () => {
     authState.current = { userId: USER_ID };
     for (let i = 0; i < MBID_FOLLOW_LIMIT; i++) {
