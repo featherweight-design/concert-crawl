@@ -4,6 +4,7 @@ import { useSearch } from '../../../lib/search/useSearch';
 import { SearchBar } from '../../../components/consumer/search/SearchBar';
 import { SearchDefaultState } from '../../../components/consumer/search/SearchDefaultState';
 import { SearchKeepTyping } from '../../../components/consumer/search/SearchKeepTyping';
+import { MissingShowSheetHost } from '../../../components/consumer/missing-show/MissingShowSheetHost';
 import { SearchTypedBody } from '../../../components/consumer/search/SearchTypedBody';
 
 export default function SearchPage() {
@@ -52,6 +53,7 @@ export default function SearchPage() {
           />
         )}
       </div>
+      <MissingShowSheetHost />
     </div>
   );
 }

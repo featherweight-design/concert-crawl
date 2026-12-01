@@ -13,6 +13,7 @@ import { EventRow, fromEventWithVenue } from '@/components/consumer/event-row';
 import { dateGroupLabel, isToday } from '@/components/consumer/definitions/lib';
 import { localDateString } from '@/lib/time';
 import { CONSUMER_COPY } from '@/components/consumer/definitions/copy';
+import { MissingShowLink } from '../missing-show/MissingShowLink';
 import { DayHeader } from './DayHeader';
 
 const copy = CONSUMER_COPY;
@@ -25,6 +26,8 @@ export interface EventsListProps {
   total: number;
   limit: number;
   initialWatchedIds: string[];
+  /** The one venue the list is filtered to, carried into Missing a show?. */
+  missingShowVenueId?: string;
 }
 
 export const EventsList = ({
@@ -33,6 +36,7 @@ export const EventsList = ({
   total,
   limit,
   initialWatchedIds,
+  missingShowVenueId,
 }: EventsListProps) => {
   const searchParams = useSearchParams();
   // Read here rather than passed down from the server page: the list refetches
@@ -170,6 +174,20 @@ export const EventsList = ({
               </svg>
             )}
           </button>
+        </div>
+      )}
+
+      {/* The end of the list: what we have, and the way to say what is
+          missing. Not while more pages wait or one is loading. */}
+      {!hasNextPage && !isFetchingNextPage && (
+        <div className="mt-8 flex flex-col items-center gap-1">
+          <p className="font-mono text-[11px] uppercase tracking-wider text-fg-subtle">
+            {copy.browseEndLine}
+          </p>
+          <MissingShowLink
+            centered
+            prefill={missingShowVenueId ? { venueId: missingShowVenueId } : {}}
+          />
         </div>
       )}
     </>

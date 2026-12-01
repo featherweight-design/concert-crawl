@@ -20,6 +20,7 @@ import { HeroEventCard } from '@/components/consumer/hero-event-card';
 import { FilterBar } from '@/components/consumer/filter-bar';
 import { EmptyState } from '@/components/consumer/empty-state';
 import { EventsList } from '@/components/consumer/events-list';
+import { MissingShowLink } from '@/components/consumer/missing-show/MissingShowLink';
 import { CalendarView } from '@/components/consumer/calendar-view/CalendarView';
 import {
   browseShowCount,
@@ -420,6 +421,14 @@ async function BrowsePageInner({ searchParams }: BrowsePageProps) {
     params['filterPrice'] ??
     params['filterVibe'] ??
     (followingApplied ? '1' : undefined);
+  // One venue chosen in Where: the Missing a show? sheet opens on it.
+  const whereSlugs = parseListParam(
+    params['filterWhere'] ?? params['venueSlug'],
+  );
+  const missingShowVenueId =
+    whereSlugs.length === 1
+      ? venues.find((venue) => venue.slug === whereSlugs[0])?.id
+      : undefined;
   const currentOffset = eventsResult.offset;
 
   // Compute week navigation hrefs server-side so they can be passed as plain
@@ -537,30 +546,37 @@ async function BrowsePageInner({ searchParams }: BrowsePageProps) {
           />
         )}
 
-      {events.length === 0 && view === 'list' && !lensActive && (
+      {events.length === 0 && view === 'list' && !lensActive && !isFiltered && (
         <EmptyState
           layout="card"
-          glyph={isFiltered ? 'dots' : 'calendar'}
-          eyebrow={
-            isFiltered ? copy.emptyFilteredEyebrow : copy.emptyTonightEyebrow
-          }
-          title={isFiltered ? copy.emptyFilteredTitle : copy.emptyTonightTitle}
-          body={isFiltered ? copy.emptyFilteredBody : copy.emptyTonightBody}
-          // B+ `empty_filtered_m`: clearing the filters is the way out,
-          // so it takes the primary (gradient) action.
-          {...(isFiltered
-            ? {
-                primaryCta: {
-                  label: copy.emptyFilteredCta,
-                  href: '/events',
-                },
+          glyph="calendar"
+          eyebrow={copy.emptyTonightEyebrow}
+          title={copy.emptyTonightTitle}
+          body={copy.emptyTonightBody}
+          primaryCta={{
+            label: copy.emptyTonightCta,
+            href: '/events?filterWhen=this-week',
+          }}
+        />
+      )}
+      {/* B+ `empty_filtered_m`: clearing the filters is the way out, so it
+          takes the primary (gradient) action. The Crickets card's dashed
+          secondary is the way to say a show is missing. */}
+      {events.length === 0 && view === 'list' && !lensActive && isFiltered && (
+        <EmptyState
+          layout="card"
+          glyph="dots"
+          eyebrow={copy.emptyFilteredEyebrow}
+          title={copy.emptyFilteredTitle}
+          body={copy.emptyFilteredBody}
+          primaryCta={{ label: copy.emptyFilteredCta, href: '/events' }}
+          secondarySlot={
+            <MissingShowLink
+              prefill={
+                missingShowVenueId ? { venueId: missingShowVenueId } : {}
               }
-            : {
-                primaryCta: {
-                  label: copy.emptyTonightCta,
-                  href: '/events?filterWhen=this-week',
-                },
-              })}
+            />
+          }
         />
       )}
 
@@ -597,6 +613,7 @@ async function BrowsePageInner({ searchParams }: BrowsePageProps) {
             total={total}
             limit={limit}
             initialWatchedIds={Array.from(watchedIds)}
+            {...(missingShowVenueId ? { missingShowVenueId } : {})}
           />
         </Suspense>
       )}

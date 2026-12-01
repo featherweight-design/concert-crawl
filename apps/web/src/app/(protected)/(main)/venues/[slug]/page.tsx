@@ -9,6 +9,7 @@ import {
   FirstTimerCallout,
   GuideSection,
 } from '@/components/consumer/venue-guide';
+import { MissingShowLink } from '@/components/consumer/missing-show/MissingShowLink';
 import { EmptyState } from '@/components/consumer/empty-state';
 import { googleMapsUrl } from '@/components/consumer/definitions/lib';
 import { CONSUMER_COPY } from '@/components/consumer/definitions/copy';
@@ -261,13 +262,21 @@ export default async function VenueProfilePage({
                 eyebrow={copy.venueEmptyEyebrow}
                 title={copy.venueEmptyTitle}
                 body={copy.venueNoShows}
+                secondarySlot={
+                  <MissingShowLink prefill={{ venueId: venue.id }} />
+                }
               />
             ) : (
-              <VenueEventList
-                events={enrichedEvents}
-                watchedIds={watchedIds}
-                {...(highlight ? { highlightId: highlight } : {})}
-              />
+              <>
+                <VenueEventList
+                  events={enrichedEvents}
+                  watchedIds={watchedIds}
+                  {...(highlight ? { highlightId: highlight } : {})}
+                />
+                <div className="mt-6">
+                  <MissingShowLink centered prefill={{ venueId: venue.id }} />
+                </div>
+              </>
             )}
           </div>
         </div>
