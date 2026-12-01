@@ -15,7 +15,7 @@ describe('clerkProxyOptions', () => {
     expect(clerkProxyOptions('')).toEqual({});
   });
 
-  it('turns forwarding off, and logs why, for a URL the middleware would not serve', () => {
+  it('keeps forwarding on but logs a malformed URL, which the SDK uses regardless', () => {
     const log = vi.spyOn(console, 'error').mockImplementation(() => {});
     for (const bad of [
       CLERK_PROXY_PATH,
@@ -23,12 +23,15 @@ describe('clerkProxyOptions', () => {
       'http://staging.concertcrawl.app/__clerk',
       'not a url',
     ]) {
-      expect(clerkProxyOptions(bad)).toEqual({});
+      expect(clerkProxyOptions(bad)).toEqual({
+        frontendApiProxy: { enabled: true, path: CLERK_PROXY_PATH },
+      });
     }
     expect(log).toHaveBeenCalledTimes(4);
   });
 
-  it('accepts a trailing slash and a local http URL', () => {
+  it('accepts a trailing slash and a local http URL without a log', () => {
+    const log = vi.spyOn(console, 'error').mockImplementation(() => {});
     const on = { frontendApiProxy: { enabled: true, path: CLERK_PROXY_PATH } };
     expect(
       clerkProxyOptions(`https://concertcrawl.app${CLERK_PROXY_PATH}/`),
@@ -36,6 +39,7 @@ describe('clerkProxyOptions', () => {
     expect(
       clerkProxyOptions(`http://localhost:3000${CLERK_PROXY_PATH}`),
     ).toEqual(on);
+    expect(log).not.toHaveBeenCalled();
   });
 
   it('turns forwarding on at the proxy path when the URL is set', () => {
