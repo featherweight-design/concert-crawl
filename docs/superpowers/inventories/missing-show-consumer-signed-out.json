@@ -1,0 +1,55 @@
+{
+  "feature": "Missing a show? PR 3: the sign-in page intent card for a missing-show intent (signed out)",
+  "note": "Signed-out, so its own inventory. Needs CC_DUP_VENUE_ID, the id of an active venue. The page names the venue from /v1/venues.",
+  "themes": [
+    {
+      "label": "electric",
+      "dataTheme": "electric",
+      "storage": {
+        "cc-theme": "electric"
+      },
+      "colorScheme": "dark"
+    },
+    {
+      "label": "light",
+      "dataTheme": "light",
+      "storage": {
+        "cc-theme": "light"
+      },
+      "colorScheme": "light"
+    }
+  ],
+  "widths": [
+    {
+      "label": "short",
+      "width": 320,
+      "height": 568,
+      "touch": true
+    },
+    {
+      "label": "phone",
+      "width": 390,
+      "height": 844,
+      "touch": true
+    },
+    {
+      "label": "desktop",
+      "width": 1300,
+      "height": 900
+    }
+  ],
+  "rows": [
+    {
+      "id": "signin-intent-card",
+      "label": "Sign-in page: the missing-show intent card (signed-out)",
+      "steps": [
+        {
+          "goto": "/sign-in?redirect_url=%2Fevents%3Fintent%3Dmissing-show%253A${CC_DUP_VENUE_ID}",
+          "wait": "h1:has-text('Sign in to tell us about a show')",
+          "settle": 3000
+        }
+      ]
+    }
+  ],
+  "signedOut": true
+}

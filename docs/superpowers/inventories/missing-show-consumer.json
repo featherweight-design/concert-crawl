@@ -1,6 +1,6 @@
 {
   "feature": "Missing a show? PR 3: the fan form in Send feedback (venue picker, fields, errors, states) and the sign-in intent card",
-  "note": "Boards: design/design_handoff_missing_show/screens/02-form and 03-states. Signed in as the audit user. form-duplicate needs a scratch venue with a listed upcoming show: CC_DUP_VENUE_ID, CC_DUP_ARTIST (exact), CC_DUP_DATE (YYYY-MM-DD). The sending, failed and sent states are timing- and mock-dependent and are walked by hand. Picker rows and the three text fields carry data-testids (venue-pick-row, missing-show-artist, missing-show-date, missing-show-link).",
+  "note": "Boards: design/design_handoff_missing_show/screens/02-form and 03-states. Signed in as the audit user. form-duplicate needs a scratch venue with a listed upcoming show: CC_DUP_VENUE_NAME, CC_DUP_ARTIST (exact), CC_DUP_DATE (YYYY-MM-DD). The sending, failed and sent states are timing- and mock-dependent and are walked by hand. Picker rows and the three text fields carry data-testids (venue-pick-row, missing-show-artist, missing-show-date, missing-show-link).",
   "themes": [
     {
       "label": "electric",
@@ -181,7 +181,7 @@
     },
     {
       "id": "form-duplicate",
-      "label": "Send feedback: missing show that is already listed (needs CC_DUP_VENUE_ID, CC_DUP_ARTIST, CC_DUP_DATE)",
+      "label": "Send feedback: missing show already listed (needs CC_DUP_VENUE_NAME, CC_DUP_ARTIST, CC_DUP_DATE)",
       "steps": [
         {
           "goto": "/events",
@@ -211,6 +211,11 @@
           "settle": 800
         },
         {
+          "fill": "input[aria-label=\"Search venues we check\"]",
+          "text": "${CC_DUP_VENUE_NAME}",
+          "settle": 400
+        },
+        {
           "click": "[data-testid=\"venue-pick-row\"] >> nth=0",
           "settle": 500
         },
@@ -226,16 +231,6 @@
           "clickRole": "button",
           "name": "Send",
           "settle": 1500
-        }
-      ]
-    },
-    {
-      "id": "signin-intent-card",
-      "label": "Sign-in page: the missing-show intent card (signed-out)",
-      "steps": [
-        {
-          "goto": "/sign-in?intent=missing-show%3A${CC_DUP_VENUE_ID}",
-          "settle": 3000
         }
       ]
     }
