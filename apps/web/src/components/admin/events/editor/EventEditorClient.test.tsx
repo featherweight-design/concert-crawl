@@ -283,6 +283,20 @@ describe('EventEditorClient', () => {
     expect(postUrl).toBe('/v1/admin/events/evt-1/sold-out');
   });
 
+  it.each(['Postponed', 'Cancelled'])(
+    'drops an unsaved Sold out choice when %s is picked',
+    async (pill) => {
+      render(<EventEditorClient event={SAMPLE} />);
+      fireEvent.click(screen.getByRole('button', { name: 'Sold out' }));
+      fireEvent.click(screen.getByRole('button', { name: pill }));
+      fireEvent.click(screen.getByRole('button', { name: 'Save' }));
+      await waitFor(() => {
+        expect(mockApiPatch).toHaveBeenCalledTimes(1);
+      });
+      expect(mockApiPost).not.toHaveBeenCalled();
+    },
+  );
+
   it('renders the Danger zone section', () => {
     render(<EventEditorClient event={SAMPLE} />);
     expect(screen.getByText('Danger zone')).toBeTruthy();
