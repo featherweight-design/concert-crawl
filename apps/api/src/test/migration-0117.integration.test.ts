@@ -23,7 +23,8 @@ describe('migration 0117: feedback kinds and resolved', () => {
        WHERE enumtypid = 'feedback_category'::regtype
        ORDER BY enumsortorder
     `);
-    expect(rows.map((row) => row.enumlabel)).toEqual([
+    // Later migrations append (0137: missing_show), so pin the first six.
+    expect(rows.map((row) => row.enumlabel).slice(0, 6)).toEqual([
       'bug',
       'idea',
       'praise',

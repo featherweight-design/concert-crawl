@@ -58,10 +58,9 @@ describe('migration 0137: missing show', () => {
       .filter((line) => !line.trimStart().startsWith('--'))
       .join('\n');
     expect(executable).not.toMatch(/\bDROP\b/i);
-    // The new value cannot be used in the transaction that adds it.
-    expect(
-      executable.split("ADD VALUE IF NOT EXISTS 'missing_show'")[1],
-    ).not.toMatch(/missing_show/);
+    // The new value cannot be used in the transaction that adds it: the
+    // literal appears once, in the ADD VALUE (the index name is not a use).
+    expect(executable.match(/'missing_show'/g)).toHaveLength(1);
     for (const statement of statements) {
       expect(statement).toMatch(/IF NOT EXISTS/);
       await db.execute(sql.raw(statement));
