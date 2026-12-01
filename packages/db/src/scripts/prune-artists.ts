@@ -192,14 +192,15 @@ const BILLED_IN_LIVE_TITLE = sql`
 `;
 
 /**
- * `true` when a human has already ruled this row is not an act.
+ * `true` when a human has already ruled this row is not an act: Not an artist,
+ * or a recurring Series night (its nights end, but the ruling must not).
  *
  * Reaping the tombstone would undo the ruling rather than honour it: the row is
  * unreferenced precisely because it is junk, so deleting it lets the next
  * backfill project the same canonical name again as `unmatched` and put it
  * straight back in the queue the human just cleared it from.
  */
-const HUMAN_RULED_NOT_AN_ARTIST = sql`artists.match_status = 'not_an_artist'`;
+const HUMAN_RULED_NOT_AN_ARTIST = sql`artists.match_status IN ('not_an_artist', 'series')`;
 
 /**
  * A user followed this act by MBID (artist-search plan PR 5). The row may have

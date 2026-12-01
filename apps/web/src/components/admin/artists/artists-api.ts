@@ -11,7 +11,12 @@ const API_BASE = process.env.NEXT_PUBLIC_API_URL ?? 'http://localhost:3001';
 const BASE = '/v1/admin/artists';
 
 export type MatchStatus =
-  'unmatched' | 'matched' | 'ambiguous' | 'no_match' | 'not_an_artist';
+  | 'unmatched'
+  | 'matched'
+  | 'ambiguous'
+  | 'no_match'
+  | 'not_an_artist'
+  | 'series';
 
 export type ArtistTab = 'to_check' | 'matched' | 'not_an_artist';
 
@@ -67,6 +72,7 @@ const MATCH_STATUSES: readonly string[] = [
   'ambiguous',
   'no_match',
   'not_an_artist',
+  'series',
 ];
 
 const isRecord = (value: unknown): value is Record<string, unknown> =>

@@ -229,7 +229,10 @@ export const addShowApi = (getToken: GetToken) => ({
     );
     return (
       rows
-        .filter((row) => row.matchStatus !== 'not_an_artist')
+        .filter(
+          (row) =>
+            row.matchStatus !== 'not_an_artist' && row.matchStatus !== 'series',
+        )
         .slice(0, ARTIST_SUGGESTIONS)
         // Event edit tints a pick Artists calls Unsure amber (`06/event-edit`).
         .map(({ id, name, matchStatus }) => ({

@@ -1,5 +1,6 @@
 import { Hono } from 'hono';
 import {
+  HIDING_MATCH_STATUSES,
   artists,
   auditLog,
   crawlRuns,
@@ -12,7 +13,7 @@ import {
   SCHEDULED_STATUSES,
   upcomingEventConditions,
 } from '@concert-crawl/db/upcoming-events';
-import { and, asc, eq, exists, max, ne, sql } from 'drizzle-orm';
+import { and, asc, eq, exists, max, notInArray, sql } from 'drizzle-orm';
 
 import { markPublicRead } from '../lib/edge-cache.js';
 import { publicReadLimit } from '../middleware/public-read-limit.js';
@@ -106,7 +107,7 @@ catalogRouter.get('/sitemap', publicReadLimit('sitemap'), async (ctx) => {
           // Either mark keeps a row off the sitemap, as it does in follows
           // (`artist-follows.ts`) and the artist info route.
           eq(artists.hidden, false),
-          ne(artists.matchStatus, 'not_an_artist'),
+          notInArray(artists.matchStatus, [...HIDING_MATCH_STATUSES]),
           exists(
             db
               .select({ one: sql`1` })

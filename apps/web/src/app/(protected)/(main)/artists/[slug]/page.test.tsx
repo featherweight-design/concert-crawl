@@ -35,8 +35,12 @@ vi.mock('@/lib/api', () => ({
 const mockNotFound = vi.fn(() => {
   throw new Error('NEXT_NOT_FOUND');
 });
+const mockRedirect = vi.fn((url: string) => {
+  throw new Error(`NEXT_REDIRECT ${url}`);
+});
 vi.mock('next/navigation', () => ({
   notFound: () => mockNotFound(),
+  redirect: (url: string) => mockRedirect(url),
   // BackChip renders inside the page tree and reaches for the router.
   useRouter: () => ({ back: vi.fn(), push: vi.fn() }),
   usePathname: () => '/artists/nightjar-choir',
@@ -136,6 +140,7 @@ beforeEach(() => {
   mockGet.mockReset();
   mockPublicGet.mockReset();
   mockNotFound.mockClear();
+  mockRedirect.mockClear();
   mockGetToken.mockResolvedValue(null);
 });
 
@@ -196,6 +201,35 @@ describe('ArtistPage', () => {
 
     await expect(ArtistPage({ params })).rejects.toThrow('NEXT_NOT_FOUND');
     expect(mockNotFound).toHaveBeenCalled();
+  });
+
+  it('sends an old Series URL to its next night', async () => {
+    mockPublicGet.mockImplementation(async (path: string) => {
+      if (path === '/v1/artists/nightjar-choir/next-night') {
+        return { eventId: 'evt-next' };
+      }
+      throw new ApiError(404, 'no such artist');
+    });
+
+    await expect(ArtistPage({ params })).rejects.toThrow(
+      'NEXT_REDIRECT /events/evt-next',
+    );
+    expect(mockRedirect).toHaveBeenCalledWith('/events/evt-next');
+    expect(mockNotFound).not.toHaveBeenCalled();
+  });
+
+  it('falls back to not found when the next-night lookup fails', async () => {
+    mockPublicGet.mockImplementation(async (path: string) => {
+      throw new ApiError(
+        path.endsWith('/next-night') ? 500 : 404,
+        'no such artist',
+      );
+    });
+    const quiet = vi.spyOn(console, 'error').mockImplementation(() => {});
+
+    await expect(ArtistPage({ params })).rejects.toThrow('NEXT_NOT_FOUND');
+    expect(mockRedirect).not.toHaveBeenCalled();
+    quiet.mockRestore();
   });
 
   it('re-throws a server failure instead of claiming the artist does not exist', async () => {

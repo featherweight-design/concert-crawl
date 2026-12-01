@@ -293,24 +293,27 @@ describe('runMatchArtists', () => {
   // the job must not search the name again, and must not flip the row back to
   // `matched` on a coincidental hit. The selection query never names the
   // status, so this guards that omission staying deliberate.
-  it('never picks up a not_an_artist row', async () => {
-    const id = await seedArtist({
-      canonicalName: 'bass bingo night',
-      matchStatus: 'not_an_artist',
-    });
-    const searchArtists = vi.fn();
+  it.each(['not_an_artist', 'series'] as const)(
+    'never picks up a %s row',
+    async (matchStatus) => {
+      const id = await seedArtist({
+        canonicalName: 'bass bingo night',
+        matchStatus,
+      });
+      const searchArtists = vi.fn();
 
-    const summary = await runMatchArtists({
-      now: () => NOW,
-      client: stubClient(searchArtists),
-    });
+      const summary = await runMatchArtists({
+        now: () => NOW,
+        client: stubClient(searchArtists),
+      });
 
-    expect(summary.considered).toBe(0);
-    expect(searchArtists).not.toHaveBeenCalled();
-    const row = await readArtist(id);
-    expect(row?.matchStatus).toBe('not_an_artist');
-    expect(row?.matchCheckedAt).toBeNull();
-  });
+      expect(summary.considered).toBe(0);
+      expect(searchArtists).not.toHaveBeenCalled();
+      const row = await readArtist(id);
+      expect(row?.matchStatus).toBe(matchStatus);
+      expect(row?.matchCheckedAt).toBeNull();
+    },
+  );
 
   it('keeps a not-an-artist ruling made while Spotify searches', async () => {
     const id = await seedArtist({ canonicalName: 'nobody at all' });

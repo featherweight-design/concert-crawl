@@ -2,13 +2,14 @@ import { Hono } from 'hono';
 import { zValidator } from '@hono/zod-validator';
 import { z } from 'zod';
 import {
+  HIDING_MATCH_STATUSES,
   db,
   artists,
   events,
   heldByMbidFollow,
   mbArtists,
 } from '@concert-crawl/db';
-import { and, eq, isNull, ne } from 'drizzle-orm';
+import { and, eq, isNull, notInArray } from 'drizzle-orm';
 import { ARTIST_SLUG_MAX_LENGTH } from '@concert-crawl/types';
 import type {
   ArtistInfoFacts,
@@ -65,7 +66,7 @@ artistInfoRouter.get(
         and(
           eq(artists.slug, slug),
           eq(artists.hidden, false),
-          ne(artists.matchStatus, 'not_an_artist'),
+          notInArray(artists.matchStatus, [...HIDING_MATCH_STATUSES]),
         ),
       );
     if (!artist) return ctx.json(notFound, 404);
