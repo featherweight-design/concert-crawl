@@ -28,12 +28,17 @@ import {
 import { belongsTo, primaryWrite } from './artist-rules';
 import { ArtistSearchPanel } from './ArtistSearchPanel';
 import { SECONDARY_BUTTON, gradientBorder } from './artist-styles';
-import { MatchedRow, NotArtistRow } from './MatchedRows';
+import { MatchedRow, NotArtistRow, SeriesRow } from './MatchedRows';
 import { ToCheckRow } from './ToCheckRow';
 
 const COPY = ADMIN_COPY.artists;
 
-const TABS_ORDER: ArtistTab[] = ['to_check', 'matched', 'not_an_artist'];
+const TABS_ORDER: ArtistTab[] = [
+  'to_check',
+  'matched',
+  'series',
+  'not_an_artist',
+];
 
 /** The tab each write moves its row to. */
 const WRITE_DESTINATION: Record<ArtistWrite['kind'], ArtistTab> = {
@@ -41,12 +46,14 @@ const WRITE_DESTINATION: Record<ArtistWrite['kind'], ArtistTab> = {
   confirm: 'matched',
   keep: 'matched',
   not_an_artist: 'not_an_artist',
+  series: 'series',
   its_an_artist: 'to_check',
 };
 
 const TAB_LABEL: Record<ArtistTab, string> = {
   to_check: COPY.tabs.toCheck,
   matched: COPY.tabs.matched,
+  series: COPY.tabs.series,
   not_an_artist: COPY.tabs.notArtists,
 };
 
@@ -54,6 +61,7 @@ const TAB_LABEL: Record<ArtistTab, string> = {
 const ROW_HEIGHT: Record<ArtistTab, { phone: number; desktop: number }> = {
   to_check: { phone: 138, desktop: 94 },
   matched: { phone: 112, desktop: 68 },
+  series: { phone: 112, desktop: 64 },
   not_an_artist: { phone: 112, desktop: 64 },
 };
 
@@ -263,6 +271,8 @@ export function ArtistsClient() {
   const [busy, setBusy] = useState<ReadonlySet<string>>(() => new Set());
   const [failed, setFailed] = useState<Pending | null>(null);
   const [confirming, setConfirming] = useState<AdminArtistRow | null>(null);
+  const [confirmingSeries, setConfirmingSeries] =
+    useState<AdminArtistRow | null>(null);
   // The row the artist search is open for.
   const [searching, setSearching] = useState<AdminArtistRow | null>(null);
   // Bumped on every load, so a stale response never lands over a newer one.
@@ -545,7 +555,9 @@ export function ArtistsClient() {
             ? { title: COPY.empty.title, body: COPY.empty[showWindow] }
             : tab === 'matched'
               ? COPY.emptyMatched
-              : COPY.emptyNotArtists)}
+              : tab === 'series'
+                ? COPY.series.empty
+                : COPY.emptyNotArtists)}
         />
       );
   } else {
@@ -576,7 +588,19 @@ export function ArtistsClient() {
               isPhone={isPhone}
               busy={busy.has(row.id)}
               onNotAnArtist={() => setConfirming(row)}
+              onSeries={() => setConfirmingSeries(row)}
               onChangeMatch={() => setSearching(row)}
+            />
+          ) : tab === 'series' ? (
+            <SeriesRow
+              key={row.id}
+              row={row}
+              isPhone={isPhone}
+              busy={busy.has(row.id)}
+              onNotAnArtist={() => setConfirming(row)}
+              onItsAnArtist={() =>
+                void runWrite(row, { kind: 'its_an_artist' })
+              }
             />
           ) : (
             <NotArtistRow
@@ -622,7 +646,7 @@ export function ArtistsClient() {
       {children}
     </div>
   );
-  const hasSearch = tab !== 'not_an_artist';
+  const hasSearch = tab !== 'not_an_artist' && tab !== 'series';
 
   const chips = (
     <WindowChips
@@ -686,6 +710,19 @@ export function ArtistsClient() {
     />
   );
 
+  const confirmSeries = confirmingSeries && (
+    <ConfirmDialog
+      title={COPY.series.confirm.title(confirmingSeries.name)}
+      body={COPY.series.confirm.body}
+      confirmLabel={COPY.series.confirm.confirm}
+      onCancel={() => setConfirmingSeries(null)}
+      onConfirm={() => {
+        setConfirmingSeries(null);
+        void runWrite(confirmingSeries, { kind: 'series' });
+      }}
+    />
+  );
+
   if (isPhone) {
     return (
       <div style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
@@ -719,6 +756,7 @@ export function ArtistsClient() {
         )}
         {searchPanel}
         {confirm}
+        {confirmSeries}
       </div>
     );
   }
@@ -810,11 +848,20 @@ export function ArtistsClient() {
               {COPY.notArtistsFootnote}
             </p>
           )}
+          {tab === 'series' && list != null && list.rows.length > 0 && (
+            <p
+              data-testid="series-footnote"
+              style={{ margin: 0, fontSize: 12.5, color: 'var(--fg-muted)' }}
+            >
+              {COPY.series.footnote}
+            </p>
+          )}
           {pager}
         </>,
       )}
       {searchPanel}
       {confirm}
+      {confirmSeries}
     </div>
   );
 }

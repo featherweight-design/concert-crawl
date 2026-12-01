@@ -15,8 +15,10 @@ import {
   KIND_TONE,
   candidateCards,
   defaultSelection,
+  isSuggestedSeries,
   primaryWrite,
   showLine,
+  weekdayName,
   toCheckKind,
   type CandidateCard,
   type ToCheckKind,
@@ -39,10 +41,21 @@ const COPY = ADMIN_COPY.artists;
 const KindLine = ({
   row,
   kind,
+  suggested,
 }: {
   row: AdminArtistRow;
   kind: ToCheckKind;
+  suggested: boolean;
 }) => {
+  if (suggested) {
+    return (
+      <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
+        <StatusBadge kind="signal" dot>
+          {COPY.series.looksLike}
+        </StatusBadge>
+      </div>
+    );
+  }
   const reason =
     kind === 'reported'
       ? COPY.reports(row.openReportCount)
@@ -180,11 +193,28 @@ export const ToCheckRow = ({
     cards
       .flatMap((card) => (card.type === 'artist' ? [card.candidate] : []))
       .find((candidate) => candidate.id === selectedId) ?? null;
-  const write = primaryWrite(row, selected);
+  // A suggested series replaces the artist pick with one tap that writes the
+  // verdict; nothing is written until then.
+  const suggested = isSuggestedSeries(row, kind);
+  const write: ArtistWrite | null = suggested
+    ? { kind: 'series' }
+    : primaryWrite(row, selected);
   const keeps = write !== null && write.kind !== 'use';
-  const primaryLabel = keeps ? COPY.looksRight : COPY.useSelected;
+  const primaryLabel = suggested
+    ? COPY.series.primary
+    : keeps
+      ? COPY.looksRight
+      : COPY.useSelected;
   const named = (action: string) => COPY.actionFor(action, row.name);
-  const show = showLine(row);
+  const weekday = weekdayName(row.series?.weekday ?? null);
+  const show =
+    suggested && row.series && weekday
+      ? COPY.series.suggestionLine(
+          row.series.nights,
+          weekday,
+          row.series.venueName,
+        )
+      : showLine(row);
 
   const grid = (
     <div
@@ -255,7 +285,7 @@ export const ToCheckRow = ({
           borderBottom: '1px solid var(--border)',
         }}
       >
-        <KindLine row={row} kind={kind} />
+        <KindLine row={row} kind={kind} suggested={suggested} />
         <span style={{ fontSize: 15, fontWeight: 700 }}>{row.name}</span>
         {show && (
           <span style={{ fontSize: 12.5, color: 'var(--fg-muted)' }}>
@@ -264,7 +294,7 @@ export const ToCheckRow = ({
         )}
         {reports}
         <span style={{ display: 'flex', gap: 8 }}>
-          {isCheck && write ? (
+          {(isCheck || suggested) && write ? (
             primary(PHONE_BUTTON)
           ) : (
             // Pick opens the artist search full screen (ruling 12).
@@ -305,7 +335,7 @@ export const ToCheckRow = ({
       }}
     >
       <div style={{ minWidth: 0 }}>
-        <KindLine row={row} kind={kind} />
+        <KindLine row={row} kind={kind} suggested={suggested} />
         <div
           style={{ fontSize: 15, fontWeight: 700, marginTop: 6, ...ELLIPSIS }}
         >

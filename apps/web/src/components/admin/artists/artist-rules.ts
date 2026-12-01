@@ -1,7 +1,9 @@
+import { ADMIN_COPY } from '@/components/admin/definitions/copy';
 import type { StatusKind } from '@/components/admin/primitives';
 import type {
   AdminArtistRow,
   ArtistCandidate,
+  ArtistSeries,
   ArtistTab,
   ArtistWrite,
 } from './artists-api';
@@ -40,7 +42,38 @@ export const belongsTo = (tab: ArtistTab, row: AdminArtistRow): boolean =>
     ? isToCheck(row)
     : tab === 'matched'
       ? row.matchStatus === 'matched' && row.autoMatchedAt === null
-      : row.matchStatus === 'not_an_artist';
+      : tab === 'series'
+        ? row.matchStatus === 'series'
+        : row.matchStatus === 'not_an_artist';
+
+/**
+ * Whether a To check row carries the read-time "Looks like a series"
+ * suggestion. The API sends `series` only when its one rule holds; a
+ * wrong-artist report outranks it, as it outranks the match state.
+ */
+export const isSuggestedSeries = (
+  row: AdminArtistRow,
+  kind: ToCheckKind,
+): boolean =>
+  row.series !== null && row.matchStatus !== 'series' && kind !== 'reported';
+
+/** "Fridays", or null when the nights fall on more than one weekday. */
+export const weekdayName = (weekday: number | null): string | null =>
+  weekday === null
+    ? null
+    : (ADMIN_COPY.artists.series.weekdays[weekday - 1] ?? null);
+
+/**
+ * A Series row's line: "Globe Hall · Wednesdays · 6 nights, next Wed Dec 2".
+ * A varying weekday reads "A recurring night" in the weekday's place.
+ */
+export const seriesLine = (series: ArtistSeries): string =>
+  ADMIN_COPY.artists.series.line(
+    series.venueName,
+    weekdayName(series.weekday) ?? ADMIN_COPY.artists.series.varying,
+    series.nights,
+    showDate(series.nextDate),
+  );
 
 export const KIND_TONE: Record<ToCheckKind, StatusKind> = {
   reported: 'warning',
@@ -83,6 +116,8 @@ export const candidateCards = (
   row: AdminArtistRow,
   kind: ToCheckKind,
 ): CandidateCard[] => {
+  // A suggested series has no artist to pick: only the way to search for one.
+  if (isSuggestedSeries(row, kind)) return [{ type: 'search' }];
   const candidates = row.candidates ?? [];
   // The artist fans see now, from the snapshot or, when the snapshot lacks
   // it, from the row itself.

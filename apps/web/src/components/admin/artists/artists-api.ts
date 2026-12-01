@@ -18,7 +18,7 @@ export type MatchStatus =
   | 'not_an_artist'
   | 'series';
 
-export type ArtistTab = 'to_check' | 'matched' | 'not_an_artist';
+export type ArtistTab = 'to_check' | 'matched' | 'series' | 'not_an_artist';
 
 /** To check's show-date chips: next 60 days, after that, or no show. */
 export type ShowWindow = 'soon' | 'later' | 'none';
@@ -34,6 +34,20 @@ export interface ArtistCandidate {
 /** A search result: a candidate, and whether its name matches the row's. */
 export interface SearchCandidate extends ArtistCandidate {
   isExactMatch: boolean;
+}
+
+/**
+ * A recurring night's upcoming run at one venue: what a Series row shows, and
+ * what a To check row's "Looks like a series" suggestion is built from. The
+ * API sends it for a Series row and for a suggestion, never for anything else.
+ */
+export interface ArtistSeries {
+  venueName: string;
+  /** ISO weekday (1 Monday to 7 Sunday) every night shares, else null. */
+  weekday: number | null;
+  nights: number;
+  /** The next night, a calendar date in Denver. */
+  nextDate: string;
 }
 
 export interface AdminArtistRow {
@@ -53,6 +67,8 @@ export interface AdminArtistRow {
   upcomingCount: number;
   watchingCount: number;
   nextShow: { date: string; venueName: string | null } | null;
+  /** Null unless a Series row or a suggestion; absent from an older API. */
+  series: ArtistSeries | null;
   /** To check only; the API sends null on the other tabs and on a search. */
   candidates: ArtistCandidate[] | null;
 }
@@ -63,6 +79,7 @@ export interface ArtistCounts {
   to_check_later: number;
   to_check_none: number;
   matched: number;
+  series: number;
   not_an_artist: number;
 }
 
@@ -100,6 +117,13 @@ const isNextShow = (value: unknown): value is AdminArtistRow['nextShow'] =>
   (isRecord(value) &&
     isText(value['date']) &&
     isTextOrNull(value['venueName']));
+
+const isSeries = (value: unknown): value is ArtistSeries =>
+  isRecord(value) &&
+  isText(value['venueName']) &&
+  (value['weekday'] === null || isNonNegativeInteger(value['weekday'])) &&
+  isNonNegativeInteger(value['nights']) &&
+  isText(value['nextDate']);
 
 const isCandidateList = (value: unknown): value is ArtistCandidate[] =>
   Array.isArray(value) && value.every(isCandidate);
@@ -145,6 +169,8 @@ export const parseArtistRow = (value: unknown): AdminArtistRow | null => {
     upcomingCount: value['upcomingCount'],
     watchingCount: value['watchingCount'],
     nextShow: value['nextShow'],
+    // Absent is allowed: web can deploy before the API that adds it.
+    series: isSeries(value['series']) ? value['series'] : null,
     candidates: isCandidateList(candidates) ? candidates : null,
   };
 };
@@ -184,6 +210,7 @@ const COUNT_KEYS: ReadonlyArray<keyof ArtistCounts> = [
   'to_check_later',
   'to_check_none',
   'matched',
+  'series',
   'not_an_artist',
 ];
 
@@ -266,6 +293,8 @@ export type ArtistWrite =
   /** Re-save the current match: closes its reports as dismissed. */
   | { kind: 'keep'; spotifyArtistId: string }
   | { kind: 'not_an_artist' }
+  /** A recurring night: no artist page, its shows stay listed. */
+  | { kind: 'series' }
   /** Back to To check; the same write un-hides its page. */
   | { kind: 'its_an_artist' };
 
@@ -282,6 +311,8 @@ const writeBody = (write: ArtistWrite) => {
       return { spotifyArtistId: write.spotifyArtistId };
     case 'not_an_artist':
       return { spotifyArtistId: null, matchStatus: 'not_an_artist' };
+    case 'series':
+      return { spotifyArtistId: null, matchStatus: 'series' };
     case 'its_an_artist':
       return { spotifyArtistId: null, matchStatus: 'unmatched' };
   }

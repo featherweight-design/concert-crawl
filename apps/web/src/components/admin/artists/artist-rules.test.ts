@@ -4,8 +4,10 @@ import {
   belongsTo,
   candidateCards,
   defaultSelection,
+  isSuggestedSeries,
   isToCheck,
   primaryWrite,
+  seriesLine,
   showLine,
   toCheckKind,
 } from './artist-rules';
@@ -29,6 +31,7 @@ const row = (over: Partial<AdminArtistRow> = {}): AdminArtistRow => ({
   upcomingCount: 1,
   watchingCount: 0,
   nextShow: { date: '2026-11-15', venueName: 'Lost Lake' },
+  series: null,
   candidates: [candidate('a'), candidate('b'), candidate('c')],
   ...over,
 });
@@ -76,15 +79,51 @@ describe('belongsTo', () => {
   });
 });
 
-// A Series row has no tab until the Series tab lands (recurring-series plan,
-// PR 4): it is not To check, not Matched and not Not artists.
+// A Series row lives in the Series tab only (recurring-series plan, PR 4).
 describe('a series row', () => {
-  it('belongs to no tab yet', () => {
+  it('belongs to the Series tab alone', () => {
     const series = row({ matchStatus: 'series' });
     expect(isToCheck(series)).toBe(false);
+    expect(belongsTo('series', series)).toBe(true);
     expect(belongsTo('to_check', series)).toBe(false);
     expect(belongsTo('matched', series)).toBe(false);
     expect(belongsTo('not_an_artist', series)).toBe(false);
+  });
+});
+
+describe('isSuggestedSeries', () => {
+  const stats = {
+    venueName: 'Hi-Dive',
+    weekday: 7,
+    nights: 4,
+    nextDate: '2026-12-06',
+  };
+  it('suggests an unresolved row the API gave stats for', () => {
+    const suggested = row({ matchStatus: 'unmatched', series: stats });
+    expect(isSuggestedSeries(suggested, 'no_match')).toBe(true);
+    expect(candidateCards(suggested, 'no_match')).toEqual([{ type: 'search' }]);
+  });
+  it('never suggests a ruled series or a reported row', () => {
+    expect(
+      isSuggestedSeries(
+        row({ matchStatus: 'series', series: stats }),
+        'no_match',
+      ),
+    ).toBe(false);
+    expect(
+      isSuggestedSeries(
+        row({ matchStatus: 'unmatched', series: stats }),
+        'reported',
+      ),
+    ).toBe(false);
+    expect(isSuggestedSeries(row({ series: null }), 'no_match')).toBe(false);
+  });
+  it('words the line from the stats', () => {
+    expect(seriesLine(stats)).toContain('Hi-Dive');
+    expect(seriesLine(stats)).toContain('Sundays');
+    expect(seriesLine({ ...stats, weekday: null })).toContain(
+      'A recurring night',
+    );
   });
 });
 

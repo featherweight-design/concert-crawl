@@ -3875,6 +3875,7 @@ export const ADMIN_COPY = {
       label: 'Artist lists',
       toCheck: 'To check',
       matched: 'Matched',
+      series: 'Series',
       notArtists: 'Not artists',
     },
     toCheckCount: (count: number) => `${count} to check`,
@@ -3976,7 +3977,43 @@ export const ADMIN_COPY = {
       changeMatch: 'Change match…',
       changeMatchLine: 'Pick another Spotify artist.',
       notAnArtist: 'Not an artist…',
-      notAnArtistLine: 'A tour name, promoter, series or sports.',
+      notAnArtistLine: 'A tour name, promoter or sports.',
+      series: 'Series…',
+      seriesLine: 'A recurring night. Replaces the match.',
+    },
+    // Recurring nights (series plan PR 4): a human-set verdict, suggested by
+    // the crawl at read time and never written until an admin taps Series.
+    series: {
+      // Index 0 is ISO weekday 1, Monday.
+      weekdays: [
+        'Mondays',
+        'Tuesdays',
+        'Wednesdays',
+        'Thursdays',
+        'Fridays',
+        'Saturdays',
+        'Sundays',
+      ],
+      // The nights share no weekday, so none is named.
+      varying: 'A recurring night',
+      line: (venue: string, when: string, nights: number, next: string) =>
+        `${venue} · ${when} · ${nights} ${nights === 1 ? 'night' : 'nights'}, next ${next}`,
+      noNights: 'No upcoming nights',
+      looksLike: 'Looks like a series',
+      suggestionLine: (nights: number, weekday: string, venue: string) =>
+        `${nights} ${weekday} at ${venue} · no Spotify match`,
+      primary: 'Series',
+      confirm: {
+        title: (name: string) => `Mark ${name} as a series?`,
+        body: 'Its artist page comes down and the Spotify match is dropped. Its shows stay listed.',
+        confirm: 'Series',
+      },
+      footnote:
+        'Recurring nights at one venue. Their shows stay listed with a Series chip and a More nights list. No artist page, no Follow, not in artist search. It’s an artist sends one back to To check.',
+      empty: {
+        title: 'No series yet',
+        body: 'Rule a recurring night a series and it moves here.',
+      },
     },
     emptyMatched: {
       title: 'No matches yet',
@@ -3984,10 +4021,10 @@ export const ADMIN_COPY = {
     },
     // Under the Not artists list (`06/artists-not-artists`).
     notArtistsFootnote:
-      'Tours, series, promoters and non-music acts. Their shows keep the venue photo. Not an artist also hides it from To check.',
+      'Tours, promoters and non-music acts. Their shows keep the venue photo. Not an artist also hides it from To check.',
     emptyNotArtists: {
       title: 'Nothing marked',
-      body: 'Mark a tour, promoter or series and it moves here.',
+      body: 'Mark a tour or promoter and it moves here.',
     },
     itemLabel: 'artists',
   },

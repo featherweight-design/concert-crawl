@@ -154,6 +154,7 @@ export const ArtistPanel = ({ row, today, busy, onAnswer }: PanelProps) => {
       ? { date: row.fanDate, venueName: facts?.nextShowVenue ?? null }
       : null,
     candidates: null,
+    series: null,
   };
 
   return (

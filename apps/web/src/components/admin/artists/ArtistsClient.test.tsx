@@ -31,6 +31,7 @@ const row = (over: Partial<AdminArtistRow> = {}): AdminArtistRow => ({
   upcomingCount: 1,
   watchingCount: 0,
   nextShow: { date: '2026-11-14', venueName: 'Larimer Lounge' },
+  series: null,
   candidates: [
     { id: 'sp1', name: 'Kyle Emerson', imageUrl: null, genres: ['folk rock'] },
   ],
@@ -43,6 +44,7 @@ const COUNTS = {
   to_check_later: 0,
   to_check_none: 0,
   matched: 10,
+  series: 0,
   not_an_artist: 2,
 };
 
