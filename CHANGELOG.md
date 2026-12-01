@@ -1,3 +1,15 @@
+# [1.609.0](https://github.com/featherweight-design/concert-crawl/compare/v1.608.1...v1.609.0) (2026-12-01)
+
+
+### Bug Fixes
+
+* **feedback:** trim a missing show's note; pin server-owned metadata keys ([601c164](https://github.com/featherweight-design/concert-crawl/commit/601c16460075dde05d5bc9a6accccfa52997add9))
+
+
+### Features
+
+* **feedback:** missing show reports with duplicate check (migration 0137) ([b0a9065](https://github.com/featherweight-design/concert-crawl/commit/b0a9065ae94f06c3e2455ed9e41f895725d688f5))
+
 ## [1.608.1](https://github.com/featherweight-design/concert-crawl/compare/v1.608.0...v1.608.1) (2026-12-01)
 
 
