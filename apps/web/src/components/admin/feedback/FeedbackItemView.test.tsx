@@ -705,29 +705,30 @@ describe('a Done item', () => {
     expect(screen.queryByTestId('feedback-item-done-line')).toBeNull();
   });
 
+  const crawlFoundRow = () =>
+    doneRow({
+      category: 'missing_show',
+      message: '',
+      metadata: null,
+      resolvedBy: null,
+      resolvedAt: '2026-12-01T10:04:00Z',
+      missingShow: {
+        venueId: 'v1',
+        venueName: 'Gothic Theatre',
+        artist: 'Mannequin Pussy',
+        eventDate: '2026-12-04',
+        link: null,
+        lastCrawledAt: '2026-12-01T10:04:00Z',
+        upcomingCount: 15,
+        listed: true,
+        listedThatNight: ['Mannequin Pussy'],
+        alsoToldUs: [],
+        listedByCrawlAt: '2026-12-01T10:04:00Z',
+      },
+    });
+
   it('says which crawl listed a missing show that moved to Done by itself', async () => {
-    rows = [
-      doneRow({
-        category: 'missing_show',
-        message: '',
-        metadata: null,
-        resolvedBy: null,
-        resolvedAt: '2026-12-01T10:04:00Z',
-        missingShow: {
-          venueId: 'v1',
-          venueName: 'Gothic Theatre',
-          artist: 'Mannequin Pussy',
-          eventDate: '2026-12-04',
-          link: null,
-          lastCrawledAt: '2026-12-01T10:04:00Z',
-          upcomingCount: 15,
-          listed: true,
-          listedThatNight: ['Mannequin Pussy'],
-          alsoToldUs: [],
-          listedByCrawlAt: '2026-12-01T10:04:00Z',
-        },
-      }),
-    ];
+    rows = [crawlFoundRow()];
     await openFirst();
     // `04/admin-crawl-found-d`: no admin, so the crawl takes the line.
     expect(screen.getByTestId('feedback-item-done-line')).toHaveTextContent(
@@ -737,6 +738,19 @@ describe('a Done item', () => {
       COPY.lastCrawlListedIt('Dec 1 · 3:04 AM'),
     );
     expect(screen.getByText(COPY.reopenFootnote)).toBeInTheDocument();
+  });
+
+  it('forgets the crawl that listed it once Reopen moves it back', async () => {
+    rows = [crawlFoundRow()];
+    await openFirst();
+    rows = [];
+    fireEvent.click(button(COPY.reopen));
+    expect(
+      await screen.findByRole('button', { name: COPY.markDone }),
+    ).toBeVisible();
+    expect(
+      screen.getByTestId('feedback-field-lastCrawl'),
+    ).not.toHaveTextContent(COPY.lastCrawlListedIt('Dec 1 · 3:04 AM'));
   });
 
   it('Reopen PATCHes it back to unread, stays open as To read, and is not marked read again', async () => {
