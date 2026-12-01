@@ -15,6 +15,8 @@ export type Kind =
   | 'idea'
   | 'errorReport'
   | 'venueSuggestion'
+  // `04/admin-missing-show-d`: the warning tone.
+  | 'missingShow'
   // `06/merge-duplicates`: the panel's kind label, cyan.
   | 'merge';
 
@@ -38,6 +40,7 @@ const TONE: Record<Kind, string> = {
   idea: 'var(--signal)',
   errorReport: 'var(--danger)',
   venueSuggestion: 'var(--accent)',
+  missingShow: 'var(--warning)',
   merge: 'var(--signal)',
 };
 

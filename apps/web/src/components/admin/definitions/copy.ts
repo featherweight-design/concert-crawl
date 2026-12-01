@@ -2192,6 +2192,7 @@ export const ADMIN_COPY = {
       to_read: 'To read',
       bugs: 'Bugs',
       ideas: 'Ideas',
+      shows: 'Shows',
       venues: 'Venues',
       done: 'Done',
     },
@@ -2259,7 +2260,37 @@ export const ADMIN_COPY = {
         sentryEvent: 'Sentry event',
         from: 'From',
         sentFrom: 'Sent from',
+        // `04/admin-missing-show-d`, in the board's order.
+        alsoToldUs: 'Also told us',
+        venue: 'Venue',
+        date: 'Date',
+        link: 'Link',
+        lastCrawl: 'Last crawl',
+        listedThatNight: 'Listed that night',
       },
+      // A missing show's title, "Fontaines D.C., The Gothic".
+      showTitle: (artist: string, venue: string | null) =>
+        venue ? `${artist}, ${venue}` : artist,
+      // "Fri, Dec 12"
+      showDate: (day: string) => day,
+      nothingThatNight: 'Nothing that night',
+      neverCrawled: 'Not crawled yet',
+      // "Nov 7 · 9:02 PM · 15 shows, not this one"
+      lastCrawl: (when: string, upcoming: number, listed: boolean) =>
+        `${when} · ${upcoming.toLocaleString('en-US')} ${upcoming === 1 ? 'show' : 'shows'}${listed ? '' : ', not this one'}`,
+      // "@maya, @sam" or "2 others"; a reporter with no handle counts as an other.
+      alsoToldUsList: (handles: string[], anonymous: number) => {
+        const parts = [
+          ...handles.map((handle) => `@${handle}`),
+          ...(anonymous > 0
+            ? [`${anonymous} ${anonymous === 1 ? 'other' : 'others'}`]
+            : []),
+        ];
+        return parts.join(', ');
+      },
+      addTheShow: 'Add the show',
+      showFootnote:
+        'Add the show opens Add a show with the venue, artist, date and link filled in. When a crawl lists it, this moves to Done by itself.',
       copy: 'Copy',
       copied: 'Copied',
       copyFailed: "Couldn't copy",
@@ -4412,6 +4443,7 @@ export const ADMIN_COPY = {
     idea: 'IDEA',
     errorReport: 'ERROR REPORT',
     venueSuggestion: 'SUGGEST A VENUE',
+    missingShow: 'MISSING SHOW',
     merge: 'MERGE',
   },
   // The venue page's Hide, Take down and Delete confirms (`A3/03/hide-other-d`,

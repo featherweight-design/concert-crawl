@@ -5,6 +5,7 @@ import {
   type AdminFeedbackCounts,
   type AdminFeedbackItem,
   type AdminFeedbackKind,
+  type AdminMissingShow,
   type FeedbackCategory,
 } from '@concert-crawl/types';
 import type { Kind } from '@/components/admin/primitives';
@@ -17,8 +18,8 @@ const MT = 'America/Denver';
 /** The list's chips (`07/feedback`): the To read view, a kind inside it, or Done. */
 export type FeedbackChip = 'to_read' | AdminFeedbackKind | 'done';
 
-/** The kind chips, in the board's order; the phone draws no Venues. */
-export const KIND_CHIPS = ['bugs', 'ideas', 'venues'] as const;
+/** The kind chips, in the board's order; the phone draws no Shows or Venues. */
+export const KIND_CHIPS = ['bugs', 'ideas', 'shows', 'venues'] as const;
 export const PHONE_KIND_CHIPS = ['bugs', 'ideas'] as const;
 
 /** The list read: the view, the kind inside To read, and Done's search. */
@@ -32,6 +33,21 @@ export const listPath = (chip: FeedbackChip, search: string): string => {
   params.set('limit', '200');
   return `/v1/admin/feedback?${params}`;
 };
+
+const missingShowSchema = z.object({
+  venueId: z.string(),
+  venueName: z.string().nullable(),
+  artist: z.string(),
+  eventDate: z.string(),
+  link: z.string().nullable(),
+  lastCrawledAt: z.string().nullable(),
+  upcomingCount: z.number().int().nonnegative(),
+  listed: z.boolean(),
+  listedThatNight: z.array(z.string()),
+  alsoToldUs: z.array(
+    z.object({ handle: z.string().nullable(), createdAt: z.string() }),
+  ),
+}) satisfies z.ZodType<AdminMissingShow>;
 
 const itemSchema = z.object({
   id: z.string(),
@@ -47,6 +63,7 @@ const itemSchema = z.object({
   createdAt: z.string(),
   resolvedBy: z.string().nullable(),
   resolvedAt: z.string().nullable(),
+  missingShow: missingShowSchema.nullable().optional(),
 }) satisfies z.ZodType<AdminFeedbackItem>;
 
 const listSchema = z.object({
@@ -61,7 +78,12 @@ const countsSchema = z.object({
     unread: count,
     toRead: count,
     done: count,
-    kinds: z.object({ bugs: count, ideas: count, venues: count }),
+    kinds: z.object({
+      bugs: count,
+      ideas: count,
+      shows: count,
+      venues: count,
+    }),
   }),
 }) satisfies z.ZodType<{ data: AdminFeedbackCounts }>;
 
@@ -98,9 +120,7 @@ export const FEEDBACK_KIND: Record<FeedbackCategory, Kind> = {
   venue_suggestion: 'venueSuggestion',
   praise: 'idea',
   other: 'idea',
-  // Placeholder until the admin PR (missing-show plan PR 5) draws MISSING
-  // SHOW; no fan surface sends this kind before the form ships (PR 3).
-  missing_show: 'idea',
+  missing_show: 'missingShow',
 };
 
 /**

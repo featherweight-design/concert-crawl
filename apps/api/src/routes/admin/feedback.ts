@@ -23,6 +23,7 @@ import { getAuthUser } from '../../middleware/auth.js';
 import type { AdminVariables } from './index.js';
 import { idSchema } from '../../lib/id-schema.js';
 import { isRecord } from '../../lib/is-record.js';
+import { missingShowContext } from '../../lib/missing-show-context.js';
 
 const feedbackIdSchema = z.object({ id: idSchema });
 
@@ -173,10 +174,20 @@ const selectItems = async (
     .orderBy(desc(feedback.createdAt), desc(feedback.id))
     .limit(limit);
 
-  return rows.map(({ submittedByHandle, resolvedByHandle, ...row }) =>
-    toItem(row, {
-      submittedBy: submittedByHandle ?? null,
-      resolvedBy: resolvedByHandle ?? null,
+  return Promise.all(
+    rows.map(async ({ submittedByHandle, resolvedByHandle, ...row }) => {
+      const item = toItem(row, {
+        submittedBy: submittedByHandle ?? null,
+        resolvedBy: resolvedByHandle ?? null,
+      });
+      // A missing show's panel reads the venue, the crawl and the other
+      // reports; every other kind carries none of it.
+      return row.category === 'missing_show'
+        ? {
+            ...item,
+            missingShow: await missingShowContext(row.id, row.metadata),
+          }
+        : item;
     }),
   );
 };
@@ -229,6 +240,7 @@ feedbackAdminRouter.get('/counts', async (ctx) => {
       done: sql<number>`count(*) FILTER (WHERE ${inArray(feedback.status, done)})::int`,
       bugs: inToReadKind('bugs'),
       ideas: inToReadKind('ideas'),
+      shows: inToReadKind('shows'),
       venues: inToReadKind('venues'),
     })
     .from(feedback);
@@ -240,6 +252,7 @@ feedbackAdminRouter.get('/counts', async (ctx) => {
     kinds: {
       bugs: result?.bugs ?? 0,
       ideas: result?.ideas ?? 0,
+      shows: result?.shows ?? 0,
       venues: result?.venues ?? 0,
     },
   };

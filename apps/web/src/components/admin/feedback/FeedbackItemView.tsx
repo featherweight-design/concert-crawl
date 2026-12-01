@@ -11,7 +11,7 @@ import {
   type ReactNode,
 } from 'react';
 import { createPortal } from 'react-dom';
-import { Check, ExternalLink, Reply, RotateCw } from 'lucide-react';
+import { Check, ExternalLink, Plus, Reply, RotateCw } from 'lucide-react';
 import type { AdminFeedbackItem } from '@concert-crawl/types';
 import {
   AdminButton,
@@ -65,6 +65,8 @@ interface FeedbackItemViewProps {
   onDismissFailure: () => void;
   onClose: () => void;
   onMarkDone: () => void;
+  /** Add the show, on a missing show still to read. */
+  onAddShow?: () => void;
   onReopen: () => void;
   onNotes: (notes: string) => void;
 }
@@ -303,6 +305,7 @@ export const FeedbackItemView = ({
   onDismissFailure,
   onClose,
   onMarkDone,
+  onAddShow,
   onReopen,
   onNotes,
 }: FeedbackItemViewProps) => {
@@ -315,6 +318,7 @@ export const FeedbackItemView = ({
     kind === 'bug' || kind === 'idea' ? screenshotOf(item) : undefined;
   const reply = showsReply(item);
   const venue = kind === 'venueSuggestion';
+  const addable = kind === 'missingShow' && !done && !!item.missingShow;
   const doneBy = doneByOf(item);
   // `03/suggestion-m` puts the date under a 22px title, its blocks 14 apart.
   const phoneVenue = isPhone && venue;
@@ -322,7 +326,9 @@ export const FeedbackItemView = ({
     ? COPY.reopenFootnote
     : kind === 'errorReport'
       ? COPY.errorFootnote
-      : null;
+      : addable
+        ? COPY.showFootnote
+        : null;
 
   // 40px / 13.5 on the desktop boards, 44px / 14 on the phone (ruling).
   const size: CSSProperties = isPhone
@@ -365,15 +371,28 @@ export const FeedbackItemView = ({
           {COPY.reopen}
         </AdminButton>
       ) : (
-        <AdminButton
-          variant="gradient"
-          disabled={busy}
-          onClick={onMarkDone}
-          style={{ ...size, flex: 1 }}
-        >
-          <Check size={iconSize} strokeWidth={1.8} aria-hidden />
-          {COPY.markDone}
-        </AdminButton>
+        <>
+          {addable && (
+            <AdminButton
+              variant="gradient"
+              disabled={busy}
+              onClick={onAddShow}
+              style={{ ...size, flex: 1 }}
+            >
+              <Plus size={iconSize} strokeWidth={1.8} aria-hidden />
+              {COPY.addTheShow}
+            </AdminButton>
+          )}
+          <AdminButton
+            variant={addable ? 'outline' : 'gradient'}
+            disabled={busy}
+            onClick={onMarkDone}
+            style={{ ...size, flex: 1 }}
+          >
+            <Check size={iconSize} strokeWidth={1.8} aria-hidden />
+            {COPY.markDone}
+          </AdminButton>
+        </>
       )}
       {reply && (
         // `10/venue-blocked-before-3c`: drawn at .45, its line beneath.
@@ -388,7 +407,7 @@ export const FeedbackItemView = ({
         </AdminButton>
       )}
       {/* Neither suggestion board draws GitHub. */}
-      {!venue && github}
+      {!venue && kind !== 'missingShow' && github}
     </div>
   );
 

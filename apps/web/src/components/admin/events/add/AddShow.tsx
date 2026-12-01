@@ -116,13 +116,18 @@ const LINK: CSSProperties = {
  *
  * `phone` is the opener's `useIsPhone()`, already settled when Add a show is
  * pressed, so the form never paints a desktop frame first on a phone.
+ *
+ * `initial` opens the form already filled: Feedback's Add the show passes the
+ * fan's venue, artist, date and link. It is read once, on mount.
  */
 export const AddShow = ({
   onClose,
   phone,
+  initial,
 }: {
   onClose: () => void;
   phone: boolean;
+  initial?: Partial<AddShowDraft>;
 }) => {
   const { getToken } = useAuth();
   const router = useRouter();
@@ -131,7 +136,10 @@ export const AddShow = ({
   // open past midnight moves with it.
   const today = todayInDenver();
 
-  const [draft, setDraft] = useState<AddShowDraft>(EMPTY_DRAFT);
+  const [draft, setDraft] = useState<AddShowDraft>({
+    ...EMPTY_DRAFT,
+    ...initial,
+  });
   const [touched, setTouched] = useState<ReadonlySet<AddShowField>>(new Set());
   const [submitted, setSubmitted] = useState(false);
   const [serverErrors, setServerErrors] = useState<FieldErrors>({});

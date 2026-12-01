@@ -285,3 +285,24 @@ export const addActWithRole = (lineup: readonly Act[], act: Act): Act[] =>
     ...act,
     role: lineup.length === 0 ? 'headliner' : 'support',
   });
+
+/**
+ * Add a show's draft from a fan's Missing a show? report: the venue, the
+ * artist as the title and the headliner, the date, and the link as the ticket
+ * link when it is a full web link. The link is only copied into the field; it
+ * is never fetched. A past date is kept: the form flags it as it would a typed one.
+ */
+export const draftFromReport = (report: {
+  venueId: string;
+  artist: string;
+  eventDate: string;
+  link: string | null;
+}): Partial<AddShowDraft> => ({
+  venueId: report.venueId,
+  title: report.artist,
+  date: report.eventDate,
+  lineup: addAct([], { name: report.artist }),
+  ...(report.link !== null && isFullLink(report.link)
+    ? { ticketUrl: report.link }
+    : {}),
+});

@@ -92,7 +92,7 @@ const COUNTS: AdminFeedbackCounts = {
   unread: 3,
   toRead: 4,
   done: 41,
-  kinds: { bugs: 2, ideas: 1, venues: 1 },
+  kinds: { bugs: 2, ideas: 1, shows: 1, venues: 1 },
 };
 
 let list: (url: URL) => Response;
