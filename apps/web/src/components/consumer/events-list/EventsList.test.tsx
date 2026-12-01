@@ -9,6 +9,9 @@ import type * as OrderGenres from '@/components/consumer/event-row/lib/order-gen
 let searchString = '';
 let pages: { data: EventWithVenue[] }[] = [];
 
+vi.mock('@/components/consumer/missing-show/MissingShowLink', () => ({
+  MissingShowLink: () => null,
+}));
 vi.mock('next/navigation', () => ({
   useSearchParams: () => new URLSearchParams(searchString),
 }));

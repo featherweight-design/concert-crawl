@@ -9,6 +9,9 @@ const fetchNextPage = vi.fn();
 let isFetchingNextPage = false;
 let hasNextPage = true;
 
+vi.mock('@/components/consumer/missing-show/MissingShowLink', () => ({
+  MissingShowLink: () => null,
+}));
 vi.mock('next/navigation', () => ({
   useSearchParams: () => new URLSearchParams(),
 }));

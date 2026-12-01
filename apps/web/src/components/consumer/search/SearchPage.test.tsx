@@ -11,6 +11,9 @@ const mockSetQuery = vi.fn();
 const mockClearQuery = vi.fn();
 const mockNavigateTo = vi.fn();
 
+vi.mock('@/components/consumer/missing-show/MissingShowLink', () => ({
+  MissingShowLink: () => null,
+}));
 vi.mock('next/navigation', () => ({
   useRouter: () => ({ push: mockPush, back: mockBack }),
   // FollowButton builds its signed-out return-to href from these (PR 5).

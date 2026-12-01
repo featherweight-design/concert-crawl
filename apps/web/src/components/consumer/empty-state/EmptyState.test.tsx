@@ -117,6 +117,20 @@ describe('EmptyState', () => {
     expect(link.getAttribute('href')).toBe('/events');
   });
 
+  it('renders secondarySlot in place of secondaryCta when both are given', () => {
+    render(
+      <EmptyState
+        eyebrow="Filtered"
+        title="Crickets."
+        body="Try widening."
+        secondaryCta={{ label: 'Clear filters', href: '/events' }}
+        secondarySlot={<button type="button">Slot entry</button>}
+      />,
+    );
+    expect(screen.getByRole('button', { name: 'Slot entry' })).toBeTruthy();
+    expect(screen.queryByRole('link', { name: 'Clear filters' })).toBeNull();
+  });
+
   it('renders no links when no CTAs are given', () => {
     render(
       <EmptyState

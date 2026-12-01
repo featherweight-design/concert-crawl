@@ -134,6 +134,10 @@ export const CONSUMER_COPY = {
   searchFailedBody: 'Something went wrong on our end. Give it another go.',
   searchFailedRetry: 'Try again',
   searchNoResultsCta: 'Browse all shows',
+  // Missing a show? entry points (missing-show plan PR 4): the dashed link
+  // under an empty or finished list, and the mono line above it on Browse.
+  missingShowLink: 'Missing a show?',
+  browseEndLine: "That's all we have listed.",
 
   // ── Shared / misc ──────────────────────────────────────────────────
   loadMore: 'Load more shows',

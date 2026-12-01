@@ -50,7 +50,9 @@ export function SearchTypedBody({
     return <SearchFailedState onRetry={search.retry} />;
   }
   if (!hasResults) {
-    return <SearchEmptyState {...(onCtaClick ? { onCtaClick } : {})} />;
+    return (
+      <SearchEmptyState query={query} {...(onCtaClick ? { onCtaClick } : {})} />
+    );
   }
   return (
     <SearchResultsState

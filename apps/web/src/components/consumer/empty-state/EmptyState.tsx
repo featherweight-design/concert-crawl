@@ -18,6 +18,11 @@ interface EmptyStateCommonProps {
   body: string;
   primaryCta?: EmptyStateCta;
   secondaryCta?: EmptyStateCta;
+  /**
+   * A secondary action that is more than a link (it opens something), drawn
+   * in the secondary's place. Wins over `secondaryCta`.
+   */
+  secondarySlot?: React.ReactNode;
   className?: string;
 }
 
@@ -177,6 +182,7 @@ function EmptyStateCard({
   body,
   primaryCta,
   secondaryCta,
+  secondarySlot,
   className,
 }: EmptyStateCardProps) {
   // Crew home's Been there draws loose stubs under a pink, dotted eyebrow
@@ -263,12 +269,13 @@ function EmptyStateCard({
       >
         {body}
       </div>
-      {(primaryCta ?? secondaryCta) && (
+      {(primaryCta ?? secondaryCta ?? secondarySlot) && (
         <div className="mt-2 flex flex-wrap items-center justify-center gap-4">
           {primaryCta && <CardPrimary cta={primaryCta} />}
-          {secondaryCta && (
-            <EmptyStateSecondary cta={secondaryCta} dense={false} />
-          )}
+          {secondarySlot ??
+            (secondaryCta && (
+              <EmptyStateSecondary cta={secondaryCta} dense={false} />
+            ))}
         </div>
       )}
     </div>
@@ -346,6 +353,7 @@ export function EmptyState(props: EmptyStateProps) {
     railLabel,
     primaryCta,
     secondaryCta,
+    secondarySlot,
     className,
   } = props;
   const dense = density === 'dense';
@@ -451,7 +459,7 @@ export function EmptyState(props: EmptyStateProps) {
       </div>
 
       {/* CTAs */}
-      {(primaryCta ?? secondaryCta) && (
+      {(primaryCta ?? secondaryCta ?? secondarySlot) && (
         <div
           style={{
             display: 'flex',
@@ -462,9 +470,10 @@ export function EmptyState(props: EmptyStateProps) {
           }}
         >
           {primaryCta && <EmptyStatePrimary cta={primaryCta} dense={dense} />}
-          {secondaryCta && (
-            <EmptyStateSecondary cta={secondaryCta} dense={dense} />
-          )}
+          {secondarySlot ??
+            (secondaryCta && (
+              <EmptyStateSecondary cta={secondaryCta} dense={dense} />
+            ))}
         </div>
       )}
     </div>

@@ -1,0 +1,228 @@
+{
+  "feature": "Missing a show? PR 4: the entry points (Browse end and empty, search page and palette, venue page and its zero-shows rail)",
+  "note": "Boards: design/design_handoff_missing_show/boards/ep-*.html. Signed in as the audit user. CC_SHORT_VENUE_SLUG names a venue with a short upcoming list (under one page); CC_ZERO_VENUE_SLUG a published venue with no upcoming shows. The guest path (sign-in with the missing-show intent) is in missing-show-consumer-signed-out.json.",
+  "shares": {
+    "binding": "MissingShowLink",
+    "module": "apps/web/src/components/consumer/missing-show/MissingShowLink"
+  },
+  "themes": [
+    {
+      "label": "electric",
+      "dataTheme": "electric",
+      "storage": {
+        "cc-theme": "electric"
+      },
+      "colorScheme": "dark"
+    },
+    {
+      "label": "light",
+      "dataTheme": "light",
+      "storage": {
+        "cc-theme": "light"
+      },
+      "colorScheme": "light"
+    }
+  ],
+  "widths": [
+    {
+      "label": "short",
+      "width": 320,
+      "height": 568,
+      "touch": true
+    },
+    {
+      "label": "phone",
+      "width": 390,
+      "height": 844,
+      "touch": true
+    },
+    {
+      "label": "desktop",
+      "width": 1300,
+      "height": 900
+    }
+  ],
+  "rows": [
+    {
+      "id": "browse-end",
+      "label": "Browse: end of a filtered list, mono line and dashed link (venue carried)",
+      "steps": [
+        {
+          "goto": "/events?filterWhere=${CC_SHORT_VENUE_SLUG}"
+        },
+        {
+          "wait": "[data-testid=\"event-row\"]"
+        },
+        {
+          "scroll": "bottom",
+          "settle": 400
+        },
+        {
+          "wait": "button:has-text(\"Missing a show?\"):visible"
+        }
+      ],
+      "view": "apps/web/src/components/consumer/events-list/EventsList.tsx"
+    },
+    {
+      "id": "browse-end-open",
+      "label": "Browse end link opens the sheet with the venue preselected",
+      "steps": [
+        {
+          "goto": "/events?filterWhere=${CC_SHORT_VENUE_SLUG}"
+        },
+        {
+          "wait": "[data-testid=\"event-row\"]"
+        },
+        {
+          "scroll": "bottom",
+          "settle": 400
+        },
+        {
+          "click": "button:has-text(\"Missing a show?\"):visible",
+          "settle": 900,
+          "waitDialog": "^Feedback$"
+        }
+      ],
+      "view": "apps/web/src/components/consumer/events-list/EventsList.tsx"
+    },
+    {
+      "id": "browse-empty",
+      "label": "Browse: filtered to nothing, the Crickets card with the dashed secondary beside Clear filters",
+      "steps": [
+        {
+          "goto": "/events?search=zzqxqzv"
+        },
+        {
+          "wait": "button:has-text(\"Missing a show?\"):visible",
+          "settle": 400
+        }
+      ],
+      "view": "apps/web/src/app/(protected)/(main)/events/page.tsx"
+    },
+    {
+      "id": "search-empty",
+      "label": "/search: no results, link under the card, artist from the search words",
+      "steps": [
+        {
+          "goto": "/search",
+          "wait": "input[aria-label=\"Search artists or venues\"]:visible",
+          "settle": 1500
+        },
+        {
+          "fill": "input[aria-label=\"Search artists or venues\"]:visible",
+          "text": "zzqxqzv",
+          "settle": 1200
+        },
+        {
+          "wait": "button:has-text(\"Missing a show?\"):visible",
+          "settle": 400
+        }
+      ],
+      "view": "apps/web/src/components/consumer/search/SearchEmptyState.tsx"
+    },
+    {
+      "id": "search-empty-open",
+      "label": "/search: the link opens the sheet with the artist filled",
+      "steps": [
+        {
+          "goto": "/search",
+          "wait": "input[aria-label=\"Search artists or venues\"]:visible",
+          "settle": 1500
+        },
+        {
+          "fill": "input[aria-label=\"Search artists or venues\"]:visible",
+          "text": "zzqxqzv",
+          "settle": 1200
+        },
+        {
+          "wait": "button:has-text(\"Missing a show?\"):visible",
+          "settle": 1500
+        },
+        {
+          "click": "button:has-text(\"Missing a show?\"):visible",
+          "settle": 900,
+          "waitDialog": "^Feedback$"
+        }
+      ],
+      "view": "apps/web/src/components/consumer/search/SearchEmptyState.tsx"
+    },
+    {
+      "id": "palette-empty",
+      "label": "The palette: no results, the same card and link",
+      "steps": [
+        {
+          "goto": "/events",
+          "wait": "button[aria-label^=\"Account menu\"]:not([aria-label*=\"sign up\"]):visible"
+        },
+        {
+          "pressKey": "Control+k",
+          "settle": 500
+        },
+        {
+          "fill": "input[aria-label=\"Search artists or venues\"]:visible",
+          "text": "zzqxqzv",
+          "settle": 1200
+        },
+        {
+          "wait": "button:has-text(\"Missing a show?\"):visible"
+        }
+      ],
+      "view": "apps/web/src/components/consumer/search/SearchEmptyState.tsx"
+    },
+    {
+      "id": "venue-end",
+      "label": "Venue page: link centered under Upcoming, venue preselected",
+      "steps": [
+        {
+          "goto": "/venues/${CC_SHORT_VENUE_SLUG}"
+        },
+        {
+          "wait": "[data-testid=\"event-row\"]"
+        },
+        {
+          "scroll": "bottom",
+          "settle": 400
+        },
+        {
+          "wait": "button:has-text(\"Missing a show?\"):visible"
+        }
+      ],
+      "view": "apps/web/src/app/(protected)/(main)/venues/[slug]/page.tsx"
+    },
+    {
+      "id": "venue-zero",
+      "label": "Venue page with nothing booked: the rail's dashed secondary",
+      "steps": [
+        {
+          "goto": "/venues/${CC_ZERO_VENUE_SLUG}"
+        },
+        {
+          "wait": "button:has-text(\"Missing a show?\"):visible",
+          "settle": 400
+        }
+      ],
+      "view": "apps/web/src/app/(protected)/(main)/venues/[slug]/page.tsx"
+    },
+    {
+      "id": "venue-zero-open",
+      "label": "Zero-shows rail link opens the sheet with the venue",
+      "steps": [
+        {
+          "goto": "/venues/${CC_ZERO_VENUE_SLUG}"
+        },
+        {
+          "wait": "button:has-text(\"Missing a show?\"):visible",
+          "settle": 1500
+        },
+        {
+          "click": "button:has-text(\"Missing a show?\"):visible",
+          "settle": 900
+        },
+        {
+          "wait": "[data-testid=\"missing-show-artist\"]:visible"
+        }
+      ],
+      "view": "apps/web/src/app/(protected)/(main)/venues/[slug]/page.tsx"
+    }
+  ]
+}
