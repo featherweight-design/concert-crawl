@@ -90,5 +90,13 @@
   "orchestrator": {
     "maxLanes": 4,
     "note": "4 per orchestrator while both projects run: 2 Opus + 2 Sonnet (Hugh, 2026-11-11, after the arm64 switch)."
+  },
+  "neon": {
+    "protected": {
+      "br-round-recipe-a6yy3mgv": "production",
+      "br-fancy-meadow-a67wo70v": "staging",
+      "ep-raspy-hall-a6f9qakl": "production's compute",
+      "ep-snowy-mud-a64kkck0": "staging's compute"
+    }
   }
 }
