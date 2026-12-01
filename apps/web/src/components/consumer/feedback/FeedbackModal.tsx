@@ -209,6 +209,13 @@ const FeedbackSheet = ({ open, onClose, prefill }: FeedbackModalProps) => {
   const [draftSaveFailed, setDraftSaveFailed] = useState(false);
   // Set once this open has read its draft; cleared when the sheet closes.
   const hydratedRef = useRef(false);
+  // The prefill this open has already applied, so asking again while the sheet
+  // is open (a new request is a new object) is applied once, not on every run.
+  const appliedPrefillRef = useRef<typeof prefill>(null);
+  const stateRef = useRef<ModalState>('form');
+  useEffect(() => {
+    stateRef.current = state;
+  }, [state]);
   // Lifted from FormFields so discardDraft / reset can clear the underlying
   // <input type="file"> value when the screenshot state goes away. Without
   // this, re-attaching the same file after a discard doesn't fire onChange
@@ -251,57 +258,6 @@ const FeedbackSheet = ({ open, onClose, prefill }: FeedbackModalProps) => {
   // Cleanup the timer on unmount so an in-flight reset doesn't fire
   // against an unmounted component.
   useEffect(() => cancelPendingReset, [cancelPendingReset]);
-
-  // Hydrate from a saved draft once per open, after Clerk has said who is
-  // signed in, so a signed-in fan never loads the signed-out draft first.
-  // This is the only place we read from localStorage so we don't fight
-  // with the user's in-progress typing.
-  useEffect(() => {
-    if (!open) {
-      hydratedRef.current = false;
-      return;
-    }
-    if (hydratedRef.current) return;
-    // Cancel any pending close-reset timer so it can't fire mid-hydration
-    // and wipe the draft we just restored (#834 Copilot R3). This runs before
-    // the Clerk wait, so a reopen while Clerk loads is not wiped either.
-    if (!sendingRef.current) cancelPendingReset();
-    if (!userLoaded) return;
-    hydratedRef.current = true;
-    if (sendingRef.current) return;
-    const draft = loadDraft(draftOwner);
-    if (prefill) {
-      // An entry point or the sign-in return asked for this kind: it wins the
-      // kind, and what the fan already typed for a show stays under it.
-      setCategory('missing_show');
-      setShow({
-        ...(draft?.show ?? EMPTY_MISSING_SHOW),
-        ...(prefill.venueId ? { venueId: prefill.venueId } : {}),
-        ...(prefill.artist ? { artist: prefill.artist } : {}),
-      });
-      setCatError(false);
-      setState('form');
-      if (!draft) return;
-      setMessage(draft.message);
-      setVenueName(draft.venueName);
-      setWebsite(draft.website);
-      return;
-    }
-    if (!draft) return;
-    setCategory(draft.category);
-    setMessage(draft.message);
-    setScreenshot(draft.screenshot);
-    setVenueName(draft.venueName);
-    setWebsite(draft.website);
-    setShow(draft.show);
-    setCatError(false);
-    setMsgError(false);
-    setNameError(false);
-    setDraftRestored(true);
-    // If the modal was previously closed mid-error/success, ensure we
-    // land back on the form when rehydrating so the user sees the draft.
-    setState('form');
-  }, [open, userLoaded, draftOwner, cancelPendingReset, prefill]);
 
   const pickScreenshot = useCallback(
     (file: File | null) => {
@@ -360,6 +316,78 @@ const FeedbackSheet = ({ open, onClose, prefill }: FeedbackModalProps) => {
     setDraftSaveFailed(false);
     clearFileInput();
   }, [clearFileInput]);
+
+  // Hydrate from a saved draft once per open, after Clerk has said who is
+  // signed in, so a signed-in fan never loads the signed-out draft first.
+  // This is the only place we read from localStorage so we don't fight
+  // with the user's in-progress typing.
+  useEffect(() => {
+    if (!open) {
+      hydratedRef.current = false;
+      appliedPrefillRef.current = null;
+      return;
+    }
+    if (hydratedRef.current) {
+      // Asked again while open: the new venue or artist lands on the form.
+      if (prefill && prefill !== appliedPrefillRef.current) {
+        if (sendingRef.current) return;
+        appliedPrefillRef.current = prefill;
+        setCategory('missing_show');
+        setShow((prev) => ({
+          ...prev,
+          ...(prefill.venueId ? { venueId: prefill.venueId } : {}),
+          ...(prefill.artist ? { artist: prefill.artist } : {}),
+        }));
+        setCatError(false);
+        setPickingVenue(false);
+        setDuplicateId(null);
+        setState('form');
+      }
+      return;
+    }
+    // Cancel any pending close-reset timer so it can't fire mid-hydration
+    // and wipe the draft we just restored (#834 Copilot R3). This runs before
+    // the Clerk wait, so a reopen while Clerk loads is not wiped either.
+    if (!sendingRef.current) cancelPendingReset();
+    if (!userLoaded) return;
+    hydratedRef.current = true;
+    if (sendingRef.current) return;
+    // A quick reopen cancelled the close-reset: a finished duplicate screen
+    // must not come back with it.
+    if (stateRef.current === 'duplicate') reset();
+    const draft = loadDraft(draftOwner);
+    if (prefill) {
+      appliedPrefillRef.current = prefill;
+      // An entry point or the sign-in return asked for this kind: it wins the
+      // kind, and what the fan already typed for a show stays under it.
+      setCategory('missing_show');
+      setShow({
+        ...(draft?.show ?? EMPTY_MISSING_SHOW),
+        ...(prefill.venueId ? { venueId: prefill.venueId } : {}),
+        ...(prefill.artist ? { artist: prefill.artist } : {}),
+      });
+      setCatError(false);
+      setState('form');
+      // Only a note written for this kind comes along; another kind's text
+      // would be sent as the report's note.
+      if (draft?.category === 'missing_show') setMessage(draft.message);
+      return;
+    }
+    if (!draft) return;
+    setCategory(draft.category);
+    setMessage(draft.message);
+    setScreenshot(draft.screenshot);
+    setVenueName(draft.venueName);
+    setWebsite(draft.website);
+    setShow(draft.show);
+    setCatError(false);
+    setMsgError(false);
+    setNameError(false);
+    setDraftRestored(true);
+    // If the modal was previously closed mid-error/success, ensure we
+    // land back on the form when rehydrating so the user sees the draft.
+    setState('form');
+  }, [open, userLoaded, draftOwner, cancelPendingReset, prefill, reset]);
 
   // 757 A5: a draft keeps only what the current kind shows, so a hidden
   // screenshot is not kept with a venue suggestion, nor venue fields with a

@@ -172,6 +172,19 @@ describe('loadDraft', () => {
     expect(loadDraft(null)?.show).toEqual(EMPTY_MISSING_SHOW);
   });
 
+  it('clears a draft whose show date is not a calendar day', () => {
+    localStorage.setItem(
+      FEEDBACK_DRAFT_KEY,
+      JSON.stringify({
+        category: 'missing_show',
+        message: '',
+        show: { venueId: null, artist: 'A', date: 'garbage', link: '' },
+        savedAt: Date.now(),
+      }),
+    );
+    expect(loadDraft(null)).toBeNull();
+  });
+
   it('clears a draft whose show fields are the wrong shape', () => {
     localStorage.setItem(
       FEEDBACK_DRAFT_KEY,

@@ -12,9 +12,14 @@
 import {
   FAN_FEEDBACK_CATEGORIES,
   MAX_FEEDBACK_MESSAGE_LENGTH,
+  MAX_MISSING_SHOW_ARTIST_LENGTH,
   type FanFeedbackCategory,
 } from '@concert-crawl/types';
-import { EMPTY_MISSING_SHOW, type MissingShowFields } from '@/lib/missing-show';
+import {
+  EMPTY_MISSING_SHOW,
+  MISSING_SHOW_LINK_MAX,
+  type MissingShowFields,
+} from '@/lib/missing-show';
 
 /** The kinds the Send feedback modal offers: every fan kind. */
 export type ModalFeedbackCategory = FanFeedbackCategory;
@@ -94,13 +99,20 @@ function isScreenshot(val: unknown): val is FeedbackDraftScreenshot {
   );
 }
 
+// The date input only ever produces a calendar day, so a stored draft holds
+// that or nothing.
+const ISO_DAY = /^\d{4}-\d{2}-\d{2}$/;
+
 function isShowFields(val: unknown): val is MissingShowFields {
   return (
     isRecord(val) &&
     (val['venueId'] === null || typeof val['venueId'] === 'string') &&
     typeof val['artist'] === 'string' &&
+    val['artist'].length <= MAX_MISSING_SHOW_ARTIST_LENGTH &&
     typeof val['date'] === 'string' &&
-    typeof val['link'] === 'string'
+    (val['date'] === '' || ISO_DAY.test(val['date'])) &&
+    typeof val['link'] === 'string' &&
+    val['link'].length <= MISSING_SHOW_LINK_MAX
   );
 }
 
