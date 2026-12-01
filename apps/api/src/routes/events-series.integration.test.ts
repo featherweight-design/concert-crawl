@@ -26,7 +26,9 @@ interface DetailBody {
   data: { id: string; series: SeriesPayload | null };
 }
 interface ListBody {
-  data: Array<{ id: string; date: string; series?: SeriesPayload | null }>;
+  data: {
+    data: Array<{ id: string; date: string; series?: SeriesPayload | null }>;
+  };
 }
 
 const seedBingo = async (dates: string[]) => {
@@ -131,9 +133,9 @@ describe('GET /v1/events/:id/related-nights', () => {
     const res = await app.request(`/v1/events/${first.id}/related-nights`);
     const body: ListBody = await res.json();
 
-    expect(body.data).toHaveLength(3);
-    expect(body.data.map((row) => row.id)).not.toContain(first.id);
-    expect(body.data.map((row) => row.date)).toEqual([
+    expect(body.data.data).toHaveLength(3);
+    expect(body.data.data.map((row) => row.id)).not.toContain(first.id);
+    expect(body.data.data.map((row) => row.date)).toEqual([
       '2099-06-12',
       '2099-06-19',
       '2099-06-26',
@@ -148,7 +150,7 @@ describe('GET /v1/events/:id/related-nights', () => {
     const res = await app.request(`/v1/events/${event.id}/related-nights`);
     const body: ListBody = await res.json();
 
-    expect(body.data).toEqual([]);
+    expect(body.data.data).toEqual([]);
   });
 
   it('keeps series nights out of More at the venue', async () => {
@@ -163,6 +165,6 @@ describe('GET /v1/events/:id/related-nights', () => {
     const res = await app.request(`/v1/events/${first.id}/related`);
     const body: ListBody = await res.json();
 
-    expect(body.data.map((row) => row.id)).toEqual([other.id]);
+    expect(body.data.data.map((row) => row.id)).toEqual([other.id]);
   });
 });
