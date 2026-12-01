@@ -1,3 +1,20 @@
+# [1.607.0](https://github.com/featherweight-design/concert-crawl/compare/v1.606.0...v1.607.0) (2026-12-01)
+
+
+### Bug Fixes
+
+* **admin:** drop the sold-out case from the cancelled fan preview ([c5fd019](https://github.com/featherweight-design/concert-crawl/commit/c5fd019aac54a87d38e23be90291ed3f6b8e179f))
+* **admin:** run the cancelled fan preview test in jsdom ([f3bcf94](https://github.com/featherweight-design/concert-crawl/commit/f3bcf946f514928425782fdd283abc5d1faaefdf))
+* **auth:** keep clerk proxy forwarding on for a malformed url ([1bb3ed7](https://github.com/featherweight-design/concert-crawl/commit/1bb3ed7b2b5dd8510506c5f16cc54d9167560d75))
+* **auth:** serve clerk's frontend api from /__clerk behind an env switch ([f4fc769](https://github.com/featherweight-design/concert-crawl/commit/f4fc76905396c17eafe9aa8ca343faf63294cf35))
+* **auth:** validate the clerk proxy url and test the middleware wiring ([f4aa5ff](https://github.com/featherweight-design/concert-crawl/commit/f4aa5ffd689a231de00603bb466aeb1d0b07e3aa))
+
+
+### Features
+
+* **admin:** keep it cancel label, contact-sheet inventories ([c0122eb](https://github.com/featherweight-design/concert-crawl/commit/c0122eb885e214c041a7ffdd697b5f7b3c103938))
+* **admin:** mark cancelled without a refund field ([64fd631](https://github.com/featherweight-design/concert-crawl/commit/64fd631947543a6e26067d28b6f869399cd9a8db))
+
 # [1.606.0](https://github.com/featherweight-design/concert-crawl/compare/v1.605.0...v1.606.0) (2026-12-01)
 
 
