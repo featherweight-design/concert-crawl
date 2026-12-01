@@ -23,7 +23,7 @@ let repo = '';
 let env: NodeJS.ProcessEnv = {};
 
 const git = (...args: string[]) =>
-  execFileSync('git', args, { cwd: repo, encoding: 'utf-8' });
+  execFileSync('git', args, { cwd: repo, env, encoding: 'utf-8' });
 
 const run = (...args: string[]) =>
   spawnSync('bash', [SCRIPT, ...args], { cwd: repo, env, encoding: 'utf-8' });
