@@ -1,6 +1,13 @@
 'use client';
 
-import { useState, useCallback, useRef, useEffect, useId } from 'react';
+import {
+  useState,
+  useCallback,
+  useMemo,
+  useRef,
+  useEffect,
+  useId,
+} from 'react';
 import { usePathname } from 'next/navigation';
 import { useAuth, useUser } from '@clerk/nextjs';
 import {
@@ -27,16 +34,33 @@ import {
   MAX_FEEDBACK_SCREENSHOT_BYTES,
   isFeedbackScreenshotType,
 } from '@concert-crawl/types';
+import {
+  EMPTY_MISSING_SHOW,
+  FIRST_INVALID_ORDER,
+  buildMissingShowPayload,
+  mountainToday,
+  validateMissingShow,
+  type MissingShowErrors,
+  type MissingShowFields as MissingShowValues,
+} from '@/lib/missing-show';
+import type { MissingShowPrefill } from '@/lib/missing-show-sheet';
+import { useVenuePicks } from '@/lib/queries/use-venue-picks';
+import { MissingShowDuplicate } from './MissingShowDuplicate';
+import { MissingShowFields, type MissingShowRefs } from './MissingShowFields';
+import { VenuePickerStep } from './VenuePickerStep';
+import {
+  DIMMED,
+  FieldError,
+  fieldLabelStyle,
+  fieldStyle,
+} from './feedback-parts';
 
 // `error` is the send-failed state: the form stays as the fan left it and a
 // banner sits above Try again. The draft is already saved by then.
-type ModalState = 'form' | 'loading' | 'success' | 'error';
+type ModalState = 'form' | 'loading' | 'success' | 'error' | 'duplicate';
 
 const MODAL = CONSUMER_COPY.feedback.modal;
 
-// fb-sending-m: while a send is in flight the kinds, the field, the attach
-// row and What we send lock and dim to 55%.
-const DIMMED = 0.55;
 // How long a send may take before it counts as failed and the draft is saved.
 const SEND_TIMEOUT_MS = 30_000;
 
@@ -45,6 +69,7 @@ const CATEGORIES: { key: FeedbackCategory; label: string }[] = [
   { key: 'bug', label: MODAL.categories.bug },
   { key: 'idea', label: MODAL.categories.idea },
   { key: 'venue_suggestion', label: MODAL.categories.venueSuggestion },
+  { key: 'missing_show', label: MODAL.categories.missingShow },
   { key: 'praise', label: MODAL.categories.praise },
   { key: 'other', label: MODAL.categories.other },
 ];
@@ -76,12 +101,49 @@ const WEBSITE_MAX = 500;
 const NOTES_MAX =
   MAX_FEEDBACK_MESSAGE_LENGTH - VENUE_NAME_MAX - WEBSITE_MAX - '\n\n\n'.length;
 
+// The 422 a stale missing-show draft gets: the server's word on the date or
+// the venue, which the form shows under that field.
+async function readShowFieldErrors(
+  res: Response,
+): Promise<MissingShowErrors | null> {
+  try {
+    const body: unknown = await res.json();
+    const details = isRecord(body) ? body['details'] : null;
+    const fields = isRecord(details) ? details['fieldErrors'] : null;
+    if (!isRecord(fields)) return null;
+    const errors: MissingShowErrors = {};
+    if (fields['show.eventDate']) errors.date = 'past';
+    if (fields['show.venueId']) errors.venue = 'required';
+    return errors.date || errors.venue ? errors : null;
+  } catch {
+    return null;
+  }
+}
+
+// The 200 a missing-show send gets when the show is already listed.
+async function readDuplicate(res: Response): Promise<string | null> {
+  try {
+    const body: unknown = await res.json();
+    if (!isRecord(body) || body['duplicate'] !== true) return null;
+    const id = body['eventId'];
+    return typeof id === 'string' ? id : null;
+  } catch {
+    return null;
+  }
+}
+
+function isRecord(val: unknown): val is Record<string, unknown> {
+  return typeof val === 'object' && val !== null && !Array.isArray(val);
+}
+
 const API_URL = process.env['NEXT_PUBLIC_API_URL'] ?? '';
 const APP_VERSION = process.env['NEXT_PUBLIC_APP_VERSION'] ?? 'dev';
 
 interface FeedbackModalProps {
   open: boolean;
   onClose: () => void;
+  /** Opens on Missing a show? with these filled (an entry point or the seam). */
+  prefill?: MissingShowPrefill | null;
 }
 
 // Keyed on who is signed in: an account switch while the sheet is open
@@ -92,7 +154,7 @@ export const FeedbackModal = (props: FeedbackModalProps) => {
   return <FeedbackSheet key={user?.id ?? 'signed-out'} {...props} />;
 };
 
-const FeedbackSheet = ({ open, onClose }: FeedbackModalProps) => {
+const FeedbackSheet = ({ open, onClose, prefill }: FeedbackModalProps) => {
   const pathname = usePathname();
   // Never throws outside the provider: the modal mounts in the account menu.
   const theme = useThemeName();
@@ -113,6 +175,25 @@ const FeedbackSheet = ({ open, onClose }: FeedbackModalProps) => {
   const [venueName, setVenueName] = useState('');
   const [website, setWebsite] = useState('');
   const [nameError, setNameError] = useState(false);
+  // Missing a show?'s fields, the errors under them, whether the venue step
+  // is on screen, and the listed show a send matched (the duplicate state).
+  const [show, setShow] = useState<MissingShowValues>(EMPTY_MISSING_SHOW);
+  const [showErrors, setShowErrors] = useState<MissingShowErrors>({});
+  const [pickingVenue, setPickingVenue] = useState(false);
+  const [duplicateId, setDuplicateId] = useState<string | null>(null);
+  const venueFieldRef = useRef<HTMLButtonElement>(null);
+  const artistFieldRef = useRef<HTMLInputElement>(null);
+  const dateFieldRef = useRef<HTMLInputElement>(null);
+  const linkFieldRef = useRef<HTMLInputElement>(null);
+  const showRefs = useMemo<MissingShowRefs>(
+    () => ({
+      venue: venueFieldRef,
+      artist: artistFieldRef,
+      date: dateFieldRef,
+      link: linkFieldRef,
+    }),
+    [],
+  );
   const [screenshot, setScreenshot] = useState<ScreenshotValue | null>(null);
   // Why the picked file was refused (wrong type, or too big), shown under
   // the attach row until the fan picks again or removes it.
@@ -189,12 +270,30 @@ const FeedbackSheet = ({ open, onClose }: FeedbackModalProps) => {
     hydratedRef.current = true;
     if (sendingRef.current) return;
     const draft = loadDraft(draftOwner);
+    if (prefill) {
+      // An entry point or the sign-in return asked for this kind: it wins the
+      // kind, and what the fan already typed for a show stays under it.
+      setCategory('missing_show');
+      setShow({
+        ...(draft?.show ?? EMPTY_MISSING_SHOW),
+        ...(prefill.venueId ? { venueId: prefill.venueId } : {}),
+        ...(prefill.artist ? { artist: prefill.artist } : {}),
+      });
+      setCatError(false);
+      setState('form');
+      if (!draft) return;
+      setMessage(draft.message);
+      setVenueName(draft.venueName);
+      setWebsite(draft.website);
+      return;
+    }
     if (!draft) return;
     setCategory(draft.category);
     setMessage(draft.message);
     setScreenshot(draft.screenshot);
     setVenueName(draft.venueName);
     setWebsite(draft.website);
+    setShow(draft.show);
     setCatError(false);
     setMsgError(false);
     setNameError(false);
@@ -202,7 +301,7 @@ const FeedbackSheet = ({ open, onClose }: FeedbackModalProps) => {
     // If the modal was previously closed mid-error/success, ensure we
     // land back on the form when rehydrating so the user sees the draft.
     setState('form');
-  }, [open, userLoaded, draftOwner, cancelPendingReset]);
+  }, [open, userLoaded, draftOwner, cancelPendingReset, prefill]);
 
   const pickScreenshot = useCallback(
     (file: File | null) => {
@@ -248,6 +347,10 @@ const FeedbackSheet = ({ open, onClose }: FeedbackModalProps) => {
     setMessage('');
     setVenueName('');
     setWebsite('');
+    setShow(EMPTY_MISSING_SHOW);
+    setShowErrors({});
+    setPickingVenue(false);
+    setDuplicateId(null);
     setCatError(false);
     setMsgError(false);
     setNameError(false);
@@ -263,14 +366,16 @@ const FeedbackSheet = ({ open, onClose }: FeedbackModalProps) => {
   // bug.
   const currentDraft = useCallback(() => {
     const venue = isVenue(category);
+    const missing = category === 'missing_show';
     return {
       category,
       message,
-      screenshot: venue ? null : screenshot,
+      screenshot: venue || missing ? null : screenshot,
       venueName: venue ? venueName : '',
       website: venue ? website : '',
+      show: missing ? show : EMPTY_MISSING_SHOW,
     };
-  }, [category, message, screenshot, venueName, website]);
+  }, [category, message, screenshot, show, venueName, website]);
 
   const closeSheet = useCallback(() => {
     // Closing a failed send keeps the draft (fb-send-failed-m), edits
@@ -295,6 +400,8 @@ const FeedbackSheet = ({ open, onClose }: FeedbackModalProps) => {
     setMessage('');
     setVenueName('');
     setWebsite('');
+    setShow(EMPTY_MISSING_SHOW);
+    setShowErrors({});
     setScreenshot(null);
     setScreenshotError(null);
     setCatError(false);
@@ -305,102 +412,150 @@ const FeedbackSheet = ({ open, onClose }: FeedbackModalProps) => {
 
   // Send is never disabled: a press with something missing marks each
   // missing field in place and moves focus to the first one.
-  const submitFeedback = useCallback(async () => {
-    const venue = isVenue(category);
-    const catInvalid = !category;
-    // Suggest a venue needs only the name; Anything else is optional.
-    const nameInvalid = venue && !venueName.trim();
-    const msgInvalid = !venue && !message.trim();
-    if (catInvalid || nameInvalid || msgInvalid) {
-      setCatError(catInvalid);
-      setNameError(nameInvalid);
-      setMsgError(msgInvalid);
-      if (catInvalid) firstChipRef.current?.focus();
-      else if (nameInvalid) venueNameRef.current?.focus();
-      else textareaRef.current?.focus();
-      return;
-    }
-    if (sendingRef.current) return;
+  const submitFeedback = useCallback(
+    async (forceNearMatch = false) => {
+      const venue = isVenue(category);
+      const missing = category === 'missing_show';
+      const catInvalid = !category;
+      // Suggest a venue needs only the name; Anything else is optional.
+      const nameInvalid = venue && !venueName.trim();
+      // A missing show's note is optional; its four fields carry the report.
+      const msgInvalid = !venue && !missing && !message.trim();
+      const problems = missing
+        ? validateMissingShow(show, mountainToday())
+        : {};
+      const firstShowProblem = FIRST_INVALID_ORDER.find((key) => problems[key]);
+      if (catInvalid || nameInvalid || msgInvalid || firstShowProblem) {
+        setCatError(catInvalid);
+        setNameError(nameInvalid);
+        setMsgError(msgInvalid);
+        setShowErrors(problems);
+        if (catInvalid) firstChipRef.current?.focus();
+        else if (nameInvalid) venueNameRef.current?.focus();
+        else if (firstShowProblem) showRefs[firstShowProblem].current?.focus();
+        else textareaRef.current?.focus();
+        return;
+      }
+      const showPayload = missing ? buildMissingShowPayload(show) : null;
+      if (missing && !showPayload) return;
+      if (sendingRef.current) return;
 
-    sendingRef.current = true;
-    setState('loading');
-    setDraftSaveFailed(false);
+      sendingRef.current = true;
+      setState('loading');
+      setDraftSaveFailed(false);
 
-    // The sheet was closed while sending: start it fresh for the next open.
-    const landedClosed = () => {
-      sendingRef.current = false;
-      if (openRef.current) return false;
-      reset();
-      return true;
-    };
+      // The sheet was closed while sending: start it fresh for the next open.
+      const landedClosed = () => {
+        sendingRef.current = false;
+        if (openRef.current) return false;
+        reset();
+        return true;
+      };
 
-    // A4: the draft is written the moment a send fails, so the banner is
-    // true as soon as it shows. If the fan already closed the sheet, the
-    // draft is restored on the next open.
-    const failSend = () => {
-      const saved = saveDraft(currentDraft(), draftOwner);
-      if (landedClosed()) return;
-      setDraftSaveFailed(!saved);
-      setState('error');
-    };
+      // A4: the draft is written the moment a send fails, so the banner is
+      // true as soon as it shows. If the fan already closed the sheet, the
+      // draft is restored on the next open.
+      const failSend = () => {
+        const saved = saveDraft(currentDraft(), draftOwner);
+        if (landedClosed()) return;
+        setDraftSaveFailed(!saved);
+        setState('error');
+      };
 
-    // The same coarse summary a problem report sends, so admin's Device
-    // column reads one way and never stores a fingerprintable agent.
-    const device =
-      typeof navigator !== 'undefined'
-        ? deviceSummary(navigator.userAgent)
-        : 'unknown';
+      // The same coarse summary a problem report sends, so admin's Device
+      // column reads one way and never stores a fingerprintable agent.
+      const device =
+        typeof navigator !== 'undefined'
+          ? deviceSummary(navigator.userAgent)
+          : 'unknown';
 
-    try {
-      const token = await getToken();
-      if (!token) throw new Error('no session token');
-      const res = await fetch(`${API_URL}/v1/feedback`, {
-        method: 'POST',
-        // A hung request would hold "Sending…" forever; give up and save.
-        signal: AbortSignal.timeout(SEND_TIMEOUT_MS),
-        headers: {
-          'Content-Type': 'application/json',
-          Authorization: `Bearer ${token}`,
-        },
-        body: JSON.stringify({
-          category,
-          message: venue
-            ? capMessage(venueMessage(venueName, website, message))
-            : message.trim(),
-          pageUrl: pathname,
-          metadata: {
-            theme,
-            build: APP_VERSION,
-            device,
-            // Hidden under Suggest a venue, so never sent with one (757 A5).
-            screenshot: venue ? undefined : screenshot?.dataUrl,
+      try {
+        const token = await getToken();
+        if (!token) throw new Error('no session token');
+        const res = await fetch(`${API_URL}/v1/feedback`, {
+          method: 'POST',
+          // A hung request would hold "Sending…" forever; give up and save.
+          signal: AbortSignal.timeout(SEND_TIMEOUT_MS),
+          headers: {
+            'Content-Type': 'application/json',
+            Authorization: `Bearer ${token}`,
           },
-        }),
-      });
-      if (!res.ok) throw new Error(`${res.status}`);
-      // Successful submission invalidates any saved draft. A send the fan
-      // closed on gets no toast (A2).
-      clearDraft(draftOwner);
-      if (landedClosed()) return;
-      setDraftRestored(false);
-      setState('success');
-    } catch (err) {
-      console.error('Feedback submission failed', err);
-      failSend();
-    }
-  }, [
-    category,
-    currentDraft,
-    draftOwner,
-    getToken,
-    message,
-    pathname,
-    reset,
-    screenshot,
-    theme,
-    venueName,
-    website,
-  ]);
+          body: JSON.stringify({
+            category,
+            message: venue
+              ? capMessage(venueMessage(venueName, website, message))
+              : message.trim(),
+            pageUrl: pathname,
+            ...(showPayload
+              ? {
+                  show: showPayload,
+                  ...(forceNearMatch ? { forceNearMatch: true } : {}),
+                }
+              : {}),
+            metadata: {
+              theme,
+              build: APP_VERSION,
+              device,
+              // Hidden under Suggest a venue, so never sent with one (757 A5).
+              screenshot: venue || missing ? undefined : screenshot?.dataUrl,
+            },
+          }),
+        });
+        if (res.status === 422 && missing) {
+          // The server's word on the date or the venue (a stale draft): show it
+          // under the field rather than as a failed send.
+          const fieldErrors = await readShowFieldErrors(res);
+          if (fieldErrors) {
+            sendingRef.current = false;
+            if (!openRef.current) {
+              reset();
+              return;
+            }
+            setShowErrors(fieldErrors);
+            setState('form');
+            const first = FIRST_INVALID_ORDER.find((key) => fieldErrors[key]);
+            if (first) showRefs[first].current?.focus();
+            return;
+          }
+        }
+        if (!res.ok) throw new Error(`${res.status}`);
+        // A listed show matches: nothing is stored; the fan confirms.
+        if (missing && res.status === 200) {
+          const matched = await readDuplicate(res);
+          if (matched) {
+            if (landedClosed()) return;
+            setDuplicateId(matched);
+            setState('duplicate');
+            return;
+          }
+        }
+        // Successful submission invalidates any saved draft. A send the fan
+        // closed on gets no toast (A2).
+        clearDraft(draftOwner);
+        if (landedClosed()) return;
+        setDraftRestored(false);
+        setState('success');
+      } catch (err) {
+        console.error('Feedback submission failed', err);
+        failSend();
+      }
+    },
+    [
+      category,
+      currentDraft,
+      draftOwner,
+      getToken,
+      message,
+      pathname,
+      reset,
+      screenshot,
+      show,
+      showRefs,
+      theme,
+      venueName,
+      website,
+    ],
+  );
 
   const pickCategory = useCallback((cat: FeedbackCategory) => {
     setCategory(cat);
@@ -434,6 +589,24 @@ const FeedbackSheet = ({ open, onClose }: FeedbackModalProps) => {
   };
 
   const success = state === 'success';
+  const duplicate = state === 'duplicate' && duplicateId !== null;
+  const { data: venuePicks } = useVenuePicks(
+    category === 'missing_show' && show.venueId !== null,
+  );
+  const pickedVenue =
+    venuePicks?.find((row) => row.id === show.venueId)?.name ?? '';
+  const editShow = useCallback((next: Partial<MissingShowValues>) => {
+    setShow((prev) => ({ ...prev, ...next }));
+    // An error belongs to the send that raised it: editing a field clears it.
+    setShowErrors((prev) => {
+      const cleared = { ...prev };
+      if (next.venueId !== undefined) delete cleared.venue;
+      if (next.artist !== undefined) delete cleared.artist;
+      if (next.date !== undefined) delete cleared.date;
+      if (next.link !== undefined) delete cleared.link;
+      return cleared;
+    });
+  }, []);
 
   // fan-send-feedback and the feedback-modal-states boards draw no header
   // rail and no pinned footer: the title, the chips, the field and Send sit
@@ -459,7 +632,34 @@ const FeedbackSheet = ({ open, onClose }: FeedbackModalProps) => {
           <CloseButton onClick={closeSheet} />
         )}
         {success ? (
-          <SuccessState onDone={closeSheet} />
+          <SuccessState
+            onDone={closeSheet}
+            note={
+              category === 'missing_show' && pickedVenue
+                ? MODAL.missingShow.sent.venueLine(pickedVenue)
+                : undefined
+            }
+          />
+        ) : duplicate ? (
+          <MissingShowDuplicate
+            eventId={duplicateId}
+            venueName={pickedVenue}
+            onOpen={closeSheet}
+            onDifferent={() => void submitFeedback(true)}
+          />
+        ) : pickingVenue ? (
+          <VenuePickerStep
+            isMobile={isMobile}
+            onBack={() => setPickingVenue(false)}
+            onPick={(venueId) => {
+              editShow({ venueId });
+              setPickingVenue(false);
+            }}
+            onSuggest={() => {
+              setPickingVenue(false);
+              pickCategory('venue_suggestion');
+            }}
+          />
         ) : (
           <FormFields
             isMobile={isMobile}
@@ -487,7 +687,12 @@ const FeedbackSheet = ({ open, onClose }: FeedbackModalProps) => {
             firstChipRef={firstChipRef}
             textareaRef={textareaRef}
             venueNameRef={venueNameRef}
-            onSubmit={submitFeedback}
+            onSubmit={() => void submitFeedback()}
+            show={show}
+            showErrors={showErrors}
+            showRefs={showRefs}
+            onShowChange={editShow}
+            onPickVenue={() => setPickingVenue(true)}
           />
         )}
       </div>
@@ -537,6 +742,11 @@ interface FormProps {
   textareaRef: React.RefObject<HTMLTextAreaElement | null>;
   venueNameRef: React.RefObject<HTMLInputElement | null>;
   onSubmit: () => void;
+  show: MissingShowValues;
+  showErrors: MissingShowErrors;
+  showRefs: MissingShowRefs;
+  onShowChange: (next: Partial<MissingShowValues>) => void;
+  onPickVenue: () => void;
 }
 
 function FormFields({
@@ -566,6 +776,11 @@ function FormFields({
   textareaRef,
   venueNameRef,
   onSubmit,
+  show,
+  showErrors,
+  showRefs,
+  onShowChange,
+  onPickVenue,
 }: FormProps) {
   const disabled = state === 'loading';
   const failed = state === 'error';
@@ -574,7 +789,9 @@ function FormFields({
   const msgErrorId = `${ids}-msg-error`;
   const labelId = `${ids}-label`;
   const venue = category === 'venue_suggestion';
-  const field = MODAL.form.field[venue ? 'none' : (category ?? 'none')];
+  const missing = category === 'missing_show';
+  const field =
+    MODAL.form.field[venue || missing ? 'none' : (category ?? 'none')];
 
   return (
     <div style={{ display: 'flex', flexDirection: 'column', gap }}>
@@ -589,8 +806,20 @@ function FormFields({
           color: 'var(--fg)',
         }}
       >
-        {MODAL.form.heading}
+        {missing ? MODAL.missingShow.heading : MODAL.form.heading}
       </h2>
+      {missing && (
+        <p
+          style={{
+            margin: '-4px 0 0',
+            fontFamily: 'var(--font-ui)',
+            fontSize: 13.5,
+            color: 'var(--fg-muted)',
+          }}
+        >
+          {MODAL.missingShow.lede}
+        </p>
+      )}
 
       {draftRestored && (
         <DraftRestoredBanner onDiscard={onDiscardDraft} disabled={disabled} />
@@ -653,7 +882,17 @@ function FormFields({
         )}
       </div>
 
-      {venue ? (
+      {missing ? (
+        <MissingShowFields
+          isMobile={isMobile}
+          disabled={disabled}
+          fields={show}
+          errors={showErrors}
+          onChange={onShowChange}
+          onPickVenue={onPickVenue}
+          refs={showRefs}
+        />
+      ) : venue ? (
         <VenueFields
           isMobile={isMobile}
           disabled={disabled}
@@ -755,36 +994,6 @@ function FormFields({
 }
 
 // ── Suggest a venue fields ────────────────────────────────────────────────
-
-const fieldLabelStyle: React.CSSProperties = {
-  display: 'block',
-  fontFamily: 'var(--font-ui)',
-  fontSize: 12.5,
-  fontWeight: 600,
-  color: 'var(--fg-muted)',
-  marginBottom: 6,
-};
-
-// `02/fan-suggest-a-venue-m`: 44px fields on --bg, a 12px radius, 14px text
-// (16 on the phone, as the box, so iOS does not zoom).
-const fieldStyle = (
-  isMobile: boolean,
-  disabled: boolean,
-  invalid = false,
-): React.CSSProperties => ({
-  display: 'block',
-  width: '100%',
-  boxSizing: 'border-box',
-  background: 'var(--bg)',
-  color: 'var(--fg)',
-  border: `1px solid ${invalid ? 'var(--danger)' : 'var(--border-strong)'}`,
-  borderRadius: 12,
-  fontFamily: 'var(--font-ui)',
-  fontSize: isMobile ? 16 : 14,
-  outline: 'none',
-  opacity: disabled ? DIMMED : 1,
-  transition: 'border-color var(--motion-fast) var(--motion-ease)',
-});
 
 interface VenueFieldsProps {
   isMobile: boolean;
@@ -1147,7 +1356,13 @@ function ScreenshotRow({
 
 // fan-feedback-sent-m and fb-sent-d: a check tile, the heading, the note,
 // and Done.
-function SuccessState({ onDone }: { onDone: () => void }) {
+function SuccessState({
+  onDone,
+  note,
+}: {
+  onDone: () => void;
+  note?: string | undefined;
+}) {
   return (
     <div style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
       <div
@@ -1199,7 +1414,7 @@ function SuccessState({ onDone }: { onDone: () => void }) {
             color: 'var(--fg-muted)',
           }}
         >
-          {MODAL.success.body}
+          {note ?? MODAL.success.body}
         </p>
       </div>
       <SubmitButton onClick={onDone}>
@@ -1454,35 +1669,6 @@ function DraftRestoredBanner({
 }
 
 // One error line for every field: the alert icon, --danger, 6px under it.
-function FieldError({
-  id,
-  children,
-}: {
-  id: string;
-  children: React.ReactNode;
-}) {
-  return (
-    <div
-      id={id}
-      style={{
-        display: 'flex',
-        gap: 6,
-        alignItems: 'flex-start',
-        marginTop: 6,
-        fontFamily: 'var(--font-ui)',
-        fontSize: 12.5,
-        lineHeight: 1.4,
-        color: 'var(--danger)',
-      }}
-    >
-      <span aria-hidden="true" style={{ flex: 'none', marginTop: 1 }}>
-        <CircleAlert size={14} strokeWidth={2} />
-      </span>
-      {children}
-    </div>
-  );
-}
-
 function SubmitButton({
   children,
   onClick,

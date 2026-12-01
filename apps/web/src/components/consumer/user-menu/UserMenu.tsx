@@ -49,6 +49,11 @@ import {
 import { ShareAppSheet } from '@/components/consumer/share-app/lazy';
 import { FeedbackModal } from '@/components/consumer/feedback/FeedbackModal';
 import {
+  MISSING_SHOW_EVENT,
+  takeMissingShowRequest,
+  type MissingShowPrefill,
+} from '@/lib/missing-show-sheet';
+import {
   hasSeenFeedbackMenu,
   markFeedbackMenuSeen,
 } from '@/lib/feedback-menu-seen';
@@ -205,7 +210,26 @@ export function AccountMenuProvider({
   const closeShare = useCallback(() => setShareOpen(false), []);
   // Same reason as the share sheet: the feedback modal outlives the menu.
   const [feedbackOpen, setFeedbackOpen] = useState(false);
-  const closeFeedback = useCallback(() => setFeedbackOpen(false), []);
+  const closeFeedback = useCallback(() => {
+    setFeedbackOpen(false);
+    setMissingShowPrefill(null);
+  }, []);
+  // Missing a show? opens this same sheet from the sign-in return and the
+  // entry points (`lib/missing-show-sheet`). A request made before this mounted
+  // is waiting and is taken here.
+  const [missingShowPrefill, setMissingShowPrefill] =
+    useState<MissingShowPrefill | null>(null);
+  useEffect(() => {
+    const open = () => {
+      const request = takeMissingShowRequest();
+      if (!request) return;
+      setMissingShowPrefill(request);
+      setFeedbackOpen(true);
+    };
+    open();
+    window.addEventListener(MISSING_SHOW_EVENT, open);
+    return () => window.removeEventListener(MISSING_SHOW_EVENT, open);
+  }, []);
   // Starts true so the server render and first paint carry no pill; the
   // effect below reads the device's flag once mounted.
   const [feedbackMenuSeen, setFeedbackMenuSeen] = useState(true);
@@ -548,7 +572,11 @@ export function AccountMenuProvider({
         />
         {/* Feedback posts to an authed endpoint, so only a member gets it. */}
         {isSignedIn === true && (
-          <FeedbackModal open={feedbackOpen} onClose={closeFeedback} />
+          <FeedbackModal
+            open={feedbackOpen}
+            onClose={closeFeedback}
+            prefill={missingShowPrefill}
+          />
         )}
       </AccountMenuBodyContext.Provider>
     </AccountMenuContext.Provider>

@@ -8,10 +8,14 @@
  * guard rather than a schema.
  */
 
-/** Watching a show, or following an artist: both are free and need an account. */
+/**
+ * Watching a show, following an artist, or telling us about a missing show at
+ * a venue: all are free and need an account.
+ */
 export type Intent =
   | { action: 'watch'; eventId: string }
-  | { action: 'follow'; artistSlug: string };
+  | { action: 'follow'; artistSlug: string }
+  | { action: 'missing-show'; venueId: string };
 
 export type IntentAction = Intent['action'];
 
@@ -23,10 +27,16 @@ const ARTIST_SLUG_PATTERN = /^[a-z0-9][a-z0-9-]{0,127}$/;
 export const isArtistSlug = (value: string): boolean =>
   ARTIST_SLUG_PATTERN.test(value);
 
-export const encodeIntent = (intent: Intent): string =>
-  intent.action === 'watch'
-    ? `watch:${intent.eventId}`
-    : `follow:${intent.artistSlug}`;
+export const encodeIntent = (intent: Intent): string => {
+  switch (intent.action) {
+    case 'watch':
+      return `watch:${intent.eventId}`;
+    case 'follow':
+      return `follow:${intent.artistSlug}`;
+    case 'missing-show':
+      return `missing-show:${intent.venueId}`;
+  }
+};
 
 export const decodeIntent = (raw: string | null | undefined): Intent | null => {
   if (!raw) return null;
@@ -40,6 +50,9 @@ export const decodeIntent = (raw: string | null | undefined): Intent | null => {
   }
   if (action === 'follow' && isArtistSlug(subject)) {
     return { action, artistSlug: subject };
+  }
+  if (action === 'missing-show' && UUID_PATTERN.test(subject)) {
+    return { action, venueId: subject };
   }
   return null;
 };

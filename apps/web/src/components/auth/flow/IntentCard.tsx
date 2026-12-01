@@ -30,6 +30,12 @@ export function intentText(subject: IntentSubject): IntentText | null {
         title: COPY.follow(subject.name),
         sub: COPY.followSub,
       };
+    case 'missing-show':
+      return {
+        eyebrow: subject.venue,
+        title: COPY.missingShow,
+        sub: COPY.missingShowSub(subject.venue),
+      };
     case 'page':
       return {
         eyebrow: subject.page,

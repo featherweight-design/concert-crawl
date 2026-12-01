@@ -1,0 +1,243 @@
+{
+  "feature": "Missing a show? PR 3: the fan form in Send feedback (venue picker, fields, errors, states) and the sign-in intent card",
+  "note": "Boards: design/design_handoff_missing_show/screens/02-form and 03-states. Signed in as the audit user. form-duplicate needs a scratch venue with a listed upcoming show: CC_DUP_VENUE_ID, CC_DUP_ARTIST (exact), CC_DUP_DATE (YYYY-MM-DD). The sending, failed and sent states are timing- and mock-dependent and are walked by hand. Picker rows and the three text fields carry data-testids (venue-pick-row, missing-show-artist, missing-show-date, missing-show-link).",
+  "themes": [
+    {
+      "label": "electric",
+      "dataTheme": "electric",
+      "storage": {
+        "cc-theme": "electric"
+      },
+      "colorScheme": "dark"
+    },
+    {
+      "label": "light",
+      "dataTheme": "light",
+      "storage": {
+        "cc-theme": "light"
+      },
+      "colorScheme": "light"
+    }
+  ],
+  "widths": [
+    {
+      "label": "short",
+      "width": 320,
+      "height": 568,
+      "touch": true
+    },
+    {
+      "label": "phone",
+      "width": 390,
+      "height": 844,
+      "touch": true
+    },
+    {
+      "label": "desktop",
+      "width": 1300,
+      "height": 900
+    }
+  ],
+  "rows": [
+    {
+      "id": "form-empty",
+      "label": "Send feedback: A missing show, empty form",
+      "steps": [
+        {
+          "goto": "/events",
+          "wait": "button[aria-label^=\"Account menu\"]:not([aria-label*=\"sign up\"]):visible"
+        },
+        {
+          "wait": "[data-testid=\"event-row\"]"
+        },
+        {
+          "click": "button[aria-label^=\"Account menu\"]:visible",
+          "settle": 300
+        },
+        {
+          "clickRole": "button",
+          "name": "Send feedback",
+          "settle": 500,
+          "waitDialog": "^Feedback$"
+        },
+        {
+          "clickRole": "button",
+          "name": "A missing show",
+          "settle": 400
+        }
+      ]
+    },
+    {
+      "id": "form-errors",
+      "label": "Send feedback: missing show, Send with nothing filled (live errors)",
+      "steps": [
+        {
+          "goto": "/events",
+          "wait": "button[aria-label^=\"Account menu\"]:not([aria-label*=\"sign up\"]):visible"
+        },
+        {
+          "wait": "[data-testid=\"event-row\"]"
+        },
+        {
+          "click": "button[aria-label^=\"Account menu\"]:visible",
+          "settle": 300
+        },
+        {
+          "clickRole": "button",
+          "name": "Send feedback",
+          "settle": 500,
+          "waitDialog": "^Feedback$"
+        },
+        {
+          "clickRole": "button",
+          "name": "A missing show",
+          "settle": 400
+        },
+        {
+          "clickRole": "button",
+          "name": "Send",
+          "settle": 500
+        }
+      ]
+    },
+    {
+      "id": "form-picker",
+      "label": "Send feedback: missing show, venue picker step",
+      "steps": [
+        {
+          "goto": "/events",
+          "wait": "button[aria-label^=\"Account menu\"]:not([aria-label*=\"sign up\"]):visible"
+        },
+        {
+          "wait": "[data-testid=\"event-row\"]"
+        },
+        {
+          "click": "button[aria-label^=\"Account menu\"]:visible",
+          "settle": 300
+        },
+        {
+          "clickRole": "button",
+          "name": "Send feedback",
+          "settle": 500,
+          "waitDialog": "^Feedback$"
+        },
+        {
+          "clickRole": "button",
+          "name": "A missing show",
+          "settle": 400
+        },
+        {
+          "clickRole": "button",
+          "name": "Choose a venue",
+          "settle": 800
+        }
+      ]
+    },
+    {
+      "id": "form-filled",
+      "label": "Send feedback: missing show, venue picked and fields filled",
+      "steps": [
+        {
+          "goto": "/events",
+          "wait": "button[aria-label^=\"Account menu\"]:not([aria-label*=\"sign up\"]):visible"
+        },
+        {
+          "wait": "[data-testid=\"event-row\"]"
+        },
+        {
+          "click": "button[aria-label^=\"Account menu\"]:visible",
+          "settle": 300
+        },
+        {
+          "clickRole": "button",
+          "name": "Send feedback",
+          "settle": 500,
+          "waitDialog": "^Feedback$"
+        },
+        {
+          "clickRole": "button",
+          "name": "A missing show",
+          "settle": 400
+        },
+        {
+          "clickRole": "button",
+          "name": "Choose a venue",
+          "settle": 800
+        },
+        {
+          "click": "[data-testid=\"venue-pick-row\"] >> nth=0",
+          "settle": 500
+        },
+        {
+          "fill": "[data-testid=\"missing-show-artist\"]",
+          "text": "Fontaines D.C."
+        },
+        {
+          "fill": "[data-testid=\"missing-show-link\"]",
+          "text": "dice.fm/event/example",
+          "settle": 300
+        }
+      ]
+    },
+    {
+      "id": "form-duplicate",
+      "label": "Send feedback: missing show that is already listed (needs CC_DUP_VENUE_ID, CC_DUP_ARTIST, CC_DUP_DATE)",
+      "steps": [
+        {
+          "goto": "/events",
+          "wait": "button[aria-label^=\"Account menu\"]:not([aria-label*=\"sign up\"]):visible"
+        },
+        {
+          "wait": "[data-testid=\"event-row\"]"
+        },
+        {
+          "click": "button[aria-label^=\"Account menu\"]:visible",
+          "settle": 300
+        },
+        {
+          "clickRole": "button",
+          "name": "Send feedback",
+          "settle": 500,
+          "waitDialog": "^Feedback$"
+        },
+        {
+          "clickRole": "button",
+          "name": "A missing show",
+          "settle": 400
+        },
+        {
+          "clickRole": "button",
+          "name": "Choose a venue",
+          "settle": 800
+        },
+        {
+          "click": "[data-testid=\"venue-pick-row\"] >> nth=0",
+          "settle": 500
+        },
+        {
+          "fill": "[data-testid=\"missing-show-artist\"]",
+          "text": "${CC_DUP_ARTIST}"
+        },
+        {
+          "fill": "[data-testid=\"missing-show-date\"]",
+          "text": "${CC_DUP_DATE}"
+        },
+        {
+          "clickRole": "button",
+          "name": "Send",
+          "settle": 1500
+        }
+      ]
+    },
+    {
+      "id": "signin-intent-card",
+      "label": "Sign-in page: the missing-show intent card (signed-out)",
+      "steps": [
+        {
+          "goto": "/sign-in?intent=missing-show%3A${CC_DUP_VENUE_ID}",
+          "settle": 3000
+        }
+      ]
+    }
+  ]
+}

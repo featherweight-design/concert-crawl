@@ -56,6 +56,23 @@ describe('loadIntentSubject', () => {
     );
   });
 
+  it('names the venue a pending missing-show report carries', async () => {
+    mocks.get.mockResolvedValue([
+      { id: ID, name: ' The Church ' },
+      { id: 'other', name: 'Marquis' },
+    ]);
+    expect(
+      await loadIntentSubject(`/browse?intent=missing-show:${ID}`),
+    ).toEqual({ kind: 'missing-show', venue: 'The Church' });
+  });
+
+  it('reads a missing-show venue it does not list as generic', async () => {
+    mocks.get.mockResolvedValue([{ id: 'other', name: 'Marquis' }]);
+    expect(
+      await loadIntentSubject(`/browse?intent=missing-show:${ID}`),
+    ).toEqual({ kind: 'generic' });
+  });
+
   it.each([
     // The Follow is for a different artist than the page.
     ['/artists/tokimonsta?intent=follow:other-artist'],

@@ -2,6 +2,7 @@
 
 import { beforeEach, describe, it, expect } from 'vitest';
 import { MAX_FEEDBACK_MESSAGE_LENGTH } from '@concert-crawl/types';
+import { EMPTY_MISSING_SHOW } from './missing-show';
 import {
   FEEDBACK_DRAFT_KEY,
   FEEDBACK_DRAFT_TTL_MS,
@@ -12,8 +13,9 @@ import {
   saveDraft,
 } from './feedback-draft';
 
-// A draft of any kind but Suggest a venue leaves the venue fields empty.
-const NO_VENUE = { venueName: '', website: '' };
+// A draft of any kind but Suggest a venue leaves the venue fields empty, and
+// any but Missing a show? leaves the show's.
+const NO_VENUE = { venueName: '', website: '', show: EMPTY_MISSING_SHOW };
 
 beforeEach(() => {
   localStorage.clear();
@@ -70,6 +72,7 @@ describe('loadDraft', () => {
         screenshot: null,
         venueName: 'Dazzle',
         website: 'dazzledenver.com',
+        show: EMPTY_MISSING_SHOW,
       },
       null,
     );
@@ -135,17 +138,52 @@ describe('loadDraft', () => {
     expect(localStorage.getItem(FEEDBACK_DRAFT_KEY)).toBeNull();
   });
 
-  it('never restores a missing show, which the modal does not offer yet', () => {
+  it('round-trips a missing show, a past date included', () => {
+    const show = {
+      venueId: '11111111-1111-4111-8111-111111111111',
+      artist: 'Fontaines D.C.',
+      date: '2020-01-01',
+      link: 'dice.fm/event/x',
+    };
+    saveDraft(
+      {
+        category: 'missing_show',
+        message: '',
+        screenshot: null,
+        venueName: '',
+        website: '',
+        show,
+      },
+      null,
+    );
+    expect(loadDraft(null)).toMatchObject({ category: 'missing_show', show });
+  });
+
+  it('loads a draft saved before the show fields, with them empty', () => {
+    localStorage.setItem(
+      FEEDBACK_DRAFT_KEY,
+      JSON.stringify({
+        category: 'bug',
+        message: 'old draft',
+        screenshot: null,
+        savedAt: Date.now(),
+      }),
+    );
+    expect(loadDraft(null)?.show).toEqual(EMPTY_MISSING_SHOW);
+  });
+
+  it('clears a draft whose show fields are the wrong shape', () => {
     localStorage.setItem(
       FEEDBACK_DRAFT_KEY,
       JSON.stringify({
         category: 'missing_show',
         message: '',
-        ...NO_VENUE,
+        show: { venueId: 5 },
         savedAt: Date.now(),
       }),
     );
     expect(loadDraft(null)).toBeNull();
+    expect(localStorage.getItem(FEEDBACK_DRAFT_KEY)).toBeNull();
   });
 });
 

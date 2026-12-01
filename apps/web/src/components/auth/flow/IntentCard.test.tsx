@@ -25,6 +25,14 @@ describe('intentText', () => {
     });
   });
 
+  it('names the venue a missing-show report will be started for', () => {
+    expect(intentText({ kind: 'missing-show', venue: 'The Church' })).toEqual({
+      eyebrow: 'The Church',
+      title: COPY.missingShow,
+      sub: COPY.missingShowSub('The Church'),
+    });
+  });
+
   it('counts an artist’s dates, and says "date" for one', () => {
     expect(
       intentText({ kind: 'artist', name: 'TOKiMONSTA', dates: 2 }),

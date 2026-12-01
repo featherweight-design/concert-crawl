@@ -1,6 +1,7 @@
 import type {
   ArtistDetailResponse,
   EventDetailResponse,
+  VenuePublic,
 } from '@concert-crawl/types';
 import { anonymousRequest } from '@/lib/api';
 import { decodeIntent, isArtistSlug } from '@/lib/auth/intent';
@@ -20,6 +21,7 @@ export type IntentSubject =
   | { kind: 'show'; title: string; eyebrow: string }
   | { kind: 'artist'; name: string; dates: number }
   | { kind: 'page'; page: PageName }
+  | { kind: 'missing-show'; venue: string }
   | { kind: 'generic' };
 
 /** The signed-in pages the board names, by the label the card shows. */
@@ -80,6 +82,20 @@ export async function loadIntentSubject(
   if (!intent) return GENERIC;
 
   try {
+    // Telling us about a missing show is not tied to the page it started on:
+    // the card names the venue the pending report carries, and a venue we do
+    // not list is the generic card.
+    if (intent.action === 'missing-show') {
+      const venues = await anonymousRequest<VenuePublic[]>(
+        '/v1/venues',
+        lookupOptions(),
+      );
+      const venue = venues
+        .find((row) => row.id.toLowerCase() === intent.venueId.toLowerCase())
+        ?.name.trim();
+      return venue ? { kind: 'missing-show', venue } : GENERIC;
+    }
+
     // The card names the page's show, so the pending Watch must be for it.
     const event = EVENT_PATH.exec(path)?.[1];
     if (
