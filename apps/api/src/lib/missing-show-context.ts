@@ -29,7 +29,7 @@ const storedShowSchema = z.object({
   link: z.string().optional(),
 });
 
-const storedArtist = sql`${feedback.metadata} -> 'show' ->> 'artist'`;
+const storedArtist = () => sql`${feedback.metadata} -> 'show' ->> 'artist'`;
 
 /** The shows a venue lists that night, as the consumer page would show them. */
 const listedAtVenue = (venueId: string) =>
@@ -92,7 +92,7 @@ export const missingShowContext = async (
               // is what the other fan typed. Word similarity takes a bare name
               // inside a longer bill, so the match reads the same from either
               // report's panel.
-              sql`(similarity(lower(${storedArtist}), ${reported}) >= ${MISSING_SHOW_MATCH_THRESHOLD} or word_similarity(${reported}, lower(${storedArtist})) >= 0.9)`,
+              sql`(similarity(lower(${storedArtist()}), ${reported}) >= ${MISSING_SHOW_MATCH_THRESHOLD} or word_similarity(${reported}, lower(${storedArtist()})) >= 0.9)`,
               ne(feedback.id, reportId),
             ),
           )
