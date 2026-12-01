@@ -1,3 +1,10 @@
+# [1.615.0](https://github.com/featherweight-design/concert-crawl/compare/v1.614.0...v1.615.0) (2026-12-01)
+
+
+### Features
+
+* **web:** missing a show entry points ([df02231](https://github.com/featherweight-design/concert-crawl/commit/df02231b8c173a595cc0feb92999662e10754539))
+
 # [1.614.0](https://github.com/featherweight-design/concert-crawl/compare/v1.613.0...v1.614.0) (2026-12-01)
 
 
