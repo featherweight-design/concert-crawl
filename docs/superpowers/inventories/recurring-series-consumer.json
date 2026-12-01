@@ -77,7 +77,7 @@
       "steps": [
         { "goto": "/search", "settle": 2000 },
         {
-          "fill": "input[type=\"search\"], input[type=\"text\"]",
+          "fill": "input[aria-label=\"Search artists or venues\"]",
           "text": "bingo"
         },
         { "wait": "[data-testid=\"series-chip\"]", "settle": 2000 }
