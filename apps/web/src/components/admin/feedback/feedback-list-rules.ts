@@ -98,6 +98,9 @@ export const FEEDBACK_KIND: Record<FeedbackCategory, Kind> = {
   venue_suggestion: 'venueSuggestion',
   praise: 'idea',
   other: 'idea',
+  // Placeholder until the admin PR (missing-show plan PR 5) draws MISSING
+  // SHOW; no fan surface sends this kind before the form ships (PR 3).
+  missing_show: 'idea',
 };
 
 /**

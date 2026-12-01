@@ -330,6 +330,8 @@ export type NotificationType = 'admin_alert' | 'user_notification';
 // Feedback categories. `error_report` and `venue_suggestion` (migration 0117)
 // are stored and filterable by admin. The fan modal sends a venue suggestion;
 // no fan surface sends an error report (the error page files a `bug`).
+// `missing_show` (migration 0137) is a fan telling us about a show we do not
+// list; its fields ride in `metadata.show` (MissingShowPayload).
 export const FEEDBACK_CATEGORIES = [
   'bug',
   'idea',
@@ -337,6 +339,7 @@ export const FEEDBACK_CATEGORIES = [
   'other',
   'error_report',
   'venue_suggestion',
+  'missing_show',
 ] as const;
 export type FeedbackCategory = (typeof FEEDBACK_CATEGORIES)[number];
 
@@ -351,8 +354,36 @@ export const FAN_FEEDBACK_CATEGORIES = [
   'praise',
   'other',
   'venue_suggestion',
+  'missing_show',
 ] as const satisfies readonly FeedbackCategory[];
 export type FanFeedbackCategory = (typeof FAN_FEEDBACK_CATEGORIES)[number];
+
+// The longest artist name a Missing a show? report takes.
+export const MAX_MISSING_SHOW_ARTIST_LENGTH = 200;
+
+/**
+ * A Missing a show? report's fields, stored in `feedback.metadata.show`. The
+ * venue is one we check, the date is a Mountain Time calendar day no earlier
+ * than today, and the link is stored and shown to admins but never fetched.
+ */
+export interface MissingShowPayload {
+  venueId: string;
+  artist: string;
+  /** `YYYY-MM-DD`, Mountain Time. */
+  eventDate: string;
+  link?: string;
+}
+
+/**
+ * POST /v1/feedback's answer to a Missing a show? report that matches a show
+ * we already list. Nothing was stored; "No, it's a different show" resends
+ * with `forceNearMatch: true`.
+ */
+export interface MissingShowDuplicateResponse {
+  success: true;
+  duplicate: true;
+  eventId: string;
+}
 
 // Subscription tiers
 export type SubscriptionTier = 'free' | 'premium';

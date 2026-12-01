@@ -15,6 +15,16 @@ import {
   type FanFeedbackCategory,
 } from '@concert-crawl/types';
 
+/**
+ * The kinds the Send feedback modal offers. A missing show is a fan kind the
+ * API takes, but its form (missing-show plan PR 3) has not shipped, so no fan
+ * surface offers it and no stored draft restores it. PR 3 drops the Exclude.
+ */
+export type ModalFeedbackCategory = Exclude<
+  FanFeedbackCategory,
+  'missing_show'
+>;
+
 export const FEEDBACK_DRAFT_KEY = 'feedback-draft-v2';
 
 // v1 kept every draft, signed in or not, under one device-wide key, and an
@@ -35,7 +45,7 @@ export interface FeedbackDraftScreenshot {
 }
 
 export interface FeedbackDraft {
-  category: FanFeedbackCategory | null;
+  category: ModalFeedbackCategory | null;
   message: string;
   screenshot: FeedbackDraftScreenshot | null;
   // Suggest a venue's own fields (757 A5). A draft saved before they existed
@@ -68,9 +78,10 @@ function isRecord(val: unknown): val is Record<string, unknown> {
   return typeof val === 'object' && val !== null && !Array.isArray(val);
 }
 
-function isFeedbackCategory(val: unknown): val is FanFeedbackCategory {
+function isFeedbackCategory(val: unknown): val is ModalFeedbackCategory {
   return (
     typeof val === 'string' &&
+    val !== 'missing_show' &&
     FAN_FEEDBACK_CATEGORIES.some((category) => category === val)
   );
 }

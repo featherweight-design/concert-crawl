@@ -2230,6 +2230,7 @@ export const ADMIN_COPY = {
         other: 'other',
         error_report: 'error report',
         venue_suggestion: 'venue suggestion',
+        missing_show: 'missing show',
       },
       // Prefixes — concatenated with the row handle so each button gets a
       // unique accessible name. The "Expand feedback" stem stays intact for

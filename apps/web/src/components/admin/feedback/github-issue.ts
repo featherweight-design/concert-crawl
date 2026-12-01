@@ -15,6 +15,9 @@ export const ISSUE_TYPE: Record<FeedbackCategory, string> = {
   venue_suggestion: 'type: feature',
   praise: 'type: polish',
   other: 'type: polish',
+  // The admin PR (missing-show plan PR 5) hides the GitHub button on this
+  // kind; until then a missing show reads as a feature request.
+  missing_show: 'type: feature',
 };
 
 /** A metadata field as a string, or nothing: the jsonb is free-form. */

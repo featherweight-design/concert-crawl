@@ -134,6 +134,19 @@ describe('loadDraft', () => {
     expect(loadDraft(null)).toBeNull();
     expect(localStorage.getItem(FEEDBACK_DRAFT_KEY)).toBeNull();
   });
+
+  it('never restores a missing show, which the modal does not offer yet', () => {
+    localStorage.setItem(
+      FEEDBACK_DRAFT_KEY,
+      JSON.stringify({
+        category: 'missing_show',
+        message: '',
+        ...NO_VENUE,
+        savedAt: Date.now(),
+      }),
+    );
+    expect(loadDraft(null)).toBeNull();
+  });
 });
 
 describe('clearDraft', () => {
