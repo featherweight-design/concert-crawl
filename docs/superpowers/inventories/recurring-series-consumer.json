@@ -1,0 +1,87 @@
+{
+  "feature": "Recurring series PR 3: the series chip, the event page header and More nights block, search",
+  "note": "Boards: design/design_handoff_recurring_series/boards (card-browse-m/320/d, event-hero-m, event-nights-m/d, event-swing-m, event-d, follow-bill-m/d, search-m/320/d, index-rail-m). Needs the scratch DB seeded with BASS BINGO (Cervantes, Fridays, one night with guest Wooli), Swing Nights (Globe Hall, Wednesdays) and one varying-weekday series; ids come from CC_SERIES_EVENT_ID (a BASS BINGO night with a guest and More nights), CC_SERIES_SOLO_EVENT_ID (no guest), CC_SERIES_SWING_EVENT_ID (Swing Nights, plural-named heading), CC_SERIES_VARIES_EVENT_ID (varying weekday, plain Series chip). Signed in as the audit user. Walked by hand: the Follow someone rail (series absent by construction: artist search filters hidden rows), the zero-night and one-night block states (need a series with one upcoming night), and the signed-out /e page, which the staging wall redirects.",
+  "themes": [
+    {
+      "label": "electric",
+      "dataTheme": "electric",
+      "storage": { "cc-theme": "electric" },
+      "colorScheme": "dark"
+    },
+    {
+      "label": "light",
+      "dataTheme": "light",
+      "storage": { "cc-theme": "light" },
+      "colorScheme": "light"
+    }
+  ],
+  "widths": [
+    { "label": "short", "width": 320, "height": 568, "touch": true },
+    { "label": "phone", "width": 390, "height": 844, "touch": true },
+    { "label": "desktop", "width": 1300, "height": 900 }
+  ],
+  "rows": [
+    {
+      "id": "browse-series-chip",
+      "label": "Browse: series nights lead with the repeat chip",
+      "fullPage": true,
+      "steps": [
+        { "goto": "/events?search=bingo", "settle": 3000 },
+        {
+          "wait": "[data-testid=\"series-chip\"], [data-testid=\"event-row\"]",
+          "settle": 1500
+        }
+      ]
+    },
+    {
+      "id": "event-series-guest",
+      "label": "Event page: series header, guest billing, More nights",
+      "fullPage": true,
+      "steps": [
+        { "goto": "/events/${CC_SERIES_EVENT_ID}", "settle": 3000 },
+        { "wait": "[data-testid=\"series-chip\"]", "settle": 1500 },
+        { "wait": "[data-testid=\"more-nights\"]", "settle": 500 }
+      ]
+    },
+    {
+      "id": "event-series-solo",
+      "label": "Event page: series night with no guest (On this bill hidden)",
+      "fullPage": true,
+      "steps": [
+        { "goto": "/events/${CC_SERIES_SOLO_EVENT_ID}", "settle": 3000 },
+        { "wait": "[data-testid=\"series-chip\"]", "settle": 1500 }
+      ]
+    },
+    {
+      "id": "event-series-swing",
+      "label": "Event page: Swing Nights, heading without a doubled word",
+      "fullPage": true,
+      "steps": [
+        { "goto": "/events/${CC_SERIES_SWING_EVENT_ID}", "settle": 3000 },
+        { "wait": "[data-testid=\"more-nights\"]", "settle": 1500 }
+      ]
+    },
+    {
+      "id": "event-series-varies",
+      "label": "Event page: varying weekday, plain Series chip",
+      "fullPage": true,
+      "steps": [
+        { "goto": "/events/${CC_SERIES_VARIES_EVENT_ID}", "settle": 3000 },
+        { "wait": "[data-testid=\"series-chip\"]", "settle": 1500 }
+      ]
+    },
+    {
+      "id": "search-series",
+      "label": "Search page: the series night result carries the chip",
+      "fullPage": true,
+      "steps": [
+        { "goto": "/search", "settle": 2000 },
+        {
+          "fill": "input[type=\"search\"], input[type=\"text\"]",
+          "text": "bingo"
+        },
+        { "wait": "[data-testid=\"series-chip\"]", "settle": 2000 }
+      ]
+    }
+  ]
+}

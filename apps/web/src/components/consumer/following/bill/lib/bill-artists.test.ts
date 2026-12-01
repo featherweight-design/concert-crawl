@@ -135,3 +135,33 @@ describe('billArtists', () => {
     expect(rows[0]?.slug).toBe('headliner');
   });
 });
+
+describe('billArtists on a series night', () => {
+  it('drops the series name and keeps the guest', () => {
+    const rows = billArtists(
+      source({
+        artist: 'BASS BINGO',
+        artistSlug: null,
+        supportingArtists: ['Wooli'],
+        supportingArtistSlugs: ['wooli'],
+        series: { name: 'Bass Bingo', weekday: 5 },
+      }),
+      followedSlugSet([]),
+    );
+    expect(rows.map((row) => row.name)).toEqual(['Wooli']);
+  });
+
+  it('leaves no rows for a guest-less series night', () => {
+    const rows = billArtists(
+      source({
+        artist: 'BASS BINGO',
+        artistSlug: null,
+        supportingArtists: [],
+        supportingArtistSlugs: [],
+        series: { name: 'BASS BINGO', weekday: null },
+      }),
+      followedSlugSet([]),
+    );
+    expect(rows).toEqual([]);
+  });
+});

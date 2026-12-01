@@ -6,6 +6,17 @@ import { SEPARATORS } from '@/components/consumer/event-title-block/lib/supporti
  * ones admin already uses, so a price is described the same way wherever it
  * is read.
  */
+// Monday first: the API sends the ISO weekday (1 to 7).
+const SERIES_WEEKDAYS = [
+  'Mondays',
+  'Tuesdays',
+  'Wednesdays',
+  'Thursdays',
+  'Fridays',
+  'Saturdays',
+  'Sundays',
+] as const;
+
 export const EVENT_ROW_COPY = {
   // Rendered glyphs, kept here rather than inline in JSX. Each is decorative:
   // every one of them sits behind aria-hidden with an sr-only sentence beside
@@ -50,6 +61,14 @@ export const EVENT_ROW_COPY = {
     resale: 'Resale',
   },
   meta: {
+    // A recurring night's chip: the weekday it shares, else the plain word. The
+    // weekday is plural because the chip says what repeats, not which night this is.
+    series: 'Series',
+    // The event page's chip names the series first, then the weekday.
+    seriesStage: (weekdayLabel: string) =>
+      `Series ${SEPARATORS.middot} ${weekdayLabel}`,
+    seriesWeekday: (weekday: number) =>
+      SERIES_WEEKDAYS[weekday - 1] ?? 'Series',
     // The visible chip is a count only. Naming people on a list row is event
     // detail's job, so the names ride along in the sr-only label instead.
     crewGoing: (count: number) => `${count} going`,
@@ -86,6 +105,10 @@ export const EVENT_ROW_COPY = {
     // where a unit degrades instead of dropping: the second genre stops being
     // drawn under width pressure, and this is where it survives.
     droppedGenre: (genre: string) => ` and ${genre}`,
+    // Replaces the series chip's visible label. The repeat glyph is decorative,
+    // so the sentence carries the meaning, weekday included when there is one.
+    series: (weekdayLabel: string | null) =>
+      weekdayLabel === null ? 'Series' : `Series, ${weekdayLabel}`,
     priceProvenance: (label: string) => `Price source: ${label}`,
     // Replaces the sold-out price slot's placeholder dash.
     soldOutPrice: 'No price, sold out',

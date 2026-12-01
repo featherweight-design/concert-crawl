@@ -1140,6 +1140,16 @@ export interface EventWithVenue extends Event {
   // Never populated from a supporting artist: a wrong face beside the right
   // name is worse than no face.
   artistPhotoUrl?: string | null;
+  // The recurring night this event belongs to, when its headliner's artist row
+  // carries the `series` verdict. `weekday` is the ISO day (Monday 1 to Sunday
+  // 7) of the Denver calendar date, shared only when every upcoming night at
+  // the venue falls on it; null otherwise. Null or absent for an ordinary show.
+  series?: EventSeries | null;
+}
+
+export interface EventSeries {
+  name: string;
+  weekday: number | null;
 }
 
 // Per-tier price-aggregation building blocks (issue #644). Surfaced inside

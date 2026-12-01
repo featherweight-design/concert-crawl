@@ -1109,6 +1109,15 @@ export const CONSUMER_COPY = {
     moreAtVenuePrefix: 'More at',
     showSingular: 'show',
     showPlural: 'shows',
+    // More nights of a recurring series. A name already ending in "nights"
+    // ("Swing Nights") must not repeat it.
+    moreNightsHeading: (series: string) =>
+      /nights$/i.test(series.trim())
+        ? `More ${series}`
+        : `More ${series} nights`,
+    nightSingular: 'night',
+    nightPlural: 'nights',
+    seriesExplainer: 'Watch the nights you want; there is no one to Follow.',
   },
 
   // ── Venues page ─────────────────────────────────────────────────

@@ -54,8 +54,8 @@ interface SearchResultsStateProps {
   /** The typed query, lit in each row's name (B19). */
   query?: string;
   onNavigateTo: (
-    type: 'artist' | 'artistPage' | 'venue',
-    value: string | { slug: string; matchingEventId?: string },
+    type: 'artist' | 'show' | 'artistPage' | 'venue',
+    value: string | ArtistResult | { slug: string; matchingEventId?: string },
   ) => void;
   /** The palette drills into a MusicBrainz-only act rather than opening a sheet. */
   onOpenPreview?: (artist: ArtistSearchAllResult) => void;
@@ -227,7 +227,7 @@ function ArtistSection({
   baseIdx: number;
   query?: string | undefined;
   onHover?: (idx: number) => void;
-  onNavigateTo: (type: 'artist', value: string) => void;
+  onNavigateTo: (type: 'show', value: ArtistResult) => void;
 }) {
   const listbox = useListboxRows();
   if (artistResults.length === 0) return null;
@@ -244,7 +244,7 @@ function ArtistSection({
           <button
             key={artist.name}
             type="button"
-            onClick={() => onNavigateTo('artist', artist.name)}
+            onClick={() => onNavigateTo('show', artist)}
             onMouseEnter={() => onHover?.(itemIdx)}
             {...resultRowProps(listbox, itemIdx, selected)}
             style={resultRowStyle(selected, ring)}
@@ -271,7 +271,11 @@ function ArtistSection({
                 venue={artist.venueShort}
                 date={formatDayLabel(artist.nextDate)}
               />
-              <GenreChips genres={artist.genres ?? null} maxChips={1} />
+              <GenreChips
+                genres={artist.genres ?? null}
+                maxChips={1}
+                series={artist.series ?? null}
+              />
             </span>
             <ResultPrice value={artist.ticketPriceMin} />
           </button>

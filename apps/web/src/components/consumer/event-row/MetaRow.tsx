@@ -3,15 +3,17 @@
 import { useEffect, useRef, useState } from 'react';
 import { RowMetaChip } from './RowMetaChip';
 import { GenreDot } from '@/components/consumer/GenreDot';
+import { RepeatMark } from './RepeatMark';
 import { EVENT_ROW_COPY } from './definitions/copy';
 import { fitChips } from './lib/fit-chips';
 import type { ChipSpec } from './lib/row-chips';
 
 const CHIP_GAP = 5;
 
-// The dot widens the chip, so the measure copy has to carry it too or the fit
+// The dot (or the series' repeat mark) widens the chip, so the measure copy has to carry it too or the fit
 // pass sizes against a chip narrower than the one it renders.
 const chipMark = (chip: ChipSpec) => {
+  if (chip.seriesMark) return <RepeatMark />;
   if (chip.genreDot) return <GenreDot genre={chip.genreDot} />;
   return undefined;
 };

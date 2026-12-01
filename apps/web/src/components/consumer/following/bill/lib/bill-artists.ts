@@ -29,6 +29,7 @@ export type BillSource = Pick<
   | 'supportingArtists'
   | 'supportingArtistSlugs'
   | 'headliners'
+  | 'series'
 >;
 
 /**
@@ -79,11 +80,21 @@ export const billArtists = (
     })),
   ];
 
+  // A recurring night is not an act: the series' own name never joins the
+  // bill, so Follow all counts real acts and a guest-less night has no block.
+  const seriesName = event.series?.name.trim().toLowerCase() ?? null;
+
   const seen = new Set<string>();
   const rows: BillArtist[] = [];
   for (const candidate of candidates) {
     const { slug } = candidate;
     if (slug === null || seen.has(slug)) continue;
+    if (
+      seriesName !== null &&
+      candidate.role === 'headliner' &&
+      candidate.name.trim().toLowerCase() === seriesName
+    )
+      continue;
     seen.add(slug);
     rows.push({
       slug,

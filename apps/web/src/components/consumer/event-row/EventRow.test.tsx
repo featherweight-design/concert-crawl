@@ -57,6 +57,7 @@ function makeShow(partial: Partial<EventRowShow> = {}): EventRowShow {
     },
     saved: null,
     genres: [],
+    series: null,
     crewGoing: null,
     isWatching: false,
     status: 'live',

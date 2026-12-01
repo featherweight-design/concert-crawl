@@ -18,6 +18,7 @@ function makeShow(partial: Partial<EventRowShow> = {}): EventRowShow {
     price: null,
     saved: null,
     genres: [],
+    series: null,
     crewGoing: null,
     isWatching: false,
     status: 'live',
@@ -162,6 +163,39 @@ describe('rowChips', () => {
       'crew',
     );
     expect(chip?.srLabel).toBe('From your crews: ada, gil and 1 more going');
+  });
+});
+
+describe('series chip', () => {
+  it('leads, ahead of genre, with the shared weekday', () => {
+    const chips = rowChips(
+      makeShow({
+        genres: ['Rock'],
+        series: { name: 'BASS BINGO', weekday: 5 },
+      }),
+      'browse',
+    );
+    expect(chips[0]).toMatchObject({
+      key: 'series',
+      label: 'Fridays',
+      seriesMark: true,
+    });
+  });
+
+  it('reads Series when the nights share no weekday', () => {
+    const chips = rowChips(
+      makeShow({ series: { name: 'Swing Nights', weekday: null } }),
+      'browse',
+    );
+    expect(chips[0]).toMatchObject({ key: 'series', label: 'Series' });
+  });
+
+  it('is absent on a surface that omits the kind', () => {
+    const chips = rowChips(
+      makeShow({ series: { name: 'BASS BINGO', weekday: 5 } }),
+      'watching',
+    );
+    expect(chips.some((chip) => chip.key === 'series')).toBe(false);
   });
 });
 

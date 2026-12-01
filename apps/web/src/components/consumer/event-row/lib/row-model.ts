@@ -1,5 +1,6 @@
 import type {
   ArtistShow,
+  EventSeries,
   EventWithVenue,
   EventStatus,
   CrewShow,
@@ -69,6 +70,13 @@ export interface EventRowShow {
   /** Watching only. */
   saved: RowSavedPrice | null;
   genres: string[];
+  /**
+   * The recurring night this show belongs to (a human verdict on the headliner),
+   * or null. Only the event payloads carry it, so only `fromEventWithVenue`
+   * sets it; a past-night surface never reads it, because its `chipPriority`
+   * omits the `series` kind.
+   */
+  series: EventSeries | null;
   isWatching: boolean;
   /** null on every surface that has no crew context to state. */
   crewGoing: RowCrewGoing | null;
@@ -129,6 +137,7 @@ export function fromWatchingShow(show: WatchingShow): EventRowShow {
     // API alone) sends none. A missing list would throw in the chip builder
     // and take the whole Watching list down with it.
     genres: show.genres ?? [],
+    series: null,
     crewGoing: null,
     // Every row on this list is watched by definition, so the tick would be on
     // all of them and tell the reader nothing.
@@ -186,6 +195,7 @@ export function fromEventWithVenue(
     price,
     saved: null,
     genres: event.genre ?? [],
+    series: event.series ?? null,
     isWatching: options.isWatching ?? false,
     crewGoing: options.crewGoing ?? null,
     status: event.isSoldOut ? 'soldout' : 'live',
@@ -242,6 +252,7 @@ export function fromArtistShow(
         : null,
     saved: null,
     genres: show.genres,
+    series: null,
     crewGoing: null,
     // The row's action is the watch button, which states the same thing louder
     // and one gutter away. A tick beside it is the fact twice.
@@ -282,6 +293,7 @@ export function fromCrewShow(show: CrewShow): EventRowShow {
     price: null,
     saved: null,
     genres: [],
+    series: null,
     crewGoing: {
       count: show.goingCount,
       names: show.going.flatMap((member) =>

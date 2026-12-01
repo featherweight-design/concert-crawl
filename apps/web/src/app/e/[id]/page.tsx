@@ -65,6 +65,18 @@ const fetchRelated = async (id: string): Promise<RelatedEvent[]> => {
   }
 };
 
+const fetchRelatedNights = async (id: string): Promise<RelatedEvent[]> => {
+  try {
+    const result = await publicCatalogGet<EventsRelatedResponse>(
+      `/v1/events/${id}/related-nights`,
+    );
+    return result.data;
+  } catch (err) {
+    console.error('[public event] related-nights fetch failed', { id, err });
+    return [];
+  }
+};
+
 /**
  * What a pasted poster link unfurls into.
  *
@@ -135,9 +147,10 @@ const PublicEventPage = async ({
 
   // Same parallel shape as the protected page (#833), minus the reports fetch —
   // reports are auth-only and the mirror does not render them.
-  const [event, related] = await Promise.all([
+  const [event, related, nights] = await Promise.all([
     fetchEvent(id),
     fetchRelated(id),
+    fetchRelatedNights(id),
   ]);
   if (!event) notFound();
 
@@ -149,6 +162,7 @@ const PublicEventPage = async ({
     <PublicEventDetail
       event={event}
       related={related}
+      nights={nights}
       billBlock={
         bill.length > 0 ? <BillFollowBlock artists={bill} signedOut /> : null
       }
