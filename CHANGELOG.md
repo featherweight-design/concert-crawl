@@ -1,3 +1,10 @@
+## [1.607.1](https://github.com/featherweight-design/concert-crawl/compare/v1.607.0...v1.607.1) (2026-12-01)
+
+
+### Bug Fixes
+
+* **config:** list the protected Neon branches and computes in fwd.json ([27f3b11](https://github.com/featherweight-design/concert-crawl/commit/27f3b112dd1e40e965a3baca2783a4db15c2a380))
+
 # [1.607.0](https://github.com/featherweight-design/concert-crawl/compare/v1.606.0...v1.607.0) (2026-12-01)
 
 
