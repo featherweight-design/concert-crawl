@@ -234,7 +234,8 @@ feedbackRouter.post(
         userId: authInfo.userId,
         pageUrl,
         category,
-        message,
+        // A missing show's note is optional, so blank space is no note.
+        message: show ? message.trim() : message,
         metadata: show
           ? { ...stored, show, ...(nearMatchOf ? { nearMatchOf } : {}) }
           : stored,
