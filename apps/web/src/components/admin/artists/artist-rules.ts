@@ -48,14 +48,18 @@ export const belongsTo = (tab: ArtistTab, row: AdminArtistRow): boolean =>
 
 /**
  * Whether a To check row carries the read-time "Looks like a series"
- * suggestion. The API sends `series` only when its one rule holds; a
- * wrong-artist report outranks it, as it outranks the match state.
+ * suggestion. The API sends `series` only when its one rule holds, and a row
+ * that already has a Spotify id is never one; a wrong-artist report outranks
+ * it, as it outranks the match state.
  */
 export const isSuggestedSeries = (
   row: AdminArtistRow,
   kind: ToCheckKind,
 ): boolean =>
-  row.series !== null && row.matchStatus !== 'series' && kind !== 'reported';
+  row.series !== null &&
+  row.matchStatus !== 'series' &&
+  row.spotifyArtistId === null &&
+  kind !== 'reported';
 
 /** "Fridays", or null when the nights fall on more than one weekday. */
 export const weekdayName = (weekday: number | null): string | null =>

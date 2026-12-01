@@ -118,6 +118,18 @@ describe('isSuggestedSeries', () => {
     ).toBe(false);
     expect(isSuggestedSeries(row({ series: null }), 'no_match')).toBe(false);
   });
+  it('never suggests a row that already has a Spotify id', () => {
+    expect(
+      isSuggestedSeries(
+        row({
+          matchStatus: 'unmatched',
+          spotifyArtistId: 'sp1',
+          series: stats,
+        }),
+        'check',
+      ),
+    ).toBe(false);
+  });
   it('words the line from the stats', () => {
     expect(seriesLine(stats)).toContain('Hi-Dive');
     expect(seriesLine(stats)).toContain('Sundays');
