@@ -110,7 +110,7 @@ export const MatchedRow = ({
       <li style={PHONE_ROW}>
         <span style={{ fontSize: 15, fontWeight: 700 }}>{row.name}</span>
         <span style={{ fontSize: 12.5, color: 'var(--fg-muted)' }}>{meta}</span>
-        <span style={{ display: 'flex', gap: 8 }}>
+        <span style={{ display: 'flex', flexWrap: 'wrap', gap: 8 }}>
           <AdminButton
             type="button"
             disabled={busy}

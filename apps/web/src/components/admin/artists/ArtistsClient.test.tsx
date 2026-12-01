@@ -539,6 +539,84 @@ describe('ArtistsClient', () => {
 
 // The tablist moved onto AdminTabs (3b part 1) with the same ids, names and
 // keys it had when it was hand-rolled here.
+const SERIES_STATS = {
+  venueName: 'Hi-Dive',
+  weekday: 7,
+  nights: 4,
+  nextDate: '2026-12-06',
+};
+
+const patches = () =>
+  vi.mocked(fetch).mock.calls.filter(([, init]) => init?.method === 'PATCH');
+
+describe('ArtistsClient series', () => {
+  it('writes Series from a suggestion with one tap and no confirm', async () => {
+    listFor = () => ({
+      data: [
+        row({
+          id: 's1',
+          name: 'Sunday Jazz Jam',
+          spotifyArtistId: null,
+          matchStatus: 'unmatched',
+          autoMatchedAt: null,
+          candidates: null,
+          series: SERIES_STATS,
+        }),
+      ],
+      total: 1,
+    });
+    render(<ArtistsClient />);
+    expect(await screen.findByText('Looks like a series')).toBeTruthy();
+    fireEvent.click(
+      await screen.findByRole('button', { name: 'Series: Sunday Jazz Jam' }),
+    );
+    await waitFor(() => {
+      expect(patches()[0]?.[1]?.body).toBe(
+        JSON.stringify({
+          spotifyArtistId: null,
+          matchStatus: 'series',
+          expectedStatus: 'unmatched',
+        }),
+      );
+    });
+  });
+
+  it('lists a series row with its line and sends It’s an artist to To check', async () => {
+    listFor = () => ({
+      data: [
+        row({
+          id: 's2',
+          name: 'BASS BINGO',
+          spotifyArtistId: null,
+          matchStatus: 'series',
+          autoMatchedAt: null,
+          candidates: null,
+          series: SERIES_STATS,
+        }),
+      ],
+      total: 1,
+    });
+    render(<ArtistsClient />);
+    fireEvent.click(await screen.findByRole('tab', { name: /Series/ }));
+    expect(
+      await screen.findByText(/Hi-Dive · Sundays · 4 nights/),
+    ).toBeTruthy();
+    expect(await screen.findByTestId('series-footnote')).toBeTruthy();
+    fireEvent.click(
+      await screen.findByRole('button', { name: 'It’s an artist: BASS BINGO' }),
+    );
+    await waitFor(() => {
+      expect(patches()[0]?.[1]?.body).toBe(
+        JSON.stringify({
+          spotifyArtistId: null,
+          matchStatus: 'unmatched',
+          expectedStatus: 'series',
+        }),
+      );
+    });
+  });
+});
+
 describe('ArtistsClient tabs on AdminTabs', () => {
   it('keeps the tab ids, the one panel and the roving tabindex', async () => {
     render(<ArtistsClient />);
