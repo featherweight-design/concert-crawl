@@ -77,4 +77,15 @@ describe('MoreNightsBlock', () => {
     ).toBeInTheDocument();
     expect(screen.getByText(`1 ${copy.nightSingular}`)).toBeInTheDocument();
   });
+
+  it('states no count when the list is full, since more may exist', () => {
+    render(
+      <MoreNightsBlock
+        series={{ name: 'Swing Nights', weekday: 3 }}
+        nights={[night('a'), night('b'), night('c')]}
+        signedIn={false}
+      />,
+    );
+    expect(screen.queryByText(`3 ${copy.nightPlural}`)).toBeNull();
+  });
 });

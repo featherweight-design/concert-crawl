@@ -18,6 +18,10 @@ interface MoreNightsBlockProps {
  * The other upcoming nights of this show's recurring series at its venue.
  * SSR props only: no loading or error state, and it draws nothing at zero.
  */
+// The endpoint answers at most this many nights, so a full list says nothing
+// about how many more there are: the count is stated only below it.
+const NIGHTS_CAP = 3;
+
 export const MoreNightsBlock = ({
   series,
   nights,
@@ -29,7 +33,11 @@ export const MoreNightsBlock = ({
       <SectionHeader
         large
         title={copy.moreNightsHeading(series.name)}
-        count={`${nights.length} ${nights.length === 1 ? copy.nightSingular : copy.nightPlural}`}
+        {...(nights.length >= NIGHTS_CAP
+          ? {}
+          : {
+              count: `${nights.length} ${nights.length === 1 ? copy.nightSingular : copy.nightPlural}`,
+            })}
       />
       {nights.map((rel, idx) => (
         <Fragment key={rel.id}>

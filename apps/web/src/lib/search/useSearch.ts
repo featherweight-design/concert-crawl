@@ -100,9 +100,12 @@ function addToRecent(query: string, current: string[]): string[] {
 function deriveArtistResults(rows: EventRow[]): ArtistResult[] {
   const map = new Map<string, ArtistResult>();
   for (const row of rows) {
-    const existing = map.get(row.artist);
+    // A series is its venue's night, not an act: a same-named act elsewhere
+    // must neither take its chip nor lose its own grouping.
+    const key = row.series ? `${row.artist}\u0000${row.venue.id}` : row.artist;
+    const existing = map.get(key);
     if (!existing || row.date < existing.nextDate) {
-      map.set(row.artist, {
+      map.set(key, {
         name: row.artist,
         eventId: row.id,
         series: row.series ?? null,

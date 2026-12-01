@@ -314,7 +314,10 @@ describe('SearchPalette', () => {
   it('opens the highlighted first result with Enter alone on a wide screen', () => {
     render(<SearchPalette open={true} onClose={onClose} />);
     fireEvent.keyDown(window, { key: 'Enter' }); // idx 0 = Radiohead
-    expect(mockNavigateTo).toHaveBeenCalledWith('artist', 'Radiohead');
+    expect(mockNavigateTo).toHaveBeenCalledWith(
+      'show',
+      expect.objectContaining({ name: 'Radiohead' }),
+    );
     expect(onClose).toHaveBeenCalledTimes(1);
   });
 
@@ -323,7 +326,10 @@ describe('SearchPalette', () => {
     render(<SearchPalette open={true} onClose={onClose} />);
     fireEvent.keyDown(window, { key: 'ArrowDown' }); // select idx 0 = Radiohead
     fireEvent.keyDown(window, { key: 'Enter' });
-    expect(mockNavigateTo).toHaveBeenCalledWith('artist', 'Radiohead');
+    expect(mockNavigateTo).toHaveBeenCalledWith(
+      'show',
+      expect.objectContaining({ name: 'Radiohead' }),
+    );
     expect(onClose).toHaveBeenCalledTimes(1);
   });
 
@@ -400,7 +406,10 @@ describe('SearchPalette — artist list', () => {
     fireEvent.keyDown(window, { key: 'ArrowDown' });
     fireEvent.keyDown(window, { key: 'Enter' });
 
-    expect(mockNavigateTo).toHaveBeenCalledWith('artist', 'Radiohead');
+    expect(mockNavigateTo).toHaveBeenCalledWith(
+      'show',
+      expect.objectContaining({ name: 'Radiohead' }),
+    );
   });
 
   it('reaches the venue last', () => {

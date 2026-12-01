@@ -3,7 +3,7 @@ import {
   SCHEDULED_STATUSES,
   upcomingEventConditions,
 } from '@concert-crawl/db/upcoming-events';
-import { and, count, eq, sql, type SQL } from 'drizzle-orm';
+import { and, countDistinct, eq, sql, type SQL } from 'drizzle-orm';
 import type { EventSeries } from '@concert-crawl/types';
 import { displayHeadliner, portraitCanonicalName } from './event-billing.js';
 import { todayInDenver } from './time.js';
@@ -73,7 +73,7 @@ export async function loadSeriesByEventId(
     .select({
       venueId: events.venueId,
       canonical,
-      nights: count(),
+      nights: countDistinct(events.date),
       firstDay: sql<number>`MIN(${isoDay})`,
       lastDay: sql<number>`MAX(${isoDay})`,
     })

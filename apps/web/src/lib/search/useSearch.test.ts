@@ -368,6 +368,37 @@ describe('useSearch — navigateTo', () => {
     expect(mockPush).toHaveBeenCalledWith('/events?search=Radiohead');
   });
 
+  it('opens the next night for a series result', () => {
+    const { result } = renderHook(() => useSearch());
+
+    act(() => {
+      result.current.navigateTo('show', {
+        name: 'BASS BINGO',
+        eventId: 'evt-1',
+        series: { name: 'BASS BINGO', weekday: 5 },
+        nextDate: '2027-06-05',
+        venueShort: 'Cervantes',
+      });
+    });
+
+    expect(mockPush).toHaveBeenCalledWith('/events/evt-1');
+  });
+
+  it('keeps a filtered browse for an act result', () => {
+    const { result } = renderHook(() => useSearch());
+
+    act(() => {
+      result.current.navigateTo('show', {
+        name: 'Radiohead',
+        eventId: 'evt-2',
+        nextDate: '2027-06-01',
+        venueShort: 'Red Rocks',
+      });
+    });
+
+    expect(mockPush).toHaveBeenCalledWith('/events?search=Radiohead');
+  });
+
   it('navigates to venue page for venue', () => {
     const { result } = renderHook(() => useSearch());
 
