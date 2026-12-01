@@ -4012,7 +4012,7 @@ export const ADMIN_COPY = {
         'Recurring nights at one venue. Their shows stay listed with a Series chip and a More nights list. No artist page, no Follow, not in artist search. It’s an artist sends one back to To check.',
       empty: {
         title: 'No series yet',
-        body: 'Rule a recurring night a series and it moves here.',
+        body: 'Mark a recurring night as a series and it moves here.',
       },
     },
     emptyMatched: {

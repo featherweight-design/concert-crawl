@@ -1,0 +1,361 @@
+{
+  "feature": "Admin · Recurring series tab and suggestion (recurring-series PR 4)",
+  "note": "Boards: design/design_handoff_recurring_series/boards (admin-series-d/m, admin-tocheck-d/m). CONTACT_SHEET_ROLE=admin. Every row answers the artists reads with mocked rows, so no seeded series is needed. The phone Matched row has no ⋯, so its Series button is a decision (plan decision 11) recorded in the PR's Design review. ui-probe: apps/e2e/probes/admin-series-tab.mjs.",
+  "widths": [
+    {
+      "label": "phone-320",
+      "width": 320,
+      "height": 740,
+      "touch": true
+    },
+    {
+      "label": "phone",
+      "width": 390,
+      "height": 844,
+      "touch": true
+    },
+    {
+      "label": "desktop",
+      "width": 1300,
+      "height": 900
+    }
+  ],
+  "rows": [
+    {
+      "id": "tocheck-suggestion",
+      "label": "To check: Looks like a series chip, the line '4 Sundays at Hi-Dive · no Spotify match', Series primary",
+      "steps": [
+        {
+          "route": "**/v1/admin/artists/counts**",
+          "body": {
+            "success": true,
+            "data": {
+              "to_check": 1,
+              "to_check_soon": 1,
+              "to_check_later": 0,
+              "to_check_none": 0,
+              "reported": 0,
+              "unmatched": 1,
+              "matched": 1,
+              "ambiguous": 0,
+              "no_match": 0,
+              "not_an_artist": 0,
+              "series": 3,
+              "exhausted": 0,
+              "auto_matched": 0
+            }
+          }
+        },
+        {
+          "route": "**/v1/admin/artists?**",
+          "body": {
+            "success": true,
+            "data": [
+              {
+                "photoUrl": null,
+                "autoMatchedAt": null,
+                "openReportCount": 0,
+                "wrongPhotoReportCount": 0,
+                "upcomingCount": 5,
+                "watchingCount": 0,
+                "candidates": null,
+                "id": "s1",
+                "name": "Sunday Jazz Jam",
+                "spotifyArtistId": null,
+                "matchStatus": "unmatched",
+                "series": {
+                  "venueName": "Hi-Dive",
+                  "weekday": 7,
+                  "nights": 4,
+                  "nextDate": "2026-12-06"
+                },
+                "nextShow": {
+                  "date": "2026-12-04",
+                  "venueName": "Hi-Dive"
+                }
+              }
+            ],
+            "total": 1
+          }
+        },
+        {
+          "goto": "/admin/artists",
+          "wait": "[role='tablist']",
+          "settle": 1500
+        }
+      ]
+    },
+    {
+      "id": "series-tab",
+      "label": "Series tab: BASS BINGO, Swing Nights, a varying-weekday row; It's an artist and Not an artist; footnote",
+      "steps": [
+        {
+          "route": "**/v1/admin/artists/counts**",
+          "body": {
+            "success": true,
+            "data": {
+              "to_check": 1,
+              "to_check_soon": 1,
+              "to_check_later": 0,
+              "to_check_none": 0,
+              "reported": 0,
+              "unmatched": 1,
+              "matched": 1,
+              "ambiguous": 0,
+              "no_match": 0,
+              "not_an_artist": 0,
+              "series": 3,
+              "exhausted": 0,
+              "auto_matched": 0
+            }
+          }
+        },
+        {
+          "route": "**/v1/admin/artists?**",
+          "body": {
+            "success": true,
+            "data": [
+              {
+                "photoUrl": null,
+                "autoMatchedAt": null,
+                "openReportCount": 0,
+                "wrongPhotoReportCount": 0,
+                "upcomingCount": 5,
+                "watchingCount": 0,
+                "candidates": null,
+                "id": "r1",
+                "name": "BASS BINGO",
+                "spotifyArtistId": null,
+                "matchStatus": "series",
+                "series": {
+                  "venueName": "Cervantes’ Masterpiece Ballroom",
+                  "weekday": 5,
+                  "nights": 5,
+                  "nextDate": "2026-12-04"
+                },
+                "nextShow": {
+                  "date": "2026-12-04",
+                  "venueName": "Cervantes’ Masterpiece Ballroom"
+                }
+              },
+              {
+                "photoUrl": null,
+                "autoMatchedAt": null,
+                "openReportCount": 0,
+                "wrongPhotoReportCount": 0,
+                "upcomingCount": 5,
+                "watchingCount": 0,
+                "candidates": null,
+                "id": "r2",
+                "name": "Swing Nights",
+                "spotifyArtistId": null,
+                "matchStatus": "series",
+                "series": {
+                  "venueName": "Globe Hall",
+                  "weekday": 3,
+                  "nights": 6,
+                  "nextDate": "2026-12-02"
+                },
+                "nextShow": {
+                  "date": "2026-12-04",
+                  "venueName": "Globe Hall"
+                }
+              },
+              {
+                "photoUrl": null,
+                "autoMatchedAt": null,
+                "openReportCount": 0,
+                "wrongPhotoReportCount": 0,
+                "upcomingCount": 5,
+                "watchingCount": 0,
+                "candidates": null,
+                "id": "r3",
+                "name": "Open Mic Monday",
+                "spotifyArtistId": null,
+                "matchStatus": "series",
+                "series": {
+                  "venueName": "Lost Lake",
+                  "weekday": null,
+                  "nights": 3,
+                  "nextDate": "2026-12-05"
+                },
+                "nextShow": {
+                  "date": "2026-12-04",
+                  "venueName": "Lost Lake"
+                }
+              }
+            ],
+            "total": 3
+          }
+        },
+        {
+          "goto": "/admin/artists",
+          "wait": "[role='tablist']",
+          "settle": 1500
+        },
+        {
+          "clickRole": "tab",
+          "name": "^Series"
+        },
+        {
+          "wait": "text=BASS BINGO",
+          "settle": 1000
+        }
+      ]
+    },
+    {
+      "id": "matched-phone",
+      "widths": ["phone-320", "phone"],
+      "label": "Matched row on a phone: Change match, Not an artist and Series buttons",
+      "steps": [
+        {
+          "route": "**/v1/admin/artists/counts**",
+          "body": {
+            "success": true,
+            "data": {
+              "to_check": 1,
+              "to_check_soon": 1,
+              "to_check_later": 0,
+              "to_check_none": 0,
+              "reported": 0,
+              "unmatched": 1,
+              "matched": 1,
+              "ambiguous": 0,
+              "no_match": 0,
+              "not_an_artist": 0,
+              "series": 3,
+              "exhausted": 0,
+              "auto_matched": 0
+            }
+          }
+        },
+        {
+          "route": "**/v1/admin/artists?**",
+          "body": {
+            "success": true,
+            "data": [
+              {
+                "photoUrl": null,
+                "autoMatchedAt": null,
+                "openReportCount": 0,
+                "wrongPhotoReportCount": 0,
+                "upcomingCount": 5,
+                "watchingCount": 0,
+                "candidates": [
+                  {
+                    "id": "sp1",
+                    "name": "Khruangbin",
+                    "imageUrl": null,
+                    "genres": []
+                  }
+                ],
+                "id": "m1",
+                "name": "Khruangbin",
+                "spotifyArtistId": "sp1",
+                "matchStatus": "matched",
+                "series": null,
+                "nextShow": {
+                  "date": "2026-12-04",
+                  "venueName": "Mission Ballroom"
+                }
+              }
+            ],
+            "total": 1
+          }
+        },
+        {
+          "goto": "/admin/artists",
+          "wait": "[role='tablist']",
+          "settle": 1500
+        },
+        {
+          "clickRole": "tab",
+          "name": "^Matched"
+        },
+        {
+          "wait": "text=Khruangbin",
+          "settle": 1000
+        }
+      ]
+    },
+    {
+      "id": "matched-menu",
+      "widths": ["desktop"],
+      "label": "Matched row menu: Series… beside Not an artist…",
+      "steps": [
+        {
+          "route": "**/v1/admin/artists/counts**",
+          "body": {
+            "success": true,
+            "data": {
+              "to_check": 1,
+              "to_check_soon": 1,
+              "to_check_later": 0,
+              "to_check_none": 0,
+              "reported": 0,
+              "unmatched": 1,
+              "matched": 1,
+              "ambiguous": 0,
+              "no_match": 0,
+              "not_an_artist": 0,
+              "series": 3,
+              "exhausted": 0,
+              "auto_matched": 0
+            }
+          }
+        },
+        {
+          "route": "**/v1/admin/artists?**",
+          "body": {
+            "success": true,
+            "data": [
+              {
+                "photoUrl": null,
+                "autoMatchedAt": null,
+                "openReportCount": 0,
+                "wrongPhotoReportCount": 0,
+                "upcomingCount": 5,
+                "watchingCount": 0,
+                "candidates": [
+                  {
+                    "id": "sp1",
+                    "name": "Khruangbin",
+                    "imageUrl": null,
+                    "genres": []
+                  }
+                ],
+                "id": "m1",
+                "name": "Khruangbin",
+                "spotifyArtistId": "sp1",
+                "matchStatus": "matched",
+                "series": null,
+                "nextShow": {
+                  "date": "2026-12-04",
+                  "venueName": "Mission Ballroom"
+                }
+              }
+            ],
+            "total": 1
+          }
+        },
+        {
+          "goto": "/admin/artists",
+          "wait": "[role='tablist']",
+          "settle": 1500
+        },
+        {
+          "clickRole": "tab",
+          "name": "^Matched"
+        },
+        {
+          "clickRole": "button",
+          "name": "^More for Khruangbin"
+        },
+        {
+          "wait": "[role='menu']",
+          "settle": 800
+        }
+      ]
+    }
+  ]
+}
