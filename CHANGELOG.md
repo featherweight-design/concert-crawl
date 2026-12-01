@@ -1,3 +1,10 @@
+# [1.606.0](https://github.com/featherweight-design/concert-crawl/compare/v1.605.0...v1.606.0) (2026-12-01)
+
+
+### Features
+
+* **crawler:** keep fetched page bodies for 14 days in every crawl run ([a2aa1d3](https://github.com/featherweight-design/concert-crawl/commit/a2aa1d3adf62cf4e08bc0a3a9123a860bc367540))
+
 # [1.605.0](https://github.com/featherweight-design/concert-crawl/compare/v1.604.6...v1.605.0) (2026-11-30)
 
 
