@@ -288,7 +288,9 @@ export const SeriesRow = ({
       <li style={PHONE_ROW}>
         <span style={{ fontSize: 15, fontWeight: 700 }}>{row.name}</span>
         <span style={{ fontSize: 12.5, color: 'var(--fg-muted)' }}>{line}</span>
-        <span style={{ display: 'flex', gap: 8 }}>{buttons}</span>
+        <span style={{ display: 'flex', flexWrap: 'wrap', gap: 8 }}>
+          {buttons}
+        </span>
       </li>
     );
   }

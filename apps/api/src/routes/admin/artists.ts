@@ -344,7 +344,9 @@ artistsAdminRouter.get(
       data: rows.map(({ nextShowDate, nextShowVenue, ...row }) => {
         const stats = seriesStats.get(row.canonicalName);
         const series =
-          stats && (row.matchStatus === 'series' || stats.suggested)
+          stats &&
+          (row.matchStatus === 'series' ||
+            (stats.suggested && isSuggestionCandidate(row)))
             ? stats.best
             : null;
         return {

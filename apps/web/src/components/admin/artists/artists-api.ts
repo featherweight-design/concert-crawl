@@ -204,17 +204,19 @@ const isReport = (value: unknown): value is ArtistReport =>
   isTextOrNull(value['suggestedSpotifyArtistId']) &&
   isText(value['createdAt']);
 
-const COUNT_KEYS: ReadonlyArray<keyof ArtistCounts> = [
+const COUNT_KEYS: ReadonlyArray<Exclude<keyof ArtistCounts, 'series'>> = [
   'to_check',
   'to_check_soon',
   'to_check_later',
   'to_check_none',
   'matched',
-  'series',
   'not_an_artist',
 ];
 
-const isArtistCounts = (value: unknown): value is ArtistCounts =>
+/** `series` is read apart: a web deploy may reach an API that predates it. */
+const isArtistCounts = (
+  value: unknown,
+): value is Omit<ArtistCounts, 'series'> =>
   isRecord(value) && COUNT_KEYS.every((key) => isCount(value[key]));
 
 /** A payload that isn't the route's documented shape. Never shown as text. */
@@ -406,7 +408,8 @@ export const artistsApi = (getToken: GetToken) => ({
     const body = await request(getToken, `${BASE}/counts?upcoming=false`);
     const data = body['data'];
     if (!isArtistCounts(data)) throw new ShapeError('counts');
-    return data;
+    const series = isRecord(body['data']) ? body['data']['series'] : undefined;
+    return { ...data, series: isCount(series) ? series : 0 };
   },
   /**
    * `expectedStatus` is the status the row was loaded with (#266): the write
