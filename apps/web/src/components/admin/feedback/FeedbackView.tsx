@@ -294,7 +294,19 @@ export const FeedbackView = ({
       .then(() => {
         if (!mounted.current || openIdRef.current !== item.id) return;
         if (toDone) select(null);
-        else setHeld({ ...item, status, resolvedBy: null, resolvedAt: null });
+        // Reopen forgets who closed it, a crawl included (the API drops
+        // `metadata.listedByCrawl` in the same write).
+        else
+          setHeld({
+            ...item,
+            status,
+            resolvedBy: null,
+            resolvedAt: null,
+            missingShow: item.missingShow && {
+              ...item.missingShow,
+              listedByCrawlAt: null,
+            },
+          });
       })
       .catch(() => {
         if (!mounted.current) return;
