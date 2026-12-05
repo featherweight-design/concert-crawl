@@ -21,6 +21,6 @@
   },
   "dependencies": {
     "@concert-crawl/types": "workspace:*",
-    "@sentry/node": "^11.19.0"
+    "@sentry/node": "^11.22.0"
   }
 }
