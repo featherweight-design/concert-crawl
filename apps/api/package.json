@@ -41,7 +41,7 @@
     "@concert-crawl/crawler-core": "workspace:*",
     "@types/node": "^26.6.11",
     "eslint": "^9.39.5",
-    "postgres": "^3.4.9",
+    "postgres": "^4.2.0",
     "tsx": "^4.23.15",
     "typescript": "^5.0.0",
     "vite": "^8.4.0",
