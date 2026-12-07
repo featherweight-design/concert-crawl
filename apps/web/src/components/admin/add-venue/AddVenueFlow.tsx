@@ -63,6 +63,7 @@ import {
   type BasicsColumns,
   type BasicsDraft,
   type BasicsErrors,
+  type VenueSuggestion,
 } from './add-venue-rules';
 
 const COPY = ADMIN_COPY.addVenue;
@@ -99,13 +100,26 @@ const focusFirstInvalid = (errors: BasicsErrors) => {
     document.getElementById(basicsFieldId(first))?.focus();
 };
 
-export const AddVenueFlow = ({ draft }: { draft: AddVenueDraft | null }) => {
+export const AddVenueFlow = ({
+  draft,
+  suggestion = null,
+}: {
+  draft: AddVenueDraft | null;
+  suggestion?: VenueSuggestion | null;
+}) => {
   const router = useRouter();
   const phone = useIsPhone();
   const { setPageTitle, setPhoneBack } = usePageTitle();
   const [stage, setStage] = useState<
     'start' | 'basics' | 'source' | 'icon' | 'guide' | 'review'
-  >(draft === null ? 'start' : (draft.step ?? 'basics'));
+  >(
+    // Start adding it lands on Basics, the fan's words above the fields.
+    draft === null
+      ? suggestion === null
+        ? 'start'
+        : 'basics'
+      : (draft.step ?? 'basics'),
+  );
   const [venueId, setVenueId] = useState<string | null>(draft?.id ?? null);
   const [asking, setAsking] = useState(false);
   // What Source's test card last showed; null until the step reports. Review
@@ -552,6 +566,7 @@ export const AddVenueFlow = ({ draft }: { draft: AddVenueDraft | null }) => {
             formError={formError}
             busy={busy}
             onChange={change}
+            suggestion={suggestion}
           />
         )}
       </AddVenueShell>

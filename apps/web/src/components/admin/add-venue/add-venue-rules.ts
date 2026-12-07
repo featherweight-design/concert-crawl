@@ -267,3 +267,11 @@ export const hostAndPath = (url: string): { host: string; path: string } => {
     return { host: url, path: '/' };
   }
 };
+
+/** The fan's words an admin started from (`?from=`): message only, nothing pre-filled. */
+export interface VenueSuggestion {
+  id: string;
+  handle: string | null;
+  createdAt: string;
+  message: string;
+}
