@@ -40,8 +40,9 @@ async function suggestionOf(
       message: item.message,
     };
   } catch (err: unknown) {
-    if (err instanceof ApiError && err.status < 500) return null;
-    throw err;
+    // The quote is garnish: any failure opens the plain Start screen.
+    console.error('[add-venue] suggestion lookup failed', err);
+    return null;
   }
 }
 
@@ -55,12 +56,15 @@ export default async function AddVenuePage({ searchParams }: Props) {
   const { id, step, from } = await searchParams;
   const { getToken } = await auth();
   const token = await getToken();
-  if (!token) return null;
   if (typeof id !== 'string' || id === '') {
     return (
-      <AddVenueFlow draft={null} suggestion={await suggestionOf(from, token)} />
+      <AddVenueFlow
+        draft={null}
+        suggestion={token === null ? null : await suggestionOf(from, token)}
+      />
     );
   }
+  if (!token) return null;
 
   let venue: Venue;
   try {
