@@ -23,9 +23,9 @@
     "prepare": "husky"
   },
   "devDependencies": {
-    "@anthropic-ai/sdk": "^1.14.0",
-    "@clerk/backend": "^3.33.1",
-    "@commitlint/cli": "21.2.4",
+    "@anthropic-ai/sdk": "^1.17.0",
+    "@clerk/backend": "^3.36.0",
+    "@commitlint/cli": "21.3.0",
     "@concert-crawl/crawler-core": "workspace:*",
     "@concert-crawl/db": "workspace:*",
     "@fwd-stack/commitlint-config": "github:featherweight-design/fwd-stack#path:/packages/commitlint-config",
