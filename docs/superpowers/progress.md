@@ -29,3 +29,4 @@ The full phase log up to 2026-10-31 is kept in the private archive. New rows go 
 | Data  | Recurring series PR 3: series field on events, the repeat chip, Series header and More nights block on the event page, series night search result     | ✅     |
 | UI    | Missing a show? PR 3: the fan form in Send feedback (venue picker, fields, errors, duplicate and sent states), missing-show sign-in intent card       | ✅     |
 | UI    | Missing a show? PR 4: the dashed Missing a show? link at the end of Browse, on filtered-empty Browse, search no-results and the venue page            | ✅     |
+| UI    | Start adding it: venue suggestion panel link, Add a venue opens on Basics with the fan message quoted, clamp, Show all and Back to it                 | ✅     |

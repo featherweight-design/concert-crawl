@@ -344,7 +344,9 @@ export const BasicsStep = ({
         <h1 style={{ margin: 0, fontSize: 22, fontWeight: 800 }}>
           {COPY.basics.title}
         </h1>
-        {suggestion !== null && <SuggestionQuote suggestion={suggestion} />}
+        {suggestion !== null && (
+          <SuggestionQuote key={suggestion.id} suggestion={suggestion} />
+        )}
         {fields}
       </div>
     );
@@ -373,7 +375,9 @@ export const BasicsStep = ({
           {COPY.basics.subtitle}
         </p>
       </div>
-      {suggestion !== null && <SuggestionQuote suggestion={suggestion} />}
+      {suggestion !== null && (
+        <SuggestionQuote key={suggestion.id} suggestion={suggestion} />
+      )}
       <div
         style={{
           display: 'grid',

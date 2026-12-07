@@ -9,7 +9,7 @@
  * closed is not saved.
  */
 
-import { useLayoutEffect, useRef, useState } from 'react';
+import { useId, useLayoutEffect, useRef, useState } from 'react';
 import Link from 'next/link';
 import { ADMIN_COPY } from '@/components/admin/definitions/copy';
 import { shortDay } from '@/components/admin/feedback/feedback-list-rules';
@@ -39,7 +39,9 @@ export const SuggestionQuote = ({
   // inline link to make room does not flip it back; a resize measures again.
   const [long, setLong] = useState(false);
   const [width, setWidth] = useState(0);
+  const lastWidth = useRef(0);
   const text = useRef<HTMLDivElement>(null);
+  const textId = useId();
   const href = `/admin/operations?tab=feedback&item=${encodeURIComponent(suggestion.id)}`;
 
   useLayoutEffect(() => {
@@ -47,10 +49,11 @@ export const SuggestionQuote = ({
     if (node === null || open) return;
     const sync = () => {
       const wide = node.clientWidth;
-      setWidth((prev) => {
-        if (prev !== wide) setLong(false);
-        return wide;
-      });
+      if (lastWidth.current !== wide) {
+        lastWidth.current = wide;
+        setLong(false);
+        setWidth(wide);
+      }
     };
     sync();
     const observer = new ResizeObserver(sync);
@@ -85,6 +88,7 @@ export const SuggestionQuote = ({
     >
       <div
         ref={text}
+        id={textId}
         style={
           open
             ? undefined
@@ -107,6 +111,7 @@ export const SuggestionQuote = ({
           <button
             type="button"
             aria-expanded={open}
+            aria-controls={textId}
             onClick={() => setOpen((prev) => !prev)}
             style={linkStyle}
           >

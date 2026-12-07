@@ -58,8 +58,8 @@ describe('SuggestionQuote', () => {
   });
 
   it('clamps a long message: Show all opens it, Show less closes it, Back to it stays', () => {
-    vi.spyOn(HTMLElement.prototype, 'scrollHeight', 'get').mockReturnValue(200);
-    vi.spyOn(HTMLElement.prototype, 'clientHeight', 'get').mockReturnValue(72);
+    vi.spyOn(Element.prototype, 'scrollHeight', 'get').mockReturnValue(200);
+    vi.spyOn(Element.prototype, 'clientHeight', 'get').mockReturnValue(72);
     render(<SuggestionQuote suggestion={suggestion} />);
     const showAll = screen.getByRole('button', { name: COPY.showAll });
     expect(showAll).toHaveAttribute('aria-expanded', 'false');

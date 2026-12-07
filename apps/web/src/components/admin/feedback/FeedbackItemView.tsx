@@ -391,6 +391,10 @@ export const FeedbackItemView = ({
               href={`/admin/venues/new?${new URLSearchParams({ from: item.id }).toString()}`}
               data-testid="start-adding-it"
               aria-disabled={busy}
+              tabIndex={busy ? -1 : undefined}
+              onClick={(event) => {
+                if (busy) event.preventDefault();
+              }}
               style={{
                 display: 'inline-flex',
                 alignItems: 'center',
