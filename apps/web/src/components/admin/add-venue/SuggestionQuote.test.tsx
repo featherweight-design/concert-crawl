@@ -2,6 +2,7 @@
 
 import { afterEach, beforeAll, describe, expect, it, vi } from 'vitest';
 import { cleanup, fireEvent, render, screen } from '@testing-library/react';
+import '@testing-library/jest-dom';
 import { ADMIN_COPY } from '@/components/admin/definitions/copy';
 import { SuggestionQuote } from './SuggestionQuote';
 
