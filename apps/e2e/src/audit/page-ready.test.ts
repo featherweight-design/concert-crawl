@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, it } from 'vitest';
 
-import { isPageSettled } from './page-ready';
+import { defineNameShim, isPageSettled } from './page-ready';
 
 afterEach(() => {
   document.body.innerHTML = '';
@@ -128,5 +128,30 @@ describe('isPageSettled', () => {
       '<img loading="lazy" src="https://example.test/below-fold.png" />';
 
     expect(isPageSettled()).toBe(true);
+  });
+});
+
+describe('defineNameShim', () => {
+  it('defines the keepNames helper a serialised function calls', () => {
+    const scope = globalThis as { __name?: unknown };
+    delete scope.__name;
+
+    defineNameShim();
+
+    const shim = scope.__name as (fn: () => number, name: string) => unknown;
+    const fn = () => 1;
+    expect(shim(fn, 'fn')).toBe(fn);
+    delete scope.__name;
+  });
+
+  it('keeps a helper that is already there', () => {
+    const scope = globalThis as { __name?: unknown };
+    const existing = (fn: unknown) => fn;
+    scope.__name = existing;
+
+    defineNameShim();
+
+    expect(scope.__name).toBe(existing);
+    delete scope.__name;
   });
 });
