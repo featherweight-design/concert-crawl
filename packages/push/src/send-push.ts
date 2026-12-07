@@ -1,4 +1,4 @@
-import webpush, { WebPushError } from 'web-push';
+import { WebPushError, sendNotification, setVapidDetails } from 'web-push';
 import { and, eq, isNull } from 'drizzle-orm';
 import { deliveryPolicyFor } from './delivery-policy.js';
 import {
@@ -38,7 +38,7 @@ const configure = () => {
   const vapidSubject = SCHEME_RE.test(rawSubject)
     ? rawSubject
     : `mailto:${rawSubject}`;
-  webpush.setVapidDetails(vapidSubject, publicKey, privateKey);
+  setVapidDetails(vapidSubject, publicKey, privateKey);
   configured = true;
   return true;
 };
@@ -182,7 +182,7 @@ export async function sendPushForNotification(input: SendPushInput): Promise<{
   await Promise.all(
     subscriptions.map(async (sub) => {
       try {
-        await webpush.sendNotification(
+        await sendNotification(
           {
             endpoint: sub.endpoint,
             keys: { p256dh: sub.p256dh, auth: sub.auth },
