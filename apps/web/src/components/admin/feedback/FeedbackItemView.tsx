@@ -11,6 +11,7 @@ import {
   type ReactNode,
 } from 'react';
 import { createPortal } from 'react-dom';
+import Link from 'next/link';
 import { Check, ExternalLink, Plus, Reply, RotateCw } from 'lucide-react';
 import type { AdminFeedbackItem } from '@concert-crawl/types';
 import {
@@ -383,8 +384,33 @@ export const FeedbackItemView = ({
               {COPY.addTheShow}
             </AdminButton>
           )}
+          {venue && (
+            // `03/suggestion-d`: opens Add a venue empty, with the words
+            // beside it. It does not mark the suggestion done.
+            <Link
+              href={`/admin/venues/new?${new URLSearchParams({ from: item.id }).toString()}`}
+              data-testid="start-adding-it"
+              aria-disabled={busy}
+              style={{
+                display: 'inline-flex',
+                alignItems: 'center',
+                justifyContent: 'center',
+                gap: 6,
+                flex: 1,
+                borderRadius: 9,
+                fontWeight: 600,
+                whiteSpace: 'nowrap',
+                textDecoration: 'none',
+                ...adminButtonVariantStyle('gradient'),
+                ...size,
+              }}
+            >
+              <Plus size={iconSize} strokeWidth={1.8} aria-hidden />
+              {COPY.startAdding}
+            </Link>
+          )}
           <AdminButton
-            variant={addable ? 'outline' : 'gradient'}
+            variant={addable || venue ? 'outline' : 'gradient'}
             disabled={busy}
             onClick={onMarkDone}
             style={{ ...size, flex: 1 }}
