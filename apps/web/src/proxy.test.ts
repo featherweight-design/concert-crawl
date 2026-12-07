@@ -1168,7 +1168,7 @@ describe('proxy — the Clerk proxy path reaches the middleware', () => {
     );
     expect(
       runs(
-        `${CLERK_PROXY_PATH}/npm/@clerk/clerk-js@6.48.1/dist/clerk.browser.js`,
+        `${CLERK_PROXY_PATH}/npm/@clerk/clerk-js@6.50.1/dist/clerk.browser.js`,
       ),
     ).toBe(true);
     expect(
