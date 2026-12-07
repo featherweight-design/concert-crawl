@@ -27,7 +27,10 @@ import { waitForHydrated } from '../fixtures/hydration.js';
  * desktop trees together and hides one with CSS, and a loading section in the
  * hidden tree would otherwise hold up the capture of the visible one. The
  * `.dl-sweep` overlay is judged by its skeleton instead, because the
- * reduced-motion guard hides the overlay itself.
+ * reduced-motion guard hides the overlay itself. A skeleton that sits wholly
+ * below the fold does not count, for the reason the lazy-image rule below
+ * gives: it is an image placeholder waiting on a lazy image a full-page
+ * screenshot never scrolls to, so it never clears (venue detail held eleven).
  *
  * Every button, form control and event row must also be hydrated (event rows
  * carry links but no buttons, and size themselves in an effect). React
@@ -49,6 +52,8 @@ export function isPageSettled(): boolean {
     }
     return el !== null;
   };
+  const isBelowFold = (el: Element | null): boolean =>
+    el !== null && el.getBoundingClientRect().top >= window.innerHeight;
   const markers = document.querySelectorAll(
     [
       '.admin-skeleton',
@@ -59,9 +64,10 @@ export function isPageSettled(): boolean {
       '[aria-busy="true"]',
     ].join(', '),
   );
-  const pending = Array.from(markers).some((el) =>
-    isDisplayed(el.classList.contains('dl-sweep') ? el.parentElement : el),
-  );
+  const pending = Array.from(markers).some((el) => {
+    if (!el.classList.contains('dl-sweep')) return isDisplayed(el);
+    return isDisplayed(el.parentElement) && !isBelowFold(el.parentElement);
+  });
   if (pending) return false;
   const controls = document.querySelectorAll(
     'button, input, select, textarea, [data-testid="event-row"]',

@@ -55,6 +55,25 @@ describe('isPageSettled', () => {
     expect(isPageSettled()).toBe(false);
   });
 
+  it('ignores a sweep overlay whose skeleton sits below the fold', () => {
+    document.body.innerHTML = '<div><div class="dl-sweep"></div></div>';
+    const host = document.body.firstElementChild;
+    if (host === null) throw new Error('fixture has no host');
+    host.getBoundingClientRect = () =>
+      new DOMRect(0, window.innerHeight + 3000, 320, 44);
+
+    expect(isPageSettled()).toBe(true);
+  });
+
+  it('still counts a sweep overlay whose skeleton is in the viewport', () => {
+    document.body.innerHTML = '<div><div class="dl-sweep"></div></div>';
+    const host = document.body.firstElementChild;
+    if (host === null) throw new Error('fixture has no host');
+    host.getBoundingClientRect = () => new DOMRect(0, 200, 320, 44);
+
+    expect(isPageSettled()).toBe(false);
+  });
+
   it('is false while a button is still server HTML', () => {
     document.body.innerHTML = '<button>Share this show</button>';
 
