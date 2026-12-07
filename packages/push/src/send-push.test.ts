@@ -12,10 +12,8 @@ class WebPushErrorMock extends Error {
   }
 }
 vi.mock('web-push', () => ({
-  default: {
-    sendNotification: sendNotificationMock,
-    setVapidDetails: setVapidDetailsMock,
-  },
+  sendNotification: sendNotificationMock,
+  setVapidDetails: setVapidDetailsMock,
   WebPushError: WebPushErrorMock,
 }));
 
