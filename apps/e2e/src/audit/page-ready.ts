@@ -93,6 +93,19 @@ export function isPageSettled(): boolean {
 }
 
 /**
+ * Gives the page the `__name` helper esbuild's `keepNames` wraps around named
+ * inner functions (`isDisplayed` above). Playwright serialises
+ * `isPageSettled` with `toString()`, so under tsx the call to `__name` travels
+ * into the page, where nothing defines it, and every `page.evaluate` throws
+ * `ReferenceError: __name is not defined`. Run in the page, before each
+ * evaluate: a navigation drops it.
+ */
+export function defineNameShim(): void {
+  const scope = globalThis as { __name?: <T>(fn: T, name: string) => T };
+  scope.__name ??= (fn) => fn;
+}
+
+/**
  * Waits until the current page is ready to capture: React has hydrated the
  * page, every loading placeholder has resolved, and web fonts are in.
  * Each wait inside (the body attaching, the body hydrating, the settled poll)
@@ -110,6 +123,7 @@ export async function waitForPageReady(
   await expect
     .poll(
       async () => {
+        await page.evaluate(defineNameShim);
         if (!(await page.evaluate(isPageSettled))) return false;
         // Effects run after the hydration commit and can still swap what is
         // on screen (a responsive layout, a query starting). Give them two
@@ -122,6 +136,7 @@ export async function waitForPageReady(
               );
             }),
         );
+        await page.evaluate(defineNameShim);
         return page.evaluate(isPageSettled);
       },
       {
