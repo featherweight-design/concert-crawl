@@ -1,0 +1,24 @@
+{
+  "feature": "Event-detail hero: the run-on subtitle of a legacy row wraps inside the stage column instead of running past the viewport edges",
+  "note": "No board: a defect fix that restores wrapping, no redesign. The row opens a local dev-DB event with a null supporting_artists row and a title longer than the column (c108672a, ALL THE FEELINGS TOUR with METRIC, BROKEN SOCIAL SCENE, AND STARS), the case the staging sweep of 2026-12-07 caught on a legacy row.",
+  "shares": {
+    "binding": "EventTitleBlock",
+    "module": "apps/web/src/components/consumer/event-title-block"
+  },
+  "rows": [
+    {
+      "id": "event-detail-legacy-subtitle",
+      "label": "/events/[id]: legacy row, long run-on subtitle",
+      "view": "apps/web/src/components/consumer/event-title-block/EventTitleBlock.tsx",
+      "steps": [
+        {
+          "goto": "/events/c108672a-9713-40c2-9b0b-327f53b593ba",
+          "settle": 5000
+        },
+        {
+          "wait": "[data-testid=\"stage-column\"] p"
+        }
+      ]
+    }
+  ]
+}

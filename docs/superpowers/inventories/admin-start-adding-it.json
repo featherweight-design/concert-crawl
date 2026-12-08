@@ -1,0 +1,65 @@
+{
+  "feature": "Start adding it",
+  "note": "CONTACT_SHEET_ROLE=admin. Boards: addendum-7/03-venue-suggestions (suggestion-d, suggestion-m, suggestion-start-d), addendum-9/02-start-adding-it (start-basics-m, start-basics-long-m, start-basics-long-open-m, start-basics-long-d). Two scratch-branch feedback rows (\u202647a1 short, \u202647a2 long) are the fixtures. By hand: Show all open state (a tap), Back to it landing.",
+  "widths": [
+    {
+      "label": "phone-320",
+      "width": 320,
+      "height": 740,
+      "touch": true
+    },
+    {
+      "label": "phone",
+      "width": 390,
+      "height": 844,
+      "touch": true
+    },
+    {
+      "label": "desktop",
+      "width": 1300,
+      "height": 900
+    }
+  ],
+  "rows": [
+    {
+      "id": "panel",
+      "label": "suggestion panel, Start adding it",
+      "steps": [
+        {
+          "goto": "/admin/operations?tab=feedback&item=00000000-0000-4000-8000-0000000047a1",
+          "wait": "[data-testid=\"start-adding-it\"]"
+        }
+      ]
+    },
+    {
+      "id": "basics-short",
+      "label": "Add a venue from a short suggestion",
+      "steps": [
+        {
+          "goto": "/admin/venues/new?from=00000000-0000-4000-8000-0000000047a1",
+          "wait": "[data-testid=\"suggestion-quote\"]"
+        }
+      ]
+    },
+    {
+      "id": "basics-long",
+      "label": "Add a venue from a long suggestion (clamped)",
+      "steps": [
+        {
+          "goto": "/admin/venues/new?from=00000000-0000-4000-8000-0000000047a2",
+          "wait": "[data-testid=\"suggestion-quote\"]"
+        }
+      ]
+    },
+    {
+      "id": "basics-plain",
+      "label": "Add a venue, no suggestion (Start unchanged)",
+      "steps": [
+        {
+          "goto": "/admin/venues/new",
+          "wait": "[data-testid=\"add-venue-start\"]"
+        }
+      ]
+    }
+  ]
+}

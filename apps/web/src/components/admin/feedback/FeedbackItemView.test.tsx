@@ -361,6 +361,11 @@ describe('each kind', () => {
     expect(fieldKeys()).toEqual(['from', 'sentFrom']);
     expect(screen.queryByRole('button', { name: COPY.reply })).toBeNull();
     expect(button(COPY.markDone)).toBeInTheDocument();
+    // Start adding it opens Add a venue from this suggestion; it is a link,
+    // so it never marks the item done.
+    expect(
+      screen.getByRole('link', { name: COPY.startAdding }),
+    ).toHaveAttribute('href', '/admin/venues/new?from=f1');
     // Neither suggestion board draws GitHub.
     expect(screen.queryByRole('link', { name: COPY.github })).toBeNull();
   });

@@ -29,7 +29,9 @@ import {
   type BasicsDraft,
   type BasicsErrors,
   type BasicsField,
+  type VenueSuggestion,
 } from './add-venue-rules';
+import { SuggestionQuote } from './SuggestionQuote';
 
 const COPY = ADMIN_COPY.addVenue;
 const FIELDS = ADMIN_COPY.venueDetails.fields;
@@ -187,6 +189,8 @@ interface BasicsStepProps {
   formError: string | null;
   busy: boolean;
   onChange: (patch: Partial<BasicsDraft>) => void;
+  /** Start adding it: the fan's words, quoted above the fields. */
+  suggestion?: VenueSuggestion | null;
 }
 
 export const BasicsStep = ({
@@ -196,6 +200,7 @@ export const BasicsStep = ({
   formError,
   busy,
   onChange,
+  suggestion = null,
 }: BasicsStepProps) => {
   // Only desktop draws the robots.txt card, so only desktop checks.
   const robots = useRobotsVerdict(phone ? '' : draft.website);
@@ -339,6 +344,9 @@ export const BasicsStep = ({
         <h1 style={{ margin: 0, fontSize: 22, fontWeight: 800 }}>
           {COPY.basics.title}
         </h1>
+        {suggestion !== null && (
+          <SuggestionQuote key={suggestion.id} suggestion={suggestion} />
+        )}
         {fields}
       </div>
     );
@@ -367,6 +375,9 @@ export const BasicsStep = ({
           {COPY.basics.subtitle}
         </p>
       </div>
+      {suggestion !== null && (
+        <SuggestionQuote key={suggestion.id} suggestion={suggestion} />
+      )}
       <div
         style={{
           display: 'grid',

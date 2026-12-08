@@ -1751,6 +1751,17 @@ export const ADMIN_COPY = {
         'Who and where. Everything here can change later except the link.',
       linkHint: 'Made from the name. Change it before going live, not after.',
       websitePlaceholder: 'venue.com',
+      // `addendum-9/02-start-adding-it`: the fan's words, quoted above the
+      // fields. "From @ana.b's suggestion, Nov 7."
+      suggestion: {
+        from: (handle: string | null, day: string) =>
+          handle === null
+            ? `From a suggestion, ${day}.`
+            : `From @${handle}'s suggestion, ${day}.`,
+        backToIt: 'Back to it',
+        showAll: 'Show all',
+        showLess: 'Show less',
+      },
       robots: {
         title: 'robots.txt',
         checking: 'Checking…',
@@ -2309,6 +2320,7 @@ export const ADMIN_COPY = {
       note: 'Note to yourself',
       notePlaceholder: 'Saved as you type',
       markDone: 'Mark done',
+      startAdding: 'Start adding it',
       reopen: 'Reopen',
       github: 'GitHub',
       reply: 'Reply…',

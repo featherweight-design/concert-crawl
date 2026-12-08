@@ -282,7 +282,10 @@ export const EventTitleBlock = ({
 
       {showLegacyFallback && (
         <p
-          className={`truncate font-medium ${dim ? dimQuiet : 'text-fg-muted'}`}
+          // The detail stage centres its column, so a flex child is as wide as
+          // its text: `truncate` never got a width to cut at and the line ran
+          // past both edges at 320 and 390. There it wraps, held to the column.
+          className={`min-w-0 max-w-full font-medium ${surface === 'detail' ? 'whitespace-normal text-balance' : 'truncate'} ${dim ? dimQuiet : 'text-fg-muted'}`}
           style={{ fontSize: RAMP[surface].tour + 3 }}
         >
           {fallbackTitle}
