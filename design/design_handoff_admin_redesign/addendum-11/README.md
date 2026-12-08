@@ -12,12 +12,13 @@ Every board is captured from the web app running locally (mock API, mocked Clerk
 | # | Item | Ruling | Boards |
 |---|---|---|---|
 | 1a | In-app error, desktop (1024 and up) | **As built.** The app header stays, and the page under it is the standalone desktop split: mark, ERROR, heading, body, Try again + Sign out, error ID on the left; the 440px Tell us card on the right, vertically centred. Card states (form, sending, sent, failed, refused) are the standalone desktop ones, B+ `12-error-page/err-d-*`. | `01/in-app-d`, `01/in-app-1024-d` |
-| 1b | In-app error, 900 to 1023 | **Bug, change proposed.** The page splits at 900px, but the app shell keeps its phone layout (640px column, bottom nav) until `lg` (1024). In that band the copy column collapses, the card overlaps the buttons and the error ID breaks one character a line, and the phone rule that clears the bottom nav (80px foot) has already fallen away. **Proposed:** inside the app shell, keep the phone layout (the `error-in-app-m` rules) until 1024, the shell's own breakpoint. The standalone page keeps 900. | `01/in-app-960-asbuilt`, `01/in-app-960-proposed` |
+| 1b | In-app error, 900 to 1023 | **Bug; fix approved by Hugh 2026-12-08.** The page splits at 900px, but the app shell keeps its phone layout (640px column, bottom nav) until `lg` (1024). In that band the copy column collapses, the card overlaps the buttons and the error ID breaks one character a line, and the phone rule that clears the bottom nav (80px foot) has already fallen away. **Fix:** inside the app shell, keep the phone layout (the `error-in-app-m` rules) until 1024, the shell's own breakpoint. The standalone page keeps 900. | `01/in-app-960-asbuilt`, `01/in-app-960-proposed` |
 | 2 | Global error, signed in | **As built.** The bare page (logo bar, no app header, no bottom nav) with the Tell us card, which shows when Clerk's `__client_uat` cookie says signed in. The second action is **Go home**, not Sign out (addendum-3 B20a), and the body is the signed-out body ("Try again in a moment"), since there is no sign-out here. Phone: one centred column, card under the buttons, error ID last. Desktop from 900: the same split as 1a. Card states as B+ `12-error-page/err-m-*` and `err-d-*`. | `02/global-in-d`, `02/global-in-900-d`, `02/global-in-390-m`, `02/global-in-320-m` |
 
-## Decisions only Hugh can make
+## Hugh's ruling (2026-12-08)
 
-- **1b, the 900 to 1023 band in the app shell.** Drawn as recommended: phone layout until 1024. The alternative is to widen the shell's column in that band so the split fits, which changes every page in the shell, not just this one.
+- **1b approved as drawn:** inside the app shell, the error page keeps its phone layout until 1024, the shell's own breakpoint. The standalone page keeps 900. (Rejected: widening the shell's column between 900 and 1023, which would change every page in the shell.)
+- 1a and 2 approved as built.
 
 ## Notes for the build
 
