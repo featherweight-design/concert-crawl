@@ -1,3 +1,18 @@
+# [1.617.0](https://github.com/featherweight-design/concert-crawl/compare/v1.616.2...v1.617.0) (2026-12-08)
+
+
+### Bug Fixes
+
+* **e2e:** in-app error probe measures the ID button, asserts nav clearance, restores viewport ([589a6e4](https://github.com/featherweight-design/concert-crawl/commit/589a6e4d0d0ba7e69d19143f5ab5a775681facb7))
+* **e2e:** in-app error probe tolerates the route's 500 and measures the real column ([af5dd3e](https://github.com/featherweight-design/concert-crawl/commit/af5dd3eb67e57e46c1f4e12328b948c3216f437c))
+* **web:** error test renders the in-app root once ([238a2cf](https://github.com/featherweight-design/concert-crawl/commit/238a2cf992052bb4aa9dd29cc25221c2f92532d4))
+* **web:** in-app error page keeps phone layout until 1024 ([a3998e5](https://github.com/featherweight-design/concert-crawl/commit/a3998e5d27fad0f93383e0dfe373a44b2cc573ba))
+
+
+### Features
+
+* **admin:** health count on the More page row ([e4be31a](https://github.com/featherweight-design/concert-crawl/commit/e4be31ac8d801c9ea810406eab437743ce064275))
+
 ## [1.616.2](https://github.com/featherweight-design/concert-crawl/compare/v1.616.1...v1.616.2) (2026-12-08)
 
 
