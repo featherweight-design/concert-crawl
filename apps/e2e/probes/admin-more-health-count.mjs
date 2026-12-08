@@ -20,7 +20,7 @@ export default async function ({ goto, page, press, check }) {
     `text=${text}`,
   );
 
-  const sawNo = await row.evaluate((el) => ({
+  const saw = await row.evaluate((el) => ({
     inner: el.querySelectorAll('a,button,[role="button"]').length,
     box: el.getBoundingClientRect().toJSON(),
     docOverflow:
@@ -39,24 +39,24 @@ export default async function ({ goto, page, press, check }) {
     viewport: window.innerWidth,
   }));
   check(
-    sawNo.inner === 0,
+    saw.inner === 0,
     'the row holds no inner tap target',
-    `inner=${sawNo.inner}`,
+    `inner=${saw.inner}`,
   );
   check(
-    sawNo.box.height >= 44,
+    saw.box.height >= 44,
     'the row is a tap-sized target',
-    `height=${Math.round(sawNo.box.height)}`,
+    `height=${Math.round(saw.box.height)}`,
   );
   check(
-    sawNo.clipped === 0 && sawNo.farRight <= sawNo.viewport,
+    saw.clipped === 0 && saw.farRight <= saw.viewport,
     'the detail line does not clip at this width',
-    `clipped=${sawNo.clipped} right=${Math.round(sawNo.farRight)} viewport=${sawNo.viewport}`,
+    `clipped=${saw.clipped} right=${Math.round(saw.farRight)} viewport=${saw.viewport}`,
   );
   check(
-    sawNo.docOverflow <= 0,
+    saw.docOverflow <= 0,
     'the page does not scroll sideways',
-    `overflow=${sawNo.docOverflow}`,
+    `overflow=${saw.docOverflow}`,
   );
 
   // One press anywhere on the row, here the detail line's end, opens Health.

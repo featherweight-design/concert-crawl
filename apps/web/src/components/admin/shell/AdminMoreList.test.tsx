@@ -22,7 +22,7 @@ const BASE: AdminMoreDetails = {
 /** The Health row: one link, whose second line is the detail. */
 const healthRow = (health: AdminMoreDetails['health']) => {
   render(<AdminMoreList data={{ ...BASE, health }} />);
-  return screen.getByRole('link', { name: new RegExp(`^Health`) });
+  return screen.getByRole('link', { name: /^Health/ });
 };
 
 afterEach(cleanup);
@@ -37,10 +37,9 @@ describe('AdminMoreList Health row', () => {
   });
 
   it('says one venue in the singular', () => {
-    expect(healthRow({ venues: 1, emailFailing: false })).toHaveTextContent(
-      details.healthVenues(1),
-    );
-    expect(details.healthVenues(1)).toContain('1 venue ');
+    const row = healthRow({ venues: 1, emailFailing: false });
+    expect(row).toHaveTextContent(details.healthVenues(1));
+    expect(row).not.toHaveTextContent('venues failing');
   });
 
   it('says a few venues in the plural, with no pill', () => {
