@@ -5,9 +5,9 @@
 // renders inside MainLayout, so the app header and bottom nav stay; an error
 // the layout itself throws still reaches the bare (protected)/error.tsx.
 //
-// Desktop is not drawn. It follows §18's own rule, "The error, the Tell us
-// card and the error ID are the same as the standalone page.": the standalone
-// page's desktop layout, under the app header.
+// Desktop is drawn in addendum-11 (boards 01/in-app-d and 01/in-app-1024-d):
+// the standalone page's desktop layout under the app header, from 1024px, the
+// shell's own breakpoint. Below it the phone layout holds.
 import { InAppError } from '@/components/standalone-error/InAppError';
 import { useErrorBoundaryRetry } from '@/lib/hooks/useErrorBoundaryRetry';
 

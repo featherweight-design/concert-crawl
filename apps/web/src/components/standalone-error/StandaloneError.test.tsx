@@ -130,13 +130,13 @@ describe('StandaloneError', () => {
       expect(page.getAttribute('data-in-app')).toBe('true');
     });
 
-    it('in-app phone rules stop at 900px, so desktop is the standalone page', () => {
+    it("in-app phone rules run to 1023px, the shell's own breakpoint", () => {
       const { container } = render(
         <StandaloneError inApp errorId="1" onRetry={vi.fn()} />,
       );
       const css = container.querySelector('style')?.textContent ?? '';
       const phone = css.slice(
-        css.indexOf('@media (max-width: 899px)'),
+        css.indexOf('@media (max-width: 1023px)'),
         css.indexOf('@media (min-width: 900px)'),
       );
       // The board's frame, sizes and rhythm, phone only.
@@ -151,13 +151,65 @@ describe('StandaloneError', () => {
       );
       expect(phone).toContain('font-size: 14.5px !important; max-width: 320px');
       expect(phone).toContain('font-size: 14px !important');
-      // No in-app rule reaches the desktop block.
-      const desktop = css.slice(css.indexOf('@media (min-width: 900px)'));
-      expect(desktop).not.toContain('data-in-app');
+      // The phone block holds no desktop rule.
+      expect(phone).not.toContain('min-width');
       // The standalone frame padding holds at every width outside the phone
       // in-app rule.
       expect(css).toContain(
         "[data-testid='standalone-error'] { padding: 24px 20px 48px; }",
+      );
+    });
+  });
+
+  describe('desktop rules are gated per page kind', () => {
+    const cssOf = (inApp: boolean) =>
+      render(
+        <StandaloneError inApp={inApp} errorId="1" onRetry={vi.fn()} />,
+      ).container.querySelector('style')?.textContent ?? '';
+    const blockAt = (css: string, minWidth: number) => {
+      const start = css.indexOf(`@media (min-width: ${minWidth}px)`);
+      return css.slice(start, css.indexOf('\n}\n', start));
+    };
+    const STANDALONE =
+      "[data-testid='standalone-error']:not([data-in-app='true'])";
+    const IN_APP = "[data-testid='standalone-error'][data-in-app='true']";
+
+    it('the 900px block applies to the standalone page only', () => {
+      const block = blockAt(cssOf(false), 900);
+      expect(block).toContain(
+        `${STANDALONE} .cc-se-heading { font-size: 44px; }`,
+      );
+      expect(block).not.toContain("[data-in-app='true']\n");
+      for (const line of block
+        .split('\n')
+        .filter((row) => row.includes('.cc-se-'))) {
+        expect(line).toContain(STANDALONE);
+      }
+    });
+
+    it('the generic 900px rules (heading, mark, actions, grid) do not match in-app', () => {
+      const block = blockAt(cssOf(true), 900);
+      for (const line of block
+        .split('\n')
+        .filter((row) => row.includes('.cc-se-'))) {
+        expect(line).not.toContain(IN_APP);
+      }
+      // jsdom has no layout: the scope selector is what keeps the root out.
+      const root = render(
+        <StandaloneError inApp errorId="1" onRetry={vi.fn()} />,
+      ).getByTestId('standalone-error');
+      expect(root.matches(STANDALONE)).toBe(false);
+      expect(root.matches(IN_APP)).toBe(true);
+    });
+
+    it('in-app gets the same rule set from 1024px', () => {
+      const css = cssOf(true);
+      const inApp = blockAt(css, 1024);
+      const standalone = blockAt(css, 900);
+      expect(inApp).toContain(`${IN_APP} .cc-se-heading { font-size: 44px; }`);
+      expect(inApp).toContain("grid-template-areas: 'copy aside' 'chip aside'");
+      expect(inApp.replaceAll(IN_APP, 'S').replace('1024px', 'Wpx')).toBe(
+        standalone.replaceAll(STANDALONE, 'S').replace('900px', 'Wpx'),
       );
     });
   });

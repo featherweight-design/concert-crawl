@@ -10,9 +10,10 @@ import { ErrorReport } from '@/components/consumer/error-report';
  * A route error inside the (main) app layout (addendum-2 §18, board
  * `18-error-page/error-in-app-m`): the app header and bottom nav stay, and the
  * page between them is the standalone one. §18: "The error, the Tell us card
- * and the error ID are the same as the standalone page." So on a wide screen,
- * which no board draws, it is the standalone page's desktop layout under the
- * app header. Errors from the (main) layout itself, and every route outside
+ * and the error ID are the same as the standalone page." The desktop is drawn in
+ * addendum-11 (boards 01/in-app-d at 1280, 01/in-app-1024-d at 1024): the
+ * standalone page's desktop layout under the app header, from 1024px. Below it
+ * the shell is still the phone layout, so the page keeps the phone rules. Errors from the (main) layout itself, and every route outside
  * it, still reach the bare `(protected)/error.tsx`.
  */
 export const InAppError = ({
