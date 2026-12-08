@@ -1,0 +1,66 @@
+[
+ {
+  "section": "01-in-app-desktop",
+  "name": "in-app-d",
+  "title": "In-app error, desktop 1280",
+  "note": "The app header stays; the page under it is the standalone desktop split (copy, buttons and error ID left, 440px Tell us card right). Second action is Sign out.",
+  "w": 1280,
+  "h": 800
+ },
+ {
+  "section": "01-in-app-desktop",
+  "name": "in-app-1024-d",
+  "title": "In-app error, 1024",
+  "note": "The narrowest width where the app shell goes desktop. Same split; the heading wraps to two lines.",
+  "w": 1024,
+  "h": 800
+ },
+ {
+  "section": "01-in-app-desktop",
+  "name": "in-app-960-asbuilt",
+  "title": "As built, 900 to 1023: broken",
+  "note": "The page splits at 900, but the app shell stays on its phone layout (640px column, bottom nav) until 1024. The copy column collapses, the card overlaps the buttons, the error ID breaks one letter a line, and the 80px nav clearance is gone.",
+  "w": 960,
+  "h": 900
+ },
+ {
+  "section": "01-in-app-desktop",
+  "name": "in-app-960-proposed",
+  "title": "Proposed, 900 to 1023",
+  "note": "In the app shell the error page keeps its phone layout until the shell goes desktop at 1024. Captured from a prototype of that change.",
+  "w": 960,
+  "h": 1100
+ },
+ {
+  "section": "02-global-signed-in",
+  "name": "global-in-d",
+  "title": "Global error, signed in, desktop 1280",
+  "note": "The bare page (logo bar, no app header) with the Tell us card. Go home in place of Sign out (addendum-3 B20a); the body reads Try again in a moment.",
+  "w": 1280,
+  "h": 800
+ },
+ {
+  "section": "02-global-signed-in",
+  "name": "global-in-900-d",
+  "title": "Global error, signed in, 900",
+  "note": "The narrowest desktop split. No app shell here, so 900 is fine.",
+  "w": 900,
+  "h": 760
+ },
+ {
+  "section": "02-global-signed-in",
+  "name": "global-in-390-m",
+  "title": "Global error, signed in, phone 390",
+  "note": "One centred column: copy, full-width Try again, Go home as a text button, then the card and the error ID.",
+  "w": 390,
+  "h": 1100
+ },
+ {
+  "section": "02-global-signed-in",
+  "name": "global-in-320-m",
+  "title": "Global error, signed in, phone 320",
+  "note": "Heading wraps to two lines; the card rail label wraps.",
+  "w": 320,
+  "h": 1150
+ }
+]
