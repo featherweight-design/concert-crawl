@@ -16,7 +16,7 @@ export function SectionHeader({
   return (
     <div className="mb-1 flex items-center gap-2">
       <span
-        className={`shrink-0 text-fg ${large ? 'text-[17px]' : 'text-[14px]'}`}
+        className={`min-w-0 text-fg ${large ? 'text-[17px]' : 'text-[14px]'}`}
         style={{
           fontFamily: 'var(--font-ui)',
           fontWeight: 800,

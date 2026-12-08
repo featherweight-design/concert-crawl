@@ -1,0 +1,20 @@
+{
+  "feature": "Event detail: a long venue name in the More at heading wraps inside the viewport",
+  "note": "One route, every project width. Needs a local event whose venue name is longer than the 320 column.",
+  "rows": [
+    {
+      "id": "event-more-at",
+      "label": "/events/:id: More at heading",
+      "view": "apps/web/src/components/consumer/section-header/SectionHeader.tsx",
+      "steps": [
+        {
+          "goto": "/events/76e9b984-78f4-4dd4-bdde-770d8a7609aa",
+          "settle": 5000
+        },
+        {
+          "scrollTo": ":text-is(\"More at The Fillmore Auditorium Masterpiece Ballroom\")"
+        }
+      ]
+    }
+  ]
+}
