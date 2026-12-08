@@ -195,6 +195,7 @@ describe('StandaloneError', () => {
         expect(line).not.toContain(IN_APP);
       }
       // jsdom has no layout: the scope selector is what keeps the root out.
+      cleanup();
       const root = render(
         <StandaloneError inApp errorId="1" onRetry={vi.fn()} />,
       ).getByTestId('standalone-error');
