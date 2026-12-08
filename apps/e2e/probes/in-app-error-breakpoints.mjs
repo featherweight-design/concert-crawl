@@ -10,17 +10,16 @@
 const ROUTE = process.env.PROBE_THROW_ROUTE || '/probe-throw/in-app';
 
 const WIDTHS = [900, 960, 1023, 1024];
-let ran = false;
 
 // The runner's own widths do not include the band edges, so the probe sets
-// its own and runs once, whichever configured width it is called at first.
+// its own on every call and restores the viewport it was given.
 export default async function (ctx) {
-  if (ran) return;
-  ran = true;
+  const original = ctx.page.viewportSize();
   for (const vw of WIDTHS) {
     await ctx.page.setViewportSize({ width: vw, height: 900 });
     await measure(ctx, vw);
   }
+  if (original) await ctx.page.setViewportSize(original);
 }
 
 async function measure({ page, base, check }, vw) {
@@ -39,17 +38,17 @@ async function measure({ page, base, check }, vw) {
   const card = page.locator('[data-testid="error-tell-us-card"]');
   await card.waitFor();
   await page.evaluate(() => document.fonts.ready);
-  const m = await page.evaluate(() => {
+  const metrics = await page.evaluate(() => {
     const box = (el) => {
       if (!el) return null;
-      const r = el.getBoundingClientRect();
+      const rect = el.getBoundingClientRect();
       return {
-        l: r.left,
-        r: r.right,
-        t: r.top,
-        b: r.bottom,
-        w: r.width,
-        h: r.height,
+        l: rect.left,
+        r: rect.right,
+        t: rect.top,
+        b: rect.bottom,
+        w: rect.width,
+        h: rect.height,
       };
     };
     const page = document.querySelector('[data-testid="standalone-error"]');
@@ -57,11 +56,11 @@ async function measure({ page, base, check }, vw) {
     const actions = page.querySelector('.cc-se-actions');
     const cardEl = document.querySelector('[data-testid="error-tell-us-card"]');
     const chip = page.querySelector('.cc-se-chip');
-    const id = chip?.querySelector('code, span, button');
+    const id = chip?.querySelector('.cc-se-copy-btn');
     const nav = [...document.querySelectorAll('nav')].find(
-      (n) =>
-        getComputedStyle(n).position === 'fixed' &&
-        n.getBoundingClientRect().bottom >= innerHeight - 1,
+      (navEl) =>
+        getComputedStyle(navEl).position === 'fixed' &&
+        navEl.getBoundingClientRect().bottom >= innerHeight - 1,
     );
     const navVisible = Boolean(nav && getComputedStyle(nav).display !== 'none');
     return {
@@ -83,19 +82,24 @@ async function measure({ page, base, check }, vw) {
     };
   });
   const tag = `@${vw}`;
-  const saw = JSON.stringify(m);
-  const overlap = (a, b) =>
-    a && b && a.l < b.r && b.l < a.r && a.t < b.b && b.t < a.b;
-  check(m.overflow <= 0, `${tag}: no sideways scroll`, saw);
+  const saw = JSON.stringify(metrics);
+  const overlap = (boxA, boxB) =>
+    boxA &&
+    boxB &&
+    boxA.l < boxB.r &&
+    boxB.l < boxA.r &&
+    boxA.t < boxB.b &&
+    boxB.t < boxA.b;
+  check(metrics.overflow <= 0, `${tag}: no sideways scroll`, saw);
   check(
-    !overlap(m.card, m.actions),
+    !overlap(metrics.card, metrics.actions),
     `${tag}: card and actions do not overlap`,
     saw,
   );
-  check(!overlap(m.card, m.copy), `${tag}: card and copy do not overlap`, saw);
-  if (m.idHeight !== null) {
+  check(!overlap(metrics.card, metrics.copy), `${tag}: card and copy do not overlap`, saw);
+  if (metrics.idHeight !== null) {
     check(
-      m.idHeight < 2.5 * m.idFont,
+      metrics.idHeight < 2.5 * metrics.idFont,
       `${tag}: error ID does not break per character`,
       saw,
     );
@@ -103,23 +107,30 @@ async function measure({ page, base, check }, vw) {
   if (vw < 1024) {
     // Phone layout: one column, the card under the copy, and room under the actions for the shell's bottom nav.
     check(
-      m.card.t >= m.copy.b - 1,
+      metrics.card.t >= metrics.copy.b - 1,
       `${tag}: phone layout stacks the card under the copy`,
       saw,
     );
     check(
-      Math.abs(m.card.l - m.copy.l) < 2 && Math.abs(m.card.w - m.copy.w) < 2,
+      Math.abs(metrics.card.l - metrics.copy.l) < 2 && Math.abs(metrics.card.w - metrics.copy.w) < 2,
       `${tag}: card fills the copy's column, not a 440px split`,
       saw,
     );
     // The 80px foot clears the fixed 52px bottom nav (the nav is drawn here).
-    check(m.padBottom >= 80, `${tag}: page foot clears the bottom nav`, saw);
+    check(metrics.padBottom >= 80, `${tag}: page foot clears the bottom nav`, saw);
+    if (metrics.navTop !== null) {
+      check(
+        metrics.actions.b <= metrics.navTop,
+        `${tag}: actions sit above the bottom nav`,
+        saw,
+      );
+    }
   } else {
     check(
-      Math.abs(m.card.w - 440) <= 2,
+      Math.abs(metrics.card.w - 440) <= 2,
       `${tag}: split layout with a 440px card`,
       saw,
     );
-    check(m.card.l >= m.copy.r - 1, `${tag}: card sits beside the copy`, saw);
+    check(metrics.card.l >= metrics.copy.r - 1, `${tag}: card sits beside the copy`, saw);
   }
 }

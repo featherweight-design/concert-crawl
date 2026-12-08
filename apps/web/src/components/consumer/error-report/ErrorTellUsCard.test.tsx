@@ -148,12 +148,12 @@ describe('ErrorTellUsCard', () => {
       `${standalone} .cc-tu-h { font-size: 20px !important; }`,
     );
     expect(css).toContain(`${inApp} .cc-tu-h { font-size: 20px !important; }`);
-    // No unscoped desktop rule: in-app below 1024px keeps the phone card.
-    for (const line of css
-      .split('\n')
-      .filter((row) => row.includes('.cc-tu-'))) {
-      expect(line.startsWith('  [')).toBe(false);
-      expect(line.startsWith('  .cc-tu')).toBe(false);
+    // No unscoped desktop rule: every sizing row names a page-kind scope, so
+    // in-app below 1024px keeps the phone card.
+    const rows = css.split('\n').filter((row) => row.includes('.cc-tu-'));
+    expect(rows.length).toBeGreaterThan(0);
+    for (const row of rows) {
+      expect(row.includes(standalone) || row.includes(inApp)).toBe(true);
     }
   });
 
