@@ -1,3 +1,10 @@
+## [1.615.2](https://github.com/featherweight-design/concert-crawl/compare/v1.615.1...v1.615.2) (2026-12-08)
+
+
+### Bug Fixes
+
+* **e2e:** audit settle check ignores image skeletons below the fold ([819cca5](https://github.com/featherweight-design/concert-crawl/commit/819cca51494d406b9f7f8ade7ae988e05c8b0029))
+
 ## [1.615.1](https://github.com/featherweight-design/concert-crawl/compare/v1.615.0...v1.615.1) (2026-12-08)
 
 
