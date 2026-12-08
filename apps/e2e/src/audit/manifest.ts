@@ -101,6 +101,27 @@ const manifest: AuditManifest = validateManifest([
     path: '/artists/andrea-bocelli',
     tags: ['consumer'],
     auth: 'user',
+    interactions: [
+      {
+        // The Spotify player is a lazy iframe below the fold on a phone, so a
+        // capture at rest shows only its reserved dark mat. Scrolling to it
+        // and waiting for its load event shows what a visitor sees.
+        id: 'scroll-to-player',
+        description:
+          'Scroll the lazy Spotify player into view and wait for it to load, so the capture shows it painted',
+        run: async (page: Page) => {
+          const player = page.locator('iframe[src*="open.spotify.com/embed"]');
+          await player.first().scrollIntoViewIfNeeded();
+          await player.first().evaluate(
+            (el) =>
+              new Promise<void>((resolve) => {
+                el.addEventListener('load', () => resolve(), { once: true });
+                setTimeout(resolve, 8000);
+              }),
+          );
+        },
+      },
+    ],
   },
   {
     id: 'my-shows',
