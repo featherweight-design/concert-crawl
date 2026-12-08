@@ -29,7 +29,7 @@
   "devDependencies": {
     "@concert-crawl/config": "workspace:*",
     "@sentry/core": "^11.19.0",
-    "typescript": "^5.0.0",
+    "typescript": "^7.0.2",
     "vite": "^8.4.1",
     "vitest": "^5.1.2"
   }
