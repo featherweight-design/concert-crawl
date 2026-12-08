@@ -1,0 +1,39 @@
+{
+  "feature": "In-app error page keeps its phone layout until 1024 (addendum 11, boards 01/in-app-d and 01/in-app-1024-d)",
+  "note": "The in-app error page (StandaloneError with inApp, rendered by (main)/error.tsx) stays on the phone layout until the shell's bottom nav hides at 1024, then splits with a 440px Tell us card. /probe-throw/in-app is a fixture under (main) that throws outside production, so it reaches the in-app page; the crew home boundary (crews/[crewId]/error.tsx) renders the same InAppError but needs a non-4xx API failure behind the crews flag, so it is covered by the unit tests, not this sheet. The standalone global-error page keeps its 900px split: /probe-throw is the no-change confirmation. Both routes answer 500 by design.",
+  "widths": [
+    { "label": "phone-320", "width": 320, "height": 740, "touch": true },
+    { "label": "phone", "width": 390, "height": 844, "touch": true },
+    { "label": "band-900", "width": 900, "height": 900 },
+    { "label": "band-960", "width": 960, "height": 900 },
+    { "label": "band-1023", "width": 1023, "height": 900 },
+    { "label": "shell-1024", "width": 1024, "height": 900 },
+    { "label": "desktop", "width": 1280, "height": 900 }
+  ],
+  "rows": [
+    {
+      "id": "in-app-error",
+      "label": "/probe-throw/in-app (the in-app error page inside the shell)",
+      "steps": [
+        {
+          "goto": "/probe-throw/in-app",
+          "expectStatus": 500,
+          "wait": "[data-testid=\"standalone-error\"]",
+          "settle": 800
+        }
+      ]
+    },
+    {
+      "id": "global-error",
+      "label": "/probe-throw (the standalone error page, no change)",
+      "steps": [
+        {
+          "goto": "/probe-throw",
+          "expectStatus": 500,
+          "wait": "[data-testid=\"standalone-error\"]",
+          "settle": 800
+        }
+      ]
+    }
+  ]
+}
