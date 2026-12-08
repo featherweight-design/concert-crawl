@@ -1,3 +1,10 @@
+## [1.616.1](https://github.com/featherweight-design/concert-crawl/compare/v1.616.0...v1.616.1) (2026-12-08)
+
+
+### Bug Fixes
+
+* **web:** more-at heading wraps inside the viewport ([b91bc50](https://github.com/featherweight-design/concert-crawl/commit/b91bc506dbfbec7b2bfcd605eb6a7bb085ee7de1))
+
 # [1.616.0](https://github.com/featherweight-design/concert-crawl/compare/v1.615.3...v1.616.0) (2026-12-08)
 
 
