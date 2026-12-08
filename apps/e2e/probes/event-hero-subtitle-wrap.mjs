@@ -16,6 +16,13 @@ export default async function ({ goto, page, check, width }) {
     await goto(`/events/${id}`);
     const column = page.locator('[data-testid="stage-column"]').first();
     await column.waitFor();
+    // The subtitle mounts with the event data, a beat after the column. A row
+    // with no subtitle still fails the "draws the subtitle" check below.
+    await column
+      .locator('p')
+      .first()
+      .waitFor({ timeout: 10000 })
+      .catch(() => undefined);
     // Never networkidle: a held-open RSC prefetch means it never arrives.
     await page.evaluate(() => document.fonts.ready);
     const m = await column.evaluate((col) => {
