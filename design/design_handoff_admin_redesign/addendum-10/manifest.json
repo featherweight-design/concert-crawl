@@ -1,0 +1,90 @@
+[
+ {
+  "section": "01-form-and-count",
+  "name": "more-few-320",
+  "title": "Three venues need a look",
+  "note": "1 Failed last night + 1 Blocked + 1 paused by the crawler. A hand-paused venue and a hidden one are in the data too and are not counted. Plain text in the detail line, no pill.",
+  "w": 320,
+  "h": 568
+ },
+ {
+  "section": "01-form-and-count",
+  "name": "more-one-320",
+  "title": "One venue",
+  "note": "Singular form. Same line, same weight.",
+  "w": 320,
+  "h": 568
+ },
+ {
+  "section": "01-form-and-count",
+  "name": "more-email-320",
+  "title": "Email failing, venues fine",
+  "note": "Email is named, not added to the number. Hand-paused and hidden venues alone never make a count.",
+  "w": 320,
+  "h": 568
+ },
+ {
+  "section": "01-form-and-count",
+  "name": "more-both-320",
+  "title": "Venues and email",
+  "note": "The two parts joined with a middle dot, venues first.",
+  "w": 320,
+  "h": 568
+ },
+ {
+  "section": "02-zero-and-large",
+  "name": "more-zero-320",
+  "title": "Zero: nothing failing",
+  "note": "The row falls back to its description, as Artists, Prices and Operations do at zero. No \"0\", no \"All good\".",
+  "w": 320,
+  "h": 568
+ },
+ {
+  "section": "02-zero-and-large",
+  "name": "more-large-320",
+  "title": "Large count at 320",
+  "note": "27 venues + email. Fits on one line at 320. The detail line has no nowrap, so longer final copy wraps to a second line instead of cutting \"Email failing\" off.",
+  "w": 320,
+  "h": 568
+ },
+ {
+  "section": "02-zero-and-large",
+  "name": "more-down-320",
+  "title": "Count could not load",
+  "note": "Any Health read fails: description, exactly like a failed count on the other rows. Never a guess.",
+  "w": 320,
+  "h": 568
+ },
+ {
+  "section": "02-zero-and-large",
+  "name": "more-both-390",
+  "title": "Venues and email at 390",
+  "note": "The common phone width, for comparison.",
+  "w": 390,
+  "h": 844
+ },
+ {
+  "section": "03-tap",
+  "name": "health-both-320",
+  "title": "Where the tap goes",
+  "note": "The whole row is the tap target, as today: it opens Health at the top, where the Crawl and Email tiles and the Failed, Blocked and Paused groups sit. No separate tap on the count.",
+  "w": 320,
+  "h": 640
+ },
+ {
+  "section": "04-desktop",
+  "name": "health-both-1280",
+  "title": "Desktop: no change",
+  "note": "Desktop has no More page link. The sidebar Health item keeps no count: only Needs you carries a badge (#178 item 7).",
+  "w": 1280,
+  "h": 800
+ },
+ {
+  "section": "04-desktop",
+  "name": "more-both-1280",
+  "title": "Desktop: More route if opened by URL",
+  "note": "The route renders at every width. Same line, nothing desktop-only.",
+  "w": 1280,
+  "h": 800
+ }
+]

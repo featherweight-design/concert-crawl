@@ -245,6 +245,10 @@ Where addendum 2 differs from a board here, addendum 2 wins.
 
 Not the same handoff: [`../design_handoff_bplus_redesign/addendum-9/`](../design_handoff_bplus_redesign/addendum-9/README.md) is B+ addendum 9 (text-field sizes, rule 14 above). Both are called "addendum-9" by folder name.
 
+## Addendum 10 (2026-12-08)
+
+[`addendum-10/`](addendum-10/README.md) settles the Health row on the phone More page: the count is plain text (#178 item 7 stands, so the amber pill on Health in `07/more-mobile` is dropped), and it counts venues that Failed last night, are Blocked or were paused by the crawler, with Email Failing named beside it. At zero the row shows its description. Captured from the running app.
+
 ## Engineering needs to build
 
 Each section's canvas card lists these. This is the full list in one place. None is a design task, and some need a schema change. Every migration is expand/contract.
