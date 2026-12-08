@@ -1,3 +1,11 @@
+## [1.615.1](https://github.com/featherweight-design/concert-crawl/compare/v1.615.0...v1.615.1) (2026-12-08)
+
+
+### Bug Fixes
+
+* **e2e:** audit sweep defines the keepNames helper before evaluating page readiness ([5b2296d](https://github.com/featherweight-design/concert-crawl/commit/5b2296d6a0e5baa4eb4b0af25a7f0ddbb44137a2))
+* **push:** use web-push 4 named imports ([8053b0b](https://github.com/featherweight-design/concert-crawl/commit/8053b0b4b0cf018d1815a4ee0a3123f46a8471b0))
+
 # [1.615.0](https://github.com/featherweight-design/concert-crawl/compare/v1.614.0...v1.615.0) (2026-12-01)
 
 
