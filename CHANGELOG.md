@@ -1,3 +1,10 @@
+## [1.616.2](https://github.com/featherweight-design/concert-crawl/compare/v1.616.1...v1.616.2) (2026-12-08)
+
+
+### Bug Fixes
+
+* **e2e:** audit scrolls artist-detail to the lazy Spotify player ([5373378](https://github.com/featherweight-design/concert-crawl/commit/53733785add26b1b1e1cafc4212657744936f6d6))
+
 ## [1.616.1](https://github.com/featherweight-design/concert-crawl/compare/v1.616.0...v1.616.1) (2026-12-08)
 
 
