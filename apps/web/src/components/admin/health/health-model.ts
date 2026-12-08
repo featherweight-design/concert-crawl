@@ -495,6 +495,19 @@ export const groupVenues = (
 };
 
 /**
+ * The venues the More page's Health row counts (addendum 10): Failed last
+ * night, Blocked, and Paused by the crawler after 3 failures. A hand pause
+ * (one with a reason) is an admin's choice and leaves nothing to do on Health,
+ * so it is not counted. Hidden and draft venues are already off these groups.
+ */
+export const healthVenueCount = (
+  groups: Record<GridGroup, GridCell[]>,
+): number =>
+  groups.failed.length +
+  groups.blocked.length +
+  groups.paused.filter((cell) => cell.autoPaused).length;
+
+/**
  * Board money: "$15", "$4.12", "$0.37". Real spend under a cent falls back to
  * the admin `formatCost` ("$0.0042") so it never reads as "$0.00" (#874).
  */

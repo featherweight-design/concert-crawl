@@ -6,6 +6,7 @@ import {
   formatUsd,
   gridVenuesInNeedsYou,
   groupVenues,
+  healthVenueCount,
   lastNightWindow,
   missedCrawlAt,
   monthSeries,
@@ -498,5 +499,74 @@ describe('formatUsd', () => {
 
   it('never hides real spend under a cent as $0.00 (#874)', () => {
     expect(formatUsd(0.0042)).toBe('$0.0042');
+  });
+});
+
+describe('healthVenueCount', () => {
+  const venue = (id: string, patch: Partial<GridVenue> = {}): GridVenue => ({
+    id,
+    active: true,
+    crawlPausedAt: null,
+    blockedAt: null,
+    consecutiveFailures: 0,
+    robotsTxtAllowed: true,
+    robotsTxtCheckedAt: null,
+    wentLiveAt: '2026-06-01T00:00:00Z',
+    crawlPauseReason: null,
+    crawlPauseNote: null,
+    crawlResumeOn: null,
+    ...patch,
+  });
+  const count = (rows: HealthStatusRow[], venues: GridVenue[]) =>
+    healthVenueCount(groupVenues(rows, venues, lastNight));
+
+  it('is zero when every venue is fine', () => {
+    expect(count([row('Zed', run('success'))], [venue('Zed')])).toBe(0);
+  });
+
+  it('counts Failed, Blocked and crawler-paused venues', () => {
+    expect(
+      count(
+        [
+          row('Failed', run('failed')),
+          row('Blocked', null),
+          row('Auto', null),
+          row('Fine', run('success')),
+        ],
+        [
+          venue('Failed'),
+          venue('Blocked', { blockedAt: '2026-11-10T10:00:00Z' }),
+          venue('Auto', {
+            crawlPausedAt: '2026-11-12T10:41:00Z',
+            consecutiveFailures: 3,
+          }),
+          venue('Fine'),
+        ],
+      ),
+    ).toBe(3);
+  });
+
+  it('leaves out hand pauses, hidden and draft venues, Robots.txt says no and Quiet', () => {
+    expect(
+      count(
+        [
+          row('Hand', null),
+          row('Hidden', run('failed')),
+          row('Draft', run('failed')),
+          row('Robots', run('success')),
+          row('Quiet', run('skipped', undefined, 'page_unchanged')),
+        ],
+        [
+          venue('Hand', {
+            crawlPausedAt: '2026-11-01T00:00:00Z',
+            crawlPauseReason: 'waiting_on_permission',
+          }),
+          venue('Hidden', { active: false }),
+          venue('Draft', { active: false, wentLiveAt: null }),
+          venue('Robots', { robotsTxtAllowed: false }),
+          venue('Quiet'),
+        ],
+      ),
+    ).toBe(0);
   });
 });

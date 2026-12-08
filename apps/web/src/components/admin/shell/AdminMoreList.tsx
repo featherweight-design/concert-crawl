@@ -18,6 +18,12 @@ import { NAV, TAB_BAR, type NavGroup, type NavKey } from './nav';
  * unknown. Only Needs you carries a badge.
  */
 export interface AdminMoreDetails {
+  /**
+   * What Health would flag: venues failing (`healthVenueCount`) and whether
+   * Email is Failing. Null when the crawl status or venues read failed, which
+   * draws the row's description rather than a guess.
+   */
+  health: { venues: number; emailFailing: boolean } | null;
   /** The Artists review list: no Spotify match or a suspect one. */
   artistsToCheck: number | null;
   missingPrices: number | null;
@@ -37,10 +43,18 @@ const counted = (
 
 const detailFor = (key: NavKey, data: AdminMoreDetails): string => {
   switch (key) {
-    case 'health':
-      // The row reads its description; no failing count is drawn for Health
+    case 'health': {
+      // Plain text in the description's line (addendum 10), never a pill. At
+      // zero, or when a read failed, the row keeps its description
       // (`03/g4-email-tile` retitles it "Venues, cost, email").
-      return details.health;
+      const parts = [
+        data.health && data.health.venues > 0
+          ? details.healthVenues(data.health.venues)
+          : null,
+        data.health?.emailFailing ? details.healthEmail : null,
+      ].filter((part): part is string => part !== null);
+      return parts.length > 0 ? parts.join(' · ') : details.health;
+    }
     case 'artists':
       return counted(
         data.artistsToCheck,
