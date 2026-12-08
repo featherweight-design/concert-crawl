@@ -1,3 +1,11 @@
+## [1.615.3](https://github.com/featherweight-design/concert-crawl/compare/v1.615.2...v1.615.3) (2026-12-08)
+
+
+### Bug Fixes
+
+* **web:** raise the pinned clerk-js to 6.50.1 for the clerk/nextjs bump ([f203f96](https://github.com/featherweight-design/concert-crawl/commit/f203f96943bc9fd37cd9f1ec450d379461e91cba))
+* **web:** raise the pinned clerk-ui to 1.47.2 for the clerk/nextjs bump ([020a998](https://github.com/featherweight-design/concert-crawl/commit/020a9982cce340321e2b9bb21cf4e299ab156424))
+
 ## [1.615.2](https://github.com/featherweight-design/concert-crawl/compare/v1.615.1...v1.615.2) (2026-12-08)
 
 
