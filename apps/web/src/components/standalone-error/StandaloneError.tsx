@@ -278,9 +278,49 @@ const SECONDARY_STYLE: CSSProperties = {
 };
 
 /**
+ * The desktop rules, generated once for both pages so they cannot drift: the
+ * standalone page from 900px, the app shell from 1024px, where its bottom nav
+ * hides. Every rule is scoped to one page kind by the root's `data-in-app`.
+ */
+const STANDALONE_SCOPE =
+  "[data-testid='standalone-error']:not([data-in-app='true'])";
+const IN_APP_SCOPE = "[data-testid='standalone-error'][data-in-app='true']";
+
+const desktopRules = (minWidth: number, scope: string) => `
+@media (min-width: ${minWidth}px) {
+  ${scope} .cc-se-grid { max-width: 1100px; padding-top: 96px; row-gap: 0; }
+  ${scope} .cc-se-grid[data-split='true'] {
+    grid-template-columns: minmax(0, 1fr) 440px;
+    grid-template-areas: 'copy aside' 'chip aside';
+    column-gap: 60px;
+    max-width: 1000px;
+    justify-items: start;
+    align-items: center;
+    text-align: left;
+  }
+  ${scope} .cc-se-grid[data-split='true'] .cc-se-copy { align-items: flex-start; align-self: end; }
+  ${scope} .cc-se-grid[data-split='true'] .cc-se-chip { align-self: start; margin-top: 28px; }
+  ${scope} .cc-se-grid[data-split='true'] .cc-se-actions { justify-content: flex-start; }
+  ${scope} .cc-se-heading { font-size: 44px; }
+  ${scope} .cc-se-chip { margin-top: 28px; }
+  ${scope} .cc-se-copy p { max-width: 410px; }
+  ${scope} .cc-se-actions { flex-direction: row; justify-content: center; gap: 10px; width: auto; margin-top: 16px; }
+  ${scope} .cc-se-try { width: auto; min-height: 48px; padding: 0 28px; border-radius: 12px; font-size: 15px; }
+  ${scope} .cc-se-mark { width: 88px !important; height: 88px !important; border-radius: 26px !important; }
+  ${scope} .cc-se-mark svg { width: 60px; height: 60px; }
+  ${scope} .cc-se-second {
+    min-height: 48px; padding: 0 24px !important; border-radius: 14px;
+    border: 1px solid var(--border-strong) !important;
+    background: var(--surface-1) !important; color: var(--fg) !important;
+    font-size: 15px !important;
+  }
+}
+`;
+
+/**
  * The layout, in one <style> so the page needs no shared CSS. A phone is one
  * centred column (copy, then the Tell us card, then the Error ID chip). From
- * 900px the signed-in page splits as the desktop boards draw it: the copy and
+ * 900px (1024px inside the app shell) the signed-in page splits as the desktop boards draw it: the copy and
  * the chip on the left, a 440px card on the right, vertically centred; the
  * signed-out page stays one centred column with the buttons in a row.
  * `!important` only where a rule overrides an inline style (the desktop
@@ -326,9 +366,11 @@ const LAYOUT_CSS = `
    the board's own sizes and rhythm apply. The 80px foot is not the board's
    24px: the (main) layout reserves no space for the fixed 52px bottom nav
    (each page in the shell carries its own pb-20), so this page clears it
-   itself. From 900px, where the nav is hidden, every rule here falls away and
-   the page is the standalone one, unchanged. */
-@media (max-width: 899px) {
+   itself. The nav hides at 1024px (the shell's own lg breakpoint), so these rules run
+   to 1023px and, in the shell, the desktop rules below start at 1024px; the
+   standalone page keeps its 900px split (boards 01/in-app-d and
+   01/in-app-1024-d). */
+@media (max-width: 1023px) {
   [data-testid='standalone-error'][data-in-app='true'] { padding: 26px 16px 80px; }
   .cc-se-grid[data-in-app='true'] { padding-top: 0; row-gap: 26px; }
   .cc-se-grid[data-in-app='true'] .cc-se-chip { margin-top: 0; }
@@ -340,35 +382,7 @@ const LAYOUT_CSS = `
   .cc-se-grid[data-in-app='true'] .cc-se-try { min-height: 48px; font-size: 15px; border-radius: 12px; }
   .cc-se-grid[data-in-app='true'] .cc-se-second { font-size: 14px !important; }
 }
-@media (min-width: 900px) {
-  .cc-se-grid { max-width: 1100px; padding-top: 96px; row-gap: 0; }
-  .cc-se-grid[data-split='true'] {
-    grid-template-columns: minmax(0, 1fr) 440px;
-    grid-template-areas: 'copy aside' 'chip aside';
-    column-gap: 60px;
-    max-width: 1000px;
-    justify-items: start;
-    align-items: center;
-    text-align: left;
-  }
-  .cc-se-grid[data-split='true'] .cc-se-copy { align-items: flex-start; align-self: end; }
-  .cc-se-grid[data-split='true'] .cc-se-chip { align-self: start; margin-top: 28px; }
-  .cc-se-grid[data-split='true'] .cc-se-actions { justify-content: flex-start; }
-  .cc-se-heading { font-size: 44px; }
-  .cc-se-chip { margin-top: 28px; }
-  .cc-se-copy p { max-width: 410px; }
-  .cc-se-actions { flex-direction: row; justify-content: center; gap: 10px; width: auto; margin-top: 16px; }
-  .cc-se-try { width: auto; min-height: 48px; padding: 0 28px; border-radius: 12px; font-size: 15px; }
-  .cc-se-mark { width: 88px !important; height: 88px !important; border-radius: 26px !important; }
-  .cc-se-mark svg { width: 60px; height: 60px; }
-  .cc-se-second {
-    min-height: 48px; padding: 0 24px !important; border-radius: 14px;
-    border: 1px solid var(--border-strong) !important;
-    background: var(--surface-1) !important; color: var(--fg) !important;
-    font-size: 15px !important;
-  }
-}
-`;
+${desktopRules(900, STANDALONE_SCOPE)}${desktopRules(1024, IN_APP_SCOPE)}`;
 
 export interface StandaloneErrorProps {
   /** `error.digest`, or the id minted for a browser throw. Omitted: no chip. */
@@ -403,7 +417,7 @@ export interface StandaloneErrorProps {
 
 // The standalone page owns the whole viewport and paints its own ground. In
 // the shell, the page's ambient ground shows through instead. Padding for both
-// lives in LAYOUT_CSS, so the in-app phone frame can stop at 900px.
+// lives in LAYOUT_CSS, so the in-app phone frame can run to 1023px.
 const STANDALONE_FRAME: CSSProperties = {
   minHeight: '100dvh',
   background:

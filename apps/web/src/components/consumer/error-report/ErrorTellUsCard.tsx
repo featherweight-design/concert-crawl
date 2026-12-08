@@ -24,13 +24,18 @@ type CardState = 'prompt' | 'form' | 'sending' | 'sent' | 'failed' | 'refused';
 // The desktop boards draw the card smaller than the phone's: a 20px heading and
 // 34px chips (a mouse needs no 44px target). `!important` only where the phone
 // size is inline.
-const CARD_CSS = `
-@media (min-width: 900px) {
-  [data-testid='error-tell-us-card'] { padding: 18px !important; border-radius: 20px !important; margin-top: 0 !important; }
-  .cc-tu-h { font-size: 20px !important; }
-  .cc-tu-chip { min-height: 34px !important; padding: 0 14px !important; font-size: 13px !important; }
+const cardDesktopRules = (minWidth: number, scope: string) => `
+@media (min-width: ${minWidth}px) {
+  ${scope} [data-testid='error-tell-us-card'] { padding: 18px !important; border-radius: 20px !important; margin-top: 0 !important; }
+  ${scope} .cc-tu-h { font-size: 20px !important; }
+  ${scope} .cc-tu-chip { min-height: 34px !important; padding: 0 14px !important; font-size: 13px !important; }
 }
 `;
+
+// Standalone from 900px; inside the app shell from 1024px, where the shell's
+// bottom nav hides. Below that the in-app card keeps the phone sizes. The page
+// root (StandaloneError) carries `data-in-app`, so the card needs no prop.
+const CARD_CSS = `${cardDesktopRules(900, "[data-testid='standalone-error']:not([data-in-app='true'])")}${cardDesktopRules(1024, "[data-testid='standalone-error'][data-in-app='true']")}`;
 
 /**
  * The card's edge for `global-error` only: the `sheet-edge` utility's own
@@ -504,7 +509,7 @@ export const ErrorTellUsCard = ({
             tabIndex={-1}
             className="cc-tu-h"
             // Board error-report-refused-m: 22px / 900 / -0.025em (the desktop
-            // .cc-tu-h rule still sets 20px from 900px).
+            // .cc-tu-h rule still sets 20px from 900px, 1024px in the app shell).
             style={{
               margin: 0,
               fontSize: 22,

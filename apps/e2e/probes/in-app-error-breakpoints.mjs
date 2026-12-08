@@ -1,0 +1,87 @@
+// The in-app error page (inside the app shell) keeps its phone layout until
+// 1024px, the shell's own breakpoint, and splits from there (addendum 11,
+// boards 01/in-app-d and 01/in-app-1024-d). Measured at 900, 960, 1023 and
+// 1024: the card and the actions never overlap, the copy is one column, the
+// error ID does not break per character, the actions clear the bottom nav
+// below 1024, and from 1024 the layout is split with a 440px card.
+//
+// Loads /probe-throw/in-app, a signed-in page that always throws under (main)
+// outside production. PROBE_THROW_ROUTE overrides.
+const ROUTE = process.env.PROBE_THROW_ROUTE || '/probe-throw/in-app';
+
+const WIDTHS = [900, 960, 1023, 1024];
+let ran = false;
+
+// The runner's own widths do not include the band edges, so the probe sets
+// its own and runs once, whichever configured width it is called at first.
+export default async function (ctx) {
+  if (ran) return;
+  ran = true;
+  for (const vw of WIDTHS) {
+    await ctx.page.setViewportSize({ width: vw, height: 900 });
+    await measure(ctx, vw);
+  }
+}
+
+async function measure({ goto, page, check }, vw) {
+  await goto(ROUTE);
+  const root = page.locator('[data-testid="standalone-error"]');
+  await root.waitFor({ timeout: 15000 });
+  const heading = root.getByRole('heading').first();
+  await heading.waitFor();
+  const card = page.locator('[data-testid="error-tell-us-card"]');
+  await card.waitFor();
+  await page.evaluate(() => document.fonts.ready);
+  const m = await page.evaluate(() => {
+    const box = (el) => {
+      if (!el) return null;
+      const r = el.getBoundingClientRect();
+      return { l: r.left, r: r.right, t: r.top, b: r.bottom, w: r.width, h: r.height };
+    };
+    const page = document.querySelector('[data-testid="standalone-error"]');
+    const copy = page.querySelector('.cc-se-copy');
+    const actions = page.querySelector('.cc-se-actions');
+    const cardEl = document.querySelector('[data-testid="error-tell-us-card"]');
+    const chip = page.querySelector('.cc-se-chip');
+    const id = chip?.querySelector('code, span, button');
+    const nav = [...document.querySelectorAll('nav')].find(
+      (n) => getComputedStyle(n).position === 'fixed' && n.getBoundingClientRect().bottom >= innerHeight - 1,
+    );
+    const navVisible = Boolean(nav && getComputedStyle(nav).display !== 'none');
+    return {
+      copy: box(copy),
+      actions: box(actions),
+      card: box(cardEl),
+      chip: box(chip),
+      idHeight: id ? id.getBoundingClientRect().height : null,
+      idFont: id ? parseFloat(getComputedStyle(id).lineHeight) || parseFloat(getComputedStyle(id).fontSize) * 1.3 : null,
+      navTop: navVisible ? nav.getBoundingClientRect().top : null,
+      docBottom: document.documentElement.scrollHeight,
+      overflow: document.documentElement.scrollWidth - document.documentElement.clientWidth,
+      padBottom: parseFloat(getComputedStyle(page).paddingBottom),
+      cardH1: parseFloat(getComputedStyle(cardEl.querySelector('.cc-tu-h')).fontSize),
+    };
+  });
+  const tag = `@${vw}`;
+  const saw = JSON.stringify(m);
+  const overlap = (a, b) => a && b && a.l < b.r && b.l < a.r && a.t < b.b && b.t < a.b;
+  check(m.overflow <= 0, `${tag}: no sideways scroll`, saw);
+  check(!overlap(m.card, m.actions), `${tag}: card and actions do not overlap`, saw);
+  check(!overlap(m.card, m.copy), `${tag}: card and copy do not overlap`, saw);
+  if (m.idHeight !== null) {
+    check(m.idHeight < 2.5 * m.idFont, `${tag}: error ID does not break per character`, saw);
+  }
+  if (vw < 1024) {
+    // Phone layout: one column, the card under the copy, the 22px phone card
+    // heading, and room under the actions for the shell's bottom nav.
+    check(m.card.t >= m.copy.b - 1, `${tag}: phone layout stacks the card under the copy`, saw);
+    check(m.card.w > vw - 80, `${tag}: card spans the column, not a 440px split`, saw);
+    check(m.cardH1 !== 20, `${tag}: phone card heading, not the 20px desktop one`, saw);
+    // The 80px foot clears the fixed 52px bottom nav (the nav is drawn here).
+    check(m.padBottom >= 80, `${tag}: page foot clears the bottom nav`, saw);
+  } else {
+    check(Math.abs(m.card.w - 440) <= 2, `${tag}: split layout with a 440px card`, saw);
+    check(m.card.l >= m.copy.r - 1, `${tag}: card sits beside the copy`, saw);
+    check(m.cardH1 === 20, `${tag}: desktop card heading is 20px`, saw);
+  }
+}

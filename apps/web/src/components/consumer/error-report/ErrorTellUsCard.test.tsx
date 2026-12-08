@@ -136,6 +136,27 @@ describe('ErrorTellUsCard', () => {
     expect(css).not.toContain('border-box');
   });
 
+  it('scopes the desktop card sizing per page kind: standalone from 900px, in-app from 1024px', () => {
+    const { container } = render(<Card />);
+    const css = container.querySelector('style')?.textContent ?? '';
+    const standalone =
+      "[data-testid='standalone-error']:not([data-in-app='true'])";
+    const inApp = "[data-testid='standalone-error'][data-in-app='true']";
+    expect(css).toContain('@media (min-width: 900px)');
+    expect(css).toContain('@media (min-width: 1024px)');
+    expect(css).toContain(
+      `${standalone} .cc-tu-h { font-size: 20px !important; }`,
+    );
+    expect(css).toContain(`${inApp} .cc-tu-h { font-size: 20px !important; }`);
+    // No unscoped desktop rule: in-app below 1024px keeps the phone card.
+    for (const line of css
+      .split('\n')
+      .filter((row) => row.includes('.cc-tu-'))) {
+      expect(line.startsWith('  [')).toBe(false);
+      expect(line.startsWith('  .cc-tu')).toBe(false);
+    }
+  });
+
   describe('refused (addendum-2 18-error-page/error-report-refused-m)', () => {
     it.each([429, 422, 400])(
       '%i says Not sent. under the LIMIT rail, is not saved, and takes focus',
