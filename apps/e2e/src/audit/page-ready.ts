@@ -27,10 +27,11 @@ import { waitForHydrated } from '../fixtures/hydration.js';
  * desktop trees together and hides one with CSS, and a loading section in the
  * hidden tree would otherwise hold up the capture of the visible one. The
  * `.dl-sweep` overlay is judged by its skeleton instead, because the
- * reduced-motion guard hides the overlay itself. A skeleton that sits wholly
- * below the fold does not count, for the reason the lazy-image rule below
- * gives: it is an image placeholder waiting on a lazy image a full-page
- * screenshot never scrolls to, so it never clears (venue detail held eleven).
+ * reduced-motion guard hides the overlay itself. A skeleton wholly outside
+ * the viewport does not count, for the reason the lazy-image rule below
+ * gives: it waits on a lazy image a full-page screenshot never scrolls to, so
+ * it never clears. Below the fold (venue detail held eleven) and past the
+ * right edge (a browse shelf that scrolls sideways) are the same case.
  *
  * Every button, form control and event row must also be hydrated (event rows
  * carry links but no buttons, and size themselves in an effect). React
@@ -52,8 +53,16 @@ export function isPageSettled(): boolean {
     }
     return el !== null;
   };
-  const isBelowFold = (el: Element | null): boolean =>
-    el !== null && el.getBoundingClientRect().top >= window.innerHeight;
+  const isOutOfView = (el: Element | null): boolean => {
+    if (el === null) return false;
+    const rect = el.getBoundingClientRect();
+    return (
+      rect.top >= window.innerHeight ||
+      rect.left >= window.innerWidth ||
+      rect.bottom <= 0 ||
+      rect.right <= 0
+    );
+  };
   const markers = document.querySelectorAll(
     [
       '.admin-skeleton',
@@ -66,7 +75,7 @@ export function isPageSettled(): boolean {
   );
   const pending = Array.from(markers).some((el) => {
     if (!el.classList.contains('dl-sweep')) return isDisplayed(el);
-    return isDisplayed(el.parentElement) && !isBelowFold(el.parentElement);
+    return isDisplayed(el.parentElement) && !isOutOfView(el.parentElement);
   });
   if (pending) return false;
   const controls = document.querySelectorAll(
