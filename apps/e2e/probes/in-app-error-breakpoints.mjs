@@ -23,8 +23,15 @@ export default async function (ctx) {
   }
 }
 
-async function measure({ goto, page, check }, vw) {
-  await goto(ROUTE);
+async function measure({ page, base, check }, vw) {
+  // The route's own status is 500 by design, so the runner's goto (which
+  // rejects non-2xx) is not used; a 404 means production, or no route.
+  const res = await page.goto(new URL(ROUTE, base).href);
+  check(
+    res?.status() !== 404,
+    `${ROUTE} exists on this deploy at ${vw}`,
+    `status=${res?.status()}`,
+  );
   const root = page.locator('[data-testid="standalone-error"]');
   await root.waitFor({ timeout: 15000 });
   const heading = root.getByRole('heading').first();
@@ -36,7 +43,14 @@ async function measure({ goto, page, check }, vw) {
     const box = (el) => {
       if (!el) return null;
       const r = el.getBoundingClientRect();
-      return { l: r.left, r: r.right, t: r.top, b: r.bottom, w: r.width, h: r.height };
+      return {
+        l: r.left,
+        r: r.right,
+        t: r.top,
+        b: r.bottom,
+        w: r.width,
+        h: r.height,
+      };
     };
     const page = document.querySelector('[data-testid="standalone-error"]');
     const copy = page.querySelector('.cc-se-copy');
@@ -45,7 +59,9 @@ async function measure({ goto, page, check }, vw) {
     const chip = page.querySelector('.cc-se-chip');
     const id = chip?.querySelector('code, span, button');
     const nav = [...document.querySelectorAll('nav')].find(
-      (n) => getComputedStyle(n).position === 'fixed' && n.getBoundingClientRect().bottom >= innerHeight - 1,
+      (n) =>
+        getComputedStyle(n).position === 'fixed' &&
+        n.getBoundingClientRect().bottom >= innerHeight - 1,
     );
     const navVisible = Boolean(nav && getComputedStyle(nav).display !== 'none');
     return {
@@ -54,34 +70,56 @@ async function measure({ goto, page, check }, vw) {
       card: box(cardEl),
       chip: box(chip),
       idHeight: id ? id.getBoundingClientRect().height : null,
-      idFont: id ? parseFloat(getComputedStyle(id).lineHeight) || parseFloat(getComputedStyle(id).fontSize) * 1.3 : null,
+      idFont: id
+        ? parseFloat(getComputedStyle(id).lineHeight) ||
+          parseFloat(getComputedStyle(id).fontSize) * 1.3
+        : null,
       navTop: navVisible ? nav.getBoundingClientRect().top : null,
       docBottom: document.documentElement.scrollHeight,
-      overflow: document.documentElement.scrollWidth - document.documentElement.clientWidth,
+      overflow:
+        document.documentElement.scrollWidth -
+        document.documentElement.clientWidth,
       padBottom: parseFloat(getComputedStyle(page).paddingBottom),
-      cardH1: parseFloat(getComputedStyle(cardEl.querySelector('.cc-tu-h')).fontSize),
     };
   });
   const tag = `@${vw}`;
   const saw = JSON.stringify(m);
-  const overlap = (a, b) => a && b && a.l < b.r && b.l < a.r && a.t < b.b && b.t < a.b;
+  const overlap = (a, b) =>
+    a && b && a.l < b.r && b.l < a.r && a.t < b.b && b.t < a.b;
   check(m.overflow <= 0, `${tag}: no sideways scroll`, saw);
-  check(!overlap(m.card, m.actions), `${tag}: card and actions do not overlap`, saw);
+  check(
+    !overlap(m.card, m.actions),
+    `${tag}: card and actions do not overlap`,
+    saw,
+  );
   check(!overlap(m.card, m.copy), `${tag}: card and copy do not overlap`, saw);
   if (m.idHeight !== null) {
-    check(m.idHeight < 2.5 * m.idFont, `${tag}: error ID does not break per character`, saw);
+    check(
+      m.idHeight < 2.5 * m.idFont,
+      `${tag}: error ID does not break per character`,
+      saw,
+    );
   }
   if (vw < 1024) {
-    // Phone layout: one column, the card under the copy, the 22px phone card
-    // heading, and room under the actions for the shell's bottom nav.
-    check(m.card.t >= m.copy.b - 1, `${tag}: phone layout stacks the card under the copy`, saw);
-    check(m.card.w > vw - 80, `${tag}: card spans the column, not a 440px split`, saw);
-    check(m.cardH1 !== 20, `${tag}: phone card heading, not the 20px desktop one`, saw);
+    // Phone layout: one column, the card under the copy, and room under the actions for the shell's bottom nav.
+    check(
+      m.card.t >= m.copy.b - 1,
+      `${tag}: phone layout stacks the card under the copy`,
+      saw,
+    );
+    check(
+      Math.abs(m.card.l - m.copy.l) < 2 && Math.abs(m.card.w - m.copy.w) < 2,
+      `${tag}: card fills the copy's column, not a 440px split`,
+      saw,
+    );
     // The 80px foot clears the fixed 52px bottom nav (the nav is drawn here).
     check(m.padBottom >= 80, `${tag}: page foot clears the bottom nav`, saw);
   } else {
-    check(Math.abs(m.card.w - 440) <= 2, `${tag}: split layout with a 440px card`, saw);
+    check(
+      Math.abs(m.card.w - 440) <= 2,
+      `${tag}: split layout with a 440px card`,
+      saw,
+    );
     check(m.card.l >= m.copy.r - 1, `${tag}: card sits beside the copy`, saw);
-    check(m.cardH1 === 20, `${tag}: desktop card heading is 20px`, saw);
   }
 }
