@@ -1,0 +1,30 @@
+{
+  "feature": "Admin More \u00b7 Health count (addendum 10)",
+  "note": "CONTACT_SHEET_ROLE=admin. Run once per state against a mock API; `out` names the state. Boards: addendum-10 (Health count on the phone More page).",
+  "widths": [
+    {
+      "label": "phone-320",
+      "width": 320,
+      "height": 740,
+      "touch": true
+    },
+    {
+      "label": "phone",
+      "width": 390,
+      "height": 844,
+      "touch": true
+    }
+  ],
+  "rows": [
+    {
+      "id": "more",
+      "label": "/admin/more",
+      "steps": [
+        {
+          "goto": "/admin/more",
+          "wait": "[data-testid=\"admin-more\"]"
+        }
+      ]
+    }
+  ]
+}
