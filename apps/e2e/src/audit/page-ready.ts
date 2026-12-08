@@ -56,6 +56,8 @@ export function isPageSettled(): boolean {
   const isOutOfView = (el: Element | null): boolean => {
     if (el === null) return false;
     const rect = el.getBoundingClientRect();
+    // A box with no size has no position to judge (jsdom, or not laid out yet).
+    if (rect.width === 0 && rect.height === 0) return false;
     return (
       rect.top >= window.innerHeight ||
       rect.left >= window.innerWidth ||
