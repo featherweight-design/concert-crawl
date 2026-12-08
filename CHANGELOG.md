@@ -1,3 +1,19 @@
+# [1.616.0](https://github.com/featherweight-design/concert-crawl/compare/v1.615.3...v1.616.0) (2026-12-08)
+
+
+### Bug Fixes
+
+* **admin:** start adding it review findings, progress row ([b9e6c40](https://github.com/featherweight-design/concert-crawl/commit/b9e6c40a8d1e2ac5a753968712d8c391a6cfa052))
+* **e2e:** audit settle check ignores image skeletons past the viewport edge ([d5c5372](https://github.com/featherweight-design/concert-crawl/commit/d5c5372c4c3d4b75575330ce0d4b876aa73c1c34))
+* **e2e:** hero probe waits for the subtitle to mount ([eea7cb5](https://github.com/featherweight-design/concert-crawl/commit/eea7cb552540fe02c02b1632d8107566492bba6c))
+* **e2e:** settle check does not read an unsized box as out of view ([5bc975a](https://github.com/featherweight-design/concert-crawl/commit/5bc975a068c56ccc523a707e57eededae1831f48))
+* **web:** event hero subtitle wraps inside its column ([794b051](https://github.com/featherweight-design/concert-crawl/commit/794b051213c63c2167bd11fd6baaa576ce729bff))
+
+
+### Features
+
+* **admin:** start adding it opens add a venue from a venue suggestion ([67f10b5](https://github.com/featherweight-design/concert-crawl/commit/67f10b5f8c3d3b64a4edfbdb1d2b297d1503dc97))
+
 ## [1.615.3](https://github.com/featherweight-design/concert-crawl/compare/v1.615.2...v1.615.3) (2026-12-08)
 
 
