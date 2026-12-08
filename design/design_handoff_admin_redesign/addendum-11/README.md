@@ -1,8 +1,8 @@
-# Admin redesign · Design addendum 11 (2026-12-08)
+# Admin redesign · Design addendum 11 (drawn 2026-12-07, ruled 2026-12-08)
 
 Two error states that shipped without a drawing. The designed error report (`boards/02-needs-you/bug-or-error-report`, `boards/07-people-flags-operations/feedback-error-report`) and the fan error page (B+ `12-error-page`, addendum-2 `18-error-page`) are unchanged. This addendum draws only the widths that were missing:
 
-1. The in-app error screen (`ErrorReport` inside the app shell, `(main)/error.tsx` via `InAppError`) at desktop width. The phone version is B+ addendum-2 `18-error-page/error-in-app-m`.
+1. The in-app error screen (`ErrorReport` inside the app shell, `apps/web/src/app/(protected)/(main)/error.tsx` via `InAppError`) at desktop width. The phone version is B+ addendum-2 `18-error-page/error-in-app-m`.
 2. The signed-in body of the global error page (`app/global-error.tsx`) at phone and desktop. Only the signed-out body was drawn (B+ `12-error-page/err-m-signedout`, `err-d-signedout`).
 
 Every board is captured from the web app running locally (mock API, mocked Clerk), so it matches what is deployed. The one exception is `01/in-app-960-proposed`, captured from an uncommitted prototype of the change in item 1b. **No new wording.** Every string on these boards is the live copy; any change goes through `copy-review`.
@@ -22,7 +22,7 @@ Every board is captured from the web app running locally (mock API, mocked Clerk
 
 ## Notes for the build
 
-- 1b is a CSS change in `StandaloneError.tsx` (`LAYOUT_CSS`) and `ErrorTellUsCard.tsx` (`CARD_CSS`): the in-app phone block runs to `max-width: 1023px`, and the desktop rules apply from 900 on the standalone page but from 1024 when `data-in-app` is set. A container query on the page's own width would do the same without two breakpoints. The comment in `(main)/error.tsx` and `LAYOUT_CSS` ("From 900px, where the nav is hidden") is wrong: the nav hides at 1024.
+- 1b is a CSS change in `StandaloneError.tsx` (`LAYOUT_CSS`) and `ErrorTellUsCard.tsx` (`CARD_CSS`): the in-app phone block runs to `max-width: 1023px`, and the desktop rules apply from 900 on the standalone page but from 1024 when `data-in-app` is set. A container query on the page's own width would do the same without two breakpoints. The comment in `apps/web/src/app/(protected)/(main)/error.tsx` and `LAYOUT_CSS` ("From 900px, where the nav is hidden") is wrong: the nav hides at 1024.
 - At 320 the card's rail label wraps to two lines ("TELL US · / BETA"). It is live and drawn as is; flagging it for whoever next touches the card.
 - The boards blur the heading. On load the heading takes focus (for screen readers) and some browsers draw a focus ring around it.
 - Board sources: `admin-addendum-11/` in project files (harness notes, `prototype.patch`, `mkreview.py`). The harness is `missing-a-show/harness/` with the cookie-list `snap.js`.
