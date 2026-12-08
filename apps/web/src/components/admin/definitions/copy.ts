@@ -3441,6 +3441,12 @@ export const ADMIN_COPY = {
       title: 'More',
       details: {
         health: 'Venues, cost, email',
+        // Addendum 10: venues that failed last night, are blocked or were
+        // paused by the crawler, then Email failing named beside it, never
+        // added to the number. Joined with " · ", venues first.
+        healthVenues: (count: number) =>
+          `${count} ${count === 1 ? 'venue' : 'venues'} failing`,
+        healthEmail: 'Email failing',
         artists: (count: number) =>
           `${count} ${count === 1 ? 'artist' : 'artists'} to check`,
         prices: (count: number) => `${count} missing a price`,

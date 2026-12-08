@@ -1,3 +1,4 @@
+import type { AdminEmailDelivery, Venue } from '@concert-crawl/types';
 import { auth, requireAdminUser } from '@/lib/auth';
 import { apiClient } from '@/lib/api';
 import { ADMIN_COPY } from '@/components/admin/definitions/copy';
@@ -6,6 +7,12 @@ import {
   type AdminMoreDetails,
 } from '@/components/admin/shell/AdminMoreList';
 import { crawlWhen } from '@/components/admin/shell/crawl-when';
+import {
+  groupVenues,
+  healthVenueCount,
+  lastNightWindow,
+  type HealthStatusRow,
+} from '@/components/admin/health/health-model';
 
 /** The Needs you facts' last nightly crawl (its start), the same one All clear shows. */
 interface CrawlFacts {
@@ -25,6 +32,8 @@ const settledValue = <T,>(result: PromiseSettledResult<T>): T | null =>
   result.status === 'fulfilled' ? result.value : null;
 
 const EMPTY: AdminMoreDetails = {
+  // Unknown draws the row's description rather than a guess.
+  health: null,
   artistsToCheck: null,
   missingPrices: null,
   featureFlags: null,
@@ -46,17 +55,39 @@ export default async function AdminMorePage() {
 
   let data = EMPTY;
   if (token) {
-    const [review, feedback, artists, flags, facts] = await Promise.allSettled([
-      apiClient.get<ReviewCounts>('/v1/admin/review/counts', token),
-      apiClient.get<{ unread: number }>('/v1/admin/feedback/counts', token),
-      apiClient.get<ArtistCounts>('/v1/admin/artists/counts', token),
-      apiClient.get<unknown[]>('/v1/admin/feature-flags', token),
-      apiClient.get<CrawlFacts>('/v1/admin/needs-you/facts', token),
-    ]);
+    const now = new Date();
+    const [review, feedback, artists, flags, facts, status, venues, delivery] =
+      await Promise.allSettled([
+        apiClient.get<ReviewCounts>('/v1/admin/review/counts', token),
+        apiClient.get<{ unread: number }>('/v1/admin/feedback/counts', token),
+        apiClient.get<ArtistCounts>('/v1/admin/artists/counts', token),
+        apiClient.get<unknown[]>('/v1/admin/feature-flags', token),
+        apiClient.get<CrawlFacts>('/v1/admin/needs-you/facts', token),
+        // The Health row's three reads, the same ones the Health page makes.
+        apiClient.get<HealthStatusRow[]>('/v1/admin/crawl/status', token),
+        apiClient.get<Venue[]>('/v1/admin/venues', token),
+        apiClient.get<AdminEmailDelivery>(
+          '/v1/admin/notifications/delivery',
+          token,
+        ),
+      ]);
     const artistCounts = settledValue(artists);
     const lastCrawlAt = settledValue(facts)?.lastCrawl?.at ?? null;
+    const statusRows = settledValue(status);
+    const venueList = settledValue(venues);
     data = {
       ...EMPTY,
+      // Unknown when the status or venues read failed. A failed email read
+      // only counts as not Failing.
+      health:
+        statusRows && venueList
+          ? {
+              venues: healthVenueCount(
+                groupVenues(statusRows, venueList, lastNightWindow(now)),
+              ),
+              emailFailing: settledValue(delivery)?.state === 'failing',
+            }
+          : null,
       // The Artists To check tab, the same number the tab itself shows.
       artistsToCheck: artistCounts?.to_check ?? null,
       missingPrices: settledValue(review)?.prices ?? null,
