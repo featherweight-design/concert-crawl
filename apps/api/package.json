@@ -16,7 +16,7 @@
   },
   "dependencies": {
     "@anthropic-ai/sdk": "^1.17.0",
-    "@clerk/backend": "^3.36.0",
+    "@clerk/backend": "^3.37.0",
     "@concert-crawl/db": "workspace:*",
     "@concert-crawl/entitlements": "workspace:*",
     "@concert-crawl/logger": "workspace:*",
@@ -32,7 +32,7 @@
     "dotenv": "^18.0.10",
     "drizzle-orm": "^0.45.4",
     "hono": "^4.13.23",
-    "resend": "^6.42.0",
+    "resend": "^6.43.0",
     "stripe": "^22.4.0",
     "zod": "^4.6.7"
   },
@@ -41,7 +41,7 @@
     "@concert-crawl/crawler-core": "workspace:*",
     "@types/node": "^26.6.11",
     "eslint": "^9.39.5",
-    "postgres": "^4.2.0",
+    "postgres": "^4.3.0",
     "tsx": "^4.23.15",
     "typescript": "^5.0.0",
     "vite": "^8.4.1",
