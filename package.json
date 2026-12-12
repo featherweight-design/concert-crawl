@@ -41,7 +41,7 @@
     "lint-staged": "17.6.3",
     "postgres": "^4.2.0",
     "prettier": "3.10.1",
-    "semantic-release": "25.0.9",
+    "semantic-release": "26.0.2",
     "stripe": "^22.4.0",
     "tsx": "^4.23.15",
     "turbo": "2.11.13",
