@@ -873,12 +873,12 @@ function ThemeMenuRow() {
 
       {pickerOpen && (
         <div
+          data-testid="menu-theme-grid"
+          // Two columns below 360px, as Settings does: three cut the names.
+          className="grid grid-cols-2 gap-2 min-[360px]:grid-cols-3"
           style={{
             padding: '10px 14px 12px',
             borderBottom: '1px solid var(--border)',
-            display: 'grid',
-            gridTemplateColumns: 'repeat(3, 1fr)',
-            gap: 8,
           }}
         >
           {THEME_NAMES.map((name) => (
