@@ -61,7 +61,6 @@ import {
   MultiSourceMultiTierCard,
   MTAddTierSuccess,
   ProvenanceCTA,
-  type ProvenanceCTAKind,
 } from '@/components/consumer/price-region';
 import { decidePriceRegion } from '@/components/consumer/price-region/lib/decision-tree';
 import { buildWhereItsSoldRows } from '@/components/consumer/where-its-sold/rows';
@@ -1494,15 +1493,8 @@ export function EventDetailPriceBlock({
             : {}),
         };
       });
-      const outboundLink = ticketLinks[0] ?? null;
-      const outboundKind: ProvenanceCTAKind | null = outboundLink
-        ? outboundLink.kind === 'boxoffice'
-          ? 'boxoffice'
-          : outboundLink.kind === 'resale'
-            ? 'resale'
-            : 'primary'
-        : null;
-
+      // No ticket link under either card below: the page's own Get Tickets is
+      // the only one on a live or checked price (Hugh, 2026-12-23).
       // A pending update is a price check, and it belongs to one tier
       // (`20/tier-price-check`). On the headline tier the whole card takes the
       // band, as the single-price card does, with the other tiers still live
@@ -1547,16 +1539,6 @@ export function EventDetailPriceBlock({
               onUpdateSuccess={() => router.refresh()}
               otherTiers={<OtherTiers alternates={alternateRows} />}
             />
-            {outboundLink !== null && outboundKind !== null && (
-              <div className="mt-3">
-                <ProvenanceCTA
-                  kind={outboundKind}
-                  vendor={outboundLink.vendor ?? event.venue.name}
-                  href={outboundLink.url}
-                  outline={outboundKind === 'resale'}
-                />
-              </div>
-            )}
             {renderPendingSurface(priceDecision.priceByTier)}
             {submitSuccessSurface}
             {submitAnotherPriceCta}
@@ -1599,16 +1581,6 @@ export function EventDetailPriceBlock({
             // the card whose headline is that price.
             checkOutcome={outcomeFor(headlineBlock.headline?.submissionId)}
           />
-          {outboundLink !== null && outboundKind !== null && (
-            <div className="mt-3">
-              <ProvenanceCTA
-                kind={outboundKind}
-                vendor={outboundLink.vendor ?? event.venue.name}
-                href={outboundLink.url}
-                outline={outboundKind === 'resale'}
-              />
-            </div>
-          )}
           {renderPendingSurface(priceDecision.priceByTier)}
           {submitSuccessSurface}
           {submitAnotherPriceCta}
