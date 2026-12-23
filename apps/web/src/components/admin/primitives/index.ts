@@ -5,7 +5,6 @@ export { MonoLabel } from './MonoLabel';
 export { CostText } from './CostText';
 export { RelTime } from './RelTime';
 export { ProgressBar } from './ProgressBar';
-export { Kbd } from './Kbd';
 export { StatCard } from './StatCard';
 export { Panel } from './Panel';
 export { AdminTable, THead, TR, TH, TD } from './AdminTable';

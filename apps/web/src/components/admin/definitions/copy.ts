@@ -1,25 +1,6 @@
 // Single source of truth for all admin UI copy
 
-import {
-  TRIAGE_NO_SWEEP as NO_SWEEP,
-  type AddShowErrorCode,
-} from '@concert-crawl/types';
-
-// The crawler's `classifyCrawlError` identifiers, written out for the triage
-// panel. Anything unrecognised falls back to the raw identifier rather than
-// being swallowed — a new classifier value should read oddly, not vanish.
-const TRIAGE_ERROR_CLASS_LABELS: Record<string, string> = {
-  bot_detection: 'Bot detection',
-  server_error: 'Server error',
-  timeout: 'Timed out',
-  robots_disallowed: 'Disallowed by robots.txt',
-  network_error: 'Network error',
-  parse_failure: 'Could not parse the page',
-  crawl_error: 'Crawl error',
-  llm_quota: 'LLM usage limit',
-  llm_rate_limit: 'LLM rate limit or overload',
-  unknown: 'Unclassified error',
-};
+import type { AddShowErrorCode } from '@concert-crawl/types';
 
 /** 1 → "1st", 12 → "12th", 23 → "23rd". */
 const ordinal = (count: number): string => {
@@ -696,17 +677,6 @@ export const ADMIN_COPY = {
       // Try a re-crawl went through. Its run reads "Test re-crawl" in Runs.
       trialQueued: 'Test re-crawl queued. Its run shows in Runs.',
       dismiss: 'Dismiss',
-    },
-    // The crawl summary the old header card carried, kept under the new
-    // header until part 5's Overview tab takes it.
-    summary: {
-      consecutiveFailures: (count: number) => `${count} consec. failures`,
-      strategy: {
-        structured_data: 'structured',
-        llm: 'llm',
-        manual: 'manual',
-        auto: 'auto',
-      },
     },
   },
 
@@ -1420,12 +1390,6 @@ export const ADMIN_COPY = {
     actions: {
       makeFlagship: 'Make flagship',
       flagship: 'Flagship',
-    },
-    summary: {
-      lastCrawl: 'last crawl ·',
-      never: 'never',
-      eventsLive: 'events live',
-      health: 'health',
     },
     dangerZone: {
       crawlPause: {
@@ -4094,255 +4058,16 @@ export const ADMIN_COPY = {
     itemLabel: 'artists',
   },
 
-  // The dashboard triage panel (#1215). Mirrors
-  // design/design_handoff_admin_triage/triage-copy.jsx with the plan's
-  // handoff-vs-reality reconciliations and the state-coverage audit's copy
-  // actions applied: every nullable evidence field gets a branch rather than
-  // an interpolation, ceiling has two variants, and "day" becomes "run"
-  // wherever the underlying figure counts crawl runs.
+  // A venue fault's name, on the Runs tab's Mark expected control and the
+  // header's Expected badge.
   triage: {
-    panel: {
-      title: 'Needs attention',
-      allClear: 'all clear',
-      faultCount: (count: number) =>
-        `${count} ${count === 1 ? 'fault' : 'faults'}`,
-      queueCount: (count: number) => `${count} in queue`,
-      syncedAt: (at: string) =>
-        at === NO_SWEEP ? 'no sweep yet' : `checked ${at}`,
-      refresh: 'Refresh',
-      refreshing: 'Checking…',
-    },
-
-    // Tier strips. Lowercase mono — these are labels, not headlines.
-    tiers: {
-      faults: 'broken now',
-      queues: 'work waiting',
-      expected: 'marked expected',
-    },
-
-    // The acknowledged strip. It is folded shut because these rows are not
-    // work — but the count stays visible, because an all-clear badge sitting
-    // above three hidden faults is the summary this panel exists to avoid.
-    expected: {
-      by: (who: string, when: string) => `${who} · ${when}`,
-      show: 'Show',
-      hide: 'Hide',
-    },
-
-    // Severity bands, only rendered in the dense/banded presentation.
-    bands: {
-      hard: 'not crawling',
-      loss: 'losing events',
-      suspect: 'worth a look',
-    },
-
-    // `label` is the condition chip; `verb` completes the accessible sentence
-    // "Bluebird Theater — {verb}."
     conditions: {
-      blocked: { label: 'Blocked', verb: 'blocked by the venue' },
-      failed: { label: 'Crawl failing', verb: 'failing to crawl' },
-      wentDark: {
-        label: 'Went dark',
-        verb: 'returning far fewer events than usual',
-      },
-      ceiling: {
-        label: 'Ceiling suspected',
-        verb: 'possibly stuck on page one',
-      },
-      coverage: {
-        label: 'Coverage gap',
-        verb: 'missing ticket links it used to have',
-      },
+      blocked: { label: 'Blocked' },
+      failed: { label: 'Crawl failing' },
+      wentDark: { label: 'Went dark' },
+      ceiling: { label: 'Ceiling suspected' },
+      coverage: { label: 'Coverage gap' },
     },
-
-    // Evidence lines. `stat` is the figure that earns the row; `detail` is the
-    // context that makes the figure mean something.
-    evidence: {
-      blockedStat: (status: number | null) =>
-        status === null ? 'Refusing to crawl' : `HTTP ${status}`,
-      // `lastSuccess` is drawn from the endpoint's per-venue run-history
-      // window, not the venue's whole lifetime, so a null means "none in the
-      // recent runs" — not "never crawled successfully". The copy says only
-      // what the data can evidence.
-      blockedDetail: (refusals: number, lastSuccess: string | null) =>
-        lastSuccess === null
-          ? `${refusals} refusals in a row · no success in recent runs`
-          : `${refusals} refusals in a row · last success ${lastSuccess}`,
-
-      failedStat: (failures: number) => `${failures} failures in a row`,
-      // An account-wide LLM refusal is the account's, not the venue's: it
-      // never counts toward the pause, so the strike count would mislead.
-      failedAccountWideStat: 'Account-wide LLM refusal',
-      // The venue's own strikes still show: a venue one real failure from the
-      // pause must not look harmless because the account is down.
-      failedAccountWideDetail: (
-        errorClass: string,
-        failures: number,
-        pauseAt: number,
-      ) =>
-        `${TRIAGE_ERROR_CLASS_LABELS[errorClass] ?? errorClass} · account-wide, never a strike` +
-        (failures > 0
-          ? ` · ${failures} earlier ${failures === 1 ? 'failure' : 'failures'}, pauses itself at ${pauseAt}`
-          : ''),
-      failedDetail: (errorClass: string, pauseAt: number) =>
-        `${TRIAGE_ERROR_CLASS_LABELS[errorClass] ?? errorClass} · pauses itself at ${pauseAt}`,
-
-      wentDarkStat: (baselineCount: number, count: number) =>
-        `${baselineCount} → ${count} events`,
-      // `window` is the length of the series actually plotted, not the
-      // BASELINE_RUN_COUNT constant, which overstates the sample on a venue
-      // with fewer than seven baseline runs.
-      wentDarkDetail: (
-        pct: number,
-        window: number,
-        avg: number,
-        threshold: number,
-      ) =>
-        `${pct}% against a ${window}-run average of ${avg} · flags at ${threshold}%`,
-
-      // Ceiling variant 1 — the same count reported run after run.
-      ceilingPinnedStat: (count: number) => `stuck at ${count} events`,
-      ceilingPinnedDetail: (
-        runs: number,
-        was: number | null,
-        wasWhen: string | null,
-      ) => {
-        const head = `${runs} ${runs === 1 ? 'run' : 'runs'} at the same count`;
-        if (was === null) return `${head} · no different count on record`;
-        if (wasWhen === null) return `${head} · ${was} before that`;
-        return `${head} · ${was} before ${wasWhen}`;
-      },
-
-      // Ceiling variant 2 — the furthest show on sale pulled back toward now.
-      ceilingHorizonStat: (furthest: string | null, count: number) =>
-        furthest === null
-          ? `stuck at ${count} events`
-          : `furthest show ${furthest}`,
-      ceilingHorizonDetail: (
-        shrankDays: number | null,
-        best: string | null,
-      ) => {
-        const head =
-          shrankDays === null
-            ? 'horizon pulled back'
-            : `horizon pulled back ${shrankDays} days`;
-        return best === null ? head : `${head} · reached ${best} before`;
-      },
-
-      // Coverage states the covered figure — the panel's evidence line is
-      // consistently "how much is working". `wasWhen` is a genuine
-      // last-fully-covered date (venues.lastUrlCoverageOkAt, #1266); it stays
-      // null for a venue with no fully-covered run on record, and the clause
-      // drops.
-      //
-      // The clause deliberately carries no count. `expected` is TODAY's
-      // upcoming total, while `wasWhen` is a past date — pairing them would
-      // render "was 40/40 on Jul 12" off a catalogue that held some other
-      // number on Jul 12. The date is the only fact the column actually
-      // evidences; `coverageStat` already states the current figures.
-      coverageStat: (matched: number, expected: number) =>
-        `${matched} of ${expected} events have a ticket link`,
-      coverageDetail: (uncovered: number, wasWhen: string | null) => {
-        const head = `${uncovered} have neither a ticket nor an event link`;
-        return wasWhen === null
-          ? head
-          : `${head} · last fully covered ${wasWhen}`;
-      },
-    },
-
-    persistence: {
-      label: 'for',
-    },
-
-    actions: {
-      openRun: 'Open run',
-      openVenue: 'Open venue',
-      openDiagnostics: 'Diagnostics',
-      openReview: 'Open Review',
-      openSubmissions: 'Open prices',
-    },
-
-    queues: {
-      eventFlags: {
-        title: (count: number) => `${count} events flagged for review`,
-        detail: (breakdown: string) =>
-          breakdown.length > 0
-            ? `${breakdown} · below the auto-approve threshold`
-            : 'Below the auto-approve threshold',
-      },
-      priceSubmissions: {
-        title: (count: number) => `${count} price submissions waiting`,
-        detail: (breakdown: string) => breakdown,
-      },
-    },
-
-    // The all-clear is a GOOD state, reported as a result with the numbers
-    // that prove it.
-    empty: {
-      eyebrow: 'all clear',
-      title: "Nothing's broken.",
-      // `at` is '—' when no crawl run exists at all. Interpolating that reads
-      // as "crawled clean at —", claiming a clean sweep that never ran.
-      body: (venues: number, at: string, events: number) =>
-        at === NO_SWEEP
-          ? `No crawl has run yet across ${venues} venues. Nothing to report.`
-          : `All ${venues} venues crawled clean at ${at}. ${events} events came in. Both queues are empty.`,
-      aside: (next: string) => `Next sweep ${next}`,
-      faultsClearStrip: (venues: number, at: string) =>
-        at === NO_SWEEP
-          ? `${venues} venues · no crawl has run yet`
-          : `${venues} venues crawling clean · last checked ${at}`,
-    },
-
-    // Shown when the triage fetch fails. A broken health panel must not take
-    // the health page down with it.
-    degraded: {
-      title: "Couldn't check venue health.",
-      body: 'The triage service did not answer. Refresh to try again — crawl health below is unaffected.',
-    },
-
-    a11y: {
-      // `acknowledged` is appended rather than folded into the all-clear
-      // branch: "nothing is broken" while three faults sit marked expected is
-      // true of the live list and misleading about the venue estate.
-      announce: (faults: number, queued: number, acknowledged: number) => {
-        const head =
-          faults === 0 && queued === 0
-            ? 'Nothing is broken. Both queues are clear.'
-            : `${faults} ${faults === 1 ? 'fault' : 'faults'}, ${queued} ${queued === 1 ? 'item' : 'items'} in the queues.`;
-        if (acknowledged === 0) return head;
-        return `${head} ${acknowledged} ${acknowledged === 1 ? 'fault' : 'faults'} marked expected.`;
-      },
-      checking: 'Checking venue health…',
-      degraded: 'Venue health could not be checked.',
-      // `suspect` rows are not asserted to be broken — the band exists
-      // because the condition may be a real 20-show venue.
-      rowLabel: (
-        venue: string,
-        verb: string,
-        stat: string,
-        dur: string,
-        band: string,
-      ) =>
-        `${venue} — ${verb}. ${stat}. ${band === 'suspect' ? 'Like this for' : 'Broken for'} ${dur}.`,
-      queueRowLabel: (title: string) => title,
-      expectedRowLabel: (venue: string, verb: string, reason: string) =>
-        `${venue} — ${verb}, marked expected. ${reason}`,
-      severity: {
-        hard: 'Severity: not crawling',
-        loss: 'Severity: losing events',
-        suspect: 'Severity: worth a look',
-      },
-      // Runs, not days — the series is a run history, and skipped runs are
-      // filtered out of it.
-      evidenceChart: (window: number, series: number[], count: number) =>
-        `Event counts across the last ${window} ${window === 1 ? 'run' : 'runs'}: ${series.join(', ')}. Latest ${count}.`,
-    },
-
-    // The absence of a dismiss button is a design decision the admin should
-    // be able to read rather than discover.
-    model:
-      'Rows clear themselves on the next clean crawl. Mark one expected and it returns the moment its figure moves.',
   },
 
   // 4d Prices, the Submitted prices tab (boards 06 prices-submitted-prices,
