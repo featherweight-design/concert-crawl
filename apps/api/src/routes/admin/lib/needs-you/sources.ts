@@ -252,7 +252,7 @@ const missingItems: Adapter = async ({ now }) => {
       firstMissingAt: row.firstMissingAt,
     });
   }
-  return [...moved, ...(await groupVenueNotices(dropped, crawledFine))];
+  return [...moved, ...(await groupVenueNotices(dropped, crawledFine, now))];
 };
 
 // ---------------------------------------------------------------------------

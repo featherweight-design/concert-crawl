@@ -291,8 +291,9 @@ export const NeedsYouClient = ({ item }: { item: string | null }) => {
         },
         !split,
       );
-      // The notice's shows are cards of their own now.
-      if (split) await refresh();
+      // The notice's shows are cards of their own now. A failed read says so:
+      // keeping the old list would leave those shows out of sight.
+      if (split) await load();
     } catch {
       setFailure({
         // Names the answer that failed, as `panel-answer-failed` draws it.
@@ -405,6 +406,8 @@ export const NeedsYouClient = ({ item }: { item: string | null }) => {
           : { line: COPY.snoozedLine(answeredName(row.title)), auditId: null },
         false,
       );
+      // With notices off for this venue, its shows come as their own cards.
+      if (row.kind === 'venue-notice' && !until) await load();
     } catch {
       setFailure({
         title: COPY.snooze.failed,
@@ -416,11 +419,8 @@ export const NeedsYouClient = ({ item }: { item: string | null }) => {
     }
   };
 
-  const turnOff = async (row: QueueRow, reason: string) => {
-    await runSnooze(row, () => api.notUseful(row.key, reason));
-    // With notices off for this venue, its shows come back as their own cards.
-    if (row.kind === 'venue-notice') await refresh();
-  };
+  const turnOff = (row: QueueRow, reason: string) =>
+    runSnooze(row, () => api.notUseful(row.key, reason));
 
   const onUndo = async () => {
     if (!answered?.auditId && !answered?.unsnoozeKey) return;

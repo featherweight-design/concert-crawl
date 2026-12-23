@@ -274,10 +274,18 @@ describe('NeedsYouClient', () => {
       evidence: [],
     });
     let split = false;
+    // The re-read waits, so the page's own count shows first.
+    let release = () => {};
+    const held = new Promise<void>((resolve) => {
+      release = resolve;
+    });
     vi.stubGlobal(
       'fetch',
       vi.fn(async (url: string) => {
-        if (url.endsWith('/needs-you/count')) return json(COUNT);
+        if (url.endsWith('/needs-you/count')) {
+          if (split) await held;
+          return json(COUNT);
+        }
         if (url.endsWith('/answer')) {
           split = true;
           return json({ auditId: 'audit-n', undoable: true });
@@ -292,10 +300,11 @@ describe('NeedsYouClient', () => {
     const line = await screen.findByTestId('needs-you-answered');
     expect(line).toHaveTextContent('Split into 5 show cards.');
     expect(within(line).getByRole('button', { name: 'Undo' })).toBeEnabled();
+    expect(screen.getByText(/6 handled today\./)).toBeInTheDocument();
+    release();
     await waitFor(() =>
       expect(screen.getAllByTestId('needs-you-item')).toHaveLength(2),
     );
-    expect(screen.getByText(/6 handled today\./)).toBeInTheDocument();
   });
 
   it('asks before an answer that tells fans, and leaves no Undo', async () => {
