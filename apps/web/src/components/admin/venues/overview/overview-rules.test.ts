@@ -72,6 +72,16 @@ describe('runOutcome', () => {
     );
   });
 
+  it('reads Low for a run that found far fewer shows than usual', () => {
+    expect(runOutcome({ status: 'success', reason: null, low: true })).toBe(
+      RUN.low,
+    );
+    // Only a run that read its page can be low.
+    expect(runOutcome({ status: 'failed', reason: null, low: true })).toBe(
+      RUN.failed,
+    );
+  });
+
   // `A3/09/run-result-chips`: the reason wins over the stored status.
   it.each([
     ['failed', 'blocked_http', RUN.blocked],
@@ -166,6 +176,7 @@ describe('runSentence', () => {
 describe('barKind', () => {
   it('maps each run to its drawn bar', () => {
     expect(barKind({ status: 'success', reason: null })).toBe('found');
+    expect(barKind({ status: 'success', reason: null, low: true })).toBe('low');
     expect(barKind({ status: 'partial', reason: null })).toBe('partial');
     expect(barKind({ status: 'failed', reason: 'timeout' })).toBe('failed');
     expect(barKind({ status: 'skipped', reason: 'page_unchanged' })).toBe(
@@ -302,6 +313,7 @@ describe('the Overview’s boundary checks', () => {
         status: 'skipped',
         reason: null,
         trial: false,
+        low: false,
         createdAt: '2026-11-11T10:02:00.000Z',
       },
     ]);
@@ -354,6 +366,7 @@ describe('the Overview’s boundary checks', () => {
         status: 'success',
         reason: null,
         trial: false,
+        low: false,
         createdAt: '2026-11-11T10:02:00.000Z',
       },
     ]);

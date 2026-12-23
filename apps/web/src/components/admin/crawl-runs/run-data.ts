@@ -2,8 +2,10 @@ import { z } from 'zod';
 import {
   RUN_REASONS,
   RUN_STATUSES,
+  lowField,
   parseRows,
   trialField,
+  usualField,
 } from '@/components/admin/venues/overview/overview-data';
 
 /**
@@ -29,6 +31,8 @@ const runRowSchema = z.object({
   errorMessage: z.string().nullable(),
   // A test re-crawl of a paused venue. An older API sends none: not a trial.
   trial: trialField,
+  low: lowField,
+  usual: usualField,
   createdAt: z.string(),
 });
 export type RunRow = z.infer<typeof runRowSchema>;

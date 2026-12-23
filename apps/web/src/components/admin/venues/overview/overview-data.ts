@@ -40,6 +40,13 @@ const NEEDS_YOU_KINDS = [
 export const trialField = z.boolean().optional().default(false);
 
 /**
+ * A run row's `low` and `usual`: it found far fewer shows than the venue
+ * usually lists. An older API sends neither, so the run reads OK.
+ */
+export const lowField = z.boolean().optional().default(false);
+export const usualField = z.number().nullable().optional().default(null);
+
+/**
  * `GET /v1/admin/crawl/runs?venueId=&limit=`, newest first. The page asks
  * once for the Runs tab's first page too; Last 14 runs reads the newest 14.
  */
@@ -49,6 +56,7 @@ const runSchema = z.object({
   // A reason this build doesn't know yet reads as none, not a failed card.
   reason: z.enum(RUN_REASONS).nullable().catch(null),
   trial: trialField,
+  low: lowField,
   createdAt: z.string(),
 });
 export type OverviewRun = z.infer<typeof runSchema>;

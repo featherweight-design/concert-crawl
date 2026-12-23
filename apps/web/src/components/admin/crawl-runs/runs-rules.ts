@@ -9,6 +9,8 @@ import {
   runReasonLine,
   runSentence,
   shortDate,
+  usualOfLow,
+  type RunOutcomeInput,
 } from '@/components/admin/venues/overview/overview-rules';
 import type { RunPage, RunRow } from './run-data';
 
@@ -66,19 +68,19 @@ export const RUN_FILTERS = ['all', 'notOk'] as const;
 export type RunFilter = (typeof RUN_FILTERS)[number];
 
 /**
- * Not OK is Design's amber and red outcomes (addendum-3 1d row 4): Partial,
+ * Not OK is Design's amber and red outcomes (addendum-3 1d row 4): Low, Partial,
  * Failed, Blocked and robots.txt. The grey ones stay out: Unchanged, Skipped
  * (a paused or hidden venue, which we chose not to crawl) and Not run (the
  * account-wide LLM refusal, which `09/run-result-chips` calls "not a venue
  * failure"). Reading the tone map keeps the filter and the chip colour from
  * disagreeing.
  */
-export const isNotOk = (run: Pick<RunRow, 'status' | 'reason'>): boolean => {
+export const isNotOk = (run: RunOutcomeInput): boolean => {
   const tone = RUN_OUTCOME_TONE[runOutcomeKey(run)];
   return tone === 'var(--warning)' || tone === 'var(--danger)';
 };
 
-export const filterRuns = <T extends Pick<RunRow, 'status' | 'reason'>>(
+export const filterRuns = <T extends RunOutcomeInput>(
   runs: readonly T[],
   filter: RunFilter,
 ): T[] => (filter === 'all' ? [...runs] : runs.filter(isNotOk));
@@ -179,7 +181,11 @@ function outcomeLine(
   lastFullRun: VenueLastFullRun | null,
 ): string {
   if (run.status === 'success') {
-    const line = COPY.shows(run.eventsFound, run.eventsInserted);
+    const usual = usualOfLow(run);
+    const line =
+      usual === null
+        ? COPY.shows(run.eventsFound, run.eventsInserted)
+        : COPY.lowShows(run.eventsFound, usual);
     const reader = runReader(run.extractionStrategyUsed);
     return reader === null ? line : COPY.via(line, reader);
   }

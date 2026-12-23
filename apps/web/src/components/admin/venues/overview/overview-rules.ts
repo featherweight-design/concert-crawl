@@ -40,15 +40,26 @@ export const runWhen = (iso: string): string =>
 /** The run the Latest run card reads: the venue's, or the list's newest. */
 type LatestRun = Pick<
   VenueLatestRun,
-  'status' | 'reason' | 'eventsFound' | 'eventsInserted' | 'errorMessage'
+  | 'status'
+  | 'reason'
+  | 'eventsFound'
+  | 'eventsInserted'
+  | 'errorMessage'
+  | 'low'
+  | 'usual'
 >;
+
+/** What a run's outcome is read from. */
+export type RunOutcomeInput = Pick<LatestRun, 'status' | 'reason' | 'low'>;
 
 /**
  * A run's result chip (`A3/09/run-result-chips`, `B+/A5/14/run-chips-partial`).
- * Low and Quiet are HOLD (they need What's normal), so a low run reads OK.
+ * Low is a run that read the page and found far fewer shows than usual. Quiet
+ * (a low run an admin expects) is not built.
  */
 export type RunOutcomeKey =
   | 'success'
+  | 'low'
   | 'unchanged'
   | 'partial'
   | 'failed'
@@ -62,9 +73,7 @@ export type RunOutcomeKey =
  * Blocked, any robots.txt stop is robots.txt, and the account-wide LLM refusal
  * is Not run (not a venue failure), whatever status the run was stored with.
  */
-export const runOutcomeKey = (
-  run: Pick<LatestRun, 'status' | 'reason'>,
-): RunOutcomeKey => {
+export const runOutcomeKey = (run: RunOutcomeInput): RunOutcomeKey => {
   switch (run.reason) {
     case 'blocked_http':
       return 'blocked';
@@ -77,7 +86,7 @@ export const runOutcomeKey = (
     default:
       break;
   }
-  if (run.status === 'success') return 'success';
+  if (run.status === 'success') return run.low === true ? 'low' : 'success';
   if (run.status === 'partial') return 'partial';
   if (run.status === 'failed') return 'failed';
   return run.reason === 'page_unchanged' ? 'unchanged' : 'skipped';
@@ -89,6 +98,7 @@ export const runOutcomeKey = (
  */
 export const RUN_OUTCOME_TONE: Record<RunOutcomeKey, string> = {
   success: 'var(--success)',
+  low: 'var(--warning)',
   unchanged: 'var(--fg-subtle)',
   partial: 'var(--warning)',
   failed: 'var(--danger)',
@@ -99,11 +109,16 @@ export const RUN_OUTCOME_TONE: Record<RunOutcomeKey, string> = {
 };
 
 /**
- * The big outcome word: OK, Unchanged, Partial, Failed, Blocked, Skipped,
+ * The big outcome word: OK, Low, Unchanged, Partial, Failed, Blocked, Skipped,
  * robots.txt or Not run, in `venuesList.latestRun`'s words.
  */
-export const runOutcome = (run: Pick<LatestRun, 'status' | 'reason'>): string =>
+export const runOutcome = (run: RunOutcomeInput): string =>
   RUN[runOutcomeKey(run)];
+
+/** What the venue usually lists, for a low run; null for any other. */
+export const usualOfLow = (
+  run: RunOutcomeInput & Pick<LatestRun, 'usual'>,
+): number | null => (runOutcomeKey(run) === 'low' ? (run.usual ?? null) : null);
 
 /** True for the one run Re-crawl anyway is offered on. */
 export const isUnchanged = (run: Pick<LatestRun, 'status' | 'reason'>) =>
@@ -119,6 +134,8 @@ export const runSentence = (
   run: LatestRun,
   lastFullRun: VenueLastFullRun | null,
 ): string | null => {
+  const usual = usualOfLow(run);
+  if (usual !== null) return COPY.latestRun.foundLow(run.eventsFound, usual);
   if (run.status === 'success' || run.status === 'partial') {
     return COPY.latestRun.found(run.eventsFound, run.eventsInserted);
   }
@@ -169,10 +186,11 @@ export const runReasonLine = (
   return first ? RUN.withReason(RUN.failed, first) : null;
 };
 
-/** The five drawn bar kinds (`A3/03/last-14-runs-legend`); Low is HOLD. */
+/** The six drawn bar kinds, in `A3/03/last-14-runs-legend`'s order. */
 export const BAR_KINDS = [
   'found',
   'unchanged',
+  'low',
   'partial',
   'failed',
   'paused',
@@ -180,17 +198,16 @@ export const BAR_KINDS = [
 export type BarKind = (typeof BAR_KINDS)[number];
 
 /** A stored run: only settled runs are persisted, never `in_progress`. */
-type StoredRun = Pick<CrawlRun, 'reason'> & { status: CrawlStatus };
+type StoredRun = Pick<CrawlRun, 'reason' | 'low'> & { status: CrawlStatus };
 
 /**
- * A run's bar. A low run draws as Shows found until What's normal lands.
- * Every skip that isn't Unchanged (paused, robots, an LLM refusal, or one
+ * A run's bar. Every skip that isn't Unchanged (paused, robots, an LLM refusal, or one
  * with no reason) is Paused or not crawled.
  */
 export const barKind = (run: StoredRun): BarKind => {
   switch (run.status) {
     case 'success':
-      return 'found';
+      return run.low === true ? 'low' : 'found';
     case 'partial':
       return 'partial';
     case 'failed':

@@ -4,6 +4,7 @@
 import { and, desc, eq, gte, lt, sql } from 'drizzle-orm';
 import { crawlRuns, crawlTriggers, db, venues } from '@concert-crawl/db';
 import type { BatchRunInput, BatchTriggerInput } from './crawl-batches.js';
+import { lowReadingsOf, readingOf } from './low-runs.js';
 
 // A run row's error text is the whole message the crawl threw; the list only
 // needs the start of it, cut in SQL so the rest never leaves the database.
@@ -68,8 +69,12 @@ export const readWindow = async (
         ),
       ),
   ]);
+  const readings = await lowReadingsOf(runRows);
   return {
-    runs: runRows,
+    runs: runRows.map((run) => ({
+      ...run,
+      low: readingOf(readings, run.id).low,
+    })),
     triggers: triggerRows,
   };
 };

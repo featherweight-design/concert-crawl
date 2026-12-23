@@ -30,6 +30,7 @@ export interface CrawlBatchResult {
  *   - Skipped is the larger of the two waves' (a paused venue skips in each).
  *   - Unchanged is both waves', capped so the counts fit the venues.
  *   - OK is the rest of the venues, so the parts always add up to them.
+ *   - Low is both waves', and part of OK.
  */
 export const finalBatchCounts = (
   batch: Pick<CrawlBatch, 'counts' | 'retry' | 'venueCount'>,
@@ -41,8 +42,10 @@ export const finalBatchCounts = (
   const crawled = Math.max(0, batch.venueCount - skipped);
   const notOk = Math.min(again.notOk, crawled);
   const unchanged = Math.min(counts.unchanged, crawled - notOk);
+  const ok = crawled - notOk - unchanged;
   return {
-    ok: crawled - notOk - unchanged,
+    ok,
+    low: Math.min(counts.low, ok),
     notOk,
     unchanged,
     skipped,
@@ -55,8 +58,9 @@ export const finalBatchCounts = (
 /**
  * RESULT. Didn't start (danger); Running (signal) while triggers are still
  * queued; Failed (danger, row 24) when no run read its page; else Done.
- * Done is amber only on a Blocked run (ruling: Low and Quiet wait for What's
- * normal); failures alone stay green, since they reach Needs you (row 3).
+ * Done is amber on a Blocked or a Low run (`07/crawl-runs-desktop`: the night
+ * with "1 low" is Not OK); failures alone stay green, since they reach Needs
+ * you (row 3).
  * A retried night is read by its final counts.
  */
 export const crawlBatchResult = (
@@ -64,14 +68,17 @@ export const crawlBatchResult = (
 ): CrawlBatchResult => {
   if (batch.didntStart) return { key: 'didntStart', tone: 'danger' };
   if (batch.pending > 0) return { key: 'running', tone: 'signal' };
-  const { ok, unchanged, notOk, blocked } = finalBatchCounts(batch);
+  const { ok, low, unchanged, notOk, blocked } = finalBatchCounts(batch);
   // The Failed rule (orchestrator ruling, 2026-11-14): a batch is Failed when
   // no run in it read its page, i.e. no OK and no Unchanged run, and at least
   // one Not OK run. One success or one Unchanged makes it Done.
   if (ok === 0 && unchanged === 0 && notOk > 0) {
     return { key: 'failed', tone: 'danger' };
   }
-  return { key: 'done', tone: blocked > 0 ? 'warning' : 'success' };
+  return {
+    key: 'done',
+    tone: blocked > 0 || low > 0 ? 'warning' : 'success',
+  };
 };
 
 /**

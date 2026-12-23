@@ -657,11 +657,15 @@ export interface CrawlBatchRun {
   durationMs: number | null;
   errorMessage: string | null;
   createdAt: string;
+  /** It read the page and found far fewer shows than the venue usually lists. */
+  low: boolean;
 }
 
 export interface CrawlBatchCounts {
-  /** Runs that fetched and read the venue's page. */
+  /** Runs that fetched and read the venue's page, the low ones included. */
   ok: number;
+  /** Part of `ok`: runs that found far fewer shows than the venue usually lists. */
+  low: number;
   /** Failed or partial runs, and skips for a reason an admin has to look at. */
   notOk: number;
   /** Runs that left the page alone because it had not changed. */
@@ -808,6 +812,12 @@ export interface CrawlRun {
   // whose run never moves the venue's pause or failure streak. Sent on the
   // GET /v1/admin/crawl/runs list rows.
   trial?: boolean;
+  // A successful run that found under half the median of the venue's last 8
+  // successful runs (Hugh, 2026-11-24), and that median as a whole number.
+  // `usual` is null for a run with too little history, or one that read no
+  // shows. Sent by GET /v1/admin/crawl/runs and /runs/:id.
+  low?: boolean;
+  usual?: number | null;
   // Surfaces an unread admin_alert notification of category
   // 'crawl.event_count_dropped' (covers both went-dark and sharp-drop)
   // or 'crawl.failed' (any run that brings a venue's consecutive failure
@@ -2997,6 +3007,9 @@ export interface VenueLatestRun {
   eventsInserted: number;
   /** The first 300 characters of the error, for a failed run. */
   errorMessage: string | null;
+  /** As CrawlRun's `low` and `usual`. */
+  low?: boolean;
+  usual?: number | null;
 }
 
 /** What a hard delete of a venue would destroy; any above zero refuses it. */

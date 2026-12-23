@@ -114,11 +114,14 @@ export const batchStatus = (
   return { key, tone: `var(--${tone})`, label: COPY.status[key] };
 };
 
-/** "14 OK · 4 unchanged · 1 failed · 1 blocked", leaving out the zeros. */
+/** "13 OK · 1 low · 4 unchanged · 1 failed", leaving out the zeros. */
 const countParts = (counts: BatchRow['counts']): string[] => {
   const other = Math.max(0, counts.notOk - counts.failed - counts.blocked);
+  // The API counts a low run in `ok`; the line names it once.
+  const ok = Math.max(0, counts.ok - counts.low);
   return [
-    counts.ok > 0 ? COPY.ok(counts.ok) : null,
+    ok > 0 ? COPY.ok(ok) : null,
+    counts.low > 0 ? COPY.low(counts.low) : null,
     counts.unchanged > 0 ? COPY.unchanged(counts.unchanged) : null,
     counts.failed > 0 ? COPY.failed(counts.failed) : null,
     counts.blocked > 0 ? COPY.blocked(counts.blocked) : null,

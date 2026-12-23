@@ -202,6 +202,11 @@ const BAR_STYLE: Record<BarKind, CSSProperties> = {
     borderRadius: '3px 3px 0 0',
     background: 'var(--border)',
   },
+  low: {
+    height: 24,
+    borderRadius: '3px 3px 0 0',
+    background: 'color-mix(in srgb, var(--warning) 75%, transparent)',
+  },
   partial: {
     height: 14,
     borderRadius: '3px 3px 0 0',

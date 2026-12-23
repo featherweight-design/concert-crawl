@@ -204,7 +204,9 @@ const runLine = (
     run.eventsInserted > 0 ? RUN.newShows(run.eventsInserted) : null;
   // A run that read shows is its outcome, whatever reason rode along (a
   // partial run can carry `no_events_found` for one of its pages).
-  if (run.status === 'success') return joined(RUN.success, when, added);
+  if (run.status === 'success') {
+    return joined(run.low === true ? RUN.low : RUN.success, when, added);
+  }
   if (run.status === 'partial') return joined(RUN.partial, when, added);
   switch (run.reason) {
     case 'page_unchanged':

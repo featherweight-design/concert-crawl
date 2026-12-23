@@ -1,4 +1,5 @@
 import { isAccountWideErrorClass } from '@concert-crawl/crawler-core/crawl-error-class';
+import type { LowRunReading } from '@concert-crawl/crawler-core/triage-conditions';
 import { Hono } from 'hono';
 import { zValidator } from '@hono/zod-validator';
 import { validationHook, zodIssuesResponse } from '../../lib/validator.js';
@@ -89,6 +90,7 @@ import {
 } from './lib/venue-crawl-pause.js';
 import { todayInDenver } from '../../lib/time.js';
 import { nextDailyCrawlAt } from '../../lib/crawl-schedule.js';
+import { lowReadingsOf, readingOf } from './lib/low-runs.js';
 import {
   HIDE_REASONS,
   deleteBlockers,
@@ -397,6 +399,7 @@ const latestRunOf = (
         errorMessage: string | null;
       }
     | undefined,
+  reading: LowRunReading | undefined,
 ): VenueLatestRun | null =>
   run === undefined
     ? null
@@ -408,6 +411,7 @@ const latestRunOf = (
         eventsFound: run.eventsFound,
         eventsInserted: run.eventsInserted,
         errorMessage: run.errorMessage,
+        ...reading,
       };
 
 /**
@@ -557,6 +561,8 @@ venuesAdminRouter.get('/', async (ctx) => {
     if (run.status === 'success') lastFullByVenueId.set(run.venueId, run.at);
   }
 
+  const readings = await lowReadingsOf([...latestByVenueId.values()]);
+
   const streaks = await failureStreaksOf(
     allVenues
       .filter((venue) => venue.consecutiveFailures > 0)
@@ -569,13 +575,20 @@ venuesAdminRouter.get('/', async (ctx) => {
     allVenues.flatMap((venue) => [venue.crawlPausedBy, venue.hiddenBy]),
   );
 
+  const latestRunFor = (venueId: string): VenueLatestRun | null => {
+    const run = latestByVenueId.get(venueId);
+    return run === undefined
+      ? null
+      : latestRunOf(run, readingOf(readings, run.id));
+  };
+
   const venuesWithCounts = allVenues.map((venue) => ({
     ...venue,
     eventCount: countByVenueId.get(venue.id) ?? 0,
     lastRunStatus: latestByVenueId.get(venue.id)?.status ?? null,
     // The latest run in full, for the list's one-line "Failed: calendar block
     // not found" / "OK · 3:04 AM · 2 new" column.
-    latestRun: latestRunOf(latestByVenueId.get(venue.id)),
+    latestRun: latestRunFor(venue.id),
     // When the venue last read its shows, for "Unchanged since Nov 10".
     lastFullRunAt: lastFullByVenueId.get(venue.id)?.toISOString() ?? null,
     // The failed runs of its current streak, newest first, for an
@@ -806,6 +819,11 @@ venuesAdminRouter.get('/:id', async (ctx) => {
     );
   }
 
+  const latestReading =
+    latestRun === undefined
+      ? undefined
+      : readingOf(await lowReadingsOf([latestRun]), latestRun.id);
+
   return ctx.json({
     success: true,
     data: {
@@ -821,7 +839,7 @@ venuesAdminRouter.get('/:id', async (ctx) => {
               at: lastFull.at.toISOString(),
               eventsFound: lastFull.eventsFound,
             },
-      latestRun: latestRunOf(latestRun),
+      latestRun: latestRunOf(latestRun, latestReading),
       crawlPausedByName: nameOf(adminNames, venue.crawlPausedBy),
       hiddenByName: nameOf(adminNames, venue.hiddenBy),
       // The Source tab's Schedule line: the next daily crawl, but only for a

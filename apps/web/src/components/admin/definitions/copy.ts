@@ -412,6 +412,7 @@ export const ADMIN_COPY = {
     // chips (`09/run-result-chips`, ruling 8: "Unchanged", not "Skipped").
     latestRun: {
       success: 'OK',
+      low: 'Low',
       failed: 'Failed',
       partial: 'Partial',
       skipped: 'Skipped',
@@ -700,6 +701,9 @@ export const ADMIN_COPY = {
         added > 0
           ? `Found ${showCount(shows)}, ${added.toLocaleString('en-US')} new.`
           : `Found ${showCount(shows)}.`,
+      // A low run: "Found 28 shows, usually 104."
+      foundLow: (shows: number, usual: number) =>
+        `Found ${showCount(shows)}, usually ${usual.toLocaleString('en-US')}.`,
       // A reason line ("Failed: timed out") as a sentence.
       sentence: (line: string) => `${line}.`,
       openRun: 'Open run',
@@ -710,10 +714,11 @@ export const ADMIN_COPY = {
       allRuns: 'All runs',
       chart: 'Last 14 runs, oldest first',
       legend: 'What the bars mean',
-      // Bar kinds in `A3/03/last-14-runs-legend` order. Low is HOLD.
+      // Bar kinds in `A3/03/last-14-runs-legend` order.
       kinds: {
         found: 'Shows found',
         unchanged: 'Skipped, unchanged',
+        low: 'Low',
         partial: 'Partial',
         failed: 'Failed',
         paused: 'Paused or not crawled',
@@ -1091,6 +1096,9 @@ export const ADMIN_COPY = {
       // The count beside Not OK, read out after the name.
       notOkCount: (count: number) => `${count.toLocaleString('en-US')} not OK`,
     },
+    // A low run's row (`04/venue-runs`): "28 shows, usually 104".
+    lowShows: (shows: number, usual: number) =>
+      `${showCount(shows)}, usually ${usual.toLocaleString('en-US')}`,
     // "106 shows · 2 new" (the row line for a run that read shows).
     shows: (shows: number, added: number) =>
       added > 0
@@ -1192,6 +1200,7 @@ export const ADMIN_COPY = {
     venues: (count: number) =>
       count === 1 ? '1 venue' : `${count.toLocaleString('en-US')} venues`,
     ok: (count: number) => `${count.toLocaleString('en-US')} OK`,
+    low: (count: number) => `${count.toLocaleString('en-US')} low`,
     unchanged: (count: number) => `${count.toLocaleString('en-US')} unchanged`,
     failed: (count: number) => `${count.toLocaleString('en-US')} failed`,
     blocked: (count: number) => `${count.toLocaleString('en-US')} blocked`,

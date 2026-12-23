@@ -37,6 +37,8 @@ const row = (overrides: Partial<RunRow> = {}): RunRow => ({
   llmCostUsd: 0.15,
   errorMessage: null,
   trial: false,
+  low: false,
+  usual: null,
   createdAt: '2026-11-10T10:01:00.000Z',
   ...overrides,
 });
@@ -212,6 +214,12 @@ describe('mergeRuns', () => {
 
 describe('runLine', () => {
   const lastFull = { at: '2026-11-10T10:01:00.000Z', eventsFound: 106 };
+
+  it('says what is usual on a low run, and counts it Not OK', () => {
+    const low = row({ eventsFound: 28, low: true, usual: 104 });
+    expect(runLine(low, null)).toBe('28 shows, usually 104');
+    expect(isNotOk(low)).toBe(true);
+  });
 
   it('reads shows and new for a run that read shows', () => {
     expect(runLine(row(), null)).toBe('106 shows · 2 new');

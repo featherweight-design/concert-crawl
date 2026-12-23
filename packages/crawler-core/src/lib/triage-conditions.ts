@@ -78,6 +78,62 @@ export const COVERAGE_GAP_RATIO = 0.3;
 // A season end that moves by more than 45 days is a real change worth seeing.
 export const HORIZON_ACK_TOLERANCE_DAYS = 45;
 
+// A low run (Hugh, 2026-11-24): one that finds under half the median of the
+// venue's last 8 successful runs.
+export const LOW_BASELINE_RUN_COUNT = 8;
+export const LOW_RUN_RATIO = 0.5;
+
+// The same ruling's floor: a venue whose median is under 4 shows is too small
+// for the ratio to mean anything.
+export const LOW_MIN_MEDIAN = 4;
+
+// ---------------------------------------------------------------------------
+// Low: under half of what the venue usually lists
+// ---------------------------------------------------------------------------
+
+export interface LowRunReading {
+  low: boolean;
+  /**
+   * The median of the baseline runs, rounded to a whole show for display.
+   * Null in the cold start, when there is no "usual" to name.
+   */
+  usual: number | null;
+}
+
+/** Middle reading, or the mean of the middle two. Zero for an empty list. */
+const medianOf = (counts: readonly number[]): number => {
+  const sorted = [...counts].sort((left, right) => left - right);
+  const middle = Math.floor(sorted.length / 2);
+  const upper = sorted[middle] ?? 0;
+  return sorted.length % 2 === 1
+    ? upper
+    : ((sorted[middle - 1] ?? 0) + upper) / 2;
+};
+
+/**
+ * Did a successful run find far fewer shows than the venue usually lists?
+ *
+ * `previousCounts` is `events_found` from the successful runs before it, most
+ * recent first; only the first LOW_BASELINE_RUN_COUNT are read. Callers own the
+ * row selection (successful, not a test re-crawl). Under COLD_START_MIN_RUNS
+ * readings nothing is low, as for the drop classifier above.
+ *
+ * Softer than `classifyDrop` on purpose: that one emails, this one draws a chip
+ * and a Needs you card.
+ */
+export const evaluateLowRun = (
+  eventsFound: number,
+  previousCounts: readonly number[],
+): LowRunReading => {
+  const baseline = previousCounts.slice(0, LOW_BASELINE_RUN_COUNT);
+  if (baseline.length < COLD_START_MIN_RUNS) return { low: false, usual: null };
+  const median = medianOf(baseline);
+  return {
+    low: median >= LOW_MIN_MEDIAN && eventsFound < median * LOW_RUN_RATIO,
+    usual: Math.round(median),
+  };
+};
+
 // ---------------------------------------------------------------------------
 // Went dark / dropped sharply
 // ---------------------------------------------------------------------------

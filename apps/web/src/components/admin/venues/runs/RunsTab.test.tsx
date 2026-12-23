@@ -77,6 +77,8 @@ const row = (overrides: Partial<RunRow> = {}): RunRow => ({
   llmCostUsd: 0.15,
   errorMessage: null,
   trial: false,
+  low: false,
+  usual: null,
   createdAt: '2026-11-10T10:01:00.000Z',
   ...overrides,
 });

@@ -97,6 +97,29 @@ describe('admin crawl batches', () => {
     expect(body.data.every((batch) => !('runs' in batch))).toBe(true);
   });
 
+  it('counts a run under half the venue’s usual as low, against the runs before it', async () => {
+    setAuth('admin');
+    const venue = await seedVenue({ name: 'Levitt', slug: 'levitt' });
+    for (const daysAgo of [9, 8, 7, 6]) {
+      await seedRun(venue.id, nightAt(daysAgo), { eventsFound: 20 });
+    }
+    // Neither a test re-crawl nor a failure is a reading of what's usual.
+    await seedRun(venue.id, nightAt(5), { eventsFound: 0, trial: true });
+    await seedRun(venue.id, nightAt(4), { eventsFound: 0, status: 'failed' });
+    const lowRun = await seedRun(venue.id, nightAt(3), { eventsFound: 9 });
+
+    const res = await get('?kind=nightly');
+    const body: { data: CrawlBatch[] } = await res.json();
+    const countsOn = (daysAgo: number) =>
+      body.data.find((batch) => batch.night === denverDate(nightAt(daysAgo)))
+        ?.counts;
+    expect(countsOn(3)).toMatchObject({ ok: 1, low: 1 });
+    expect(countsOn(6)).toMatchObject({ ok: 1, low: 0 });
+
+    const run = await app.request(`/v1/admin/crawl/runs/${lowRun}`);
+    expect(await run.json()).toMatchObject({ data: { low: true, usual: 20 } });
+  });
+
   it('keeps only what the RESULT chip calls Not OK for not_ok: amber Done, Failed and Didn’t start', async () => {
     setAuth('admin');
     const levitt = await seedVenue({ name: 'Levitt', slug: 'levitt' });
