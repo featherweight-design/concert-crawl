@@ -35,11 +35,14 @@ const run = {
   createdAt: '2026-11-11T10:02:00.000Z',
   // The API sends it (#660); the schemas read it, default false.
   trial: false,
+  // Far fewer shows than usual; default false too.
+  low: false,
 };
 // The Runs tab's row reads more of the run than Overview does.
 const fullRun = {
   ...run,
   eventsFound: 106,
+  usual: null,
   eventsInserted: 2,
   durationMs: 230000,
   llmCostUsd: 0.15,
