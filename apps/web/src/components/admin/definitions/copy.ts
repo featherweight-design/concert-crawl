@@ -2107,9 +2107,10 @@ export const ADMIN_COPY = {
         about: (title: string) => `About “${title}”`,
         back: 'Back to the feedback',
         markDone: 'Also mark this done',
-        note: 'Arrives as one notice in the app and one email, signed by you. It’s a single reply, not a conversation: if they answer, it comes back as new feedback.',
-        notePhone:
-          'One notice in the app and one email. If they answer, it comes back as new feedback.',
+        note: (emails: boolean) =>
+          `Arrives as one notice in the app${emails ? ' and one email' : ''}, signed by you. It’s a single reply, not a conversation: if they answer, it comes back as new feedback.`,
+        notePhone: (emails: boolean) =>
+          `One notice in the app${emails ? ' and one email' : ''}. If they answer, it comes back as new feedback.`,
         send: 'Send reply',
         sending: 'Sending…',
         cancel: 'Cancel',
@@ -2137,7 +2138,8 @@ export const ADMIN_COPY = {
       sentToday: (time: string) => `today, ${time}`,
       sentOn: (day: string, time: string) => `${day}, ${time}`,
       deliveredBoth: 'In the app and by email.',
-      deliveredApp: 'In the app. The email didn’t go out.',
+      deliveredApp: 'In the app.',
+      deliveredNoEmail: 'In the app. The email didn’t go out.',
       errorFootnote:
         'One report from one person. Copy the Sentry event to find it in Sentry.',
       reopenFootnote: 'Reopen moves it back to To read.',
