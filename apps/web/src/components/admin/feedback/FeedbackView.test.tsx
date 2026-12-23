@@ -155,6 +155,36 @@ describe('FeedbackView (07/feedback)', () => {
     expect(screen.queryByTestId('feedback-chip-venues')).toBeNull();
   });
 
+  it('titles a missing show by its artist and venue, since it has no message', async () => {
+    list = () =>
+      json({
+        success: true,
+        data: [
+          item({
+            category: 'missing_show',
+            message: '',
+            missingShow: {
+              venueId: 'v1',
+              venueName: 'Ogden Theatre',
+              artist: 'Goose',
+              eventDate: '2027-01-20',
+              link: null,
+              lastCrawledAt: null,
+              upcomingCount: 0,
+              listed: false,
+              listedThatNight: [],
+              alsoToldUs: [],
+              listedByCrawlAt: null,
+            },
+          }),
+        ],
+      });
+    render(<FeedbackView />);
+    expect(await screen.findByTestId('feedback-row-title')).toHaveTextContent(
+      COPY.item.showTitle('Goose', 'Ogden Theatre'),
+    );
+  });
+
   it("titles a row with the message's first line", async () => {
     list = () =>
       json({

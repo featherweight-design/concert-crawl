@@ -12,6 +12,7 @@ import {
   metaLine,
   rowHints,
 } from './feedback-list-rules';
+import { headOf } from './feedback-item-rules';
 
 export type FeedbackItem = AdminFeedbackItem;
 
@@ -49,7 +50,11 @@ export function FeedbackRow({
   isFirst,
 }: FeedbackRowProps) {
   const meta = metaLine(item);
-  const title = firstLine(item.message);
+  // A missing show has no message, so its row is titled by the show itself.
+  const title =
+    kindOf(item) === 'missingShow'
+      ? headOf(item).title
+      : firstLine(item.message);
   const hints = rowHints(item);
   return (
     <button
