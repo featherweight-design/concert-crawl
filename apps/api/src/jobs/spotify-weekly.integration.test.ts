@@ -78,7 +78,12 @@ import {
   userSpotifyConnections,
 } from '@concert-crawl/db';
 import { canonicalizeArtist } from '@concert-crawl/crawler-core/canonical';
-import { clearTables, seedVenue, seedEvent } from '../test/helpers/seed.js';
+import {
+  clearTables,
+  seedArtist,
+  seedEvent,
+  seedVenue,
+} from '../test/helpers/seed.js';
 import { testDb } from '../test/helpers/db.js';
 import { setFeatureFlag } from '../test/helpers/feature-flags.js';
 import { clearFeatureFlagCache } from '../lib/feature-flags.js';
@@ -598,6 +603,33 @@ describe('runSpotifyWeekly — native followers (#1515)', () => {
     expect(rows).toHaveLength(1);
     expect(rows[0]?.status).toBe('sent');
     expect(resendState.sends[0]?.html).toContain('Sleep Token');
+  });
+
+  it('leaves out a follow on a name since ruled a series', async () => {
+    clerkState.emails.set(USER, 'series@example.com');
+    const venue = await seedVenue({ slug: `venue-${USER}` });
+    await seedArtist({
+      name: 'Swing Nights',
+      matchStatus: 'series',
+      hidden: true,
+    });
+    for (const [artist, canonicalArtist] of [
+      ['Sleep Token', 'sleep token'],
+      ['Swing Nights', 'swing nights'],
+    ] as const) {
+      await seedEvent(venue.id, {
+        artist,
+        canonicalArtist,
+        date: '2026-07-22',
+        ticketPriceMin: '42.00',
+      });
+      await seedFollow(USER, artist);
+    }
+
+    await runSpotifyWeekly(NOW);
+
+    expect(resendState.sends[0]?.html).toContain('Sleep Token');
+    expect(resendState.sends[0]?.html).not.toContain('Swing Nights');
   });
 
   // Opt-in (migration 0124): a missing preferences row is off, not on.

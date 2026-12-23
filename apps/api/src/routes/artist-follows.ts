@@ -9,6 +9,7 @@ import {
   artists,
   mbArtists,
   userArtistFollows,
+  followCounts,
 } from '@concert-crawl/db';
 import {
   ARTIST_SLUG_MAX_LENGTH,
@@ -427,6 +428,9 @@ meArtistFollowsRouter.use('*', clerkAuth);
  *
  * Signed-in only, like the follow routes: there is no plan gate.
  *
+ * A follow on a name since ruled a Series or Not an artist is left out
+ * (`followCounts`); the event rows' followed mark reads this same list.
+ *
  * A null `nextShow` is a normal, common case ("played Denver before, nothing
  * upcoming"), not an error.
  */
@@ -442,7 +446,7 @@ meArtistFollowsRouter.get('/artist-follows', async (ctx) => {
       createdAt: userArtistFollows.createdAt,
     })
     .from(userArtistFollows)
-    .where(eq(userArtistFollows.userId, authInfo.userId))
+    .where(and(eq(userArtistFollows.userId, authInfo.userId), followCounts))
     .orderBy(
       desc(userArtistFollows.createdAt),
       asc(userArtistFollows.artistName),

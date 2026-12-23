@@ -30,7 +30,12 @@ import { subscriptions, userArtistFollows } from '@concert-crawl/db';
 import type { ArtistFollowSource } from '@concert-crawl/types';
 import { testDb } from '../test/helpers/db.js';
 import { createApp } from '../app.js';
-import { clearTables, seedVenue, seedEvent } from '../test/helpers/seed.js';
+import {
+  clearTables,
+  seedArtist,
+  seedEvent,
+  seedVenue,
+} from '../test/helpers/seed.js';
 
 const app = createApp();
 
@@ -123,6 +128,27 @@ describe('following=1 filter on GET /v1/events', () => {
     expect(status).toBe(200);
     expect(body.data.followingApplied).toBe(true);
     expect(body.data.data.map((row) => row.id)).toEqual([match.id]);
+  });
+
+  it('ignores a follow on a name since ruled a series, but keeps a followed guest that night', async () => {
+    const venue = await seedVenue();
+    await seedArtist({
+      name: 'Bass Bingo',
+      matchStatus: 'series',
+      hidden: true,
+    });
+    await seedEvent(venue.id, { artist: 'Bass Bingo', date: FUTURE_DATE });
+    const guestNight = await seedEvent(venue.id, {
+      artist: 'Bass Bingo',
+      canonicalSupporting: ['wooli'],
+      date: LATER_DATE,
+    });
+    await seedFollow('Bass Bingo');
+    await seedFollow('Wooli');
+    signIn();
+
+    const { body } = await fetchFollowing();
+    expect(body.data.data.map((row) => row.id)).toEqual([guestNight.id]);
   });
 
   // The gate must run before any filter can short-circuit the handler — an
