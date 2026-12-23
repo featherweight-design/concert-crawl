@@ -945,3 +945,12 @@
 :root[data-theme='light'] .beta-pill-label {
   color: color-mix(in srgb, var(--signal) 70%, var(--fg));
 }
+
+/* Signed-out links and glyphs, hidden until Clerk has loaded for a visitor who
+   has a session (lib/signed-in-hint.ts). */
+[data-signed-in-hint] [data-auth-pending='element'] {
+  display: none;
+}
+[data-signed-in-hint] [data-auth-pending='glyph'] {
+  visibility: hidden;
+}

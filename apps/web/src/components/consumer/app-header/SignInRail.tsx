@@ -3,6 +3,7 @@
 import Link from 'next/link';
 import { useAuth } from '@clerk/nextjs';
 import { CONSUMER_COPY } from '@/components/consumer/definitions/copy';
+import { authPendingProps } from '@/lib/signed-in-hint';
 
 const copy = CONSUMER_COPY.appHeader.auth;
 
@@ -11,11 +12,14 @@ const copy = CONSUMER_COPY.appHeader.auth;
  * Both affordances exist at every width — only the position moves.
  */
 export function SignInRail() {
-  const { isSignedIn } = useAuth();
+  const { isLoaded, isSignedIn } = useAuth();
   if (isSignedIn) return null;
 
   return (
-    <div className="flex justify-end px-4 pb-2 lg:hidden">
+    <div
+      {...authPendingProps(isLoaded)}
+      className="flex justify-end px-4 pb-2 lg:hidden"
+    >
       <Link
         href={copy.signInHref}
         className="inline-flex min-h-[44px] items-center text-[11px] font-semibold tracking-[0.04em] text-fg-muted"

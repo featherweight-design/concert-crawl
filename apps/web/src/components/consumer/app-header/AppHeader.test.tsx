@@ -113,6 +113,20 @@ describe('AppHeader — signed-out auth affordances (#794)', () => {
     expect(screen.queryByRole('link', { name: /^sign in$/i })).toBeNull();
   });
 
+  // Until Clerk loads, a signed-in visitor saw Sign up flash on every load. The
+  // mark lets globals.css hide the pair for anyone with a session cookie.
+  it('marks both affordances as pending only until Clerk has loaded', () => {
+    mockAuth = { isSignedIn: false, isLoaded: false };
+    const { container, rerender } = render(<AppHeader />);
+    const pending = () =>
+      container.querySelectorAll('[data-auth-pending="element"]').length;
+    expect(pending()).toBe(3);
+
+    mockAuth = { isSignedIn: false, isLoaded: true };
+    rerender(<AppHeader />);
+    expect(pending()).toBe(0);
+  });
+
   it('exposes both affordances at both breakpoints — only the position moves', () => {
     // The in-row Sign in is `hidden lg:inline-flex` and the rail that carries
     // it on the phone bar is `lg:hidden`, so exactly one of the two is visible at any

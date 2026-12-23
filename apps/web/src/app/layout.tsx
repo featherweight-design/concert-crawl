@@ -4,6 +4,7 @@ import './globals.css';
 import { Inter, JetBrains_Mono, Caveat } from 'next/font/google';
 import { ThemeProvider } from '@/theme';
 import { themeScript } from '@/theme/theme-script';
+import { SIGNED_IN_HINT_DETECT } from '@/lib/signed-in-hint';
 import { cn } from '@/lib/utils';
 import { QueryProvider } from '@/components/QueryProvider';
 // Imported directly, not via the analytics barrel: the barrel also re-exports
@@ -148,6 +149,9 @@ export default function RootLayout({ children }: RootLayoutProps) {
         <head>
           {/* Blocking script: runs before paint to apply saved/system theme */}
           <script dangerouslySetInnerHTML={{ __html: themeScript }} />
+          {/* Marks a visitor with a session, so signed-out links stay hidden
+              until Clerk has loaded (lib/signed-in-hint.ts). */}
+          <script dangerouslySetInnerHTML={{ __html: SIGNED_IN_HINT_DETECT }} />
           {/* Marks a cold start of the installed app before the first paint, so
               the launch overlay is on screen, and its CSS animation running,
               in the first frame (lib/pwa/launch.ts). Inline for the same
