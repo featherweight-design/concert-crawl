@@ -277,21 +277,6 @@ describe('artist reports — integration', () => {
       });
     });
 
-    it('drops genres once the snapshot is older than 30 days', async () => {
-      await testDb
-        .update(artists)
-        .set({
-          spotifyCandidatesFetchedAt: new Date(
-            Date.now() - 31 * 24 * 60 * 60 * 1000,
-          ),
-        })
-        .where(eq(artists.id, artistId));
-      expect((await detail()).match).toMatchObject({
-        spotifyArtistId: MATCHED_ID,
-        genres: null,
-      });
-    });
-
     it('shows myOpenReport only to the reporter, and clears it on withdraw', async () => {
       setAuth(REPORTER);
       await post(slug, { reason: 'wrong_photo' });

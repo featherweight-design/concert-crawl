@@ -41,7 +41,6 @@ import {
   isExhaustibleStatus,
   isNotExhaustedExpr,
 } from '../../lib/artist-exhaustion.js';
-import { servableSpotifyCandidates } from '../../lib/artist-candidates.js';
 import { loadNextShowByCanonical } from '../../lib/artist-follows.js';
 import { closeOpenArtistReports } from '../../lib/artist-reports.js';
 import {
@@ -299,7 +298,7 @@ artistsAdminRouter.get(
         // the snapshot the match job already took. Other tabs never render
         // them, so they skip the widest column on the row.
         candidates: toCheck
-          ? servableSpotifyCandidates()
+          ? artists.spotifyCandidates
           : sql<SpotifyCandidateSnapshot[] | null>`null`,
       })
       .from(artists)
@@ -615,7 +614,7 @@ artistsAdminRouter.get(
     const [artist] = await db
       .select({
         canonicalName: artists.canonicalName,
-        spotifyCandidates: servableSpotifyCandidates(),
+        spotifyCandidates: artists.spotifyCandidates,
         spotifyCandidatesFetchedAt: artists.spotifyCandidatesFetchedAt,
       })
       .from(artists)
@@ -769,7 +768,7 @@ artistsAdminRouter.get(
         canonicalName: artists.canonicalName,
         photoUrl: artists.photoUrl,
         spotifyArtistId: artists.spotifyArtistId,
-        spotifyCandidates: servableSpotifyCandidates(),
+        spotifyCandidates: artists.spotifyCandidates,
         // The list's Watching count, the same expression on the same row, so
         // the list and the panel agree.
         followerCount: watchingCountExpr(outerCanonicalName()),
