@@ -16,6 +16,7 @@ import {
   SaveFailedToast,
   ToastDock,
 } from '@/components/admin/primitives';
+import { COULDNT_LOAD_BUTTON_BOX } from '@/components/admin/primitives/CouldntLoad';
 import {
   COULDNT_LOAD_X_STROKE,
   StateMessage,
@@ -324,6 +325,7 @@ export const StartScreen = ({ phone, onStart, onSetUp }: StartScreenProps) => {
     ) : list.kind === 'failed' ? (
       <StateMessage
         testId="asked-for-failed"
+        className="admin-couldnt-load"
         role="alert"
         icon={X}
         tone="var(--danger)"
@@ -332,17 +334,19 @@ export const StartScreen = ({ phone, onStart, onSetUp }: StartScreenProps) => {
         title={COPY.start.loadFailed}
         body={COPY.start.loadFailedBody}
         actions={
-          <AdminButton
-            variant="gradient"
-            icon={RefreshCw}
-            onClick={() => {
-              setList({ kind: 'loading' });
-              void load();
-            }}
-            style={{ height: phone ? 44 : 38, fontSize: phone ? 14 : 13.5 }}
-          >
-            {ADMIN_COPY.states.couldntLoad.tryAgain}
-          </AdminButton>
+          <div className="admin-couldnt-load-actions">
+            <AdminButton
+              variant="gradient"
+              icon={RefreshCw}
+              onClick={() => {
+                setList({ kind: 'loading' });
+                void load();
+              }}
+              style={COULDNT_LOAD_BUTTON_BOX}
+            >
+              {ADMIN_COPY.states.couldntLoad.tryAgain}
+            </AdminButton>
+          </div>
         }
       />
     ) : (

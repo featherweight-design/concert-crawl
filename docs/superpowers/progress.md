@@ -11,6 +11,7 @@ The full phase log up to 2026-10-31 is kept in the private archive. New rows go 
 | Admin | Reply to feedback, part 1: one stored reply per item, sent as a What you missed notice and one email, audited; the form and the sheet follow          | ✅     |
 | Notif | Weekly digest is opt-in: every follower eligible, nobody mailed until they turn it on (migration 0124)                                                | ✅     |
 | Notif | Weekly digest held behind the `weekly-digest` flag (off by default): no send and no Settings switch; never sends without MAILING_ADDRESS              | ✅     |
+| Admin | Add a venue lists the venues people asked for: robots.txt line, Set it up, Ask the venue, Not for us with Undo on the phone                           | ✅     |
 | Photo | Spotify photos re-fetched by stored id, dropped when Spotify no longer has them, never served past 30 days (artist-search PR 7)                       | ✅     |
 | Photo | Spotify photo refresh keeps up: own daily budget sized from the catalogue, oldest photo first, refetch at day 20 so none reaches the 30-day ceiling   | ✅     |
 | Find  | Artist search API-A: MusicBrainz rows carry a type, follow-by-MBID returns the slug, list cap 8 (dark)                                                | ✅     |
