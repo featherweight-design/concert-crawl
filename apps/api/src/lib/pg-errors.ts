@@ -11,14 +11,9 @@ export const PG_UNIQUE_VIOLATION = '23505' as const;
 
 const causeSchema = z.object({ cause: z.unknown() });
 
-// The two pending-counter partial unique indexes. 0099 added one pending
-// counter per (parent, submitter); 0041's one per parent stays until the 0100
-// contract migration drops it, and while it exists it is what refuses a
-// SECOND fan's update, so the two need different messages.
+// One pending counter per (parent, submitter), from migration 0099.
 const OWN_PENDING_COUNTER_INDEX =
   'price_submissions_pending_counter_user_unique_idx';
-const ANY_PENDING_COUNTER_INDEX =
-  'price_submissions_pending_counter_unique_idx';
 
 const constraintRecordSchema = z.object({
   code: z.literal(PG_UNIQUE_VIOLATION),
@@ -39,9 +34,8 @@ function violatesIndex(candidate: unknown, indexName: string): boolean {
 }
 
 /**
- * Which pending-counter unique index a Postgres unique_violation (SQLSTATE
- * 23505) tripped: 'own' for the per-submitter index (0099), 'any' for 0041's
- * per-parent index, null for anything else.
+ * True when a Postgres unique_violation (SQLSTATE 23505) says the fan already
+ * has a pending counter on this price (the per-submitter index from 0099).
  *
  * Drizzle wraps the underlying postgres-js error in a DrizzleQueryError, so
  * the original `code` lives on `err.cause`. We check both so the translation
@@ -49,13 +43,10 @@ function violatesIndex(candidate: unknown, indexName: string): boolean {
  * surface as `constraint_name`, `constraint`, or embedded in the message —
  * we sniff all three.
  */
-export function pendingCounterViolation(err: unknown): 'own' | 'any' | null {
-  const candidates = [err, causeOf(err)];
-  if (candidates.some((cand) => violatesIndex(cand, OWN_PENDING_COUNTER_INDEX)))
-    return 'own';
-  if (candidates.some((cand) => violatesIndex(cand, ANY_PENDING_COUNTER_INDEX)))
-    return 'any';
-  return null;
+export function isOwnPendingCounterViolation(err: unknown): boolean {
+  return [err, causeOf(err)].some((cand) =>
+    violatesIndex(cand, OWN_PENDING_COUNTER_INDEX),
+  );
 }
 
 // One live box-office price per (event, tier) (migration 0040).

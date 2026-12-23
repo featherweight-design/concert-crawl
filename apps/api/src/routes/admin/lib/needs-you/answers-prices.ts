@@ -23,6 +23,8 @@ export const resolveContestAnswer = (
         item.contestId,
         resolution,
         params.reason,
+        // The update this item showed, even if another now leads the check.
+        item.counterId,
       );
       if (outcome.ok === 'not_found') return fail(404, 'Contest not found');
       if (outcome.ok === 'precondition_failed') {

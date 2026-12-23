@@ -133,6 +133,75 @@ describe('admin needs-you answers', () => {
     expect(await auditRows('needs_you.answer')).toHaveLength(0);
   });
 
+  const seedCheckWithTwoUpdates = async () => {
+    const venue = await seedVenue({ name: 'Levitt', slug: 'levitt' });
+    const event = await seedEvent(venue.id, {
+      artist: 'Two Updates',
+      date: inDays(10),
+    });
+    const listed = await seedPriceSubmission(event.id, 'fan-listed', {
+      priceMin: '50.00',
+      status: 'disputed',
+    });
+    const first = await seedPriceSubmission(event.id, 'fan-first', {
+      priceMin: '60.00',
+      disputedSubmissionId: listed.id,
+      createdAt: new Date(Date.now() - 120_000),
+    });
+    const second = await seedPriceSubmission(event.id, 'fan-second', {
+      priceMin: '45.00',
+      disputedSubmissionId: listed.id,
+      createdAt: new Date(Date.now() - 60_000),
+    });
+    return { listed, first, second };
+  };
+
+  it('lists a check with several updates once, and publishes the update it showed', async () => {
+    setAuth('admin');
+    const { listed, first, second } = await seedCheckWithTwoUpdates();
+    // The later update leads once it has more fans behind it.
+    await testDb
+      .update(priceSubmissions)
+      .set({ corroborationCount: 2 })
+      .where(eq(priceSubmissions.id, second.id));
+
+    const items = await itemsOf('price-check');
+    expect(items).toHaveLength(1);
+    expect(items[0]).toMatchObject({
+      contestId: listed.id,
+      counterId: second.id,
+      checkedPrice: '45.00',
+    });
+    const res = await answer(items[0]?.key ?? '', {
+      answer: 'use_checked_price',
+      reason: 'The ticket page says so.',
+    });
+    expect(res.status).toBe(200);
+    const rows = await testDb.select().from(priceSubmissions);
+    const statusOf = (id: string) => rows.find((row) => row.id === id)?.status;
+    expect(statusOf(second.id)).toBe('corroborated');
+    expect(statusOf(first.id)).toBe('archived');
+  });
+
+  it('refuses an answer for an update that no longer leads, publishing nothing', async () => {
+    setAuth('admin');
+    const { first, second } = await seedCheckWithTwoUpdates();
+    const [item] = await itemsOf('price-check');
+    expect(item).toMatchObject({ counterId: first.id });
+    await testDb
+      .update(priceSubmissions)
+      .set({ corroborationCount: 2 })
+      .where(eq(priceSubmissions.id, second.id));
+
+    const res = await answer(item?.key ?? '', {
+      answer: 'use_checked_price',
+      reason: 'The ticket page says so.',
+    });
+    expect(res.status).toBe(404);
+    const rows = await testDb.select().from(priceSubmissions);
+    expect(rows.filter((row) => row.status === 'pending')).toHaveLength(2);
+  });
+
   it('approve_all promotes every batch submission once, through the approve path', async () => {
     setAuth('admin');
     const venue = await seedVenue({ name: 'Levitt', slug: 'levitt' });

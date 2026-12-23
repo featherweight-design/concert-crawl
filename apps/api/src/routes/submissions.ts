@@ -18,13 +18,12 @@ import { clerkAuth, requireAuth, getAuthUser } from '../middleware/auth.js';
 import {
   PG_UNIQUE_VIOLATION,
   describeDbError,
-  pendingCounterViolation,
+  isOwnPendingCounterViolation,
 } from '../lib/pg-errors.js';
 import { idSchema } from '../lib/id-schema.js';
 import { acquireSubmissionLock } from '../lib/submission-lock.js';
 import { apiLogger } from '../lib/logger.js';
 import {
-  OTHER_UPDATE_PENDING_ERROR,
   OWN_UPDATE_PENDING_ERROR,
   UPDATE_PENDING_CODE,
   fileCounterUnderLock,
@@ -240,20 +239,13 @@ submissionsRouter.post(
       }
       return ctx.json({ success: true, data: outcome.row }, 201);
     } catch (err) {
-      // Belt-and-braces: translate a unique_violation on a pending-counter
-      // index into a clean 409. Drizzle wraps the postgres-js error, so the
-      // helper checks both the outer error AND `err.cause`. 'any' is 0041's
-      // one-per-parent index, which refuses a second fan's update until
-      // migration 0100 drops it.
-      const violation = pendingCounterViolation(err);
-      if (violation !== null) {
+      // Belt-and-braces: translate a unique_violation on the per-fan pending-
+      // counter index (two racing updates from one fan) into a clean 409.
+      if (isOwnPendingCounterViolation(err)) {
         return ctx.json(
           {
             success: false,
-            error:
-              violation === 'own'
-                ? OWN_UPDATE_PENDING_ERROR
-                : OTHER_UPDATE_PENDING_ERROR,
+            error: OWN_UPDATE_PENDING_ERROR,
             code: UPDATE_PENDING_CODE,
           },
           409,

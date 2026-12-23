@@ -960,6 +960,13 @@
       "when": 1797700000000,
       "tag": "0138_feedback_reply",
       "breakpoints": true
+    },
+    {
+      "idx": 139,
+      "version": "7",
+      "when": 1797800000000,
+      "tag": "0139_drop_one_update_per_price_index",
+      "breakpoints": true
     }
   ]
 }

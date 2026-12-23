@@ -27,7 +27,6 @@ import {
   seedSubmissionConfirm,
 } from '../test/helpers/seed.js';
 import { waitForLockWaiter } from '../test/helpers/locks.js';
-import { allowSeveralPendingCountersPerPrice } from '../test/helpers/pending-counter-index.js';
 
 const app = createApp();
 
@@ -85,8 +84,6 @@ describe('GET /v1/submissions/:id', () => {
 });
 
 describe('POST /v1/submissions/:id/dispute', () => {
-  allowSeveralPendingCountersPerPrice();
-
   let eventId: string;
   let submissionId: string;
 
@@ -672,8 +669,6 @@ describe('DELETE /v1/submissions/:id', () => {
 // narrow a price check; the parent must never be left 'disputed' with nothing
 // pending, which every price surface reads as an admin denial.
 describe('price check lifecycle on a price with several updates', () => {
-  allowSeveralPendingCountersPerPrice();
-
   let eventId: string;
 
   beforeEach(async () => {

@@ -8,8 +8,6 @@ import {
   eq,
   inArray,
   isNotNull,
-  ne,
-  notExists,
   sql,
 } from 'drizzle-orm';
 import { alias } from 'drizzle-orm/pg-core';
@@ -33,7 +31,7 @@ import type { AdminVariables } from './index.js';
 import { idSchema } from '../../lib/id-schema.js';
 import {
   compareLeadingCounters,
-  filedAtMs,
+  isLeadingCounter,
   leadingCounterOrderBy,
 } from '../../lib/price-check.js';
 import { resolveContest } from './lib/contest-resolve.js';
@@ -65,7 +63,7 @@ const listQuerySchema = z.object({
 // The query pivots around the COUNTER row (priceSubmissions where
 // status='pending' AND disputedSubmissionId IS NOT NULL), not the parent's
 // status. A price can hold several pending counters, one per fan (B+ B9,
-// migration 0099; 0041's one-per-parent index goes in 0100), so open mode
+// migrations 0099 and 0139), so open mode
 // lists the LEADING counter per parent: one row = one contest. Anchoring
 // on the counter lets us ORDER BY counter.createdAt (the "filedAt" per spec)
 // and survives the two creation paths historically leaving the parent in
@@ -89,30 +87,13 @@ contestsAdminRouter.get(
     // the same counter the detail endpoint shows and resolve acts on by
     // default. `openCounterCount` says how many are waiting. History mode
     // (includeArchived) keeps one row per counter.
-    const sibling = alias(priceSubmissions, 'sibling');
     const openCounter = alias(priceSubmissions, 'open_counter');
-    const aheadOfThisCounter = db
-      .select({ one: sql`1` })
-      .from(sibling)
-      .where(
-        and(
-          eq(
-            sibling.disputedSubmissionId,
-            priceSubmissions.disputedSubmissionId,
-          ),
-          eq(sibling.status, 'pending'),
-          ne(sibling.id, priceSubmissions.id),
-          // Same rank as compareLeadingCounters, at its ms precision.
-          sql`(${sibling.corroborationCount}, ${filedAtMs(priceSubmissions.createdAt)}, ${priceSubmissions.id})
-            > (${priceSubmissions.corroborationCount}, ${filedAtMs(sibling.createdAt)}, ${sibling.id})`,
-        ),
-      );
     const listWhere = includeArchived
       ? isNotNull(priceSubmissions.disputedSubmissionId)
       : and(
           eq(priceSubmissions.status, 'pending'),
           isNotNull(priceSubmissions.disputedSubmissionId),
-          notExists(aheadOfThisCounter),
+          isLeadingCounter(),
         );
     const direction = sort === 'filed-at-desc' ? desc : asc;
 

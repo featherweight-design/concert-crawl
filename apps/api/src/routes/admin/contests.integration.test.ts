@@ -42,7 +42,6 @@ import {
   seedUserRole,
   seedVenue,
 } from '../../test/helpers/seed.js';
-import { allowSeveralPendingCountersPerPrice } from '../../test/helpers/pending-counter-index.js';
 
 const app = createApp();
 
@@ -544,8 +543,6 @@ describe('GET /v1/admin/contests/prices', () => {
 // B+ B9: a price can hold several pending updates. The queue lists one row
 // per check, carrying the leading update; the detail lists them all.
 describe('admin contests with several pending updates on one price', () => {
-  allowSeveralPendingCountersPerPrice();
-
   beforeEach(async () => {
     clearAuth();
     await clearTables();
@@ -1422,8 +1419,6 @@ describe('GET /v1/admin/contests/prices/:contestId', () => {
 });
 
 describe('POST /v1/admin/contests/prices/:contestId/resolve', () => {
-  allowSeveralPendingCountersPerPrice();
-
   beforeEach(async () => {
     clearAuth();
     await clearTables();

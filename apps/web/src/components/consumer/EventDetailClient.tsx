@@ -1820,8 +1820,8 @@ export function EventDetailPriceBlock({
     // Per-tier counter pointer (LOCKED §9 Q3). When a tier already has a
     // counter-submission, `view === 'other'` PendingCardB cards REPLACE the
     // dispute affordance with a deep-link to the counter card instead of
-    // letting the user start a duplicate dispute form (would 409 — schema
-    // enforces one counter per parent).
+    // letting the user start a second form here; the check's own card has
+    // "Submit an update".
     //
     // pendingSubmissions.tier is typed as `string` on the wire (legacy shape),
     // so the helper accepts string and matches against priceByTier.tier

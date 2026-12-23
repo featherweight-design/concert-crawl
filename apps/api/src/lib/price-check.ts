@@ -9,12 +9,8 @@
 // against the same price (B+ B9, 2026-11-11), so a check can hold more than
 // one pending counter.
 //
-// Rollout: migration 0099 adds the one-update-per-fan index; 0041's
-// one-update-per-price index stays until a separate later PR ships migration
-// 0100 (number reserved; needs Hugh's OK for prod) to drop it. Until then a
-// second fan's update hits 0041's index and gets a clean 409
-// (OTHER_UPDATE_PENDING_ERROR, code price_check_update_pending), and this
-// code otherwise runs the same with one counter per price or several.
+// The database enforces one pending update per fan per price (migration 0099);
+// 0139 dropped 0041's older one-update-per-price index.
 //
 // 1. The current price stays the price while the check is open. Every surface
 //    that shows a price (Browse, the artist page, digests, the event page)
@@ -44,6 +40,7 @@ import {
   exists,
   inArray,
   ne,
+  notExists,
   or,
   sql,
   type AnyColumn,
@@ -118,6 +115,33 @@ export function leadingCounterOrderBy(): SQL[] {
     asc(filedAtMs(priceSubmissions.createdAt)),
     asc(priceSubmissions.id),
   ];
+}
+
+/**
+ * True for the leading pending counter of its check: no other pending counter
+ * on the same parent ranks ahead of it. For queries that select counters from
+ * `priceSubmissions` and want one row per check.
+ */
+export function isLeadingCounter(): SQL {
+  const sibling = alias(priceSubmissions, 'sibling');
+  return notExists(
+    db
+      .select({ one: sql`1` })
+      .from(sibling)
+      .where(
+        and(
+          eq(
+            sibling.disputedSubmissionId,
+            priceSubmissions.disputedSubmissionId,
+          ),
+          eq(sibling.status, 'pending'),
+          ne(sibling.id, priceSubmissions.id),
+          // Same rank as compareLeadingCounters, at its ms precision.
+          sql`(${sibling.corroborationCount}, ${filedAtMs(priceSubmissions.createdAt)}, ${priceSubmissions.id})
+            > (${priceSubmissions.corroborationCount}, ${filedAtMs(sibling.createdAt)}, ${sibling.id})`,
+        ),
+      ),
+  );
 }
 
 /**
@@ -336,10 +360,3 @@ export const UPDATE_PENDING_CODE = 'price_check_update_pending';
 /** The 409 both counter-creation routes return for a fan's second update. */
 export const OWN_UPDATE_PENDING_ERROR =
   'You already have an update pending on this price.';
-
-/**
- * The 409 for a second fan's update while migration 0041's one-per-parent
- * index still exists (until the 0100 contract migration drops it).
- */
-export const OTHER_UPDATE_PENDING_ERROR =
-  'Another update is already pending on this price.';
