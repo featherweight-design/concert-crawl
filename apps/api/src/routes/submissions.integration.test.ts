@@ -84,100 +84,6 @@ describe('GET /v1/submissions/:id', () => {
   });
 });
 
-describe('POST /v1/submissions/:id/confirm', () => {
-  let eventId: string;
-  let submissionId: string;
-
-  beforeEach(async () => {
-    clearAuth();
-    await clearTables();
-    const venue = await seedVenue();
-    const event = await seedEvent(venue.id);
-    eventId = event.id;
-    const submission = await seedPriceSubmission(eventId, 'user_owner');
-    submissionId = submission.id;
-  });
-
-  it('returns 401 without auth', async () => {
-    const res = await app.request(`/v1/submissions/${submissionId}/confirm`, {
-      method: 'POST',
-    });
-    expect(res.status).toBe(401);
-  });
-
-  it('returns 403 when confirming own submission', async () => {
-    setAuth('user_owner');
-    const res = await app.request(`/v1/submissions/${submissionId}/confirm`, {
-      method: 'POST',
-      headers: { Authorization: 'Bearer test-token' },
-    });
-    expect(res.status).toBe(403);
-  });
-
-  it('increments corroboration count and promotes after one non-submitter confirm', async () => {
-    // 1/2 confirmation model: seed inserts with corroborationCount=1
-    // (submitter = observation #1). One non-submitter confirm brings the
-    // total to 2, which meets confirmsRequired=2 and promotes immediately.
-    setAuth('user_confirmer');
-    const res = await app.request(`/v1/submissions/${submissionId}/confirm`, {
-      method: 'POST',
-      headers: { Authorization: 'Bearer test-token' },
-    });
-    expect(res.status).toBe(200);
-    const body = (await res.json()) as {
-      success: boolean;
-      data: { confirms: number; status: string };
-    };
-    expect(body.success).toBe(true);
-    expect(body.data.confirms).toBe(2);
-    expect(body.data.status).toBe('corroborated');
-  });
-
-  it('keeps incrementing corroboration count after promotion (subsequent confirms)', async () => {
-    // First confirm by user_2 — promotes
-    setAuth('user_2');
-    await app.request(`/v1/submissions/${submissionId}/confirm`, {
-      method: 'POST',
-      headers: { Authorization: 'Bearer test-token' },
-    });
-
-    // Second confirm by user_3 — still increments count; status stays
-    // corroborated (the CASE WHEN preserves it via ELSE branch).
-    setAuth('user_3');
-    const res = await app.request(`/v1/submissions/${submissionId}/confirm`, {
-      method: 'POST',
-      headers: { Authorization: 'Bearer test-token' },
-    });
-    const body = (await res.json()) as {
-      success: boolean;
-      data: { confirms: number; status: string };
-    };
-    expect(body.data.confirms).toBe(3);
-    expect(body.data.status).toBe('corroborated');
-  });
-
-  it('is idempotent for same user', async () => {
-    setAuth('user_confirmer');
-    await app.request(`/v1/submissions/${submissionId}/confirm`, {
-      method: 'POST',
-      headers: { Authorization: 'Bearer test-token' },
-    });
-    const res = await app.request(`/v1/submissions/${submissionId}/confirm`, {
-      method: 'POST',
-      headers: { Authorization: 'Bearer test-token' },
-    });
-    const body = (await res.json()) as {
-      success: boolean;
-      data: { confirms: number };
-    };
-    expect(res.status).toBe(200);
-    // Idempotent: the first confirm already bumped corroborationCount from 1
-    // to 2 (and promoted the row). The duplicate confirm hits onConflictDoNothing,
-    // skips the update, and reads back the existing count — still 2.
-    expect(body.data.confirms).toBe(2);
-  });
-});
-
 describe('POST /v1/submissions/:id/dispute', () => {
   allowSeveralPendingCountersPerPrice();
 
@@ -643,7 +549,7 @@ describe('PATCH /v1/submissions/:id: edit rules', () => {
     });
   });
 
-  it('refuses an edit, a check and a confirm on a hidden show', async () => {
+  it('refuses an edit and a check on a hidden show', async () => {
     const hidden = await seedEvent(venueId, {
       artist: 'Hidden Act',
       hiddenFromConsumer: true,
@@ -654,17 +560,15 @@ describe('PATCH /v1/submissions/:id: edit rules', () => {
       status: 'corroborated',
     });
     expect((await edit(own.id, { floor: 90 })).status).toBe(404);
-    const post = (action: string) =>
-      app.request(`/v1/submissions/${live.id}/${action}`, {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-          Authorization: 'Bearer test-token',
-        },
-        body: JSON.stringify({ floor: 90 }),
-      });
-    expect((await post('dispute')).status).toBe(404);
-    expect((await post('confirm')).status).toBe(404);
+    const check = await app.request(`/v1/submissions/${live.id}/dispute`, {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        Authorization: 'Bearer test-token',
+      },
+      body: JSON.stringify({ floor: 90 }),
+    });
+    expect(check.status).toBe(404);
     expect((await rowOf(live.id)).status).toBe('corroborated');
   });
 });
@@ -835,30 +739,6 @@ describe('price check lifecycle on a price with several updates', () => {
     expect(await statusOf(counters[1]!.id)).toBe('pending');
   });
 
-  it('refuses a confirm on an archived update and does not resurrect it', async () => {
-    const { counters } = await seedCheck(['user_rae']);
-    await testDb
-      .update(priceSubmissions)
-      .set({ status: 'archived' })
-      .where(eq(priceSubmissions.id, counters[0]!.id));
-
-    setAuth('user_confirmer');
-    const res = await app.request(
-      `/v1/submissions/${counters[0]!.id}/confirm`,
-      {
-        method: 'POST',
-        headers: { Authorization: 'Bearer test-token' },
-      },
-    );
-    expect(res.status).toBe(409);
-    expect(await statusOf(counters[0]!.id)).toBe('archived');
-    const confirmRows = await testDb
-      .select({ id: submissionConfirms.id })
-      .from(submissionConfirms)
-      .where(eq(submissionConfirms.submissionId, counters[0]!.id));
-    expect(confirmRows).toHaveLength(0);
-  });
-
   it('withdrawing the last update keeps the old price out when a box-office price took the slot', async () => {
     // The parent is a box-office price under check. While the check was
     // open a second box-office price was approved in the same slot, so the
@@ -896,22 +776,6 @@ describe('price check lifecycle on a price with several updates', () => {
     expect(await statusOf(counter.id)).toBeUndefined();
     expect(await statusOf(parent.id)).toBe('disputed');
   });
-
-  it('a counter promoted on confirms wins: parent and other updates are archived', async () => {
-    const { parent, counters } = await seedCheck(['user_rae', 'user_sam']);
-    setAuth('user_confirmer');
-    const res = await app.request(
-      `/v1/submissions/${counters[1]!.id}/confirm`,
-      {
-        method: 'POST',
-        headers: { Authorization: 'Bearer test-token' },
-      },
-    );
-    expect(res.status).toBe(200);
-    expect(await statusOf(counters[1]!.id)).toBe('corroborated');
-    expect(await statusOf(parent.id)).toBe('archived');
-    expect(await statusOf(counters[0]!.id)).toBe('archived');
-  });
 });
 
 describe('malformed submission id', () => {
@@ -922,10 +786,9 @@ describe('malformed submission id', () => {
 
   // `price_submissions.id` is a uuid column, so an unparseable id used to reach
   // Postgres as a cast error and come back a 500. Every handler on this router
-  // takes the same param, so the guard is only meaningful if all five have it.
+  // takes the same param, so the guard is only meaningful if all four have it.
   const requests: Array<[string, string, RequestInit]> = [
     ['GET', '/v1/submissions/not-a-uuid', {}],
-    ['POST confirm', '/v1/submissions/not-a-uuid/confirm', { method: 'POST' }],
     [
       'POST dispute',
       '/v1/submissions/not-a-uuid/dispute',
