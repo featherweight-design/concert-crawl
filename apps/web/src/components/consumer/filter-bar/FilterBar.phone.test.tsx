@@ -524,6 +524,11 @@ describe('FilterBar phone sheet', () => {
     // name, clamped to two lines under the tile.
     expect(tiles[0]).toHaveTextContent(/^The Black Box$/);
     expect(tiles[1]).toHaveTextContent(/^Red Rocks Amphitheatre$/);
+    // At 320px "Amphitheatre" is wider than its column at 12px, so it ran into
+    // the next caption.
+    expect(
+      within(tiles[1] as HTMLElement).getByText('Red Rocks Amphitheatre'),
+    ).toHaveClass('max-[359px]:text-[11px]');
     expect(tiles[1]?.querySelector('.line-clamp-2')).not.toBeNull();
   });
 

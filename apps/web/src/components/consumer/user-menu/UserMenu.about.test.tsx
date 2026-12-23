@@ -222,3 +222,17 @@ describe('About row', () => {
     expect(screen.queryByText(GUEST.about)).toBeNull();
   });
 });
+
+describe('Theme row', () => {
+  // Three tiles at 320px cut "Electric" and "Light" to "Ele…" and "Li…".
+  it('draws two columns under 360px and three from there up', async () => {
+    signedIn = true;
+    await openMenu();
+    await act(async () => {
+      screen.getByText(ROWS.theme).closest('button')?.click();
+    });
+    const { classList } = screen.getByTestId('menu-theme-grid');
+    expect(classList.contains('grid-cols-2')).toBe(true);
+    expect(classList.contains('min-[360px]:grid-cols-3')).toBe(true);
+  });
+});
