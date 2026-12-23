@@ -300,7 +300,7 @@ const AskedForRow = ({
 
 /**
  * `gap-3/start-not-for-us`: the answered row, in place. Undo is drawn for the
- * phone only; desktop's is Hugh's open call (READINESS), so it has none.
+ * phone only; desktop's is the toast StartScreen shows (Hugh, 2026-11-29).
  */
 const AsideRow = ({
   answered,

@@ -1506,6 +1506,7 @@ export const ADMIN_COPY = {
       // `start-not-for-us`: follows the venue's name.
       setAside: ': not for us. It won’t show here again.',
       undo: 'Undo',
+      asideDone: (name: string) => `${name} set aside`,
       asideFailed: (name: string) => `Couldn’t set ${name} aside`,
       asideFailedBody: 'It’s still on the list. Nothing changed.',
       undoFailed: (name: string) => `Couldn’t bring ${name} back`,

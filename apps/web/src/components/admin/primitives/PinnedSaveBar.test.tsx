@@ -79,6 +79,9 @@ describe('PinnedSaveBar', () => {
     expect(bar.style.flexWrap).toBe('wrap');
     expect(bar.style.padding).toBe('12px 16px 24px');
     expect(bar.style.borderRadius).toBe('0px');
+    // Edge to edge, and down over the shell's gap above the tab bar.
+    expect(bar.style.bottom).toBe('-20px');
+    expect(bar.style.margin).toBe('0px -16px -20px');
     expect(screen.getByText('1 unsaved change').style.color).toBe(
       'var(--warning)',
     );

@@ -24,6 +24,10 @@ import {
 } from '@/components/admin/primitives';
 import { buildBreadcrumbs } from '@/components/admin/shell/breadcrumbs';
 import { usePageTitle } from '@/components/admin/shell/PageTitleContext';
+import {
+  PHONE_GUTTER_X,
+  PHONE_PAGE_END_GAP,
+} from '@/components/admin/shell/tab-bar-height';
 import { inputStyle } from '@/components/admin/venues/source/source-parts';
 import { shortDate } from '@/components/admin/venues/overview/overview-rules';
 import { metaDate } from '@/components/admin/needs-you/needs-you-rules';
@@ -537,14 +541,14 @@ const SaveBar = ({
       // Pinned to the bottom of the content area at its full width, as drawn:
       // `marginTop: auto` drops it to the bottom of a short page, `sticky`
       // holds it there on a long one, and the negative margins cancel the
-      // shell's padding (desktop 24px 28px; phone 0 16px) so it meets both
-      // edges.
+      // shell's padding (desktop 24px 28px; phone 0 16px and the gap above
+      // the tab bar) so it meets both edges and the form never shows below it.
       style={{
         position: 'sticky',
-        bottom: 0,
+        bottom: phone ? -PHONE_PAGE_END_GAP : 0,
         marginTop: 'auto',
-        marginInline: phone ? -16 : -28,
-        marginBottom: phone ? 0 : -24,
+        marginInline: phone ? -PHONE_GUTTER_X : -28,
+        marginBottom: phone ? -PHONE_PAGE_END_GAP : -24,
         display: 'flex',
         flexDirection: stacked ? 'column' : 'row',
         alignItems: stacked ? 'stretch' : 'center',

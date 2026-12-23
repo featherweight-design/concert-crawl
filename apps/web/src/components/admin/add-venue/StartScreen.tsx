@@ -14,6 +14,7 @@ import { ADMIN_COPY } from '@/components/admin/definitions/copy';
 import {
   AdminButton,
   SaveFailedToast,
+  Toast,
   ToastDock,
 } from '@/components/admin/primitives';
 import { COULDNT_LOAD_BUTTON_BOX } from '@/components/admin/primitives/CouldntLoad';
@@ -202,6 +203,9 @@ type ListState =
 
 type Answer = 'dismiss' | 'undo';
 
+/** How long desktop's Undo stays, as the role change's toast does. */
+const UNDO_MS = 6_000;
+
 interface StartScreenProps {
   phone: boolean;
   onStart: () => void;
@@ -215,6 +219,8 @@ export const StartScreen = ({ phone, onStart, onSetUp }: StartScreenProps) => {
   const [aside, setAside] = useState<ReadonlySet<string>>(new Set());
   const [busy, setBusy] = useState<ReadonlySet<string>>(new Set());
   const [answered, setAnswered] = useState<string | null>(null);
+  // Desktop's Undo for the last Not for us, a brief toast (Hugh, 2026-11-29).
+  const [undoable, setUndoable] = useState<string | null>(null);
   const [failure, setFailure] = useState<{
     name: string;
     answer: Answer;
@@ -270,8 +276,10 @@ export const StartScreen = ({ phone, onStart, onSetUp }: StartScreenProps) => {
   const answer = async (name: string, kind: Answer) => {
     setBusy((prev) => new Set(prev).add(name));
     setFailure(null);
+    setUndoable(null);
     try {
       await call(`${LIST_PATH}/${kind}`, { name });
+      setUndoable(kind === 'dismiss' ? name : null);
       setAnswered(name);
       setAside((prev) => {
         const next = new Set(prev);
@@ -289,6 +297,12 @@ export const StartScreen = ({ phone, onStart, onSetUp }: StartScreenProps) => {
       return next;
     });
   };
+
+  useEffect(() => {
+    if (undoable === null) return;
+    const timer = setTimeout(() => setUndoable(null), UNDO_MS);
+    return () => clearTimeout(timer);
+  }, [undoable]);
 
   const empty = list.kind === 'ready' && list.venues.length === 0;
   const header = (
@@ -479,6 +493,30 @@ export const StartScreen = ({ phone, onStart, onSetUp }: StartScreenProps) => {
             </div>
           </div>
         ))}
+      {/* The phone's Undo is in the row (`gap-3/start-not-for-us`). */}
+      {!phone && undoable !== null && (
+        <Toast
+          testId="asked-for-undo"
+          title={COPY.start.asideDone(undoable)}
+          body={null}
+          action={
+            <AdminButton
+              type="button"
+              variant="outline"
+              onClick={() => void answer(undoable, 'undo')}
+              style={{
+                height: 30,
+                borderRadius: 9,
+                fontSize: 12.5,
+                fontWeight: 600,
+                background: 'var(--surface-2)',
+              }}
+            >
+              {COPY.start.undo}
+            </AdminButton>
+          }
+        />
+      )}
       {failure && (
         <ToastDock>
           <SaveFailedToast
