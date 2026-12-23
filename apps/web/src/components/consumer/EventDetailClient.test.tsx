@@ -1157,6 +1157,43 @@ describe('EventDetailPriceBlock — new decision-tree branches', () => {
     ).toBe('resale');
   });
 
+  // A refused confirm refreshes the page; the list must follow the new answer.
+  it("shows the server's prices again after a refresh", () => {
+    const withPrice = (priceMin: string) =>
+      buildBaseEvent({
+        priceByTier: null,
+        pendingSubmissions: [
+          {
+            id: 'p-legacy',
+            priceMin,
+            priceMax: null,
+            tier: 'GA',
+            vendor: 'AXS',
+            howFound: 'saw_listing',
+            sourceCategory: 'standard',
+            note: null,
+            submitterHandle: 'jordan',
+            submittedAt: '2026-06-22T00:00:00Z',
+            confirmsCount: 0,
+            confirmsNeeded: 2,
+            isSubmitter: false,
+          },
+        ],
+      });
+    const block = (priceMin: string) => (
+      <EventDetailPriceBlock
+        event={withPrice(priceMin)}
+        reports={[]}
+        currentUserId={null}
+      />
+    );
+    const { container, rerender } = render(block('44'));
+    expect(container.textContent).toContain('$44');
+    rerender(block('47'));
+    expect(container.textContent).toContain('$47');
+    expect(container.textContent).not.toContain('$44');
+  });
+
   it('opens the corroboration sheet as resale for a pending resale legacy price', () => {
     const event = buildBaseEvent({
       priceByTier: null,

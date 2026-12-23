@@ -38,7 +38,27 @@ const PRICE_PROMOTION_ACTOR = 'system:prices';
 
 const confirmBodySchema = z.object({
   method: z.enum(['same-vendor', 'other-vendor', 'box-office']),
+  // The price on the fan's screen, so a page left open can't confirm a price
+  // edited since. Optional: pages loaded before this shipped don't send it.
+  seen: z
+    .object({
+      priceMin: z.number(),
+      priceMax: z.number().nullable(),
+      tier: z.string(),
+    })
+    .optional(),
 });
+
+type SeenPrice = NonNullable<z.infer<typeof confirmBodySchema>['seen']>;
+
+// Numeric columns come back as strings ('40.00'), so compare as numbers.
+const isSeenPrice = (
+  seen: SeenPrice,
+  row: { priceMin: string; priceMax: string | null; tier: string },
+): boolean =>
+  seen.tier === row.tier &&
+  seen.priceMin === Number(row.priceMin) &&
+  seen.priceMax === (row.priceMax === null ? null : Number(row.priceMax));
 
 export const priceSubmissionConfirmsRouter = new Hono();
 
@@ -70,7 +90,7 @@ priceSubmissionConfirmsRouter.post(
     const eventId = parsedEventId.data;
     const submissionId = parsedSubmissionId.data;
     const { userId } = getAuthUser(ctx);
-    const { method } = ctx.req.valid('json');
+    const { method, seen } = ctx.req.valid('json');
 
     // Up-front event visibility check. Hidden events are treated as not
     // found everywhere else in the consumer API (see price-submissions.ts);
@@ -183,9 +203,11 @@ priceSubmissionConfirmsRouter.post(
           notPending = true;
           return undefined;
         }
-        // Its owner edited it since the read above. The fan did not confirm
-        // the new price, and the old one must not reach the event.
+        // Its owner edited it since the read above, or since the fan's page
+        // loaded. The fan did not confirm the new price, and the old one must
+        // not reach the event.
         if (
+          (seen !== undefined && !isSeenPrice(seen, locked)) ||
           locked.priceMin !== submission.priceMin ||
           locked.priceMax !== submission.priceMax ||
           locked.tier !== submission.tier
@@ -377,6 +399,7 @@ priceSubmissionConfirmsRouter.post(
         {
           success: false,
           error: 'This price was just edited. Reload to see the new one.',
+          code: 'price_edited',
         },
         409,
       );
