@@ -60,6 +60,7 @@ export const TEST_EMAIL_OPTIONS: readonly TestEmailOption[] = [
     label: 'Spotify weekly digest',
     group: 'Customer',
   },
+  { key: 'feedback_reply', label: 'Reply to feedback', group: 'Customer' },
   { key: 'admin_alert', label: 'Admin alert (generic)', group: 'Operational' },
   { key: 'invite_code', label: 'Invite code', group: 'Operational' },
   { key: 'crawl_failure', label: 'Crawl failure alert', group: 'Operational' },
@@ -90,6 +91,14 @@ export const TEST_EMAIL_KEYS: readonly TestEmailKey[] = TEST_EMAIL_OPTIONS.map(
 const TRANSACTIONAL_TEST_VARS: {
   [K in LiveEmailTemplateKey]: EmailTemplateVars[K];
 } = {
+  feedback_reply: {
+    senderName: 'Hugh',
+    reply:
+      'Thanks Mira, found it. Directions opened the wrong maps link on iPhone. Fixed in tonight’s update, so it should work tomorrow.',
+    message:
+      'Tapped Directions on the Vince Staples page and nothing happened. Tried twice.',
+    messageSentAt: new Date('2026-11-09T04:14:00Z'),
+  },
   spotify_digest: {
     weekLabel: 'Jul 17–23',
     shows: [

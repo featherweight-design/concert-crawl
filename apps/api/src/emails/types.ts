@@ -22,7 +22,10 @@ export type TemplateRenderer<Vars> = (vars: Vars) => RenderedEmail;
 // so a send for a retired template no longer typechecks. Retired 2026-11-10
 // with the go-free ruling: welcome, receipts, dunning, card-expiry,
 // cancellation, gift-ending and win-back.
-export type LiveEmailTemplateKey = Extract<EmailTemplateKey, 'spotify_digest'>;
+export type LiveEmailTemplateKey = Extract<
+  EmailTemplateKey,
+  'spotify_digest' | 'feedback_reply'
+>;
 
 // Every template with a renderer. invite_code renders through the registry
 // for previews, fixtures and tests, but it is not an EmailTemplateKey: the
@@ -33,6 +36,15 @@ export type RegisteredEmailTemplateKey = LiveEmailTemplateKey | 'invite_code';
 // Nullable fields are vars a trigger cannot always derive — templates own the
 // fallback copy.
 export interface EmailTemplateVars {
+  feedback_reply: {
+    // The admin's first name; null signs the reply as Concert Crawl.
+    senderName: string | null;
+    // The reply in the admin's words, line breaks kept.
+    reply: string;
+    // What the fan wrote, and when.
+    message: string;
+    messageSentAt: Date;
+  };
   invite_code: {
     code: string;
     // The address the admin typed; the footer names it.

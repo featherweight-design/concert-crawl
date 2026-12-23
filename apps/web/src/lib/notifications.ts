@@ -39,6 +39,7 @@ export const NOTIFICATION_CATEGORIES = [
   'crew.going',
   'crew.joined',
   'crew.left',
+  'feedback.reply',
 ] as const;
 
 /**
