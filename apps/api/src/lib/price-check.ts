@@ -172,6 +172,40 @@ export async function takesUpdates(
   );
 }
 
+/**
+ * Whether the show's box-office price in this tier is under an open check. A
+ * tier holds one live box-office price, and a price under check is not
+ * 'corroborated', so the unique index would let a second one in; the check
+ * could then never be resolved, because either answer needs the slot back.
+ */
+export async function boxOfficeUnderCheck(
+  executor: DbExecutor,
+  eventId: string,
+  tier: (typeof priceSubmissions.$inferSelect)['tier'],
+): Promise<boolean> {
+  const openCounter = alias(priceSubmissions, 'open_check_counter');
+  const [row] = await executor
+    .select({ id: priceSubmissions.id })
+    .from(priceSubmissions)
+    .innerJoin(
+      openCounter,
+      and(
+        eq(openCounter.disputedSubmissionId, priceSubmissions.id),
+        eq(openCounter.status, 'pending'),
+      ),
+    )
+    .where(
+      and(
+        eq(priceSubmissions.eventId, eventId),
+        eq(priceSubmissions.tier, tier),
+        eq(priceSubmissions.sourceCategory, 'boxoffice'),
+        eq(priceSubmissions.status, 'disputed'),
+      ),
+    )
+    .limit(1);
+  return row !== undefined;
+}
+
 export type FileCounterOutcome<Row> =
   { kind: 'created'; row: Row } | { kind: 'closed' };
 

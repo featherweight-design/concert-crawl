@@ -1,6 +1,8 @@
 import { and, eq, sql } from 'drizzle-orm';
 import { db, events, priceSubmissions } from '@concert-crawl/db';
 import { awardPriceCred } from '../../../lib/award-price-cred.js';
+import { isBoxOfficeSlotTaken } from '../../../lib/pg-errors.js';
+import { boxOfficeUnderCheck } from '../../../lib/price-check.js';
 import {
   detectPriceDrop,
   fanoutPriceDrop,
@@ -30,7 +32,14 @@ export type SetSubmissionStatusResult =
     }
   | { ok: false }
   | { ok: 'contest_lockout' }
-  | { ok: 'not_waiting' };
+  | { ok: 'not_waiting' }
+  // Another box-office price is live (or under an open Price check) in this
+  // show's tier, and a tier holds one at a time.
+  | { ok: 'box_office_taken' };
+
+/** What the admin sees for `box_office_taken`, on every approve path. */
+export const BOX_OFFICE_TAKEN_ERROR =
+  'This tier already has a box-office price. Edit that one, or turn this one down.';
 
 /**
  * Approve (corroborated), dispute or stale one price submission: cred award,
@@ -40,7 +49,7 @@ export type SetSubmissionStatusResult =
  * pending as `not_waiting`. Contest rows are locked out and reported as
  * `contest_lockout`; the caller logs that.
  */
-export const setSubmissionStatus = async (
+const commitSubmissionStatus = async (
   id: string,
   status: SubmissionStatus,
   { onlyIfWaiting = false }: { onlyIfWaiting?: boolean } = {},
@@ -54,6 +63,8 @@ export const setSubmissionStatus = async (
         priceMin: priceSubmissions.priceMin,
         priceMax: priceSubmissions.priceMax,
         disputedSubmissionId: priceSubmissions.disputedSubmissionId,
+        tier: priceSubmissions.tier,
+        sourceCategory: priceSubmissions.sourceCategory,
       })
       .from(priceSubmissions)
       .where(eq(priceSubmissions.id, id))
@@ -125,6 +136,13 @@ export const setSubmissionStatus = async (
     // an approval can lower a price, so nothing else reads it.
     const approving =
       status === 'corroborated' && existing.status !== 'corroborated';
+    if (
+      approving &&
+      existing.sourceCategory === 'boxoffice' &&
+      (await boxOfficeUnderCheck(tx, existing.eventId, existing.tier))
+    ) {
+      return { ok: 'box_office_taken' as const };
+    }
     const priceRowsBefore = approving
       ? await readTouchedPriceRows(tx, existing.eventId, [id])
       : [];
@@ -193,4 +211,17 @@ export const setSubmissionStatus = async (
     );
   }
   return result;
+};
+
+/** `commitSubmissionStatus`, with a second box-office price in one tier (the
+ * unique index refuses it) reported instead of thrown. */
+export const setSubmissionStatus = async (
+  ...args: Parameters<typeof commitSubmissionStatus>
+): Promise<SetSubmissionStatusResult> => {
+  try {
+    return await commitSubmissionStatus(...args);
+  } catch (err) {
+    if (isBoxOfficeSlotTaken(err)) return { ok: 'box_office_taken' };
+    throw err;
+  }
 };

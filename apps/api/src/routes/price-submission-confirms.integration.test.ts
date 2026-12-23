@@ -93,6 +93,60 @@ describe('POST /v1/events/:id/price-submissions/:submissionId/confirm', () => {
     expect(res.status).toBe(422);
   });
 
+  it.each([
+    ['event', '/v1/events/nope/price-submissions/SUB/confirm'],
+    ['submission', '/v1/events/EVT/price-submissions/nope/confirm'],
+  ])('returns 400 for a malformed %s id', async (_label, path) => {
+    setAuth(CONFIRMER);
+    const res = await app.request(
+      path.replace('SUB', submissionId).replace('EVT', eventId),
+      {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          Authorization: 'Bearer test-token',
+        },
+        body: JSON.stringify(confirmBody),
+      },
+    );
+    expect(res.status).toBe(400);
+  });
+
+  it('does not publish a second box-office price while the first is under check', async () => {
+    const boxOffice = {
+      tier: 'VIP',
+      vendor: 'VenueBoxOffice',
+      sourceCategory: 'boxoffice',
+    } as const;
+    const first = await seedPriceSubmission(eventId, 'user_first', {
+      ...boxOffice,
+      status: 'disputed',
+    });
+    await seedPriceSubmission(eventId, 'user_counter', {
+      ...boxOffice,
+      disputedSubmissionId: first.id,
+    });
+    const second = await seedPriceSubmission(eventId, SUBMITTER, boxOffice);
+    setAuth(CONFIRMER);
+    const res = await app.request(
+      `/v1/events/${eventId}/price-submissions/${second.id}/confirm`,
+      {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          Authorization: 'Bearer test-token',
+        },
+        body: JSON.stringify(confirmBody),
+      },
+    );
+    expect(res.status).toBe(409);
+    const [row] = await testDb
+      .select()
+      .from(priceSubmissions)
+      .where(eq(priceSubmissions.id, second.id));
+    expect(row).toMatchObject({ status: 'pending', corroborationCount: 1 });
+  });
+
   it('returns 404 when submission belongs to a different event', async () => {
     setAuth(CONFIRMER);
     const venue2 = await seedVenue({

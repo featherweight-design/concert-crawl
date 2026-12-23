@@ -1,6 +1,7 @@
 import { and, eq, ne, sql } from 'drizzle-orm';
 import { db, events, priceSubmissions } from '@concert-crawl/db';
 import { awardPriceCred } from '../../../lib/award-price-cred.js';
+import { isBoxOfficeSlotTaken } from '../../../lib/pg-errors.js';
 import { leadingCounterOrderBy } from '../../../lib/price-check.js';
 import {
   writeContestNotifications,
@@ -55,7 +56,7 @@ export type ResolveContestResult =
  * projected price follow, then the participants are notified and a strictly
  * lower price fans out to watchers. The caller writes the audit row.
  */
-export const resolveContest = async (
+const commitResolution = async (
   contestId: string,
   resolution: ContestResolution,
   reason: string,
@@ -373,4 +374,25 @@ export const resolveContest = async (
   }
 
   return { ...outcome, told };
+};
+
+/**
+ * `commitResolution`, with the one conflict it can hit answered plainly:
+ * another box-office price went live in this tier while the check was open, so
+ * neither price can take the slot back. Approving one is refused while a check
+ * is open (boxOfficeUnderCheck), so this covers the race and older rows.
+ */
+export const resolveContest = async (
+  ...args: Parameters<typeof commitResolution>
+): Promise<ResolveContestResult> => {
+  try {
+    return await commitResolution(...args);
+  } catch (err) {
+    if (!isBoxOfficeSlotTaken(err)) throw err;
+    return {
+      ok: 'precondition_failed',
+      reason:
+        'Another box-office price is live in this tier, so this check cannot be resolved.',
+    };
+  }
 };

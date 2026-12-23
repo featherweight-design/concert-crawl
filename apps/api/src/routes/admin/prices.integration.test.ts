@@ -324,6 +324,60 @@ describe('POST /v1/admin/prices/submissions/:id/approve', () => {
     expect(await statusOf(gone.id)).toBe('archived');
   });
 
+  // A tier holds one live box-office price, and a price under check still
+  // holds its place.
+  it.each(['live', 'under check'] as const)(
+    'refuses a second box-office price in a tier whose first is %s',
+    async (first) => {
+      const venue = await seedVenue();
+      const event = await seedEvent(venue.id);
+      const boxOffice = {
+        vendor: 'VenueBoxOffice',
+        sourceCategory: 'boxoffice',
+      } as const;
+      const listed = await seedPriceSubmission(event.id, 'user_first', {
+        ...boxOffice,
+        status: first === 'live' ? 'corroborated' : 'disputed',
+      });
+      if (first === 'under check') {
+        await seedPriceSubmission(event.id, 'user_counter', {
+          ...boxOffice,
+          disputedSubmissionId: listed.id,
+        });
+      }
+      const second = await seedPriceSubmission(event.id, 'user_second', {
+        ...boxOffice,
+        priceMin: '50',
+      });
+
+      const approved = await approve(second.id);
+      expect(approved.status).toBe(409);
+      expect(await approved.json()).toMatchObject({ code: 'box_office_taken' });
+      const patched = await app.request(
+        `/v1/admin/prices/submissions/${second.id}`,
+        {
+          method: 'PATCH',
+          headers: ADMIN_HEADERS,
+          body: JSON.stringify({ status: 'corroborated' }),
+        },
+      );
+      expect(patched.status).toBe(409);
+      expect(await statusOf(second.id)).toBe('pending');
+      const cred = await testDb
+        .select()
+        .from(userCred)
+        .where(eq(userCred.userId, 'user_second'));
+      expect(cred).toHaveLength(0);
+
+      // Another tier is free.
+      const vip = await seedPriceSubmission(event.id, 'user_second', {
+        ...boxOffice,
+        tier: 'VIP',
+      });
+      expect((await approve(vip.id)).status).toBe(200);
+    },
+  );
+
   it('refuses an id that is not a uuid, and a missing price', async () => {
     expect((await approve('nope')).status).toBe(400);
     expect((await approve('00000000-0000-4000-8000-000000000000')).status).toBe(

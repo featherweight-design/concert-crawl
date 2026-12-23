@@ -12,12 +12,14 @@ import {
 } from '@concert-crawl/db';
 import { SP_POLICY } from '@concert-crawl/types';
 import { clerkAuth, requireAuth, getAuthUser } from '../middleware/auth.js';
+import { idSchema } from '../lib/id-schema.js';
 import { isImminentEvent } from '../lib/time.js';
 import {
   confirmPromotionColumns,
   readApprovePricesMyself,
 } from '../lib/price-hold.js';
 import {
+  boxOfficeUnderCheck,
   lockParent,
   settleCheckOnCounterPromotion,
 } from '../lib/price-check.js';
@@ -58,7 +60,15 @@ priceSubmissionConfirmsRouter.post(
     }
   }),
   async (ctx) => {
-    const { id: eventId, submissionId } = ctx.req.param();
+    const parsedEventId = idSchema.safeParse(ctx.req.param('id'));
+    const parsedSubmissionId = idSchema.safeParse(
+      ctx.req.param('submissionId'),
+    );
+    if (!parsedEventId.success || !parsedSubmissionId.success) {
+      return ctx.json({ success: false, error: 'Invalid ID' }, 400);
+    }
+    const eventId = parsedEventId.data;
+    const submissionId = parsedSubmissionId.data;
     const { userId } = getAuthUser(ctx);
     const { method } = ctx.req.valid('json');
 
@@ -92,6 +102,8 @@ priceSubmissionConfirmsRouter.post(
         priceMin: priceSubmissions.priceMin,
         priceMax: priceSubmissions.priceMax,
         disputedSubmissionId: priceSubmissions.disputedSubmissionId,
+        tier: priceSubmissions.tier,
+        sourceCategory: priceSubmissions.sourceCategory,
       })
       .from(priceSubmissions)
       .where(eq(priceSubmissions.id, submissionId))
@@ -209,6 +221,18 @@ priceSubmissionConfirmsRouter.post(
           !hold &&
           priorRow?.status === 'pending' &&
           priorRow.corroborationCount + 1 >= confirmsRequired;
+        // A second box-office price can't publish while the first is under a
+        // Price check (boxOfficeUnderCheck). Rolls this confirm back whole, as
+        // the unique index does when the first is live.
+        if (
+          promotes &&
+          submission.disputedSubmissionId === null &&
+          submission.sourceCategory === 'boxoffice' &&
+          (await boxOfficeUnderCheck(tx, eventId, submission.tier))
+        ) {
+          uniqueViolation = true;
+          tx.rollback();
+        }
         const priceRowsBefore = promotes
           ? await readTouchedPriceRows(tx, eventId, touchedIds)
           : [];
@@ -316,7 +340,7 @@ priceSubmissionConfirmsRouter.post(
               'code' in error.cause
             ? (error.cause as { code?: string }).code
             : undefined;
-      if (errorCode === '23505') {
+      if (errorCode === '23505' || uniqueViolation) {
         uniqueViolation = true;
       } else {
         throw error;
