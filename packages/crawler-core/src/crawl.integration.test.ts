@@ -72,7 +72,7 @@ vi.mock('./lib/email.js', () => ({
 }));
 
 import { fetchPage, fetchPageHttp, CrawlFetchError } from './lib/fetcher.js';
-import { checkRobots } from './lib/robots.js';
+import { checkRobots, isAiUseAllowed } from './lib/robots.js';
 import { extractWithLlm } from './lib/extractors/llm.js';
 
 const mockBrowser = {} as Browser;
@@ -2484,6 +2484,57 @@ describe('crawlVenue — run reasons and fetched pages (admin 1a)', () => {
 
     expect(run.status).toBe('failed');
     expect(run.reason).toBe('robots_disallowed');
+  });
+
+  it('reads a Ticketmaster venue without asking its own site anything', async () => {
+    vi.stubEnv('TICKETMASTER_API_KEY', 'test-key');
+    const fetchSpy = vi.spyOn(globalThis, 'fetch').mockResolvedValue(
+      Response.json({
+        _embedded: {
+          events: [
+            {
+              id: 'show-1',
+              name: 'Test Headliner',
+              url: 'https://www.ticketmaster.com/event/show-1',
+              dates: { start: { localDate: '2027-08-15' } },
+              _embedded: {
+                venues: [{ id: 'KovZ917AI2V' }],
+                attractions: [{ name: 'Test Headliner' }],
+              },
+            },
+          ],
+        },
+        page: { totalElements: 1, totalPages: 1 },
+      }),
+    );
+    const venue = await seedTestVenue();
+    await db
+      .update(venues)
+      .set({ websiteUrl: 'https://www.thejunkyard.com/' })
+      .where(eq(venues.id, venue.id));
+    vi.mocked(checkRobots).mockClear();
+    vi.mocked(isAiUseAllowed).mockClear();
+
+    try {
+      const run = await crawlVenue(venue.id, mockBrowser);
+
+      expect(run.status).toBe('success');
+      expect(run.extractionStrategyUsed).toBe('platform:ticketmaster');
+      expect(run.eventsFound).toBe(1);
+      expect(vi.mocked(checkRobots).mock.calls.map(([url]) => url)).toEqual([
+        'https://app.ticketmaster.com/discovery/v2/events.json',
+      ]);
+      expect(isAiUseAllowed).not.toHaveBeenCalled();
+      // Nothing was learned about the venue's own robots.txt.
+      const [row] = await db
+        .select({ checkedAt: venues.robotsTxtCheckedAt })
+        .from(venues)
+        .where(eq(venues.id, venue.id));
+      expect(row?.checkedAt).toBeNull();
+    } finally {
+      fetchSpy.mockRestore();
+      vi.unstubAllEnvs();
+    }
   });
 
   it('writes crawl_paused for a paused venue', async () => {

@@ -205,6 +205,7 @@ jobs:
           CRAWLER_RESEND_API_KEY: ${{ secrets.CRAWLER_RESEND_API_KEY }}
           ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
           CLERK_SECRET_KEY: ${{ secrets.CLERK_SECRET_KEY }}
+          TICKETMASTER_API_KEY: ${{ secrets.TICKETMASTER_API_KEY }}
           VAPID_PRIVATE_KEY: ${{ secrets.VAPID_PRIVATE_KEY }}
           REVALIDATE_SECRET: ${{ secrets.REVALIDATE_SECRET }}
           VAPID_PUBLIC_KEY: ${{ vars.VAPID_PUBLIC_KEY }}
@@ -242,6 +243,8 @@ jobs:
           put SENTRY_DSN "$CRAWLER_SENTRY_DSN"
           put RESEND_API_KEY "$CRAWLER_RESEND_API_KEY"
           put ANTHROPIC_API_KEY "$ANTHROPIC_API_KEY"
+          # Optional: unset, its venues keep their old reader.
+          put TICKETMASTER_API_KEY "$TICKETMASTER_API_KEY"
           put CLERK_SECRET_KEY "$CLERK_SECRET_KEY"
           put VAPID_PRIVATE_KEY "$VAPID_PRIVATE_KEY"
           put VAPID_PUBLIC_KEY "$VAPID_PUBLIC_KEY"
