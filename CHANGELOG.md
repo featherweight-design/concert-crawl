@@ -1,3 +1,11 @@
+# [1.624.0](https://github.com/featherweight-design/concert-crawl/compare/v1.623.1...v1.624.0) (2026-12-23)
+
+
+### Features
+
+* **admin:** ask about a venue that lists far fewer shows than usual ([7feb564](https://github.com/featherweight-design/concert-crawl/commit/7feb5644ac86a4a324bacda822b10f0637677f81))
+* **prices:** let several fans update the same price ([97d9345](https://github.com/featherweight-design/concert-crawl/commit/97d93456dfcc9d68d218c9310e3d18588b536b20))
+
 ## [1.623.1](https://github.com/featherweight-design/concert-crawl/compare/v1.623.0...v1.623.1) (2026-12-23)
 
 
