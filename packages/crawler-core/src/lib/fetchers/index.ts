@@ -22,7 +22,7 @@ export type { VenuePlatform } from '@concert-crawl/types';
  * error until every consumer is updated.
  */
 export type PlatformSource =
-  'aeg' | 'venuepilot' | 'livenation' | 'detail-page';
+  'aeg' | 'venuepilot' | 'livenation' | 'detail-page' | 'plot';
 
 export interface PlatformFetchResult {
   events: NormalizedEvent[];
@@ -83,7 +83,7 @@ export interface PlatformFetchOptions {
    * probe sets this, so a probe stays inside its budget and never walks a
    * venue's whole calendar; the crawl never sets it. Per adapter:
    * - AEG: unchanged, its one blob is the whole listing.
-   * - VenuePilot: page 1 only, no pagination.
+   * - VenuePilot and Plot: page 1 only, no pagination.
    * - Live Nation: the sitemap, then one calendar month (the current one in
    *   Mountain Time, or the first after it).
    * - detail-page: the sitemap and the listing, then at most one detail page,
@@ -99,7 +99,7 @@ export interface PlatformFetchOptions {
    * cap bounds how long a redirect chain can hold the caller. Defaults to
    * `fetchFollowingRobots`'s MAX_REDIRECTS (fetch's own 20); the admin probe
    * sets a much lower one so its budget stays short. Only the adapters that
-   * follow redirects read it (Live Nation and detail-page); AEG and
+   * follow redirects read it (Live Nation, detail-page and Plot); AEG and
    * VenuePilot never follow one.
    */
   maxRedirects?: number;
@@ -108,7 +108,7 @@ export interface PlatformFetchOptions {
    * records (the admin probe): every page request, each redirect hop and the
    * robots.txt reads behind them pass it before they go out, and a throw
    * refuses the request. Only the adapters that request the venue's own site
-   * read it (Live Nation and detail-page); AEG and VenuePilot call fixed
+   * read it (Live Nation, detail-page and Plot); AEG and VenuePilot call fixed
    * vendor hosts.
    */
   guard?: RedirectGuard;
@@ -173,6 +173,7 @@ export { PlatformFetchDeadlineError, createDeadline } from './deadline.js';
 export { aegFetcher } from './aeg.js';
 export { detailPageFetcher, CalendarNotFoundError } from './detail-page.js';
 export { liveNationFetcher } from './livenation.js';
+export { plotFetcher } from './plot.js';
 export { venuePilotFetcher } from './venuepilot.js';
 export { dispatch } from './dispatch.js';
 export { PROBE_REQUESTS } from './probe-requests.js';

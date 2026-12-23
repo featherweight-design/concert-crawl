@@ -103,6 +103,25 @@ describe('dispatch', () => {
     expect(dispatch(makeVenue())).toBeNull();
   });
 
+  it('routes a Plot site by its host, unless an admin set a feed or a reader', () => {
+    const websiteUrl = 'https://hi-dive.com/events/';
+    expect(dispatch(makeVenue({ websiteUrl }))?.source).toBe('plot');
+    expect(
+      dispatch(makeVenue({ websiteUrl, extractionStrategy: 'llm' })),
+    ).toBeNull();
+    expect(
+      dispatch(makeVenue({ websiteUrl, platform: 'detail-page' }))?.source,
+    ).toBe('detail-page');
+    // Configured for a feed but missing its id: broken, not Plot's to take.
+    expect(dispatch(makeVenue({ websiteUrl, platform: 'aeg' }))).toBeNull();
+    expect(
+      dispatch(makeVenue({ websiteUrl, apiProvider: 'venuepilot' })),
+    ).toBeNull();
+    expect(
+      dispatch(makeVenue({ websiteUrl: 'https://not-hi-dive.com/events/' })),
+    ).toBeNull();
+  });
+
   it('routes a livenation venue to the Live Nation fetcher', () => {
     const fetcher = dispatch(
       makeVenue({ platform: 'livenation', platformVenueId: 'KovZpZAE6eJA' }),

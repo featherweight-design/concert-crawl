@@ -241,6 +241,7 @@ describe('runLine', () => {
       ['platform:aeg', 'AEG'],
       ['platform:livenation', 'Live Nation'],
       ['platform:detail-page', 'detail pages'],
+      ['platform:plot', 'Plot'],
     ];
     for (const [strategy, reader] of named) {
       expect(runLine(row({ extractionStrategyUsed: strategy }), null)).toBe(

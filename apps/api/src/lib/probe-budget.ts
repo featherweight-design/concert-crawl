@@ -41,7 +41,7 @@ const isProbedSource = (source: string | undefined): source is PlatformSource =>
  *
  * Worst case at the 3 s floor (wait = 4 s, so 19 s per request), every
  * request redirecting the full 3 times: AEG and VenuePilot 1 × 19 = 19 s,
- * Live Nation 2 × 4 × 19 = 152 s, detail-page 3 × 4 × 19 = 228 s. A longer
+ * Plot 1 × 4 × 19 = 76 s, Live Nation 2 × 4 × 19 = 152 s, detail-page 3 × 4 × 19 = 228 s. A longer
  * Crawl-delay scales the waits with it.
  *
  * Throws on a source with no profile rather than returning NaN, which an

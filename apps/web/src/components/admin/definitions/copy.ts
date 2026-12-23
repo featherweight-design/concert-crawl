@@ -1130,6 +1130,7 @@ export const ADMIN_COPY = {
       'platform:aeg': 'AEG',
       'platform:livenation': 'Live Nation',
       'platform:detail-page': 'detail pages',
+      'platform:plot': 'Plot',
     },
     unchangedSince: (date: string) => `Page unchanged since ${date}`,
     // A test re-crawl of a paused venue leads its line:

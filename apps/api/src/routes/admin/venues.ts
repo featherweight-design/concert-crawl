@@ -1172,13 +1172,23 @@ venuesAdminRouter.patch(
     const fetcherHandles =
       dispatch({
         ...existing,
+        websiteUrl: body.websiteUrl ?? existing.websiteUrl,
+        extractionStrategy:
+          body.extractionStrategy !== undefined
+            ? body.extractionStrategy
+            : existing.extractionStrategy,
         platform: nextPlatform,
         platformVenueId: nextPlatformVenueId,
         apiProvider: nextApiProvider,
         apiAccountId: nextApiAccountId,
       }) !== null;
+    // Plot claims a venue by its website and an unset reader, so changing
+    // either can end the exemption too. Checked as the exemption ending rather
+    // than as a touched field, so those edits never fail on a row that was
+    // already without a selector.
+    const losesFetcher = !fetcherHandles && dispatch(existing) !== null;
     if (
-      touchesBrowserGate &&
+      (touchesBrowserGate || losesFetcher) &&
       nextCrawlMode === 'browser' &&
       !fetcherHandles &&
       nextWaitForSelector == null

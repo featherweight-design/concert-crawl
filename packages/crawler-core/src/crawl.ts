@@ -1060,7 +1060,8 @@ export async function crawlVenue(
     // silently fall back to the LLM path on platform errors — the
     // failure mode would be too easy to hide. The crawl.failed alert
     // makes it audible; the operator can manually clear the platform
-    // column to revert to LLM if needed.
+    // column to revert to LLM if needed (a Plot venue has none: set its
+    // Reader to Haiku instead).
     const platformFetcher = dispatch(venue);
 
     // Local widening of the runExtraction return type to also accept the
