@@ -3,10 +3,28 @@
   "note": "CONTACT_SHEET_ROLE=admin. Boards: 04-venues/venue-source, phone-addendum gap-4-venue-source (source-mobile, -320, source-feed-edited, source-advanced-open, source-save-failed). Read-only against the scratch branch: no row saves. Held, not built: Test it now and its running state (3c), Don't crawl (the crawler doesn't honour manual yet), Save debug HTML (Hugh, row 13), Ask the venue (3c). Not reachable without scratch writes, so covered by SourceTab.test.tsx and walked by hand: robots.txt disallows, a stored manual (the note), a VenuePilot feed, save failed.",
   "out": "/Users/huey/Downloads/fwd-handoff/plans/3b-6b-contact-sheet",
   "widths": [
-    { "label": "320", "width": 320, "height": 1400, "touch": true },
-    { "label": "phone", "width": 390, "height": 1400, "touch": true },
-    { "label": "640", "width": 640, "height": 1200 },
-    { "label": "desktop", "width": 1300, "height": 1000 }
+    {
+      "label": "320",
+      "width": 320,
+      "height": 1400,
+      "touch": true
+    },
+    {
+      "label": "phone",
+      "width": 390,
+      "height": 1400,
+      "touch": true
+    },
+    {
+      "label": "640",
+      "width": 640,
+      "height": 1200
+    },
+    {
+      "label": "desktop",
+      "width": 1300,
+      "height": 1000
+    }
   ],
   "rows": [
     {
@@ -17,7 +35,9 @@
           "goto": "/admin/venues/281583ec-2cb0-4ea9-8623-434260687f83?tab=source",
           "wait": "[data-testid=\"venue-source\"]"
         },
-        { "settle": 2500 }
+        {
+          "settle": 2500
+        }
       ]
     },
     {
@@ -28,7 +48,9 @@
           "goto": "/admin/venues/ad21014a-2987-4144-b0ec-158afd1fbaef?tab=source",
           "wait": "[data-testid=\"venue-source\"]"
         },
-        { "settle": 2500 }
+        {
+          "settle": 2500
+        }
       ]
     },
     {
@@ -39,7 +61,9 @@
           "goto": "/admin/venues/33ede218-4e2f-46f0-a738-493fbdcb991d?tab=source",
           "wait": "[data-testid=\"venue-source\"]"
         },
-        { "settle": 2500 }
+        {
+          "settle": 2500
+        }
       ]
     },
     {
@@ -50,10 +74,19 @@
           "goto": "/admin/venues/b87df4c9-eec1-431a-b161-5043e48bc228?tab=source",
           "wait": "[data-testid=\"venue-source\"]"
         },
-        { "settle": 2500 },
-        { "clickRole": "button", "name": "^Advanced" },
-        { "wait": "[data-testid=\"source-advanced\"]" },
-        { "settle": 800 }
+        {
+          "settle": 2500
+        },
+        {
+          "clickRole": "button",
+          "name": "^Advanced"
+        },
+        {
+          "wait": "[data-testid=\"source-advanced\"]"
+        },
+        {
+          "settle": 800
+        }
       ]
     },
     {
@@ -64,7 +97,9 @@
           "goto": "/admin/venues/99dc4766-0ac5-4dba-89bc-666f70990aa4?tab=source",
           "wait": "[data-testid=\"venue-source\"]"
         },
-        { "settle": 2500 },
+        {
+          "settle": 2500
+        },
         {
           "fill": "[data-testid=\"venue-source\"] input[type=\"url\"]",
           "text": "https://hi-dive.example/calendar"
@@ -72,7 +107,9 @@
         {
           "wait": "[data-testid=\"source-save-bar\"], [data-testid=\"source-save-row\"]"
         },
-        { "settle": 800 }
+        {
+          "settle": 800
+        }
       ]
     },
     {
@@ -84,16 +121,45 @@
           "goto": "/admin/venues/99dc4766-0ac5-4dba-89bc-666f70990aa4?tab=source",
           "wait": "[data-testid=\"venue-source\"]"
         },
-        { "settle": 2500 },
+        {
+          "settle": 2500
+        },
         {
           "click": "[data-testid=\"venue-source\"] label:has-text(\"Ticketing feed\")"
         },
-        { "wait": "[data-testid=\"source-feed-fields\"]" },
+        {
+          "wait": "[data-testid=\"source-feed-fields\"]"
+        },
         {
           "click": "[data-testid=\"source-feed-fields\"] label:has-text(\"AEG\")"
         },
-        { "wait": "[data-testid=\"source-save-bar\"]" },
-        { "settle": 800 }
+        {
+          "wait": "[data-testid=\"source-save-bar\"]"
+        },
+        {
+          "settle": 800
+        }
+      ]
+    },
+    {
+      "id": "feed-picked",
+      "label": "Ticketing feed picked, Live Nation: the seller chips and venue ID on both sizes (addendum 6, 04/source-feed-d)",
+      "steps": [
+        {
+          "goto": "/admin/venues/281583ec-2cb0-4ea9-8623-434260687f83?tab=source",
+          "wait": "[data-testid=\"venue-source\"]"
+        },
+        {
+          "settle": 2500
+        },
+        {
+          "click": "[data-testid='source-read'] >> text=Ticketing feed",
+          "settle": 400
+        },
+        {
+          "click": "[data-testid='source-feed-fields'] >> text=Live Nation",
+          "settle": 600
+        }
       ]
     }
   ]

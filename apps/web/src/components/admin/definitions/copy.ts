@@ -822,12 +822,6 @@ export const ADMIN_COPY = {
               rest.length > 0 ? `${rest.join(', ')} or ${last}` : last;
             return `${list}. Fastest, no LLM cost.`;
           },
-          // Desktop shows a venue's feed read-only, seller and ID, in place
-          // of the held feed fields (#175).
-          subNamed: (seller: string, id: string) =>
-            id === ''
-              ? `From ${seller}. Fastest, no LLM cost.`
-              : `From ${seller}, venue ID ${id}. Fastest, no LLM cost.`,
         },
       },
       // A stored `manual` reads as the calendar page: the crawler doesn't

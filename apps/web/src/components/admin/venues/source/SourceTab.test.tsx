@@ -108,61 +108,45 @@ describe('SourceTab — How we read it', () => {
     expect(radio(label)).toHaveProperty('checked', true);
   });
 
-  it.each([
-    [{ apiProvider: 'venuepilot', apiAccountId: '1105' }, 'VenuePilot', '1105'],
-    [{ platform: 'aeg', platformVenueId: '89' }, 'AEG', '89'],
-  ] as const)(
-    'desktop shows a venue on a feed read-only, naming the seller and ID (%j)',
-    (patch, seller, id) => {
-      render(<SourceTab venue={{ ...venue, ...patch }} />);
-      expect(screen.getByText(MODES.feed.subNamed(seller, id))).toBeTruthy();
-      expect(radio(MODES.feed.label)).toHaveProperty('checked', true);
-      expect(radio(MODES.feed.label)).toHaveProperty('disabled', true);
-      expect(radio(MODES.page.label)).toHaveProperty('disabled', true);
-      expect(screen.queryByTestId('source-feed-fields')).toBeNull();
+  it.each([false, true])(
+    'edits the feed, to and from (phone %s)',
+    (isPhone) => {
+      phone = isPhone;
+      render(<SourceTab venue={venue} />);
+      fireEvent.click(radio(MODES.feed.label));
+      expect(screen.getByTestId('source-feed-fields')).toBeTruthy();
+      expect(saveButton()).toBeTruthy();
       fireEvent.click(radio(MODES.page.label));
+      expect(screen.queryByTestId('source-feed-fields')).toBeNull();
       expect(saveButton()).toBeNull();
     },
   );
 
-  it('desktop offers no feed to a calendar-page venue', () => {
-    render(<SourceTab venue={venue} />);
-    expect(screen.queryByRole('radio', { name: MODES.feed.label })).toBeNull();
-    expect(screen.queryAllByRole('radio', { name: /AEG|Live Nation/ })).toEqual(
-      [],
-    );
-    expect(radio(MODES.page.label)).toHaveProperty('disabled', false);
-  });
-
-  it('phone keeps the feed editable, to and from', () => {
-    phone = true;
-    render(<SourceTab venue={venue} />);
-    expect(radio(MODES.feed.label)).toHaveProperty('disabled', false);
-    fireEvent.click(radio(MODES.feed.label));
-    expect(screen.getByTestId('source-feed-fields')).toBeTruthy();
-    expect(saveButton()).toBeTruthy();
-    fireEvent.click(radio(MODES.page.label));
-    expect(saveButton()).toBeNull();
-  });
-
-  it('draws the seller and its venue ID on phone', () => {
-    phone = true;
-    render(
-      <SourceTab
-        venue={{ ...venue, platform: 'aeg', platformVenueId: '89' }}
-      />,
-    );
-    const fields = screen.getByTestId('source-feed-fields');
-    expect(within(fields).getByRole('radio', { name: 'AEG' })).toHaveProperty(
-      'checked',
-      true,
-    );
-    const idInput = within(fields).getByLabelText(
-      COPY.read.feedId.label('Gothic', 'AEG'),
-    );
-    expect(idInput).toHaveProperty('value', '89');
-    expect(screen.getByText(COPY.read.feedId.hints.aeg)).toBeTruthy();
-  });
+  it.each([
+    [false, { platform: 'aeg', platformVenueId: '89' }, 'aeg', 'AEG', '89'],
+    [true, { platform: 'aeg', platformVenueId: '89' }, 'aeg', 'AEG', '89'],
+    [
+      false,
+      { apiProvider: 'venuepilot', apiAccountId: '1105' },
+      'venuepilot',
+      'VenuePilot',
+      '1105',
+    ],
+  ] as const)(
+    'draws the seller and its venue ID (phone %s, %j)',
+    (isPhone, patch, key, seller, id) => {
+      phone = isPhone;
+      render(<SourceTab venue={{ ...venue, ...patch }} />);
+      const fields = screen.getByTestId('source-feed-fields');
+      expect(
+        within(fields).getByRole('radio', { name: seller }),
+      ).toHaveProperty('checked', true);
+      expect(
+        within(fields).getByLabelText(COPY.read.feedId.label('Gothic', seller)),
+      ).toHaveProperty('value', id);
+      expect(screen.getByText(COPY.read.feedId.hints[key])).toBeTruthy();
+    },
+  );
 
   it('names in the feed subtitle exactly the sellers it offers', () => {
     phone = true;
@@ -1195,8 +1179,7 @@ describe('SourceTab — its own save bar', () => {
     expect(keys).not.toContain('robotsTxtAllowed');
   });
 
-  it('sends a phone switch to a feed as the seller’s pairs', async () => {
-    phone = true;
+  it('sends a switch to a feed as the seller’s pairs', async () => {
     render(<SourceTab venue={venue} />);
     fireEvent.click(radio(MODES.feed.label));
     fireEvent.click(screen.getByRole('radio', { name: 'Live Nation' }));
