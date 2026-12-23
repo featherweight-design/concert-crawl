@@ -17,6 +17,7 @@ import type { AdminFeedbackItem } from '@concert-crawl/types';
 import {
   AdminButton,
   KindLabel,
+  MonoLabel,
   SaveFailedToast,
   SidePanel,
   StatusBadge,
@@ -31,16 +32,18 @@ import { personHref } from '@/components/admin/people/people-rules';
 import { ADMIN_COPY } from '@/components/admin/definitions/copy';
 import { kindOf } from './feedback-list-rules';
 import {
-  doneByOf,
   fieldsOf,
   headOf,
   isDoneItem,
+  repliedLineOf,
+  replyLabelOf,
   screenshotOf,
   showsReply,
   whenLine,
   type Field,
 } from './feedback-item-rules';
 import { githubHref } from './github-issue';
+import { ReplyForm, type ReplyDraft, type ReplyFailure } from './ReplyForm';
 
 const COPY = ADMIN_COPY.feedback.item;
 const MONO = "'JetBrains Mono', monospace";
@@ -70,6 +73,13 @@ interface FeedbackItemViewProps {
   onAddShow?: () => void;
   onReopen: () => void;
   onNotes: (notes: string) => void;
+  /** The reply form is open in place of the item (a sheet over it on the phone). */
+  replying: boolean;
+  onReplying: (replying: boolean) => void;
+  /** A reply is on its way out. */
+  sendingReply: boolean;
+  replyFailure: ReplyFailure | null;
+  onSendReply: (draft: ReplyDraft) => void;
 }
 
 /** Shows a long id as its ends, as `02/error-report-d` draws "4b1e…09ac". */
@@ -309,8 +319,14 @@ export const FeedbackItemView = ({
   onAddShow,
   onReopen,
   onNotes,
+  replying,
+  onReplying,
+  sendingReply,
+  replyFailure,
+  onSendReply,
 }: FeedbackItemViewProps) => {
-  const replyLineId = useId();
+  // Kept while the item is open, so stepping back to re-read it loses nothing.
+  const [draft, setDraft] = useState<ReplyDraft>({ body: '', markDone: true });
   const kind = kindOf(item);
   const done = isDoneItem(item);
   const { title, quote } = headOf(item);
@@ -320,11 +336,14 @@ export const FeedbackItemView = ({
   const reply = showsReply(item);
   const venue = kind === 'venueSuggestion';
   const addable = kind === 'missingShow' && !done && !!item.missingShow;
-  const doneBy = doneByOf(item);
+  const composing = reply && replying;
+  const doneBy = repliedLineOf(item);
   // `03/suggestion-m` puts the date under a 22px title, its blocks 14 apart.
   const phoneVenue = isPhone && venue;
   const footnote = done
-    ? COPY.reopenFootnote
+    ? item.reply
+      ? COPY.reopenRepliedFootnote
+      : COPY.reopenFootnote
     : kind === 'errorReport'
       ? COPY.errorFootnote
       : addable
@@ -425,12 +444,11 @@ export const FeedbackItemView = ({
         </>
       )}
       {reply && (
-        // `10/venue-blocked-before-3c`: drawn at .45, its line beneath.
         <AdminButton
           variant="outline"
-          disabled
-          aria-describedby={replyLineId}
-          style={{ ...size, opacity: 0.45, cursor: 'default' }}
+          disabled={busy}
+          onClick={() => onReplying(true)}
+          style={size}
         >
           <Reply size={iconSize} strokeWidth={1.8} aria-hidden />
           {isPhone ? COPY.replyPhone : COPY.reply}
@@ -439,20 +457,6 @@ export const FeedbackItemView = ({
       {/* Neither suggestion board draws GitHub. */}
       {!venue && kind !== 'missingShow' && github}
     </div>
-  );
-
-  const replyLine = reply && (
-    <p
-      id={replyLineId}
-      // 6px under the button, as `10/venue-blocked-before-3c` draws it.
-      style={{
-        margin: isPhone ? '-2px 0 0' : '-8px 0 0',
-        fontSize: 12.5,
-        color: 'var(--fg-muted)',
-      }}
-    >
-      {COPY.replyLine}
-    </p>
   );
 
   // Another item's refusal (a note saved on close) never shows here.
@@ -534,6 +538,32 @@ export const FeedbackItemView = ({
           <FieldLine key={field.key} field={field} />
         ))}
       </div>
+      {item.reply && (
+        <div
+          data-testid="feedback-reply"
+          style={{ display: 'flex', flexDirection: 'column', gap: 6 }}
+        >
+          <MonoLabel>{replyLabelOf(item.reply.sentAt)}</MonoLabel>
+          <p
+            style={{
+              margin: 0,
+              padding: '10px 12px',
+              borderRadius: 10,
+              background: 'var(--surface-2)',
+              fontSize: 13.5,
+              lineHeight: 1.5,
+              color: 'var(--fg)',
+              whiteSpace: 'pre-line',
+              overflowWrap: 'anywhere',
+            }}
+          >
+            {item.reply.body}
+          </p>
+          <span style={{ fontSize: 12.5, color: 'var(--fg-subtle)' }}>
+            {item.reply.emailed ? COPY.deliveredBoth : COPY.deliveredApp}
+          </span>
+        </div>
+      )}
       <NoteField
         // Keyed by item only: a save landing mid-typing never resets the field.
         key={item.id}
@@ -542,6 +572,19 @@ export const FeedbackItemView = ({
       />
       {!isPhone && toast}
     </div>
+  );
+
+  const form = composing && (
+    <ReplyForm
+      item={item}
+      isPhone={isPhone}
+      draft={draft}
+      onDraft={setDraft}
+      sending={sendingReply}
+      failure={replyFailure}
+      onSend={() => onSendReply(draft)}
+      onBack={() => onReplying(false)}
+    />
   );
 
   if (isPhone)
@@ -553,18 +596,20 @@ export const FeedbackItemView = ({
         titleSize={phoneVenue ? 22 : 20}
         gap={phoneVenue ? 14 : 12}
         menu={null}
-        busy={busy}
+        // The sheet over it owns Escape while it is open.
+        busy={busy || composing}
         onClose={onClose}
       >
         {body}
+        {form}
         <PhoneFooter>
           {toast}
           {buttons}
-          {replyLine}
         </PhoneFooter>
       </PhoneItemPage>
     );
 
+  if (form) return form;
   return (
     <SidePanel
       eyebrow={eyebrow}
@@ -582,7 +627,6 @@ export const FeedbackItemView = ({
           }}
         >
           {buttons}
-          {replyLine}
           {footnote && (
             <p style={{ margin: 0, fontSize: 12, color: 'var(--fg-subtle)' }}>
               {footnote}

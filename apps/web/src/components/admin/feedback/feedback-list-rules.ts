@@ -2,6 +2,8 @@ import { z } from 'zod';
 import {
   ADMIN_FEEDBACK_STATUSES,
   FEEDBACK_CATEGORIES,
+  FEEDBACK_REPLY_REFUSALS,
+  type FeedbackReplyRefusal,
   type AdminFeedbackCounts,
   type AdminFeedbackItem,
   type AdminFeedbackKind,
@@ -111,6 +113,16 @@ const oneSchema = z.object({ success: z.literal(true), data: itemSchema });
 export const parseFeedbackItem = (raw: unknown): AdminFeedbackItem | null => {
   const parsed = oneSchema.safeParse(raw);
   return parsed.success ? parsed.data.data : null;
+};
+
+const refusalSchema = z.object({ reason: z.enum(FEEDBACK_REPLY_REFUSALS) });
+
+/** Why a reply was refused (409), or null when the body doesn't say. */
+export const parseReplyRefusal = (
+  raw: unknown,
+): FeedbackReplyRefusal | null => {
+  const parsed = refusalSchema.safeParse(raw);
+  return parsed.success ? parsed.data.reason : null;
 };
 
 /** `GET /v1/admin/feedback/counts`, or null when the body isn't that shape. */

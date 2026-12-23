@@ -60,6 +60,7 @@ export const NOTIFICATIONS_COPY = {
   endOfList: "That's everything. Denver's been calm.",
   today: 'Today',
   yesterday: 'Yesterday',
+  quote: (words: string): string => `“${words}”`,
   segments: { shows: 'Shows', alerts: 'Alerts', prices: 'Prices' },
   /**
    * One tab with nothing in it while the others have rows (B19a

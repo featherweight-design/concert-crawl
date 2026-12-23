@@ -18,7 +18,9 @@ export type Kind =
   // `04/admin-missing-show-d`: the warning tone.
   | 'missingShow'
   // `06/merge-duplicates`: the panel's kind label, cyan.
-  | 'merge';
+  | 'merge'
+  // `07/reply-in-flow`: the info tone.
+  | 'reply';
 
 /** Accent per kind, from the Needs you boards. */
 const TONE: Record<Kind, string> = {
@@ -42,6 +44,7 @@ const TONE: Record<Kind, string> = {
   venueSuggestion: 'var(--accent)',
   missingShow: 'var(--warning)',
   merge: 'var(--signal)',
+  reply: 'var(--signal)',
 };
 
 /**

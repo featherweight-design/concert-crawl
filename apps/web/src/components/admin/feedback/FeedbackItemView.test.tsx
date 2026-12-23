@@ -215,7 +215,7 @@ describe('opening an item', () => {
     ).toBeInTheDocument();
     expect(
       within(footer).getByRole('button', { name: COPY.replyPhone }),
-    ).toBeDisabled();
+    ).toBeEnabled();
     expect(within(footer).getByText(COPY.github)).toBeInTheDocument();
 
     fireEvent.click(screen.getByTestId('phone-item-back'));
@@ -277,7 +277,7 @@ describe('each kind', () => {
     ).toBeInTheDocument();
     expect(screen.queryByTestId('feedback-item-quote')).toBeNull();
     expect(screen.queryByTestId('feedback-screenshot')).toBeNull();
-    expect(button(COPY.reply)).toBeDisabled();
+    expect(button(COPY.reply)).toBeEnabled();
   });
 
   it('draws an error report: one quote, every line, Copy, Mark done and GitHub only', async () => {
@@ -560,18 +560,151 @@ describe('the GitHub issue', () => {
 });
 
 describe('Reply', () => {
-  it('is drawn disabled, with its line', async () => {
+  const FORM = COPY.replyForm;
+  const REPLIED = {
+    body: 'Fixed tonight.',
+    sentAt: new Date().toISOString(),
+    sentBy: 'hugh',
+    emailed: true,
+  };
+  /** Answers the reply POST, and the item's own GET, with these. */
+  const answering = (reply: () => Response | Promise<Response>) => {
+    const listed = globalThis.fetch;
+    fetchMock = vi.fn(async (input: string, init?: RequestInit) => {
+      const { pathname } = new URL(input);
+      if (init?.method === 'POST' && pathname.endsWith('/f1/reply'))
+        return reply();
+      if (pathname === '/v1/admin/feedback/f1' && !init?.method)
+        return json({
+          success: true,
+          data: item({
+            status: 'resolved',
+            resolvedBy: 'hugh',
+            reply: REPLIED,
+          }),
+        });
+      return listed(input, init);
+    });
+    vi.stubGlobal('fetch', fetchMock);
+  };
+  const posts = () =>
+    fetchMock.mock.calls
+      .filter(([, init]) => init?.method === 'POST')
+      .map(([, init]): unknown => JSON.parse(String(init?.body)));
+  const write = async (body: string) => {
     await openFirst();
-    const reply = button(COPY.reply);
-    expect(reply).toBeDisabled();
-    expect(reply).toHaveAccessibleDescription(COPY.replyLine);
+    fireEvent.click(screen.getByRole('button', { name: /^Reply/ }));
+    fireEvent.change(
+      screen.getByRole('textbox', { name: FORM.title('mira.k') }),
+      { target: { value: body } },
+    );
+    fireEvent.click(button(FORM.send));
+  };
+
+  it('swaps the panel to the form, and keeps the draft through Back', async () => {
+    await openFirst();
+    fireEvent.click(button(COPY.reply));
+    expect(
+      screen.getByRole('dialog', { name: FORM.title('mira.k') }),
+    ).toBeInTheDocument();
+    expect(
+      screen.getByText(FORM.about('Map button does nothing on iPhone')),
+    ).toBeInTheDocument();
+    expect(button(FORM.send)).toBeDisabled();
+    const box = () =>
+      screen.getByRole('textbox', { name: FORM.title('mira.k') });
+    fireEvent.change(box(), { target: { value: 'Half a thought' } });
+    fireEvent.click(button(FORM.back));
+    expect(screen.getByTestId('feedback-item')).toBeInTheDocument();
+    fireEvent.click(button(COPY.reply));
+    expect(box()).toHaveValue('Half a thought');
+  });
+
+  it('is a sheet over the item on the phone', async () => {
+    phone(true);
+    await openFirst();
+    fireEvent.click(button(COPY.replyPhone));
+    const sheet = screen.getByTestId('admin-sheet');
+    expect(within(sheet).getByText(FORM.notePhone)).toBeInTheDocument();
+    expect(screen.getByTestId('phone-item-page')).toBeInTheDocument();
+  });
+
+  it('sends once, then shows the reply on its Done item with a toast', async () => {
+    answering(() =>
+      json({
+        success: true,
+        data: item({ status: 'resolved', resolvedBy: 'hugh', reply: REPLIED }),
+      }),
+    );
+    await write('Fixed tonight.');
+    expect(button(FORM.sending)).toBeDisabled();
+    expect(await screen.findByText(FORM.sentTitle('mira.k'))).toBeVisible();
+    expect(screen.getByText(FORM.sentDone)).toBeVisible();
+    expect(posts()).toEqual([{ body: 'Fixed tonight.', markDone: true }]);
+    const reply = screen.getByTestId('feedback-reply');
+    expect(within(reply).getByText('Fixed tonight.')).toBeVisible();
+    expect(within(reply).getByText(COPY.deliveredBoth)).toBeVisible();
+    expect(screen.getByTestId('feedback-item-done-line')).toHaveTextContent(
+      COPY.repliedJustNow,
+    );
+    expect(button(COPY.reopen)).toBeEnabled();
+    expect(screen.queryByRole('button', { name: COPY.reply })).toBeNull();
+  });
+
+  it('keeps the text on a failure, and Try again sends it', async () => {
+    let status = 502;
+    answering(() =>
+      status === 502
+        ? json({ success: false }, 502)
+        : json({ success: true, data: item({ reply: REPLIED }) }),
+    );
+    await write('Fixed tonight.');
+    expect(await screen.findByText(FORM.nothingSent)).toBeVisible();
+    expect(
+      screen.getByRole('textbox', { name: FORM.title('mira.k') }),
+    ).toHaveValue('Fixed tonight.');
+    status = 200;
+    fireEvent.click(button(ADMIN_COPY.states.saveFailed.tryAgain));
+    expect(await screen.findByTestId('feedback-reply')).toBeInTheDocument();
+    expect(posts()).toHaveLength(2);
+  });
+
+  it('does not claim nothing was sent when no answer came back', async () => {
+    answering(() => Promise.reject(new TypeError('network')));
+    await write('Fixed tonight.');
+    expect(await screen.findByText(FORM.unsure)).toBeVisible();
+    expect(screen.queryByText(FORM.nothingSent)).toBeNull();
+  });
+
+  it('shows the sent reply when an earlier try had gone out', async () => {
+    answering(() => json({ success: false, reason: 'already_replied' }, 409));
+    await write('Fixed tonight.');
+    expect(await screen.findByTestId('feedback-reply')).toBeInTheDocument();
+    expect(screen.queryByText(FORM.failed)).toBeNull();
+  });
+
+  it('offers no Try again to someone who left', async () => {
+    answering(() => json({ success: false, reason: 'reporter_left' }, 409));
+    await write('Fixed tonight.');
+    expect(await screen.findByText(FORM.reporterLeft)).toBeVisible();
+    expect(
+      screen.queryByRole('button', {
+        name: ADMIN_COPY.states.saveFailed.tryAgain,
+      }),
+    ).toBeNull();
+  });
+
+  it('stays off once replied, reopened or not, and says when only the app has it', async () => {
+    rows = [item({ reply: { ...REPLIED, emailed: false } })];
+    await openFirst();
+    expect(screen.queryByRole('button', { name: COPY.reply })).toBeNull();
+    expect(screen.getByText(COPY.deliveredApp)).toBeVisible();
   });
 
   it('is hidden with no user to reply to', async () => {
     rows = [item({ userId: null, submittedBy: null })];
     await openFirst();
     expect(screen.queryByRole('button', { name: COPY.reply })).toBeNull();
-    expect(screen.queryByText(COPY.replyLine)).toBeNull();
     // A bug with no handle names no one.
     expect(screen.queryByTestId('feedback-field-from')).toBeNull();
   });

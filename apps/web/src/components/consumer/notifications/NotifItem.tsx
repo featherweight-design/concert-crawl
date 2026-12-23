@@ -19,6 +19,7 @@ import {
   type ConsumerNotification,
 } from '@/lib/notifications';
 import { categoryFor } from './definitions/categories';
+import { NOTIFICATIONS_COPY } from './definitions/copy';
 import { NMono } from './NMono';
 import { NotifTile } from './NotifTile';
 import { itemLabel, isUnread, relTime } from './lib/format-time';
@@ -157,7 +158,10 @@ export const NotifItem = ({
               textWrap: 'pretty',
             }}
           >
-            {item.body}
+            {/* `07/fan-what-you-missed` quotes the reply: it is someone's words. */}
+            {item.category === FEEDBACK_REPLY_CATEGORY
+              ? NOTIFICATIONS_COPY.quote(item.body)
+              : item.body}
           </span>
         )}
         <div

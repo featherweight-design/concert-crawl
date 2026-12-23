@@ -1,7 +1,7 @@
 'use client';
 
 import { useId, useRef, type ReactNode } from 'react';
-import { X } from 'lucide-react';
+import { ChevronLeft, X } from 'lucide-react';
 import { ADMIN_COPY } from '@/components/admin/definitions/copy';
 import { useContentBox } from './useContentBox';
 import { useDialogKeyboard } from './useDialogKeyboard';
@@ -20,6 +20,8 @@ export interface SidePanelProps {
    * no subtitle.
    */
   titleInHeader?: boolean;
+  /** A back link between the eyebrow and the title (`07/reply-in-flow`). */
+  back?: { label: string; onClick: () => void };
   /** The accessible name, when it should say more than the visible title. */
   label?: string;
   /** A ⋯ menu, just before the close button. */
@@ -47,6 +49,7 @@ const PanelBody = ({
   titleId,
   eyebrow,
   titleInHeader = false,
+  back,
   menu,
   subtitle,
   children,
@@ -100,6 +103,29 @@ const PanelBody = ({
     </div>
     {!titleInHeader && (
       <div>
+        {back && (
+          <button
+            type="button"
+            onClick={back.onClick}
+            disabled={!dismissible}
+            style={{
+              display: 'flex',
+              alignItems: 'center',
+              gap: 6,
+              margin: '-4px 0 8px',
+              padding: '2px 0',
+              border: 'none',
+              background: 'transparent',
+              fontFamily: 'inherit',
+              fontSize: 13,
+              color: 'var(--fg-muted)',
+              cursor: dismissible ? 'pointer' : 'default',
+            }}
+          >
+            <ChevronLeft size={14} strokeWidth={2.4} aria-hidden />
+            {back.label}
+          </button>
+        )}
         <h2
           id={titleId}
           style={{

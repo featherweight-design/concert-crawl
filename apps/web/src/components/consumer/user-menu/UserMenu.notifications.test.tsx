@@ -29,6 +29,7 @@ import { BottomNav } from '@/components/consumer/bottom-nav/BottomNav';
 import { CONSUMER_COPY } from '@/components/consumer/definitions/copy';
 import { NOTIFICATIONS_COPY } from '@/components/consumer/notifications/definitions/copy';
 
+const REPLY_COPY = CONSUMER_COPY.feedback.reply;
 const LABELS = CONSUMER_COPY.userMenu.ariaLabels;
 
 const fetchMe = vi.fn();
@@ -782,6 +783,55 @@ describe('#737 notifications mode — one shell, one escape', () => {
     expect(
       screen.queryByRole('button', { name: NOTIFICATIONS_COPY.menuBack }),
     ).toBeNull();
+  });
+
+  it('opens a reply to feedback in its own sheet, and a new note from there', async () => {
+    fetchNotifications.mockResolvedValue(
+      page(
+        [
+          notification({
+            category: 'feedback.reply',
+            title: 'Hugh replied to your feedback',
+            body: 'Thanks Mira, found it.',
+            actionUrl: null,
+            metadata: {
+              senderName: 'Hugh',
+              message: 'Map button does nothing',
+              messageSentAt: '2026-07-20T18:10:00-06:00',
+            },
+          }),
+        ],
+        1,
+      ),
+    );
+    signIn();
+    await renderChrome(<UserMenu />);
+    await enterPanel();
+    await click(
+      screen.getByRole('tab', {
+        name: new RegExp(NOTIFICATIONS_COPY.segments.alerts),
+      }),
+    );
+    await click(screen.getByRole('button', { name: /Thanks Mira/ }));
+
+    expect(markNotificationRead).toHaveBeenCalled();
+    expect(routerPush).not.toHaveBeenCalled();
+    const sheet = screen.getByRole('dialog', {
+      name: REPLY_COPY.title('Hugh'),
+    });
+    expect(within(sheet).getByText('Thanks Mira, found it.')).toBeVisible();
+    expect(within(sheet).getByText('You wrote · Jul 20')).toBeVisible();
+    expect(within(sheet).getByText('“Map button does nothing”')).toBeVisible();
+
+    await click(
+      within(sheet).getByRole('button', { name: REPLY_COPY.sendMore }),
+    );
+    expect(
+      screen.getByRole('dialog', {
+        name: CONSUMER_COPY.feedback.modal.ariaLabel,
+      }),
+    ).toBeVisible();
+    expect(screen.queryByTestId('feedback-reply-sheet')).toBeNull();
   });
 
   it('navigates and dismisses when a row is opened', async () => {

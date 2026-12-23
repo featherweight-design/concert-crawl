@@ -252,12 +252,47 @@ export const fieldsOf = (
 export const screenshotOf = (item: AdminFeedbackItem): string | undefined =>
   feedbackScreenshotOf(item.metadata) ?? undefined;
 
-/** Reply is drawn for a bug or an idea still to read, with a person behind it. */
+/**
+ * Reply is drawn for a bug or an idea still to read, with a person behind it
+ * and no reply yet: one was sent means Reply stays off, reopened or not.
+ */
 export const showsReply = (item: AdminFeedbackItem): boolean => {
   const kind = kindOf(item);
   return (
     !isDoneItem(item) &&
+    item.reply === null &&
     item.userId !== null &&
     (kind === 'bug' || kind === 'idea')
+  );
+};
+
+const JUST_NOW_MS = 5 * 60_000;
+
+/** Beside the Done pill once replied: "Replied just now", then "by @hugh, Nov 3 · replied". */
+export const repliedLineOf = (
+  item: AdminFeedbackItem,
+  now: Date = new Date(),
+): string | null => {
+  const doneBy = doneByOf(item);
+  if (!item.reply) return doneBy;
+  if (now.getTime() - Date.parse(item.reply.sentAt) < JUST_NOW_MS)
+    return COPY.repliedJustNow;
+  return doneBy ? COPY.repliedSuffix(doneBy) : null;
+};
+
+/** "Your reply · sent today, 2:14 PM", or the day it went, in Mountain Time. */
+export const replyLabelOf = (
+  sentAt: string,
+  now: Date = new Date(),
+): string => {
+  const time = formatISODate(sentAt, MT, {
+    hour: 'numeric',
+    minute: '2-digit',
+  });
+  const day = shortDay(sentAt);
+  return COPY.yourReply(
+    day === shortDay(now.toISOString())
+      ? COPY.sentToday(time)
+      : COPY.sentOn(day, time),
   );
 };

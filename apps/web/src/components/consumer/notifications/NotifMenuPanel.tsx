@@ -18,6 +18,10 @@ import { useEffect, useRef } from 'react';
 import { useRouter } from 'next/navigation';
 import type { ConsumerNotification } from '@/lib/notifications';
 import {
+  feedbackReplyOf,
+  requestFeedbackReply,
+} from '@/lib/feedback-reply-sheet';
+import {
   useNotifications,
   useNotificationMutations,
   flattenNotifications,
@@ -76,6 +80,14 @@ export const NotifMenuPanel = ({
 
   const open = (item: ConsumerNotification): void => {
     if (item.readAt === null) markRead.mutate(item.id);
+    // A reply has no page: it opens in its own sheet. The popover closes first,
+    // and the phone's page stays under it (`07/fan-the-reply`).
+    const reply = feedbackReplyOf(item);
+    if (reply !== null) {
+      onNavigate();
+      requestFeedbackReply(reply);
+      return;
+    }
     // `actionUrl` is already narrowed to a same-origin path at parse time
     // (safeParseNotification), so there is nothing left to validate here.
     if (item.actionUrl !== null) {
