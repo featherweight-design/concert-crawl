@@ -34,8 +34,11 @@
 // Recipients come from user_artist_follows inner-joined to
 // user_notification_preferences.weekly_digest_enabled (#1515: a connection
 // join would drop every native follower while the run still reported success).
-// There is no release flag: NATIVE_DIGEST_ENABLED and the `spotify-sync` flag
-// no longer touch this job.
+//
+// Two holds stand in front of the digest, and neither touches anyone's opt-in:
+// the `weekly-digest` release flag (off by default), and MAILING_ADDRESS. The
+// digest is the one email that needs a postal address (CAN-SPAM), so with none
+// set nothing sends, whatever the flag says.
 
 import { pathToFileURL } from 'node:url';
 import * as Sentry from '@sentry/hono/node';
@@ -51,7 +54,7 @@ import {
   venues,
 } from '@concert-crawl/db';
 import { bucketForGenre, type GenreBucket } from '@concert-crawl/types';
-import { appUrl } from '../emails/layout.js';
+import { appUrl, MAILING_ADDRESS } from '../emails/layout.js';
 import type { DigestEmailShow } from '../emails/types.js';
 import { MAX_FEATURED_SHOWS } from '../emails/templates/spotify-digest.js';
 import { sendTransactionalEmail } from '../lib/email.js';
@@ -69,6 +72,8 @@ import {
   formatWeekRange,
 } from '../emails/templates/format.js';
 import { buildUnsubscribeUrl } from '../lib/email-unsubscribe.js';
+import { isFeatureEnabled, loadFeatureStage } from '../lib/feature-flags.js';
+import { rolesOf } from '../routes/admin/lib/flag-audience.js';
 import { apiLogger } from '../lib/logger.js';
 import {
   loadPriceByTierByEventId,
@@ -317,12 +322,16 @@ const toDigestShow = (
 // Run summary (phase 3 observability payload)
 // ---------------------------------------------------------------------------
 
+type DigestHold = 'flag-off' | 'no-mailing-address';
+
 interface WeeklySummary {
   job: 'spotify-weekly';
   dryRun: boolean;
   isoWeek: string;
   windowStart: string;
   windowEnd: string;
+  /** Why no digest was prepared for anyone this run; null when it ran. */
+  digestHeld: DigestHold | null;
   digestCandidates: number;
   digestPrepared: number;
   digestSent: number;
@@ -408,6 +417,47 @@ const digestForUser = async (
 };
 
 // ---------------------------------------------------------------------------
+// Holds
+// ---------------------------------------------------------------------------
+
+const digestHold = async (): Promise<DigestHold | null> => {
+  if ((await loadFeatureStage('weekly-digest')) === 'off') return 'flag-off';
+  if (MAILING_ADDRESS === null) return 'no-mailing-address';
+  return null;
+};
+
+// At Me or Beta the flag is on for some people only. The Beta rung goes by
+// Clerk role; a role that could not be read counts as none, so a Clerk outage
+// skips people instead of mailing someone outside the rung.
+const flaggedRecipients = async (userIds: string[]): Promise<string[]> => {
+  const stage = await loadFeatureStage('weekly-digest');
+  if (stage === 'everyone') return userIds;
+  const roles =
+    stage === 'beta' ? await rolesOf(userIds) : new Map<string, string>();
+  const allowed: string[] = [];
+  for (const userId of userIds) {
+    const viewer = { userId, role: roles.get(userId) ?? null };
+    if (await isFeatureEnabled('weekly-digest', viewer)) allowed.push(userId);
+  }
+  return allowed;
+};
+
+const optedInFollowers = async (): Promise<string[]> => {
+  const rows = await db
+    .selectDistinct({ userId: userArtistFollows.userId })
+    .from(userArtistFollows)
+    // INNER, on purpose: the digest is opt-in (migration 0124). A follower
+    // with no preferences row never turned it on, so they are not mailed;
+    // neither is anyone with no follows.
+    .innerJoin(
+      userNotificationPreferences,
+      eq(userNotificationPreferences.userId, userArtistFollows.userId),
+    )
+    .where(eq(userNotificationPreferences.weeklyDigestEnabled, true));
+  return rows.map((row) => row.userId);
+};
+
+// ---------------------------------------------------------------------------
 // Orchestrator
 // ---------------------------------------------------------------------------
 
@@ -421,6 +471,7 @@ export const runSpotifyWeekly = async (
     isoWeek: isoWeekKey(dayUtcMs),
     windowStart: toDateString(dayUtcMs),
     windowEnd: toDateString(dayUtcMs + (DIGEST_WINDOW_DAYS - 1) * DAY_MS),
+    digestHeld: null,
     digestCandidates: 0,
     digestPrepared: 0,
     digestSent: 0,
@@ -435,23 +486,17 @@ export const runSpotifyWeekly = async (
 
   // Phase 1 — digests.
   try {
-    const recipients = await db
-      .selectDistinct({ userId: userArtistFollows.userId })
-      .from(userArtistFollows)
-      // INNER, on purpose: the digest is opt-in (migration 0124). A follower
-      // with no preferences row never turned it on, so they are not mailed;
-      // neither is anyone with no follows.
-      .innerJoin(
-        userNotificationPreferences,
-        eq(userNotificationPreferences.userId, userArtistFollows.userId),
-      )
-      .where(eq(userNotificationPreferences.weeklyDigestEnabled, true));
+    summary.digestHeld = await digestHold();
+    const recipients =
+      summary.digestHeld === null
+        ? await flaggedRecipients(await optedInFollowers())
+        : [];
     summary.digestCandidates = recipients.length;
     const getTastePicks = lazyTastePicks(
       summary.windowStart,
       summary.windowEnd,
     );
-    for (const { userId } of recipients) {
+    for (const userId of recipients) {
       try {
         const outcome = await digestForUser(userId, summary, getTastePicks);
         if (outcome === 'skipped-empty') summary.digestSkippedEmpty += 1;

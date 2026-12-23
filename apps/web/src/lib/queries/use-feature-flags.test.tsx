@@ -46,6 +46,7 @@ describe('useFeatureFlags', () => {
     authedGet.mockResolvedValue({
       crews: true,
       'release-notes': true,
+      'weekly-digest': false,
     });
     const { result } = renderHook(() => useFeatureFlags(), { wrapper });
     await waitFor(() => expect(result.current.data?.crews).toBe(true));
@@ -65,6 +66,7 @@ describe('useFeatureFlags', () => {
     get.mockResolvedValue({
       crews: true,
       'release-notes': true,
+      'weekly-digest': false,
     });
     const { result } = renderHook(() => useFeatureFlags(), { wrapper });
     await waitFor(() => expect(result.current.data?.crews).toBe(true));

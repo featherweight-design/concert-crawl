@@ -49,7 +49,12 @@ export const UNSUBSCRIBE_COPY = {
 } as const;
 
 export type UnsubscribePageState =
-  | { kind: 'off'; family: UnsubscribeFamily }
+  | {
+      kind: 'off';
+      family: UnsubscribeFamily;
+      /** False while Settings has no switch for this family to go back to. */
+      canTurnBackOn: boolean;
+    }
   | { kind: 'bad' }
   | { kind: 'down' };
 
@@ -113,11 +118,14 @@ const content = (
   switch (state.kind) {
     case 'off': {
       const copy = UNSUBSCRIBE_COPY.off[state.family];
+      const backLink = state.canTurnBackOn
+        ? `<p style="${text(14, 18)}">${link(THEME.signal, notificationsUrl(), copy.back)}</p>`
+        : '';
       return {
         done: true,
         title: copy.title,
         body: copy.body,
-        next: `<p style="${text(14, 18)}">${link(THEME.signal, notificationsUrl(), copy.back)}</p>${homeLink()}`,
+        next: `${backLink}${homeLink()}`,
       };
     }
     case 'bad':

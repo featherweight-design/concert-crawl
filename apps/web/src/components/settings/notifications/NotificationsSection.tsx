@@ -19,6 +19,7 @@ import {
   usePatchNotificationPreferences,
   type NotificationPreferences,
 } from '@/lib/queries/use-notification-preferences';
+import { useFeatureFlag } from '@/lib/queries/use-feature-flags';
 import { ToggleSwitch } from '../ToggleSwitch';
 import { CrewActivityBlock } from './CrewActivityBlock';
 import { Bell } from 'lucide-react';
@@ -79,6 +80,7 @@ export const NotificationsSection = ({
   const { getToken } = useAuth();
   const { data: prefs, isLoading, isError } = useNotificationPreferences();
   const patch = usePatchNotificationPreferences();
+  const { enabled: digestAvailable } = useFeatureFlag('weekly-digest');
   const [deviceState, setDeviceState] = useState<PushDeviceState | null>(null);
   // #1130 fix — surface a visible error when the toggle pipeline fails
   // (subscribe returns error, or PATCH throws). Previously the click just
@@ -482,72 +484,83 @@ export const NotificationsSection = ({
           weekly digest is an EMAIL. Same reasoning as CrewActivityBlock: a
           channel that push does not carry must not have its only off-switch
           hidden behind the push master. The two push rows inside still do
-          gate on it, because those two really are pushes. */}
-      <div className="flex flex-col gap-2">
-        <GroupHeading text={ARTISTS_COPY.heading} />
-        {masterOn && (
-          <div className="overflow-hidden rounded-2xl border border-border bg-surface-1">
-            <div className="flex min-h-[44px] items-center justify-between gap-3 px-4 py-3.5">
-              <div className="flex min-w-0 flex-col gap-1">
-                {/* No New badge here, unlike the digest row below: the
+          gate on it, because those two really are pushes.
+
+          The digest row is behind the `weekly-digest` flag. With it off and
+          push off there is no row left, so the heading goes too. */}
+      {(masterOn || digestAvailable) && (
+        <div className="flex flex-col gap-2">
+          <GroupHeading text={ARTISTS_COPY.heading} />
+          {masterOn && (
+            <div className="overflow-hidden rounded-2xl border border-border bg-surface-1">
+              <div className="flex min-h-[44px] items-center justify-between gap-3 px-4 py-3.5">
+                <div className="flex min-w-0 flex-col gap-1">
+                  {/* No New badge here, unlike the digest row below: the
                           label already opens with the word "New", and the two
                           together read as one confused phrase. */}
-                <span className={ROW_LABEL}>{ARTISTS_COPY.alerts.label}</span>
-                <span id={rowIds.alerts} className={ROW_DETAIL}>
-                  {ARTISTS_COPY.alerts.detail}
-                </span>
+                  <span className={ROW_LABEL}>{ARTISTS_COPY.alerts.label}</span>
+                  <span id={rowIds.alerts} className={ROW_DETAIL}>
+                    {ARTISTS_COPY.alerts.detail}
+                  </span>
+                </div>
+                <ToggleSwitch
+                  checked={artistAlertsOn}
+                  onChange={(next) =>
+                    onToggleSub({ artistAlertsEnabled: next })
+                  }
+                  ariaLabel={ARTISTS_COPY.alerts.label}
+                  ariaDescribedBy={rowIds.alerts}
+                  disabled={patch.isPending}
+                />
               </div>
-              <ToggleSwitch
-                checked={artistAlertsOn}
-                onChange={(next) => onToggleSub({ artistAlertsEnabled: next })}
-                ariaLabel={ARTISTS_COPY.alerts.label}
-                ariaDescribedBy={rowIds.alerts}
-                disabled={patch.isPending}
-              />
-            </div>
-            {/* Indented sub-row of the above, not a sibling: it only
+              {/* Indented sub-row of the above, not a sibling: it only
                       means anything while the alert it modifies is on. */}
-            <div className="flex min-h-[44px] items-center justify-between gap-3 border-t border-border py-3.5 pl-[34px] pr-4">
+              <div className="flex min-h-[44px] items-center justify-between gap-3 border-t border-border py-3.5 pl-[34px] pr-4">
+                <div className="flex min-w-0 flex-col gap-1">
+                  <span className={ROW_LABEL}>
+                    {ARTISTS_COPY.autoWatch.label}
+                  </span>
+                  <span id={rowIds.autoWatch} className={ROW_DETAIL}>
+                    {ARTISTS_COPY.autoWatch.detail}
+                  </span>
+                </div>
+                <ToggleSwitch
+                  checked={artistAutoWatchOn}
+                  onChange={(next) => onToggleSub({ artistAutoWatch: next })}
+                  ariaLabel={ARTISTS_COPY.autoWatch.label}
+                  ariaDescribedBy={rowIds.autoWatch}
+                  disabled={patch.isPending}
+                />
+              </div>
+            </div>
+          )}
+
+          {digestAvailable && (
+            <div className={ROW_CARD}>
               <div className="flex min-w-0 flex-col gap-1">
-                <span className={ROW_LABEL}>
-                  {ARTISTS_COPY.autoWatch.label}
+                <span
+                  className={`${ROW_LABEL} flex flex-wrap items-center gap-2`}
+                >
+                  {ARTISTS_COPY.digest.label}
+                  <span className="rounded border border-signal px-1.5 py-px text-[9px] font-bold uppercase tracking-[0.12em] text-signal">
+                    {ARTISTS_COPY.newBadge}
+                  </span>
                 </span>
-                <span id={rowIds.autoWatch} className={ROW_DETAIL}>
-                  {ARTISTS_COPY.autoWatch.detail}
+                <span id={rowIds.digest} className={ROW_DETAIL}>
+                  {ARTISTS_COPY.digest.detail}
                 </span>
               </div>
               <ToggleSwitch
-                checked={artistAutoWatchOn}
-                onChange={(next) => onToggleSub({ artistAutoWatch: next })}
-                ariaLabel={ARTISTS_COPY.autoWatch.label}
-                ariaDescribedBy={rowIds.autoWatch}
+                checked={weeklyDigestOn}
+                onChange={(next) => onToggleSub({ weeklyDigestEnabled: next })}
+                ariaLabel={ARTISTS_COPY.digest.label}
+                ariaDescribedBy={rowIds.digest}
                 disabled={patch.isPending}
               />
             </div>
-          </div>
-        )}
-
-        <div className={ROW_CARD}>
-          <div className="flex min-w-0 flex-col gap-1">
-            <span className={`${ROW_LABEL} flex flex-wrap items-center gap-2`}>
-              {ARTISTS_COPY.digest.label}
-              <span className="rounded border border-signal px-1.5 py-px text-[9px] font-bold uppercase tracking-[0.12em] text-signal">
-                {ARTISTS_COPY.newBadge}
-              </span>
-            </span>
-            <span id={rowIds.digest} className={ROW_DETAIL}>
-              {ARTISTS_COPY.digest.detail}
-            </span>
-          </div>
-          <ToggleSwitch
-            checked={weeklyDigestOn}
-            onChange={(next) => onToggleSub({ weeklyDigestEnabled: next })}
-            ariaLabel={ARTISTS_COPY.digest.label}
-            ariaDescribedBy={rowIds.digest}
-            disabled={patch.isPending}
-          />
+          )}
         </div>
-      </div>
+      )}
 
       {/* ── Shows you're watching ──────────────────────────────────────── */}
       {masterOn && (

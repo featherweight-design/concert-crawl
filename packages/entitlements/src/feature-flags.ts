@@ -3,7 +3,7 @@ import type { PremiumFeature } from './index.js';
 // Its own namespace, deliberately not an alias of PremiumFeature: a flag must
 // be able to name a feature with no entitlement (release-notes) and a feature
 // that does not exist yet.
-export type FeatureFlagKey = 'crews' | 'release-notes';
+export type FeatureFlagKey = 'crews' | 'release-notes' | 'weekly-digest';
 
 export interface FeatureFlagDefinition {
   key: FeatureFlagKey;
@@ -33,6 +33,14 @@ export const FEATURE_FLAGS: Record<FeatureFlagKey, FeatureFlagDefinition> = {
     entitlement: null,
     defaultEnabled: true,
   },
+  'weekly-digest': {
+    key: 'weekly-digest',
+    label: 'Weekly digest',
+    description:
+      'The Monday email of shows by followed artists, and its switch in Settings. Nothing sends until a mailing address is set in the code.',
+    entitlement: null,
+    defaultEnabled: false,
+  },
 };
 
 // Takes `unknown` so it can guard values arriving from real boundaries — DB
@@ -48,6 +56,7 @@ export const FEATURE_FLAG_KEYS: readonly FeatureFlagKey[] =
 export const featureFlagDefaults = (): Record<FeatureFlagKey, boolean> => ({
   crews: FEATURE_FLAGS.crews.defaultEnabled,
   'release-notes': FEATURE_FLAGS['release-notes'].defaultEnabled,
+  'weekly-digest': FEATURE_FLAGS['weekly-digest'].defaultEnabled,
 });
 
 // Well-defined only because the registry test forbids two flags naming the
