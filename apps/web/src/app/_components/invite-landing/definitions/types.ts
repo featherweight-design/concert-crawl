@@ -22,4 +22,6 @@ export interface InviteShow {
 export interface InviteVenue {
   slug: string;
   name: string;
+  /** The venue's own icon, when it has one. */
+  glyphSvg?: string | null;
 }

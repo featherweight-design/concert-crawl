@@ -94,7 +94,13 @@ const TicketmasterEventSchema = z
       .passthrough(),
     _embedded: z
       .object({
-        venues: z.array(z.object({ id: z.string() }).passthrough()).optional(),
+        venues: z
+          .array(
+            z
+              .object({ id: z.string(), name: z.string().optional() })
+              .passthrough(),
+          )
+          .optional(),
         // In billing order.
         attractions: z
           .array(z.object({ name: z.string().optional() }).passthrough())
@@ -210,6 +216,53 @@ function normalize(
   };
 }
 
+// The API's venue filter also returns some listings filed under another venue
+// id (seen on Summit, 2026-12-23), so each one is checked. Were the filter
+// ignored outright, the count would pass the page cap and fail the run.
+function isAtVenue(
+  event: TicketmasterEvent,
+  venueIds: readonly string[],
+): boolean {
+  const places = event._embedded?.venues ?? [];
+  if (places.some((place) => venueIds.includes(place.id))) return true;
+  logger.warn(
+    {
+      eventId: event.id,
+      name: event.name,
+      localDate: event.dates.start.localDate,
+      url: event.url,
+      places: places.map(({ id, name }) => ({ id, name })),
+    },
+    'ticketmaster: skipping an event filed under another venue',
+  );
+  return false;
+}
+
+// Things sold beside a show, listed as events of their own: a drink deal
+// titled "Not a Concert Ticket", and a pass covering several nights. A pass is
+// left out only when its first night is listed too, so a run sold only as a
+// pass still shows.
+function isAddOn(
+  event: TicketmasterEvent,
+  kept: readonly TicketmasterEvent[],
+): boolean {
+  if (/\bnot a concert ticket\b/i.test(event.name)) return true;
+  if (!isPass(event)) return false;
+  const act = event._embedded?.attractions?.[0]?.name;
+  return (
+    act !== undefined &&
+    kept.some(
+      (other) =>
+        !isPass(other) &&
+        other.dates.start.localDate === event.dates.start.localDate &&
+        other._embedded?.attractions?.[0]?.name === act,
+    )
+  );
+}
+
+const isPass = (event: TicketmasterEvent): boolean =>
+  /\bpass(es)?\b|\b\d+[- ]day tickets?\b/i.test(event.name);
+
 async function fetchPage(
   url: string,
   key: string,
@@ -294,17 +347,6 @@ async function ticketmasterFetch(
       fetchPage(url, key, timeoutMs, opts.fetchLog),
     );
     const events = result._embedded?.events ?? [];
-    // An ignored filter would list every show Ticketmaster sells as ours.
-    const stray = events.find(
-      (event) =>
-        !event._embedded?.venues?.some((place) => venueIds.includes(place.id)),
-    );
-    if (stray) {
-      throw new TicketmasterFetchError(
-        0,
-        `Ticketmaster returned event ${stray.id}, which is not at this venue, for ${url}`,
-      );
-    }
     for (const event of events) byId.set(event.id, event);
     pagesFetched += 1;
     totalElements = result.page.totalElements;
@@ -322,11 +364,17 @@ async function ticketmasterFetch(
     );
   }
 
-  const events: NormalizedEvent[] = [];
+  const shows: { event: TicketmasterEvent; normalized: NormalizedEvent }[] = [];
   for (const event of byId.values()) {
+    if (!isAtVenue(event, venueIds)) continue;
     const normalized = normalize(event, venue.websiteUrl);
-    if (normalized) events.push(normalized);
+    if (normalized) shows.push({ event, normalized });
   }
+  // Against the shows that are kept, so a pass outlives a canceled first night.
+  const kept = shows.map(({ event }) => event);
+  const events = shows
+    .filter(({ event }) => !isAddOn(event, kept))
+    .map(({ normalized }) => normalized);
 
   return {
     events,

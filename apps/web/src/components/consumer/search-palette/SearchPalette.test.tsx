@@ -35,6 +35,9 @@ const makeArtist = (
 });
 const mockNavigateTo = vi.fn();
 
+vi.mock('@/lib/queries/use-venue-picks', () => ({
+  useVenuePicks: () => ({ data: undefined }),
+}));
 vi.mock('@/components/consumer/missing-show/MissingShowLink', () => ({
   MissingShowLink: () => null,
 }));

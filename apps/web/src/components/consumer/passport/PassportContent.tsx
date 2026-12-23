@@ -32,7 +32,12 @@ export interface PassportContentProps {
   /** Attended shows still ahead: Up next and the next slot. */
   upcoming: HistoryShow[];
   /** Every active venue, for Venues collected. Empty if the list failed. */
-  activeVenues: { slug: string; name: string; shortName?: string | null }[];
+  activeVenues: {
+    slug: string;
+    name: string;
+    shortName?: string | null;
+    glyphSvg?: string | null;
+  }[];
   identity: PassportIdentity;
   /** Today in Denver, `YYYY-MM-DD`. */
   today: string;

@@ -2004,6 +2004,9 @@ export interface HistoryShow {
   artistPhotoUrl: string | null;
   venueName: string;
   venueSlug: string;
+  // The venue's own icon, for its tile. Sent on upcoming shows only: past ones
+  // draw stamps, and a long history would repeat the icon on every night.
+  venueGlyphSvg?: string | null;
   neighborhood: string | null;
   date: string; // YYYY-MM-DD, event local date
   dateLabel: string; // "Mon, Oct 20"
@@ -2191,6 +2194,17 @@ export interface AdminFeedbackItem {
   reply: AdminFeedbackReply | null;
   /** Set only on a `missing_show` report whose payload still reads. */
   missingShow?: AdminMissingShow | null | undefined;
+}
+
+/** GET /v1/admin/venues/suggestions: a venue fans asked for, most asked first. */
+export interface AdminAskedForVenue {
+  /** The newest suggestion that names it, for Set it up to quote. */
+  feedbackId: string;
+  name: string;
+  websiteUrl: string | null;
+  fans: number;
+  /** ISO. */
+  latestAt: string;
 }
 
 /** GET /v1/admin/feedback/counts. `unread` stays for the existing badge. */

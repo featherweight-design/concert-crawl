@@ -3,9 +3,9 @@
 /** The Details tab's building blocks: a labelled field, a two-up row, and the Look card. */
 
 import type { CSSProperties, ReactNode } from 'react';
-import { MapPin } from 'lucide-react';
+import { MapPin, Sparkles } from 'lucide-react';
 import { ADMIN_COPY } from '@/components/admin/definitions/copy';
-import { AdminCard as Card } from '@/components/admin/primitives';
+import { AdminButton, AdminCard as Card } from '@/components/admin/primitives';
 import { SafeExternalLink } from '@/components/admin/SafeExternalLink';
 import type { HeroSetting } from '@concert-crawl/types';
 import {
@@ -151,12 +151,14 @@ const LookRow = ({
   thumb,
   title,
   line,
+  action,
   phone,
   testId,
 }: {
   thumb: ReactNode;
   title: string;
   line: string | null;
+  action: ReactNode;
   phone: boolean;
   testId: string;
 }) => (
@@ -178,7 +180,46 @@ const LookRow = ({
         </div>
       )}
     </div>
+    {action}
   </div>
+);
+
+/** The part of the look being changed. */
+export type LookPart = 'icon' | 'hero';
+
+/** A Look row's button; Draw one is tinted, with a sparkle (`details-no-icon`). */
+const LookButton = ({
+  phone,
+  label,
+  row,
+  draws = false,
+  onClick,
+}: {
+  phone: boolean;
+  label: string;
+  row: string;
+  draws?: boolean;
+  onClick: () => void;
+}) => (
+  <AdminButton
+    variant="outline"
+    size="sm"
+    aria-label={COPY.look.actionName(label, row)}
+    onClick={onClick}
+    {...(draws ? { icon: Sparkles } : {})}
+    style={{
+      ...smallButton,
+      flex: 'none',
+      height: phone ? 32 : 30,
+      ...(draws && {
+        color: 'var(--signal)',
+        background: 'color-mix(in srgb, var(--signal) 18%, transparent)',
+        border: '1px solid color-mix(in srgb, var(--signal) 45%, transparent)',
+      }),
+    }}
+  >
+    {label}
+  </AdminButton>
 );
 
 const rule = (
@@ -191,7 +232,7 @@ const rule = (
 /**
  * The Look card (`details-d`, `details-no-icon`): the venue's icon and hero
  * setting as the site draws them: the venue's own when set, else those built
- * for its slug. Change, Draw one and Pick one are held (3e).
+ * for its slug. Each row's button opens its step (`LookEditor`).
  * `details-m` draws it at 16/18 on phone too, so it never takes phone padding;
  * on phone it draws smaller thumbs, no rule between the rows, and the hero
  * thumb without its stage bar.
@@ -202,6 +243,7 @@ export const LookCard = ({
   glyphSvg,
   heroSetting,
   phone,
+  onEdit,
   children,
 }: {
   slug: string;
@@ -209,6 +251,7 @@ export const LookCard = ({
   glyphSvg: string | null | undefined;
   heroSetting: HeroSetting | null | undefined;
   phone: boolean;
+  onEdit: (part: LookPart) => void;
   /** The card's last row: the Short name field. */
   children?: ReactNode;
 }) => {
@@ -244,6 +287,15 @@ export const LookCard = ({
         }
         title={COPY.look.icon}
         line={hasIcon ? null : COPY.look.iconNone}
+        action={
+          <LookButton
+            phone={phone}
+            label={hasIcon ? COPY.look.change : COPY.look.drawOne}
+            row={COPY.look.icon}
+            draws={!hasIcon}
+            onClick={() => onEdit('icon')}
+          />
+        }
       />
       {!phone && rule}
       <LookRow
@@ -286,6 +338,14 @@ export const LookCard = ({
         }
         title={COPY.look.hero}
         line={hero === null ? COPY.look.heroNone : capacityTypeLabel(hero)}
+        action={
+          <LookButton
+            phone={phone}
+            label={hero === null ? COPY.look.pickOne : COPY.look.change}
+            row={COPY.look.hero}
+            onClick={() => onEdit('hero')}
+          />
+        }
       />
       {children !== undefined && (
         <>

@@ -43,8 +43,10 @@ const EVENTS = {
   limit: 10,
 };
 
+const BUSY_ICON = '<svg viewBox="0 0 24 24"><path d="M2 2h20"/></svg>';
+
 const VENUES = [
-  { slug: 'busy', name: 'Busy', upcomingCount: 3 },
+  { slug: 'busy', name: 'Busy', glyphSvg: BUSY_ICON, upcomingCount: 3 },
   { slug: 'quiet', name: 'Quiet', upcomingCount: 0 },
 ];
 
@@ -89,7 +91,9 @@ describe('app/page — the private-beta landing data', () => {
 
   it('counts only venues with upcoming shows, and skips the week probe', async () => {
     const { props } = await render();
-    expect(props['inviteVenues']).toEqual([{ slug: 'busy', name: 'Busy' }]);
+    expect(props['inviteVenues']).toEqual([
+      { slug: 'busy', name: 'Busy', glyphSvg: BUSY_ICON },
+    ]);
     expect(mockGet.mock.calls.map(([path]) => path)).toEqual([
       '/v1/events?limit=10',
       '/v1/venues',

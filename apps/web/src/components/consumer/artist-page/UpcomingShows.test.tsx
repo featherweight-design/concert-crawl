@@ -232,6 +232,30 @@ describe('UpcomingShows', () => {
     expect(head?.firstElementChild?.querySelector('svg')).toBe(runTile);
   });
 
+  it("draws a venue's own icon on a run's header and on a single row", () => {
+    const venueGlyphSvg = '<svg viewBox="0 0 24 24"><path d="M2 2h20"/></svg>';
+    const { container } = render(
+      <UpcomingShows
+        photoUrl={null}
+        name="mike."
+        shows={[
+          show('2026-08-01', 'Hi-Dive'),
+          show('2026-09-05', 'New Room'),
+          show('2026-09-06', 'New Room'),
+          show('2026-09-07', 'New Room'),
+          show('2026-09-08', 'New Room'),
+        ].map((night) => ({ ...night, venueGlyphSvg }))}
+      />,
+    );
+    for (const place of ['artist-run-head', 'artist-show-row']) {
+      expect(
+        container.querySelector(
+          `[data-testid="${place}"] [data-venue-tile="custom"]`,
+        ),
+      ).not.toBeNull();
+    }
+  });
+
   // At 320 a long venue name must ellipsise rather than push the icon or the
   // run pill out of the header. jsdom has no layout, so pin the structure that
   // guarantees it: a flex row whose name can shrink and whose icon and pill

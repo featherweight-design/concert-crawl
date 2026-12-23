@@ -1,5 +1,5 @@
 {
-  "feature": "Venues \u00b7 a venue's own icon and backdrop",
+  "feature": "Venues · a venue's own icon and backdrop",
   "note": "Boards: design_handoff_admin_redesign/addendum-6/screens/01-icon-hero (custom-hero-d, custom-hero-m, hero-setting-default-spec) and addendum-3/screens/04-venue-details/details-d for the one-colour tile. The pages read their venues on the server, so these rows show an own icon only for a venue that has one saved; without one they confirm the drawn signs are unchanged. VenueHero.test.tsx and VenueTile.test.tsx cover the own icon, the backdrop alone and a refused icon.",
   "widths": [
     {
@@ -40,6 +40,41 @@
           "goto": "/venues/bluebird-theater",
           "wait": "[data-venue-neon]",
           "settle": 2000
+        }
+      ]
+    },
+    {
+      "id": "search",
+      "label": "Search: a venue result's tile",
+      "steps": [
+        {
+          "goto": "/search",
+          "settle": 1500
+        },
+        {
+          "fill": "input[placeholder*='Search artists']",
+          "value": "bluebird",
+          "settle": 3000
+        }
+      ]
+    },
+    {
+      "id": "artist",
+      "label": "An artist page: tiles on upcoming and past rows",
+      "steps": [
+        {
+          "goto": "/artists/khruangbin",
+          "settle": 2500
+        }
+      ]
+    },
+    {
+      "id": "passport",
+      "label": "Passport: Up next stubs, the next slot and Venues collected",
+      "steps": [
+        {
+          "goto": "/passport",
+          "settle": 3000
         }
       ]
     }

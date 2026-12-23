@@ -1040,6 +1040,18 @@ export const ADMIN_COPY = {
       iconNone: 'Fans see a plain pin until you add one.',
       hero: 'Hero setting',
       heroNone: 'Not picked. The venue page uses the plain backdrop.',
+      change: 'Change',
+      drawOne: 'Draw one',
+      pickOne: 'Pick one',
+      // A button's name out of its row: "Change: Icon".
+      actionName: (action: string, row: string) => `${action}: ${row}`,
+      // Draft wording, copy-review: no board draws the opened step's bar.
+      cancel: 'Cancel',
+      save: 'Save',
+      saving: 'Saving…',
+      heroNote: 'The backdrop behind the venue’s name on its page.',
+      heroWaits: 'Icons are still drafting. Save once they’re done.',
+      heroSaveFailed: 'The hero setting didn’t save. Try again.',
       // `details-d` / `details-m`. The desktop board's "(addendum 4)" is a
       // design note, so both use the phone's wording.
       shortName: 'Short name',
@@ -1469,6 +1481,39 @@ export const ADMIN_COPY = {
       // `start-mobile`'s section label, drawn in mono caps.
       askedForLabel: 'Venues people asked for',
       fromScratch: 'Start from scratch',
+      // `add-a-venue-start`; the phone's label drops the first sentence.
+      askedForSub: 'Not crawled yet. Most asked first.',
+      mostAskedFirst: 'Most asked first',
+      suggestedBy: (fans: number, latest: string) =>
+        fans === 1
+          ? '1 fan suggested it'
+          : `${fans} fans suggested it · latest ${latest}`,
+      robots: {
+        checking: 'robots.txt: Checking…',
+        allowed: 'robots.txt: Allowed',
+        disallowed: (path: string) => `robots.txt: Disallows ${path}`,
+        unknown: 'robots.txt: Not checked',
+      },
+      setUp: 'Set it up',
+      ask: 'Ask the venue…',
+      notForUs: 'Not for us',
+      suggestedTitle: 'Suggested',
+      suggestedBody:
+        'A “Suggest a venue” choice in the suggestions modal fans already use: venue name and, optionally, its website. Repeat asks add up. We never search or crawl the web to find venues.',
+      suggestedPhone:
+        ' comes from “Suggest a venue” in the suggestions modal; repeat asks add up. We never search or crawl the web for venues.',
+      // `start-not-for-us`: follows the venue's name.
+      setAside: ': not for us. It won’t show here again.',
+      undo: 'Undo',
+      asideFailed: (name: string) => `Couldn’t set ${name} aside`,
+      asideFailedBody: 'It’s still on the list. Nothing changed.',
+      undoFailed: (name: string) => `Couldn’t bring ${name} back`,
+      undoFailedBody: 'It’s still set aside. Nothing changed.',
+      // `start-couldnt-load`.
+      loadFailed: 'Couldn’t load the list',
+      loadFailedBody:
+        'The suggestions didn’t load. Start from scratch still works.',
+      loading: 'Loading venues people asked for',
       // `start-nobody-asked-yet`.
       emptyTitle: 'No venues asked for right now',
       emptyBody:
@@ -4120,6 +4165,7 @@ export const ADMIN_COPY = {
   kind: {
     show: 'SHOW',
     venue: 'VENUE',
+    suggested: 'SUGGESTED',
     artist: 'ARTIST',
     event: 'EVENT',
     prices: 'PRICES',

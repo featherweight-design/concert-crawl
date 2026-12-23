@@ -7,6 +7,7 @@ import type { ArtistResult, VenueResult } from '../../../lib/search/useSearch';
 import { CONSUMER_COPY } from '@/components/consumer/definitions/copy';
 import { FOLLOWING_COPY } from '@/components/consumer/following/definitions/copy';
 import { useMediaQuery } from '@/lib/hooks/useMediaQuery';
+import { useVenuePicks } from '@/lib/queries/use-venue-picks';
 import { ArtistResultRow } from './ArtistResultRow';
 import { isSharedName, sharedNames } from './artist-line';
 import { GenreChips } from '../GenreChips';
@@ -304,6 +305,9 @@ function VenueSection({
   ) => void;
 }) {
   const listbox = useListboxRows();
+  // The matching events don't carry their venues' icons (up to 100 rows would
+  // repeat them), so they come from the venue list, cached across searches.
+  const { data: venuePicks } = useVenuePicks(venueResults.length > 0);
   if (venueResults.length === 0) return null;
   return (
     <>
@@ -331,6 +335,9 @@ function VenueSection({
           >
             <VenueTile
               slug={venue.slug}
+              glyphSvg={
+                venuePicks?.find((pick) => pick.slug === venue.slug)?.glyphSvg
+              }
               name={venue.name}
               size={RESULT_ART_SIZE}
             />

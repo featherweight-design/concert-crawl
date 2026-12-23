@@ -110,6 +110,7 @@ function UpNextStub({
           >
             <VenueTile
               slug={show.venueSlug}
+              glyphSvg={show.venueGlyphSvg}
               name={show.venueName}
               size={GHOST_TILE_SIZE}
             />

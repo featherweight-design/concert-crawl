@@ -11,6 +11,12 @@ const mockSetQuery = vi.fn();
 const mockClearQuery = vi.fn();
 const mockNavigateTo = vi.fn();
 
+const picks = vi.hoisted(() => ({
+  data: undefined as { slug: string; glyphSvg: string | null }[] | undefined,
+}));
+vi.mock('@/lib/queries/use-venue-picks', () => ({
+  useVenuePicks: () => picks,
+}));
 vi.mock('@/components/consumer/missing-show/MissingShowLink', () => ({
   MissingShowLink: () => null,
 }));
@@ -291,6 +297,33 @@ describe('SearchResultsState', () => {
     );
     expect(screen.getByText('Venues · 1')).toBeTruthy();
     expect(screen.getByText('Bluebird Theater')).toBeTruthy();
+  });
+
+  it("draws a venue's own icon once the venue list has it", () => {
+    picks.data = [
+      {
+        slug: 'new-room',
+        glyphSvg: '<svg viewBox="0 0 24 24"><path d="M2 2h20"/></svg>',
+      },
+    ];
+    const { container } = render(
+      <SearchResultsState
+        artistResults={[]}
+        venueResults={[
+          {
+            name: 'New Room',
+            slug: 'new-room',
+            showCount: 1,
+            matchingEventId: 'evt-1',
+          },
+        ]}
+        onNavigateTo={mockNavigateTo}
+      />,
+    );
+    picks.data = undefined;
+    expect(
+      container.querySelector('[data-venue-tile="custom"]'),
+    ).not.toBeNull();
   });
 
   it('calls onNavigateTo with artist on tap', () => {

@@ -102,6 +102,7 @@ export const PastShows = ({ name, past, olderHref }: PastShowsProps) => {
                       rows draw it (artist_past_m), not the round stamp. */}
                   <VenueTile
                     slug={show.venueSlug}
+                    glyphSvg={show.venueGlyphSvg}
                     name={show.venue}
                     size={24}
                   />

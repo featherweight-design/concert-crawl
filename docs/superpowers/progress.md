@@ -12,6 +12,7 @@ The full phase log up to 2026-10-31 is kept in the private archive. New rows go 
 | Admin | Reply to feedback, part 2: the reply form in Operations (panel, phone sheet), and the reply sheet a fan opens from What you missed                    | ✅     |
 | Notif | Weekly digest is opt-in: every follower eligible, nobody mailed until they turn it on (migration 0124)                                                | ✅     |
 | Notif | Weekly digest held behind the `weekly-digest` flag (off by default): no send and no Settings switch; never sends without MAILING_ADDRESS              | ✅     |
+| Admin | Add a venue lists the venues people asked for: robots.txt line, Set it up, Ask the venue, Not for us with Undo on the phone                           | ✅     |
 | Photo | Spotify photos re-fetched by stored id, dropped when Spotify no longer has them, never served past 30 days (artist-search PR 7)                       | ✅     |
 | Photo | Spotify photo refresh keeps up: own daily budget sized from the catalogue, oldest photo first, refetch at day 20 so none reaches the 30-day ceiling   | ✅     |
 | Find  | Artist search API-A: MusicBrainz rows carry a type, follow-by-MBID returns the slug, list cap 8 (dark)                                                | ✅     |
@@ -27,7 +28,7 @@ The full phase log up to 2026-10-31 is kept in the private archive. New rows go 
 | Admin | Add a venue 3e-5: Go live also publishes the guide when its gate passes, and says so when it stays a draft                                            | ✅     |
 | Admin | Add a venue 3e-4: First-timer guide step drafted from the venue pages, editable sections, Skip for now                                                | ✅     |
 | Admin | Add a venue 3e-3b: Icon step with reference images, drafts, upload, the neon hero preview and the hero setting, Skip for now                          | ✅     |
-| Admin | A venue's own icon and backdrop reach fans: venue page hero and tile, Venues index, Browse venue filter (were saved and never sent)                   | ✅     |
+| Admin | A venue's own icon and backdrop reach fans: venue page, Venues index, venue filter, search, artist pages, Passport (were saved and never sent)        | ✅     |
 | B+    | About in the account menu: About Concert Crawl row with a New pill until /about is seen, static version footer                                        | ✅     |
 | Auth  | Clerk Frontend API proxy at /__clerk behind NEXT_PUBLIC_CLERK_PROXY_URL, so Brave Shields can't block sign-in; off until set per environment          | ✅     |
 | Data  | Recurring series verdict: series match status hides the row like Not an artist, old artist URL redirects to the next night (migration 0136)           | ✅     |
@@ -37,6 +38,7 @@ The full phase log up to 2026-10-31 is kept in the private archive. New rows go 
 | UI    | Missing a show? PR 4: the dashed Missing a show? link at the end of Browse, on filtered-empty Browse, search no-results and the venue page            | ✅     |
 | UI    | Start adding it: venue suggestion panel link, Add a venue opens on Basics with the fan message quoted, clamp, Show all and Back to it                 | ✅     |
 | Admin | Needs you venue notice: one run that drops 5 shows, or a quarter of a venue's listings, is one card; Look at each splits it, with Undo (addendum 3)   | ✅     |
+| Admin | Venue Details: Change, Draw one and Pick one open the icon step and the hero setting picker, each saved on its own                                    | ✅     |
 | UI    | Admin More: the Health row counts venues failing, blocked or crawler-paused as plain text, with Email failing named beside it (addendum 10)           | ✅     |
 | Data  | A show the crawl folds as a renamed duplicate leaves a redirect, so its old link opens the live listing; crawler integration tests run in CI          | ✅     |
 | Data  | Hi-Dive full listing: the crawler pages through the venue's own Plot listing instead of the 24 shows on page 1; venue host sets the reader            | ✅     |

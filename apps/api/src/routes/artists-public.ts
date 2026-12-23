@@ -366,6 +366,7 @@ artistsPublicRouter.get(
       status: events.status,
       venue: venues.name,
       venueSlug: venues.slug,
+      venueGlyphSvg: venues.glyphSvg,
       city: venues.city,
     };
 
@@ -447,6 +448,7 @@ artistsPublicRouter.get(
       showTime: row.showTime,
       venue: row.venue,
       venueSlug: row.venueSlug,
+      venueGlyphSvg: row.venueGlyphSvg,
       city: row.city,
       price:
         lowestHeadlinePrice(priceByTierByEventId.get(row.eventId) ?? []) ??
@@ -499,6 +501,7 @@ artistsPublicRouter.get(
       iso: row.iso,
       venue: row.venue,
       venueSlug: row.venueSlug,
+      venueGlyphSvg: row.venueGlyphSvg,
       city: row.city,
       attending: attendedIds ? attendedIds.has(row.eventId) : null,
     }));

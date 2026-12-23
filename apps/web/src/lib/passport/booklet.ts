@@ -178,6 +178,8 @@ export interface CollectedVenue {
   name: string;
   /** The venue's own short name, when it has one, for the tile's caption. */
   shortName: string | null;
+  /** The venue's own icon, when it has one. */
+  glyphSvg: string | null;
   collected: boolean;
 }
 
@@ -191,6 +193,7 @@ export const collectedVenues = (
     slug: string;
     name: string;
     shortName?: string | null;
+    glyphSvg?: string | null;
   }[],
   past: readonly HistoryShow[],
 ): { venues: CollectedVenue[]; collected: number; total: number } => {
@@ -199,6 +202,7 @@ export const collectedVenues = (
     slug: venue.slug,
     name: venue.name,
     shortName: venue.shortName ?? null,
+    glyphSvg: venue.glyphSvg ?? null,
     collected: stamped.has(venue.slug),
   }));
   const venues = [

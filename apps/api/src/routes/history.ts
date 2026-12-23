@@ -113,6 +113,7 @@ const loadAttendance = async (userId: string): Promise<Attendance> => {
       attendingAt: userEvents.attendingAt,
       venueName: venues.name,
       venueSlug: venues.slug,
+      venueGlyphSvg: venues.glyphSvg,
       neighborhood: venues.neighborhood,
       venueCity: venues.city,
       venueTimezone: venues.timezone,
@@ -188,7 +189,7 @@ const loadAttendance = async (userId: string): Promise<Attendance> => {
     if (row.date < row.today) {
       past.push(show);
     } else {
-      upcoming.push(show);
+      upcoming.push({ ...show, venueGlyphSvg: row.venueGlyphSvg });
     }
   }
 
