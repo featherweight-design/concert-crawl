@@ -50,6 +50,7 @@ import { sendCrawlFailureEmail } from './lib/email.js';
 import { checkEventCountDrop } from './lib/event-count-alert.js';
 import { checkEventCeiling } from './lib/event-ceiling-alert.js';
 import { checkUrlCoverage } from './lib/url-coverage-alert.js';
+import { checkRobotsSkipStreak } from './lib/robots-skip-alert.js';
 import { reconcileDriftDuplicates } from './reconcile-drift-duplicates.js';
 import { recordSystemAction } from './lib/system-audit.js';
 import { resolveMissingShows } from './lib/missing-show-resolve.js';
@@ -867,6 +868,19 @@ export async function crawlVenue(
       : {}),
   });
 
+  // A site that never lets us read robots.txt is skipped every night without a
+  // strike, so a long streak of those skips has its own alert. A trial or a
+  // test is not part of the streak.
+  const alertOnRobotsSkips = async (crawlRun: CrawlRun): Promise<void> => {
+    if (trial || test || crawlRun.reason !== 'robots_unreachable') return;
+    await checkRobotsSkipStreak({
+      venueId,
+      venueName: venue.name,
+      crawlRunId: crawlRun.id,
+      errorMessage: crawlRun.errorMessage,
+    });
+  };
+
   // A blocked venue is not test-crawled: the site has told us to stop, and
   // only an admin clears that.
   if (trial && venue.blockedAt !== null) {
@@ -942,6 +956,7 @@ export async function crawlVenue(
       },
       fetchLog,
     );
+    await alertOnRobotsSkips(crawlRun);
     return noEventsResult(crawlRun);
   }
   if (robots.status === 'disallowed') {
@@ -2713,6 +2728,7 @@ export async function crawlVenue(
         },
         fetchLog,
       );
+      await alertOnRobotsSkips(crawlRun);
       return noEventsResult(crawlRun);
     }
 

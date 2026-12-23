@@ -231,6 +231,31 @@ export async function sendCrawlFailureEmail(
   });
 }
 
+export interface RobotsSkipInput {
+  venueName: string;
+  venueId: string;
+  /** Crawls in a row skipped because robots.txt could not be read. */
+  streak: number;
+  /** Mountain Time date of the first of them, ready to show. */
+  since: string;
+  lastAnswer: string | null;
+}
+
+export async function sendRobotsSkipEmail(
+  input: RobotsSkipInput,
+): Promise<void> {
+  const url = adminCrawlUrl(input.venueId);
+  await sendAdminAlert('sendRobotsSkipEmail', {
+    subject: `Not crawled since ${input.since}: ${input.venueName}`,
+    html: `
+      <p><strong>${escapeHtml(input.venueName)}</strong> has not been crawled on the last ${input.streak} tries, because we could not read the robots.txt that covers its calendar.</p>
+      <p>Last answer: ${escapeHtml(input.lastAnswer ?? 'none recorded')}</p>
+      <p>Its shows are still listed, but nothing about them has been checked since then. We keep asking on every crawl, and it picks up by itself once we get an answer. An HTTP 429 that lasts usually means the site is turning our crawler away, so the next step is to ask whoever runs it to allow us.</p>
+      <p><a href="${url}">Admin crawl dashboard</a></p>
+    `,
+  });
+}
+
 export interface RunDegradedInput {
   title: string;
   lines: string[];
