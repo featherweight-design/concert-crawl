@@ -38,10 +38,11 @@ const typed: CSSProperties = {
 };
 
 const action: CSSProperties = {
-  flex: 1,
-  minWidth: 0,
+  // Sized from its words, so both stay on one line at 320.
+  flex: '1 1 auto',
   minHeight: 46,
   padding: '0 12px',
+  whiteSpace: 'nowrap',
   borderRadius: 10,
   fontFamily: 'var(--font-ui)',
   fontSize: 14.5,

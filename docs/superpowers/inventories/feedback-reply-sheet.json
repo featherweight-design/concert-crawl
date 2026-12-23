@@ -1,0 +1,115 @@
+{
+  "feature": "The reply to a fan's feedback: its notice and its sheet",
+  "note": "Boards: design_handoff_admin_redesign/boards/07-people-flags-operations/fan-what-you-missed and fan-the-reply. The list is answered with the board's own notice, so nothing is written. UserMenu.notifications.test.tsx covers the desktop popover, Send more feedback and Done.",
+  "widths": [
+    {
+      "label": "phone-320",
+      "width": 320,
+      "height": 740,
+      "touch": true
+    },
+    {
+      "label": "phone",
+      "width": 390,
+      "height": 844,
+      "touch": true
+    }
+  ],
+  "rows": [
+    {
+      "id": "notice",
+      "label": "The notice in Alerts (07/fan-what-you-missed)",
+      "steps": [
+        {
+          "route": "**/v1/notifications**",
+          "body": {
+            "success": true,
+            "data": {
+              "items": [
+                {
+                  "id": "00000000-0000-4000-8000-0000000000d1",
+                  "category": "feedback.reply",
+                  "title": "Hugh replied to your feedback",
+                  "body": "Thanks Mira, found it. Directions opened the wrong maps link on iPhone. Fixed in tonight’s update, so it should work tomorrow.",
+                  "actionUrl": null,
+                  "readAt": null,
+                  "createdAt": "2026-11-09T18:00:00Z",
+                  "metadata": {
+                    "feedbackId": "00000000-0000-4000-8000-0000000000c1",
+                    "senderName": "Hugh",
+                    "message": "Tapped Directions on the Vince Staples page and nothing happened. Tried twice.",
+                    "messageSentAt": "2026-11-09T04:14:00Z"
+                  }
+                }
+              ],
+              "unreadCount": 1,
+              "hasMore": false,
+              "nextCursor": null,
+              "seenAt": null
+            }
+          }
+        },
+        {
+          "goto": "/me/notifications",
+          "wait": "[role='tab']",
+          "settle": 1000
+        },
+        {
+          "clickRole": "tab",
+          "name": "^Alerts",
+          "settle": 600
+        }
+      ]
+    },
+    {
+      "id": "sheet",
+      "label": "The reply (07/fan-the-reply): who, when, the reply, what you wrote",
+      "steps": [
+        {
+          "route": "**/v1/notifications**",
+          "body": {
+            "success": true,
+            "data": {
+              "items": [
+                {
+                  "id": "00000000-0000-4000-8000-0000000000d1",
+                  "category": "feedback.reply",
+                  "title": "Hugh replied to your feedback",
+                  "body": "Thanks Mira, found it. Directions opened the wrong maps link on iPhone. Fixed in tonight’s update, so it should work tomorrow.",
+                  "actionUrl": null,
+                  "readAt": null,
+                  "createdAt": "2026-11-09T18:00:00Z",
+                  "metadata": {
+                    "feedbackId": "00000000-0000-4000-8000-0000000000c1",
+                    "senderName": "Hugh",
+                    "message": "Tapped Directions on the Vince Staples page and nothing happened. Tried twice.",
+                    "messageSentAt": "2026-11-09T04:14:00Z"
+                  }
+                }
+              ],
+              "unreadCount": 1,
+              "hasMore": false,
+              "nextCursor": null,
+              "seenAt": null
+            }
+          }
+        },
+        {
+          "goto": "/me/notifications",
+          "wait": "[role='tab']",
+          "settle": 1000
+        },
+        {
+          "clickRole": "tab",
+          "name": "^Alerts",
+          "settle": 600
+        },
+        {
+          "clickRole": "button",
+          "name": "Hugh replied to your feedback",
+          "settle": 800
+        }
+      ]
+    }
+  ]
+}
