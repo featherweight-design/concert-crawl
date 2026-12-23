@@ -900,6 +900,7 @@ describe('admin artists routes', () => {
       await seedArtist({
         canonicalName: 'popular',
         matchStatus: 'matched',
+        spotifyCandidatesFetchedAt: new Date(),
         spotifyCandidates: [
           {
             id: 'sp1',
