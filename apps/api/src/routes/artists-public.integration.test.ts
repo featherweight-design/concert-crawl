@@ -90,6 +90,7 @@ describe('GET /v1/artists/:slug — integration', () => {
       name: 'Larimer Lounge',
       slug: 'larimer-lounge',
       city: 'Denver',
+      glyphSvg: '<svg viewBox="0 0 24 24"><path d="M2 2h20"/></svg>',
     });
     const globe = await seedVenue({
       name: 'Globe Hall',
@@ -149,6 +150,7 @@ describe('GET /v1/artists/:slug — integration', () => {
     expect(body.data.shows[0]).toMatchObject({
       venue: 'Larimer Lounge',
       venueSlug: 'larimer-lounge',
+      venueGlyphSvg: '<svg viewBox="0 0 24 24"><path d="M2 2h20"/></svg>',
       city: 'Denver',
       price: 28,
       showTime: '19:00:00',
@@ -159,6 +161,9 @@ describe('GET /v1/artists/:slug — integration', () => {
       '2020-05-09',
       '2020-03-28',
     ]);
+    expect(body.data.past.map((show) => show.venueGlyphSvg)).toContain(
+      '<svg viewBox="0 0 24 24"><path d="M2 2h20"/></svg>',
+    );
 
     expect(body.data.history.count).toBe(3);
     expect(body.data.history.count).toBe(body.data.past.length);

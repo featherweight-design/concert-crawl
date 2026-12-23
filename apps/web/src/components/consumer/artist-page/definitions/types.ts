@@ -11,6 +11,7 @@ export type ShowItem =
       kind: 'run';
       venue: string;
       venueSlug: string;
+      venueGlyphSvg: string | null;
       city: string | null;
       shows: ArtistShow[];
     };

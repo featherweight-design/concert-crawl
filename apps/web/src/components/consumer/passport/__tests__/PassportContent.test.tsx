@@ -2,7 +2,13 @@
 
 import '@testing-library/jest-dom';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { cleanup, render, screen, waitFor } from '@testing-library/react';
+import {
+  cleanup,
+  render,
+  screen,
+  waitFor,
+  within,
+} from '@testing-library/react';
 import { CONSUMER_COPY } from '@/components/consumer/definitions/copy';
 import { PassportContent } from '../PassportContent';
 import { ThemeProvider } from '@/theme';
@@ -203,6 +209,28 @@ describe('PassportContent', () => {
         name: `${COPY.nextStamp}: Marian Hill, Larimer Lounge, Thu, May 14`,
       }),
     ).toHaveLength(2);
+  });
+
+  it("draws a venue's own icon on the stub, the next slot and Venues collected", () => {
+    const glyphSvg = '<svg viewBox="0 0 24 24"><path d="M2 2h20"/></svg>';
+    const { container } = renderContent({
+      upcoming: [row('up', '2026-11-21', { venueGlyphSvg: glyphSvg })],
+      activeVenues: [{ slug: 'new-room', name: 'New Room', glyphSvg }],
+    });
+
+    const own = '[data-venue-tile="custom"]';
+    expect(
+      container.querySelectorAll(`[data-up-next-stub] ${own}`),
+    ).toHaveLength(1);
+    // The booklet draws both layouts, a phone's and a desktop's.
+    expect(
+      container.querySelectorAll(`[data-booklet-next] ${own}`),
+    ).toHaveLength(2);
+    expect(
+      within(
+        screen.getByRole('region', { name: COPY.venuesCollected }),
+      ).getByRole('img', { name: 'New Room' }),
+    ).toHaveAttribute('data-venue-tile', 'custom');
   });
 
   // The card follows the theme the browser is in, not the one last written to

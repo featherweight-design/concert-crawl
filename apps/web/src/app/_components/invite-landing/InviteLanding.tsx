@@ -253,6 +253,7 @@ export function InviteLanding({
                   >
                     <VenueTile
                       slug={venue.slug}
+                      glyphSvg={venue.glyphSvg}
                       name={venue.name}
                       size={30}
                       edgeWeight={1.2}

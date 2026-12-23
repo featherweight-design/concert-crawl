@@ -10,6 +10,7 @@ interface ActiveVenue {
   slug: string;
   name: string;
   shortName: string | null;
+  glyphSvg: string | null;
 }
 
 const isActiveVenue = (candidate: unknown): candidate is ActiveVenue =>
@@ -35,6 +36,10 @@ const toActiveVenues = (payload: unknown): ActiveVenue[] => {
     shortName:
       'shortName' in venue && typeof venue.shortName === 'string'
         ? venue.shortName
+        : null,
+    glyphSvg:
+      'glyphSvg' in venue && typeof venue.glyphSvg === 'string'
+        ? venue.glyphSvg
         : null,
   }));
 };

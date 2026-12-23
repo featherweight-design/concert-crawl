@@ -52,6 +52,23 @@ describe('PastShows', () => {
     expect(container.textContent).not.toContain('$');
   });
 
+  it("draws a venue's own icon on its row", () => {
+    const { container } = render(
+      <PastShows
+        name="Nightjar Choir"
+        past={[
+          {
+            ...past('2026-06-21', 'New Room'),
+            venueGlyphSvg: '<svg viewBox="0 0 24 24"><path d="M2 2h20"/></svg>',
+          },
+        ]}
+      />,
+    );
+    expect(
+      container.querySelector('[data-venue-tile="custom"]'),
+    ).not.toBeNull();
+  });
+
   it('opens the event from the row, with the pill outside the link', () => {
     const { container, getAllByTestId } = render(
       <PastShows
