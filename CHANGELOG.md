@@ -1,3 +1,18 @@
+# [1.622.0](https://github.com/featherweight-design/concert-crawl/compare/v1.621.1...v1.622.0) (2026-12-23)
+
+
+### Bug Fixes
+
+* **admin:** keep Set it up off from the first paint while robots.txt is read ([08ef256](https://github.com/featherweight-design/concert-crawl/commit/08ef2562be7d3aa575c47a2b38e4a4c4dfda46d9))
+* **admin:** start each asked-for venue clean and record an ask on any name ([38f3468](https://github.com/featherweight-design/concert-crawl/commit/38f3468e9feb304e0ea3bbbd8442c6c4c0d424b9))
+
+
+### Features
+
+* **admin:** change a venue's icon and hero setting from Details ([b5cf75b](https://github.com/featherweight-design/concert-crawl/commit/b5cf75ba6989b7e5b932f5d63e35b2404bdffe90))
+* **admin:** list the venues people asked for on Add a venue ([6708641](https://github.com/featherweight-design/concert-crawl/commit/67086412d9164db615925b85478fc4d794d4070f))
+* **venues:** draw a venue's own icon in search, artist pages and Passport ([7f0d3b6](https://github.com/featherweight-design/concert-crawl/commit/7f0d3b6ce2f4ec75715f804b5265cd91d20c8f52))
+
 ## [1.621.1](https://github.com/featherweight-design/concert-crawl/compare/v1.621.0...v1.621.1) (2026-12-23)
 
 
