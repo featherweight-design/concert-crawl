@@ -72,6 +72,17 @@ const genresResponse = z.object({
   data: z.array(z.object({ genres: z.array(z.string()) })),
 });
 
+const seriesResponse = z.object({
+  data: z.array(
+    z.object({
+      artist: z.string(),
+      series: z
+        .object({ name: z.string(), weekday: z.number().nullable() })
+        .nullable(),
+    }),
+  ),
+});
+
 const artistListResponse = z.object({
   success: z.boolean(),
   data: z.array(z.object({ artist: z.string() })),
@@ -102,6 +113,42 @@ describe('GET /v1/watching', () => {
   beforeEach(async () => {
     clearAuth();
     await clearTables();
+  });
+
+  it('names the series of a watched series night, and none on an ordinary show', async () => {
+    setAuth();
+    const venue = await seedVenue();
+    await seedArtist({
+      name: 'Swing Nights',
+      matchStatus: 'series',
+      hidden: true,
+    });
+    // Two Wednesdays; only the first is watched. The weekday is read off all of
+    // the series' nights, not the watched ones.
+    const [night] = await Promise.all(
+      ['2030-06-05', '2030-06-12'].map((date) =>
+        seedEvent(venue.id, {
+          artist: 'Swing Nights',
+          canonicalArtist: 'swing nights',
+          date,
+        }),
+      ),
+    );
+    const show = await seedEvent(venue.id, {
+      artist: 'St. Vincent',
+      canonicalArtist: 'st. vincent',
+      date: '2030-06-07',
+    });
+    if (!night) throw new Error('seedEvent returned no row');
+    await seedUserEvent('user_watch_test', night.id);
+    await seedUserEvent('user_watch_test', show.id);
+
+    const res = await app.request('/v1/watching');
+    expect(res.status).toBe(200);
+    expect(seriesResponse.parse(await res.json()).data).toEqual([
+      { artist: 'Swing Nights', series: { name: 'Swing Nights', weekday: 3 } },
+      { artist: 'St. Vincent', series: null },
+    ]);
   });
 
   it('returns 401 when unauthenticated', async () => {

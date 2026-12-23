@@ -27,6 +27,7 @@ import {
   displayHeadliner,
   portraitCanonicalName,
 } from '../lib/event-billing.js';
+import { loadSeriesByEventId, seriesSelect } from '../lib/event-series.js';
 import { idSchema } from '../lib/id-schema.js';
 import { todayInDenver } from '../lib/time.js';
 import { venueIsActive } from '../lib/venue-visibility.js';
@@ -70,6 +71,8 @@ watchingRouter.get('/', async (ctx) => {
       genre: events.genre,
       updatedAt: events.updatedAt,
       artistPhotoUrl: servableArtistPhotoUrl(),
+      venueId: events.venueId,
+      ...seriesSelect(),
       venueName: venues.name,
       venueSlug: venues.slug,
     })
@@ -126,6 +129,10 @@ watchingRouter.get('/', async (ctx) => {
     rows.map((row) => row.eventId),
   );
 
+  const seriesByEventId = await loadSeriesByEventId(
+    rows.map((row) => ({ ...row, id: row.eventId })),
+  );
+
   const data: WatchingShow[] = rows.map((row) => ({
     userEventId: row.userEventId,
     eventId: row.eventId,
@@ -159,6 +166,7 @@ watchingRouter.get('/', async (ctx) => {
     imageUrl: row.imageUrl ?? null,
     artistPhotoUrl: row.artistPhotoUrl ?? null,
     genres: row.genre ?? [],
+    series: seriesByEventId.get(row.eventId) ?? null,
     attendingAt: row.attendingAt?.toISOString() ?? null,
   }));
 

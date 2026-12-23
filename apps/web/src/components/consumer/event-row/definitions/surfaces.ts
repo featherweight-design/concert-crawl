@@ -129,12 +129,14 @@ export const SURFACES: Record<RowSurface, SurfaceConfig> = {
   // row alone can state.
   //
   // B+ dropped the Stale price chip everywhere. Staleness itself still drives
-  // the price surfaces that word it. Provenance leads, as `bp-watching` draws
-  // it; genre follows (the more-st-rows board), within the two-chip budget.
+  // the price surfaces that word it. The series label leads, as on every other
+  // row (Hugh, 2026-12-23): on a phone it wins the room over provenance. Then
+  // provenance (`bp-watching`) and genre (the more-st-rows board), within the
+  // two-chip budget.
   watching: {
     artSize: SHRINKING_ART,
     carries: [],
-    chipPriority: ['provenance', 'genre'],
+    chipPriority: ['series', 'provenance', 'genre'],
     hasActionGutter: true,
     carded: true,
     showsDelta: true,

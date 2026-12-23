@@ -190,10 +190,27 @@ describe('series chip', () => {
     expect(chips[0]).toMatchObject({ key: 'series', label: 'Series' });
   });
 
+  it('leads provenance on Watching, so it is the one a narrow row keeps', () => {
+    const chips = rowChips(
+      makeShow({
+        price: priceFrom('boxoffice'),
+        genres: ['jazz'],
+        series: { name: 'Swing Nights', weekday: 3 },
+      }),
+      'watching',
+    );
+    expect(chips.map((chip) => chip.key)).toEqual([
+      'series',
+      'provenance',
+      'genre-jazz',
+    ]);
+    expect(chips[0]?.label).toBe('Wednesdays');
+  });
+
   it('is absent on a surface that omits the kind', () => {
     const chips = rowChips(
       makeShow({ series: { name: 'BASS BINGO', weekday: 5 } }),
-      'watching',
+      'artist',
     );
     expect(chips.some((chip) => chip.key === 'series')).toBe(false);
   });
