@@ -39,7 +39,6 @@ import {
   seedPriceSubmission,
   seedUserEvent,
 } from '../test/helpers/seed.js';
-import { allowSeveralPendingCountersPerPrice } from '../test/helpers/pending-counter-index.js';
 
 const app = createApp();
 
@@ -898,8 +897,6 @@ describe('confirm promotion: watch.pricedrop fan-out (#1107)', () => {
 // reaches the threshold wins the check; a late confirm on an update the
 // check already decided must not bring it back.
 describe('confirming an update on a price under check', () => {
-  allowSeveralPendingCountersPerPrice();
-
   let eventId: string;
 
   beforeEach(async () => {

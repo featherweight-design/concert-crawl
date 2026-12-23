@@ -80,8 +80,7 @@ export interface ContestNotificationResult {
  *     bypasses the rate limiter, so the explicit guard is what blocks it).
  * We still dedupe defensively here for any future codepath that bypasses
  * those gates. The pending-counter unique indexes are a separate guarantee —
- * one pending counter per fan per parent (0099; 0041's one per parent until
- * 0100) — and say nothing about self-contest.
+ * one pending counter per fan per parent (0099) — and say nothing about self-contest.
  * Skipped entirely when both ids are null.
  *
  * `notifications.metadata` is a `text` column (see packages/db schema), so

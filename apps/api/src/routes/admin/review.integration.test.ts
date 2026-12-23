@@ -22,7 +22,6 @@ import {
   seedPriceSubmission,
   seedVenue,
 } from '../../test/helpers/seed.js';
-import { allowSeveralPendingCountersPerPrice } from '../../test/helpers/pending-counter-index.js';
 
 const app = createApp();
 
@@ -429,8 +428,6 @@ describe('GET /v1/admin/review/counts', () => {
 // B+ B9: several fans can each have an update pending on one price, and the
 // queue lists one row per price, so the pill counts prices under check.
 describe('GET /v1/admin/review/counts — several updates on one price', () => {
-  allowSeveralPendingCountersPerPrice();
-
   beforeEach(() => {
     setAdminAuth();
     return clearTables();

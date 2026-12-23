@@ -1,0 +1,11 @@
+-- Contract step of 0099 (the work reserved there as "0100"; approved for
+-- production by Hugh, 2026-12-23). Drops 0041's one-pending-update-per-price
+-- index so several fans can each file an update on the same price. One pending
+-- update per fan per price stays enforced by 0099's
+-- price_submissions_pending_counter_user_unique_idx. Changes no rows.
+--
+-- Down (fails while any price has two pending updates; resolve those first):
+--   CREATE UNIQUE INDEX IF NOT EXISTS price_submissions_pending_counter_unique_idx
+--     ON price_submissions (disputed_submission_id)
+--     WHERE disputed_submission_id IS NOT NULL AND status = 'pending';
+DROP INDEX IF EXISTS price_submissions_pending_counter_unique_idx;

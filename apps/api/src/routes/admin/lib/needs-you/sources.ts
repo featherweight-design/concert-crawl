@@ -56,6 +56,7 @@ import {
   EXHAUSTIBLE_STATUSES,
   isNotExhaustedExpr,
 } from '../../../../lib/artist-exhaustion.js';
+import { isLeadingCounter } from '../../../../lib/price-check.js';
 import {
   missingEventsSelect,
   missingEventsWhere,
@@ -1053,6 +1054,9 @@ const priceCheckItems: Adapter = async ({ now }) => {
       and(
         eq(priceSubmissions.status, 'pending'),
         isNotNull(priceSubmissions.disputedSubmissionId),
+        // One item per check, on its leading update, like the contest list:
+        // answering decides the whole check.
+        isLeadingCounter(),
         // A price check on a show that has happened, or one a fan cannot see,
         // decides nothing anybody reads, and a past one would rank first for
         // being the soonest date. The parent's own status is left to the
@@ -1075,6 +1079,7 @@ const priceCheckItems: Adapter = async ({ now }) => {
     fanDate: row.eventDate,
     watchers: watchers.get(row.eventId) ?? 0,
     contestId: row.contestId,
+    counterId: row.counterId,
     listedPrice: row.listedMin,
     checkedPrice: row.checkedMin,
     listedMax: row.listedMax,

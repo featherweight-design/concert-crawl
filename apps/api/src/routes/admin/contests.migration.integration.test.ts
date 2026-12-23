@@ -45,28 +45,26 @@ describe('migration 0041 — admin contest review', () => {
     ]);
   });
 
-  it('creates the four contest-queue indexes', async () => {
+  it('creates the contest-queue indexes', async () => {
     const rows = await db.execute<{ indexname: string }>(sql`
       SELECT indexname FROM pg_indexes
        WHERE tablename = 'price_submissions'
          AND indexname IN (
            'price_submissions_disputed_status_idx',
            'price_submissions_pending_counters_idx',
-           'price_submissions_pending_counters_by_filed_idx',
-           'price_submissions_pending_counter_unique_idx'
+           'price_submissions_pending_counters_by_filed_idx'
          )
        ORDER BY indexname
     `);
     const names = rows.map((row) => row.indexname);
     expect(names).toEqual([
       'price_submissions_disputed_status_idx',
-      'price_submissions_pending_counter_unique_idx',
       'price_submissions_pending_counters_by_filed_idx',
       'price_submissions_pending_counters_idx',
     ]);
   });
 
-  it('unique index rejects a 2nd pending counter against the same parent', async () => {
+  it('0139 lets a second fan file a pending counter on the same price, once each', async () => {
     // Seed a venue + event + parent submission so we can attach counters.
     // venues.websiteUrl, events.title, events.artist are notNull — must be
     // provided explicitly to avoid runtime + type errors. canonicalArtist is
@@ -118,41 +116,39 @@ describe('migration 0041 — admin contest review', () => {
       disputedSubmissionId: parent!.id,
     });
 
-    // Second pending counter against the SAME parent — rejected by unique idx.
-    // Drizzle wraps the underlying Postgres error in "Failed query: ..."; the
-    // original error (with the constraint name) is on `.cause`. Mirror the
-    // pattern in apps/api/src/test/migration-0040.integration.test.ts and
-    // assert against `cause.message` so the constraint name is verified.
+    const secondFan = {
+      eventId: event!.id,
+      userId: 'challenger-2',
+      priceMin: '60',
+      tier: 'GA',
+      vendor: 'AXS',
+      howFound: 'saw_listing',
+      sourceCategory: 'standard',
+      status: 'pending',
+      disputedSubmissionId: parent!.id,
+    } satisfies typeof priceSubmissions.$inferInsert;
+    await db.insert(priceSubmissions).values(secondFan);
+
+    // The same fan again: refused by 0099's per-submitter index. Drizzle wraps
+    // the Postgres error, so the constraint name is on `.cause`.
     let caught: unknown;
     try {
-      await db.insert(priceSubmissions).values({
-        eventId: event!.id,
-        userId: 'challenger-2',
-        priceMin: '60',
-        tier: 'GA',
-        vendor: 'AXS',
-        howFound: 'saw_listing',
-        sourceCategory: 'standard',
-        status: 'pending',
-        disputedSubmissionId: parent!.id,
-      });
+      await db.insert(priceSubmissions).values(secondFan);
     } catch (error) {
       caught = error;
     }
-
-    expect(caught).toBeDefined();
     const causeMessage =
       caught instanceof Error && caught.cause instanceof Error
         ? caught.cause.message
         : '';
     expect(causeMessage).toMatch(
-      /price_submissions_pending_counter_unique_idx/,
+      /price_submissions_pending_counter_user_unique_idx/,
     );
   });
 
-  // 0099 (B+ B9a, expand): one pending counter per (parent, submitter). The
-  // 0041 index above stays until the 0100 contract migration drops it.
-  it('0099 adds the per-submitter pending-counter index beside 0041', async () => {
+  // 0099 (B+ B9a, expand): one pending counter per (parent, submitter).
+  // 0139 (contract) dropped 0041's one per parent.
+  it('0099 adds the per-submitter pending-counter index', async () => {
     const rows = await db.execute<{ indexdef: string }>(sql`
       SELECT indexdef FROM pg_indexes
        WHERE tablename = 'price_submissions'

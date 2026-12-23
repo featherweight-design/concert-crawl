@@ -573,10 +573,8 @@ export const PendingCardB = ({
                 {copy.confirmPrice}
               </button>
               {counterPointer != null ? (
-                // Until migration 0100 lands the schema allows one pending
-                // counter per price, so point at the existing one rather than
-                // open a form that would 409. Several fans may each file one
-                // after 0100; B9b replaces this with "Submit an update".
+                // A Price check is already open on this price: point at its
+                // card, which has "Submit an update" for another fan.
                 <span style={{ display: 'inline-flex', alignItems: 'center' }}>
                   <CounterPointerLink href={counterPointer.href} />
                 </span>

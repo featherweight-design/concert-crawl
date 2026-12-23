@@ -2836,6 +2836,8 @@ export type NeedsYouItem =
   | (NeedsYouItemBase & {
       kind: 'price-check';
       contestId: string;
+      /** The fan's update the item shows: the check's leading one. */
+      counterId: string;
       listedPrice: string | null;
       checkedPrice: string | null;
       /** The listed price's top end, or null for an open-ended "from" price. */

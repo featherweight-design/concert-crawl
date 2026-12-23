@@ -4337,8 +4337,8 @@ async function seed() {
 
       // Per-event idempotency: price_submissions DOES have some partial
       // unique indexes (migration 0040: one corroborated boxoffice row per
-      // (event,tier,source_category); 0041: one pending counter per
-      // disputed_submission_id), but neither of those covers the full set
+      // (event,tier,source_category); 0099: one pending counter per
+      // (disputed_submission_id, user_id)), but neither of those covers the full set
       // of (event,user,tier,vendor) combos this seed inserts. So
       // `.onConflictDoNothing()` cannot dedupe arbitrary partial re-runs
       // on its own.
@@ -5004,12 +5004,9 @@ async function seed() {
           // without restoring it to pending+defer. Pre-clear stranger
           // pending counters → UPDATE jordan_m's row → INSERT if missing.
           //
-          // Migration 0041 enforces a partial UNIQUE on
-          // (disputed_submission_id) WHERE status='pending'. Both the
-          // UPDATE-to-pending and the INSERT-when-missing can violate it
-          // if a pending counter from a *different* user (e.g. left over
-          // from a stale seed run or admin test) exists for this
-          // headline. Clear those rows first; the `ne(userId, jordan_m)`
+          // This fixture shows a check with exactly one update, so clear any
+          // pending counter a *different* user left on this headline (a
+          // stale seed run or admin test) first; the `ne(userId, jordan_m)`
           // guard preserves jordan_m's row for the UPDATE branch.
           await db
             .delete(priceSubmissions)

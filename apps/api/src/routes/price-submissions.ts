@@ -15,13 +15,12 @@ import {
   getAuthOptional,
 } from '../middleware/auth.js';
 import { moderateNote } from '../lib/moderate-note.js';
-import { pendingCounterViolation } from '../lib/pg-errors.js';
+import { isOwnPendingCounterViolation } from '../lib/pg-errors.js';
 import type { DbExecutor } from '../lib/db-executor.js';
 import { acquireSubmissionLock } from '../lib/submission-lock.js';
 import { idSchema } from '../lib/id-schema.js';
 import { publicReadLimit } from '../middleware/public-read-limit.js';
 import {
-  OTHER_UPDATE_PENDING_ERROR,
   OWN_UPDATE_PENDING_ERROR,
   UPDATE_PENDING_CODE,
   fileCounterUnderLock,
@@ -452,18 +451,13 @@ priceSubmissionsRouter.post(
         }
         return ctx.json({ success: true, data: outcome.row }, 201);
       } catch (err) {
-        // Belt-and-braces: translate a unique_violation on a pending-counter
-        // index into a clean 409. 'any' is 0041's one-per-parent index,
-        // which refuses a second fan's update until migration 0100 drops it.
-        const violation = pendingCounterViolation(err);
-        if (violation !== null) {
+        // Belt-and-braces: translate a unique_violation on the per-fan pending-
+        // counter index (two racing updates from one fan) into a clean 409.
+        if (isOwnPendingCounterViolation(err)) {
           return ctx.json(
             {
               success: false,
-              error:
-                violation === 'own'
-                  ? OWN_UPDATE_PENDING_ERROR
-                  : OTHER_UPDATE_PENDING_ERROR,
+              error: OWN_UPDATE_PENDING_ERROR,
               code: UPDATE_PENDING_CODE,
             },
             409,
