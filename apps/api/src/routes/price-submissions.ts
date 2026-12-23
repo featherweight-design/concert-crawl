@@ -1,4 +1,4 @@
-import { Hono } from 'hono';
+import { Hono, type MiddlewareHandler } from 'hono';
 import { zValidator } from '@hono/zod-validator';
 import { z } from 'zod';
 import { and, desc, eq, gt, ne, sql } from 'drizzle-orm';
@@ -16,6 +16,8 @@ import {
 } from '../middleware/auth.js';
 import { moderateNote } from '../lib/moderate-note.js';
 import { pendingCounterViolation } from '../lib/pg-errors.js';
+import type { DbExecutor } from '../lib/db-executor.js';
+import { acquireSubmissionLock } from '../lib/submission-lock.js';
 import { idSchema } from '../lib/id-schema.js';
 import { publicReadLimit } from '../middleware/public-read-limit.js';
 import {
@@ -89,31 +91,6 @@ const batchBodySchema = z
 
 const RATE_LIMIT_ERROR = `Rate limit: ${SP_POLICY.rateLimitMaxSubmissions} submissions per event per ${SP_POLICY.rateLimitHours}h`;
 
-// Executor type covering both the root db handle and a transaction handle,
-// so countRecentActs can run inside the advisory-locked transactions below.
-type DbExecutor =
-  typeof db | Parameters<Parameters<typeof db.transaction>[0]>[0];
-
-// Serializes concurrent submission attempts for one (user, event) pair. The
-// check-then-insert sequences below are racy across API processes without
-// it (TOCTOU): two simultaneous requests can both pass the pending/rate
-// checks and both insert. A transaction-scoped advisory lock keyed on the
-// pair makes the second request wait until the first commits, so its checks
-// see the first insert. Lock scope is per-pair, so unrelated submissions
-// never contend.
-const acquireSubmissionLock = async (
-  tx: DbExecutor,
-  eventId: string,
-  userId: string,
-): Promise<void> => {
-  await tx.execute(
-    // Two-int variant: separate 32-bit hashes per key part collide far less
-    // than one hash of the concatenated pair. A collision only costs
-    // needless serialization, never correctness.
-    sql`SELECT pg_advisory_xact_lock(hashtext(${eventId}), hashtext(${userId}))`,
-  );
-};
-
 // One "contribution act" = one distinct created_at per (user, event) inside
 // the 24h window (#876). All rows of a batch bundle land in one multi-row
 // INSERT and share one statement_timestamp(), so a bundle counts as ONE act
@@ -144,11 +121,21 @@ const countRecentActs = async (
 
 export const priceSubmissionsRouter = new Hono();
 
+// events.id is a uuid column, so an unparseable id would reach Postgres as a
+// cast error and come back a 500.
+const validEventId: MiddlewareHandler = async (ctx, next) => {
+  if (!idSchema.safeParse(ctx.req.param('id')).success) {
+    return ctx.json({ success: false, error: 'Invalid event ID' }, 400);
+  }
+  await next();
+};
+
 // GET /v1/events/:id/price-submissions — optional auth; returns all non-stale submissions
 priceSubmissionsRouter.get(
   '/:id/price-submissions',
   clerkAuth,
   publicReadLimit('detail'),
+  validEventId,
   async (ctx) => {
     const { id: eventId } = ctx.req.param();
     const authUser = getAuthOptional(ctx);
@@ -203,7 +190,13 @@ priceSubmissionsRouter.get(
     const userSubmission =
       userId != null
         ? (submissions.find(
-            (sub) => sub.userId === userId && sub.status === 'pending',
+            // An update on a price under check is not the fan's own price:
+            // the submit form edits this row, and an update has its own
+            // Withdraw on the check card.
+            (sub) =>
+              sub.userId === userId &&
+              sub.status === 'pending' &&
+              sub.disputedSubmissionId === null,
           ) ?? null)
         : null;
 
@@ -253,6 +246,7 @@ priceSubmissionsRouter.post(
   '/:id/price-submissions',
   clerkAuth,
   requireAuth,
+  validEventId,
   zValidator('json', submissionBodySchema, (result, ctx) => {
     if (!result.success)
       return ctx.json(
@@ -593,6 +587,7 @@ priceSubmissionsRouter.post(
   '/:id/price-submissions/batch',
   clerkAuth,
   requireAuth,
+  validEventId,
   zValidator('json', batchBodySchema, (result, ctx) => {
     if (!result.success) {
       // Surface per-row Zod failures as {index, tier, error} items so the
