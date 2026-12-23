@@ -33,4 +33,5 @@ The full phase log up to 2026-10-31 is kept in the private archive. New rows go 
 | UI    | Start adding it: venue suggestion panel link, Add a venue opens on Basics with the fan message quoted, clamp, Show all and Back to it                 | ✅     |
 | UI    | Admin More: the Health row counts venues failing, blocked or crawler-paused as plain text, with Email failing named beside it (addendum 10)           | ✅     |
 | Data  | A show the crawl folds as a renamed duplicate leaves a redirect, so its old link opens the live listing; crawler integration tests run in CI          | ✅     |
+| Data  | Hi-Dive full listing: the crawler pages through the venue's own Plot listing instead of the 24 shows on page 1; venue host sets the reader            | ✅     |
 | Data  | Same-page identity: a listing on a stored show's page, date and time keeps that show's row when the extractor credits another act on the bill         | ✅     |

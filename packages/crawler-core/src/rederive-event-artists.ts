@@ -224,13 +224,18 @@ const sourceAdapter = (row: ProvenanceRow): string | null => {
 };
 
 // Adapters that read a series of pages (Live Nation's sitemap and calendars,
-// detail-page's listing and each event page), following redirects, record
+// detail-page's listing and each event page, Plot's listing pages), following redirects, record
 // none of them on the row. The crawl checks every page it read; this pass
 // cannot, so it does not adjudicate those rows at all. An AEG row whose
 // venue no longer names the shard it came from is in the same position.
 const provenanceUnknown = (row: ProvenanceRow): boolean => {
   const adapter = sourceAdapter(row);
-  if (adapter === 'livenation' || adapter === 'detail-page') return true;
+  if (
+    adapter === 'livenation' ||
+    adapter === 'detail-page' ||
+    adapter === 'plot'
+  )
+    return true;
   return adapter === 'aeg' && !(row.platform === 'aeg' && row.platformVenueId);
 };
 

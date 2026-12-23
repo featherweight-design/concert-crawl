@@ -147,7 +147,7 @@ const isReader = (strategy: string): strategy is Reader =>
 /**
  * The reader's name for a run's `extractionStrategyUsed`: "Haiku" for the
  * LLM, "JSON-LD" for structured data, the seller for a platform feed
- * ("VenuePilot", "AEG", "Live Nation") and "detail pages" for that reader.
+ * ("VenuePilot", "AEG", "Live Nation", "Plot") and "detail pages" for that reader.
  * Null for a run that recorded none, or one this build doesn't know.
  */
 export const runReader = (

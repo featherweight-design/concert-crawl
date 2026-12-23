@@ -523,6 +523,38 @@ describe('Admin venue routes', () => {
     expect(res.status).toBe(400);
   });
 
+  // Plot claims Hi-Dive by its website while no reader is set, so either edit
+  // sends the venue back to reading the rendered page.
+  it.each([
+    { extractionStrategy: 'llm' },
+    { websiteUrl: 'https://example.com/events/' },
+  ])(
+    'PATCH /v1/admin/venues/:id rejects %j when it ends the Plot exemption',
+    async (body) => {
+      adminAuth();
+      mockDb.select.mockReturnValue(
+        mockDb._makeQueryBuilder([
+          {
+            ...mockDb._mockVenueRow,
+            websiteUrl: 'https://hi-dive.com/events/',
+            crawlMode: 'browser',
+            crawlWaitForSelector: null,
+            platform: null,
+            apiProvider: null,
+            extractionStrategy: null,
+          },
+        ]),
+      );
+      const res = await createApp().request('/v1/admin/venues/venue-1', {
+        method: 'PATCH',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(body),
+      });
+      expect(res.status).toBe(400);
+      expect(await res.json()).toMatchObject({ field: 'crawlWaitForSelector' });
+    },
+  );
+
   it('PATCH /v1/admin/venues/:id accepts browser crawlMode with a selector in the same payload', async () => {
     adminAuth();
     mockDb.select.mockReturnValue(

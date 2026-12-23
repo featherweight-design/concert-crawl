@@ -1,5 +1,5 @@
-// What the adapters that follow redirects hop by hop (Live Nation and
-// detail-page) share about handing a request to `fetchFollowingRobots`.
+// What the adapters that follow redirects hop by hop (Live Nation,
+// detail-page and Plot) share about handing a request to `fetchFollowingRobots`.
 
 import type { ChainBudget, fetchFollowingRobots } from '../robots-fetch.js';
 import { PlatformFetchDeadlineError } from './deadline.js';
