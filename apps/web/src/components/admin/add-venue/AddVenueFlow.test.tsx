@@ -129,11 +129,15 @@ describe('AddVenueFlow', () => {
         latestAt: '2026-11-09T20:00:00Z',
       },
     ];
-    const { rerender } = render(<AddVenueFlow draft={null} />);
+    // A full load, so nothing typed for one venue follows to the next.
+    const replace = vi.fn();
+    vi.stubGlobal('location', { ...window.location, replace });
+    const { unmount } = render(<AddVenueFlow draft={null} />);
     fireEvent.click(await screen.findByText(COPY.start.setUp));
-    expect(mockReplace).toHaveBeenLastCalledWith('/admin/venues/new?from=f-1');
-    // The page answers the new link with the suggestion.
-    rerender(
+    expect(replace).toHaveBeenCalledWith('/admin/venues/new?from=f-1');
+    vi.unstubAllGlobals();
+    unmount();
+    render(
       <AddVenueFlow
         draft={null}
         suggestion={{

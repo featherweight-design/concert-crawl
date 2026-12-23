@@ -118,7 +118,11 @@ describe('Venues people asked for', () => {
 
   it('sets one up, or starts from scratch', async () => {
     const { onSetUp, onStart } = show();
-    fireEvent.click((await row('Dazzle')).getByText(COPY.setUp));
+    const dazzle = await row('Dazzle');
+    // Held until robots.txt is read: it may turn into Ask the venue.
+    expect(dazzle.getByText(COPY.setUp)).toBeDisabled();
+    await dazzle.findByText(COPY.robots.allowed);
+    fireEvent.click(dazzle.getByText(COPY.setUp));
     expect(onSetUp).toHaveBeenCalledWith(venues[0]);
     fireEvent.click(screen.getByTestId('add-venue-from-scratch'));
     expect(onStart).toHaveBeenCalledOnce();
@@ -129,6 +133,7 @@ describe('Venues people asked for', () => {
     fireEvent.click((await row('Dazzle')).getByText(COPY.notForUs));
     const aside = await screen.findByTestId('asked-for-aside');
     expect(aside).toHaveTextContent(`Dazzle${COPY.setAside}`);
+    expect(aside).toHaveFocus();
     fireEvent.click(within(aside).getByText(COPY.undo));
     await waitFor(() =>
       expect(screen.queryByTestId('asked-for-aside')).toBeNull(),
@@ -194,6 +199,32 @@ describe('Venues people asked for', () => {
     venues = [];
     fireEvent.click(screen.getByText(ASK.close));
     expect(await screen.findByText(COPY.emptyTitle)).toBeVisible();
+    vi.unstubAllGlobals();
+  });
+
+  it('gives the draft another link when its own is taken, and says when none was made', async () => {
+    allowed = false;
+    vi.stubGlobal('navigator', {
+      ...navigator,
+      clipboard: { writeText: () => Promise.resolve() },
+    });
+    createDraft
+      .mockRejectedValueOnce(new Error('offline'))
+      .mockResolvedValueOnce({ success: false, conflict: true })
+      .mockResolvedValueOnce({ success: true, id: 'v-2' });
+    show();
+    fireEvent.click(await (await row('Dazzle')).findByText(COPY.ask));
+    const ASK = ADMIN_COPY.addVenue.ask;
+    fireEvent.click(screen.getByText(ASK.copy));
+    expect(await screen.findByText(ASK.failed)).toBeVisible();
+    expect(askPermission).not.toHaveBeenCalled();
+    fireEvent.click(screen.getByText(ASK.copied));
+    await waitFor(() => expect(askPermission).toHaveBeenCalledWith('v-2'));
+    expect(createDraft.mock.calls.map(([body]) => body.get('slug'))).toEqual([
+      'dazzle',
+      'dazzle',
+      'dazzle-2',
+    ]);
     vi.unstubAllGlobals();
   });
 });
