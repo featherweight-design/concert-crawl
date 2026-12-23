@@ -3,6 +3,7 @@
 import '@testing-library/jest-dom';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import {
+  act,
   cleanup,
   fireEvent,
   render,
@@ -156,11 +157,55 @@ describe('Venues people asked for', () => {
     ]);
   });
 
-  it('draws no Undo on desktop', async () => {
+  it('offers Undo in a toast on desktop', async () => {
     show();
     fireEvent.click((await row('Dazzle')).getByText(COPY.notForUs));
-    await screen.findByTestId('asked-for-aside');
-    expect(screen.queryByText(COPY.undo)).toBeNull();
+    const aside = await screen.findByTestId('asked-for-aside');
+    expect(within(aside).queryByText(COPY.undo)).toBeNull();
+    const toast = await screen.findByTestId('asked-for-undo');
+    expect(toast).toHaveTextContent(COPY.asideDone('Dazzle'));
+    fireEvent.click(within(toast).getByText(COPY.undo));
+    await waitFor(() =>
+      expect(screen.queryByTestId('asked-for-aside')).toBeNull(),
+    );
+    await row('Dazzle');
+    expect(screen.queryByTestId('asked-for-undo')).toBeNull();
+    expect(posts()).toEqual([
+      ['dismiss', { name: 'Dazzle' }],
+      ['undo', { name: 'Dazzle' }],
+    ]);
+  });
+
+  it('keeps the first Undo when the next Not for us fails, then says so', async () => {
+    show();
+    fireEvent.click((await row('Dazzle')).getByText(COPY.notForUs));
+    await screen.findByTestId('asked-for-undo');
+    status.dismiss = 500;
+    const lair = await row('Lion’s Lair');
+    fireEvent.click(lair.getByText(COPY.notForUs));
+    await waitFor(() => expect(posts()).toHaveLength(2));
+    await waitFor(() => expect(lair.getByText(COPY.notForUs)).toBeEnabled());
+    const toast = screen.getByTestId('asked-for-undo');
+    expect(toast).toHaveTextContent('Dazzle');
+    expect(screen.queryByText(COPY.asideFailed('Lion’s Lair'))).toBeNull();
+    fireEvent.click(within(toast).getByText(COPY.undo));
+    await waitFor(() =>
+      expect(screen.queryByTestId('asked-for-undo')).toBeNull(),
+    );
+  });
+
+  it('takes the desktop Undo away after a few seconds', async () => {
+    vi.useFakeTimers({ shouldAdvanceTime: true });
+    try {
+      show();
+      fireEvent.click((await row('Dazzle')).getByText(COPY.notForUs));
+      await screen.findByTestId('asked-for-undo');
+      act(() => vi.advanceTimersByTime(6_000));
+      expect(screen.queryByTestId('asked-for-undo')).toBeNull();
+      expect(screen.getByTestId('asked-for-aside')).toBeVisible();
+    } finally {
+      vi.useRealTimers();
+    }
   });
 
   it('keeps the row when Not for us fails, and Try again saves it', async () => {

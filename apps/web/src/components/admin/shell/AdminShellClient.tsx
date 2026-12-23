@@ -6,6 +6,7 @@ import { CONTENT_GUTTER_X, CONTENT_GUTTER_Y } from './content-pane';
 import { ContentPaneSlotContext } from './content-pane-slot';
 import { AdminPhoneHeader, AdminTopbar } from './AdminTopbar';
 import { MobileBottomBar, TAB_BAR_HEIGHT } from './MobileBottomBar';
+import { PHONE_GUTTER_X, PHONE_PAGE_END_GAP } from './tab-bar-height';
 import { OfflineBanner } from './OfflineBanner';
 import { MOBILE_BREAKPOINT, type AdminBadgeCounts } from './nav';
 import type { AdminShellUser } from './AdminAvatar';
@@ -44,11 +45,11 @@ const PhoneShell = ({ badgeCounts, user, children }: AdminShellClientProps) => (
         flex: 1,
         minWidth: 0,
         overflowY: 'auto',
-        paddingBottom: `calc(${TAB_BAR_HEIGHT + 20}px + env(safe-area-inset-bottom))`,
+        paddingBottom: `calc(${TAB_BAR_HEIGHT + PHONE_PAGE_END_GAP}px + env(safe-area-inset-bottom))`,
       }}
     >
       <AdminPhoneHeader user={user} />
-      <div style={{ padding: '0 16px' }}>{children}</div>
+      <div style={{ padding: `0 ${PHONE_GUTTER_X}px` }}>{children}</div>
     </main>
     <MobileBottomBar badgeCounts={badgeCounts} />
   </div>
