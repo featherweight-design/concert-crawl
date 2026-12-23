@@ -1,3 +1,19 @@
+# [1.619.0](https://github.com/featherweight-design/concert-crawl/compare/v1.618.0...v1.619.0) (2026-12-23)
+
+
+### Bug Fixes
+
+* **crawler:** keep Ticketmaster failures apart from the venue site ([2b18020](https://github.com/featherweight-design/concert-crawl/commit/2b18020d79a4aac1263c43f668184f53948c61d7))
+* **notifications:** keep a feedback reply out of analytics and clear it on deletion ([b51ba64](https://github.com/featherweight-design/concert-crawl/commit/b51ba6437442832ef8589d6df9d1d49360c3b651))
+* **venues:** match the Look card and flagship card to a venue's own icon ([dea4857](https://github.com/featherweight-design/concert-crawl/commit/dea4857ef575edbe4e2ff39fb050be824cbdc865))
+
+
+### Features
+
+* **admin:** send one reply to a feedback item, in the app and by email ([c26e908](https://github.com/featherweight-design/concert-crawl/commit/c26e908598e482b24d28a21412d3efe61f36ab44))
+* **crawler:** read four Live Nation venues from Ticketmaster's API ([aafc675](https://github.com/featherweight-design/concert-crawl/commit/aafc6756431c4647cb39a2a449667cc122acc53a))
+* **venues:** show a venue's own icon and backdrop to fans ([3d80fa0](https://github.com/featherweight-design/concert-crawl/commit/3d80fa006bab7374293b01ed9346e65c61e674a5))
+
 # [1.618.0](https://github.com/featherweight-design/concert-crawl/compare/v1.617.2...v1.618.0) (2026-12-23)
 
 
