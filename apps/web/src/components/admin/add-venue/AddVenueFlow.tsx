@@ -12,6 +12,7 @@
 import { useAuth } from '@clerk/nextjs';
 import { useEffect, useRef, useState } from 'react';
 import { useRouter } from 'next/navigation';
+import type { AdminAskedForVenue } from '@concert-crawl/types';
 import { ADMIN_COPY } from '@/components/admin/definitions/copy';
 import { useIsPhone } from '@/components/admin/primitives';
 import { usePageTitle } from '@/components/admin/shell/PageTitleContext';
@@ -48,6 +49,7 @@ import { SourceStep } from './SourceStep';
 import { useIconDrafts } from './useIconDrafts';
 import type { TestState } from './source-test-rules';
 import { StartScreen } from './StartScreen';
+import { ADD_VENUE_HREF, setUpHref } from './asked-for-rules';
 import {
   BASICS_FIELD_ORDER,
   basicsFieldId,
@@ -323,6 +325,12 @@ export const AddVenueFlow = ({
     else setGoLiveFailed(outcome.reason);
   };
 
+  // Set it up on Start: also a full load, so what was typed for one venue is
+  // never saved under another. A replace, as Start from scratch adds no
+  // history entry either: Back leaves the flow.
+  const setUp = (venue: AdminAskedForVenue) =>
+    window.location.replace(setUpHref(venue.feedbackId));
+
   // A full load, so the next venue starts with none of this one's state.
   const addAnother = () => {
     // eslint-disable-next-line @next/next/no-location-assign-relative-destination -- a full load is the point: a client push would keep this flow's state
@@ -425,11 +433,19 @@ export const AddVenueFlow = ({
       setErrors({});
       setFormError(null);
       setStage('start');
+      // The list picks the next one: the fan's words go with the link.
+      if (suggestion !== null) router.replace(ADD_VENUE_HREF);
     } else if (await save()) router.push(VENUES_HREF);
   };
 
   if (stage === 'start') {
-    return <StartScreen phone={phone} onStart={() => setStage('basics')} />;
+    return (
+      <StartScreen
+        phone={phone}
+        onStart={() => setStage('basics')}
+        onSetUp={setUp}
+      />
+    );
   }
   if (gone !== null && venueId !== null) {
     return (

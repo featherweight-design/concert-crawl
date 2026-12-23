@@ -46,7 +46,8 @@ export const AskVenueSheet = ({
   onClose,
 }: {
   phone: boolean;
-  venueId: string;
+  /** The venue asked, or, on Start, a call that makes its draft first. */
+  venueId: string | (() => Promise<string | null>);
   venueName: string;
   onClose: () => void;
 }) => {
@@ -56,8 +57,13 @@ export const AskVenueSheet = ({
 
   // Records the ask; the note itself is the admin's to send.
   const record = async () => {
-    const outcome = await askVenuePermission(venueId);
-    setError(!outcome.ok);
+    try {
+      const id = typeof venueId === 'string' ? venueId : await venueId();
+      setError(id === null || !(await askVenuePermission(id)).ok);
+    } catch (err) {
+      console.error('Ask the venue: no answer', err);
+      setError(true);
+    }
   };
 
   const open = () => {

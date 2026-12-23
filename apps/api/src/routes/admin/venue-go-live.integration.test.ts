@@ -399,6 +399,30 @@ describe('admin venues API, 3c-3', () => {
       expect(data.map((row) => row.name)).toEqual(['Dazzle']);
     });
 
+    it('names the newest suggestion of each, for Set it up', async () => {
+      await suggest('fan_1', 'Dazzle');
+      await suggest('fan_2', 'dazzle');
+      const newest = await testDb.query.feedback.findFirst({
+        orderBy: (row, { desc }) => [desc(row.createdAt)],
+      });
+      const res = await request('GET', '/v1/admin/venues/suggestions');
+      const { data } = (await res.json()) as { data: { feedbackId: string }[] };
+      expect(data.map((row) => row.feedbackId)).toEqual([newest?.id]);
+    });
+
+    it('leaves out a venue we already have, until it is removed', async () => {
+      const venue = await seedDraft();
+      await suggest('fan_1', venue.name.toUpperCase());
+      const names = async () => {
+        const res = await request('GET', '/v1/admin/venues/suggestions');
+        const { data } = (await res.json()) as { data: { name: string }[] };
+        return data.map((row) => row.name);
+      };
+      expect(await names()).toEqual([]);
+      await testDb.update(venues).set({ removedAt: new Date() });
+      expect(await names()).toEqual([venue.name.toUpperCase()]);
+    });
+
     it('is empty when nobody asked', async () => {
       const res = await request('GET', '/v1/admin/venues/suggestions');
       expect(((await res.json()) as { data: unknown[] }).data).toEqual([]);

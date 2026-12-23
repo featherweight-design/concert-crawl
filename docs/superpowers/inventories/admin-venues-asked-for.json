@@ -1,0 +1,222 @@
+{
+  "feature": "Admin · Add a venue, Venues people asked for",
+  "note": "Boards: design_handoff_admin_redesign/boards/05-add-a-venue/add-a-venue-start and phone-addendum/boards/gap-3-add-a-venue/start-mobile, start-mobile-320, start-not-for-us, start-not-for-us-failed, start-couldnt-load. CONTACT_SHEET_ROLE=admin. The list, its answers and the robots.txt checks are answered here, so nothing is saved and no venue's site is read. Undo is drawn on the phone only. StartScreen.test.tsx covers Undo, Ask the venue and the retries.",
+  "widths": [
+    {
+      "label": "phone-320",
+      "width": 320,
+      "height": 740,
+      "touch": true
+    },
+    {
+      "label": "phone",
+      "width": 390,
+      "height": 844,
+      "touch": true
+    },
+    {
+      "label": "desktop",
+      "width": 1300,
+      "height": 900
+    }
+  ],
+  "rows": [
+    {
+      "id": "list",
+      "label": "The list (05/add-a-venue-start, gap-3/start-mobile): Set it up, or Ask the venue where robots.txt disallows",
+      "steps": [
+        {
+          "route": "**/api/admin/robots-check**",
+          "body": {
+            "allowed": true
+          }
+        },
+        {
+          "route": "**/api/admin/robots-check?url=*bugtheatre*",
+          "body": {
+            "allowed": false
+          }
+        },
+        {
+          "route": "**/v1/admin/venues/suggestions",
+          "body": {
+            "success": true,
+            "data": [
+              {
+                "feedbackId": "00000000-0000-4000-8000-0000000000e0",
+                "name": "Dazzle",
+                "websiteUrl": "dazzledenver.com",
+                "fans": 3,
+                "latestAt": "2026-11-09T18:00:00Z"
+              },
+              {
+                "feedbackId": "00000000-0000-4000-8000-0000000000e1",
+                "name": "Lion’s Lair",
+                "websiteUrl": "lionslairco.com",
+                "fans": 2,
+                "latestAt": "2026-11-09T18:00:00Z"
+              },
+              {
+                "feedbackId": "00000000-0000-4000-8000-0000000000e2",
+                "name": "The Bug Theatre",
+                "websiteUrl": "bugtheatre.org/calendar",
+                "fans": 1,
+                "latestAt": "2026-11-09T18:00:00Z"
+              }
+            ]
+          }
+        },
+        {
+          "goto": "/admin/venues/new",
+          "wait": "[data-testid='asked-for-row']",
+          "settle": 2500
+        }
+      ]
+    },
+    {
+      "id": "not-for-us",
+      "label": "Not for us (gap-3/start-not-for-us): answered in place",
+      "steps": [
+        {
+          "route": "**/api/admin/robots-check**",
+          "body": {
+            "allowed": true
+          }
+        },
+        {
+          "route": "**/api/admin/robots-check?url=*bugtheatre*",
+          "body": {
+            "allowed": false
+          }
+        },
+        {
+          "route": "**/v1/admin/venues/suggestions",
+          "body": {
+            "success": true,
+            "data": [
+              {
+                "feedbackId": "00000000-0000-4000-8000-0000000000e0",
+                "name": "Dazzle",
+                "websiteUrl": "dazzledenver.com",
+                "fans": 3,
+                "latestAt": "2026-11-09T18:00:00Z"
+              },
+              {
+                "feedbackId": "00000000-0000-4000-8000-0000000000e1",
+                "name": "Lion’s Lair",
+                "websiteUrl": "lionslairco.com",
+                "fans": 2,
+                "latestAt": "2026-11-09T18:00:00Z"
+              },
+              {
+                "feedbackId": "00000000-0000-4000-8000-0000000000e2",
+                "name": "The Bug Theatre",
+                "websiteUrl": "bugtheatre.org/calendar",
+                "fans": 1,
+                "latestAt": "2026-11-09T18:00:00Z"
+              }
+            ]
+          }
+        },
+        {
+          "route": "**/v1/admin/venues/suggestions/dismiss",
+          "body": {
+            "success": true
+          }
+        },
+        {
+          "goto": "/admin/venues/new",
+          "wait": "[data-testid='asked-for-row']",
+          "settle": 2500
+        },
+        {
+          "click": "[data-testid='asked-for-row'] >> nth=1 >> text=Not for us",
+          "settle": 800
+        }
+      ]
+    },
+    {
+      "id": "not-for-us-failed",
+      "label": "Not for us didn't save (gap-3/start-not-for-us-failed)",
+      "steps": [
+        {
+          "route": "**/api/admin/robots-check**",
+          "body": {
+            "allowed": true
+          }
+        },
+        {
+          "route": "**/api/admin/robots-check?url=*bugtheatre*",
+          "body": {
+            "allowed": false
+          }
+        },
+        {
+          "route": "**/v1/admin/venues/suggestions",
+          "body": {
+            "success": true,
+            "data": [
+              {
+                "feedbackId": "00000000-0000-4000-8000-0000000000e0",
+                "name": "Dazzle",
+                "websiteUrl": "dazzledenver.com",
+                "fans": 3,
+                "latestAt": "2026-11-09T18:00:00Z"
+              },
+              {
+                "feedbackId": "00000000-0000-4000-8000-0000000000e1",
+                "name": "Lion’s Lair",
+                "websiteUrl": "lionslairco.com",
+                "fans": 2,
+                "latestAt": "2026-11-09T18:00:00Z"
+              },
+              {
+                "feedbackId": "00000000-0000-4000-8000-0000000000e2",
+                "name": "The Bug Theatre",
+                "websiteUrl": "bugtheatre.org/calendar",
+                "fans": 1,
+                "latestAt": "2026-11-09T18:00:00Z"
+              }
+            ]
+          }
+        },
+        {
+          "route": "**/v1/admin/venues/suggestions/dismiss",
+          "status": 500,
+          "body": {
+            "success": false,
+            "error": "contact sheet"
+          }
+        },
+        {
+          "goto": "/admin/venues/new",
+          "wait": "[data-testid='asked-for-row']",
+          "settle": 2500
+        },
+        {
+          "click": "[data-testid='asked-for-row'] >> nth=1 >> text=Not for us",
+          "settle": 800
+        }
+      ]
+    },
+    {
+      "id": "couldnt-load",
+      "label": "Couldn't load the list (gap-3/start-couldnt-load)",
+      "steps": [
+        {
+          "route": "**/v1/admin/venues/suggestions",
+          "status": 500,
+          "body": {
+            "success": false,
+            "error": "contact sheet"
+          }
+        },
+        {
+          "goto": "/admin/venues/new",
+          "wait": "[data-testid='asked-for-failed']",
+          "settle": 800
+        }
+      ]
+    }
+  ]
+}
