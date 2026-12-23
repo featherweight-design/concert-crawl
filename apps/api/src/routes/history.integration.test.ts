@@ -282,7 +282,8 @@ describe('GET /v1/history', () => {
   it('puts a future attended show in upcoming, not past (#1357)', async () => {
     setAuth();
     await seedSupporter();
-    const venue = await seedVenue();
+    const glyphSvg = '<svg viewBox="0 0 24 24"><path d="M2 2h20"/></svg>';
+    const venue = await seedVenue({ glyphSvg });
     const event = await seedEvent(venue.id, {
       artist: 'Still Ahead',
       date: '2099-06-01',
@@ -297,6 +298,7 @@ describe('GET /v1/history', () => {
     expect(body.data.upcoming.map((show) => show.artist)).toEqual([
       'Still Ahead',
     ]);
+    expect(body.data.upcoming[0]?.venueGlyphSvg).toBe(glyphSvg);
     // Nights, venues and spend are past-tense claims, so an upcoming show
     // cannot inflate them.
     expect(body.data.stats.nights).toBe(0);

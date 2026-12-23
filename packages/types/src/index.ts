@@ -2004,6 +2004,9 @@ export interface HistoryShow {
   artistPhotoUrl: string | null;
   venueName: string;
   venueSlug: string;
+  // The venue's own icon, for its tile. Sent on upcoming shows only: past ones
+  // draw stamps, and a long history would repeat the icon on every night.
+  venueGlyphSvg?: string | null;
   neighborhood: string | null;
   date: string; // YYYY-MM-DD, event local date
   dateLabel: string; // "Mon, Oct 20"

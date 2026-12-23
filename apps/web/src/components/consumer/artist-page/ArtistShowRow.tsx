@@ -122,6 +122,7 @@ export const ArtistShowRow = ({
         >
           <VenueTile
             slug={show.venueSlug}
+            glyphSvg={show.venueGlyphSvg}
             name={show.venue}
             size={AP_VENUE_TILE}
           />

@@ -50,6 +50,7 @@ export const UpcomingShows = ({
               key={`run-${item.venueSlug}-${firstIso(item)}`}
               venue={item.venue}
               venueSlug={item.venueSlug}
+              venueGlyphSvg={item.venueGlyphSvg}
               city={item.city}
               shows={item.shows}
               artist={name}

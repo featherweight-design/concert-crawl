@@ -177,7 +177,11 @@ async function fetchLandingShows(): Promise<LandingShows> {
 async function fetchInviteVenues(): Promise<InviteVenue[] | null> {
   try {
     const venues = await publicCatalogGet<VenuePublic[]>('/v1/venues');
-    return posterVenues(venues).map(({ slug, name }) => ({ slug, name }));
+    return posterVenues(venues).map(({ slug, name, glyphSvg }) => ({
+      slug,
+      name,
+      glyphSvg: glyphSvg ?? null,
+    }));
   } catch (err) {
     console.error(
       '[landing] failed to fetch venues:',
