@@ -49,6 +49,12 @@ describe('confirmPrice', () => {
 
   it.each([
     ['an edited price', 409, { code: 'price_edited' }, copy.confirmEdited],
+    [
+      'a second confirm',
+      409,
+      { code: 'already_confirmed' },
+      copy.confirmAlready,
+    ],
     ['any other refusal', 400, {}, copy.confirmRefused],
   ])('says so and refreshes on %s', async (_label, status, body, message) => {
     answer(status, body);

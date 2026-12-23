@@ -1340,6 +1340,7 @@ export const CONSUMER_COPY = {
   priceActions: {
     confirmFailed: "Your confirm didn't go through. Try again.",
     confirmEdited: 'That price was just edited. Take another look.',
+    confirmAlready: 'You already confirmed this price.',
     confirmRefused: "That price can't take your confirm anymore.",
     withdrawFailed: "Your price didn't come down. Try again.",
     withdrawRefused: "That price can't be withdrawn anymore.",

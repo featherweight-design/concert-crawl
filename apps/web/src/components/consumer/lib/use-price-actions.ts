@@ -68,11 +68,10 @@ export function usePriceActions(eventId: string) {
           await res.json().catch(() => null),
         );
         router.refresh();
-        return fail(
-          refusal.success && refusal.data.code === 'price_edited'
-            ? copy.confirmEdited
-            : copy.confirmRefused,
-        );
+        const code = refusal.success ? refusal.data.code : null;
+        if (code === 'price_edited') return fail(copy.confirmEdited);
+        if (code === 'already_confirmed') return fail(copy.confirmAlready);
+        return fail(copy.confirmRefused);
       } catch (err) {
         console.error('Price confirm failed', err);
         return fail(copy.confirmFailed);

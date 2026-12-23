@@ -407,7 +407,11 @@ priceSubmissionConfirmsRouter.post(
 
     if (alreadyConfirmed) {
       return ctx.json(
-        { success: false, error: 'Already confirmed this submission' },
+        {
+          success: false,
+          error: 'Already confirmed this submission',
+          code: 'already_confirmed',
+        },
         409,
       );
     }
