@@ -89,6 +89,9 @@ crawler's own `SENTRY_DSN`).
 | `ADMIN_EMAIL`                                                                       | repo var             | same name                                                                                                                                     |
 | `VERCEL_TOKEN`, `VERCEL_ORG_ID`, `VERCEL_PROJECT_ID_API`, `PROD_API_URL`            | production only      | used to read the API's live commit, not passed in                                                                                             |
 
+The API does not get `TICKETMASTER_API_KEY`, so the admin Reader probe can't test
+that reader; use a test crawl instead.
+
 The three `CRAWLER_` names exist because the environments already held a
 `DATABASE_URL`, `SENTRY_DSN` and `RESEND_API_KEY` that other workflows use;
 the crawler gets its own copies rather than repointing those.

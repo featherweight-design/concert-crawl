@@ -88,6 +88,7 @@ import { calculateCost } from './lib/cost.js';
 import { buildFailedTestResult, buildTestResult } from './lib/test-result.js';
 import { dispatch } from './lib/fetchers/index.js';
 import { CalendarNotFoundError } from './lib/fetchers/detail-page.js';
+import { TicketmasterFetchError } from './lib/fetchers/ticketmaster.js';
 import { VenuePilotFetchError } from './lib/fetchers/venuepilot.js';
 import { PlatformFetchDeadlineError } from './lib/fetchers/deadline.js';
 import { FetchLog } from './lib/fetch-log.js';
@@ -648,7 +649,7 @@ function failureReason(err: unknown, isAccountWide: boolean): CrawlRunReason {
 // shared platform API answered with for it), or a bot-detection hang (a
 // timeout read as a block).
 type BlockCause =
-  | { kind: 'http'; httpStatus: 403 | 429; platform?: 'venuepilot' }
+  | { kind: 'http'; httpStatus: 403 | 429; platform?: string | undefined }
   | { kind: 'timeout' };
 
 // Whether this failure blocks the venue, and why. `failuresBefore` is the
@@ -658,11 +659,15 @@ function blockCauseOf(err: unknown, failuresBefore: number): BlockCause | null {
     err instanceof CrawlFetchError &&
     (err.httpStatus === 403 || err.httpStatus === 429)
   ) {
-    // A VenuePilot 403/429 comes from the shared VenuePilot API, not the
+    // A 403/429 from a shared API (VenuePilot, Ticketmaster) is not the
     // venue's own site. It still blocks, but the notice names the platform.
-    return err instanceof VenuePilotFetchError
-      ? { kind: 'http', httpStatus: err.httpStatus, platform: 'venuepilot' }
-      : { kind: 'http', httpStatus: err.httpStatus };
+    const platform =
+      err instanceof VenuePilotFetchError
+        ? 'VenuePilot'
+        : err instanceof TicketmasterFetchError
+          ? 'Ticketmaster'
+          : undefined;
+    return { kind: 'http', httpStatus: err.httpStatus, platform };
   }
   // Playwright TimeoutError fires when bot-detection silently hangs the
   // connection (no HTTP error, just no response). When the current error is
@@ -704,8 +709,8 @@ async function notifyBlocked(params: {
   let what: string;
   if (cause.kind === 'timeout') {
     what = `${venueName} stopped responding (timed out)`;
-  } else if (cause.platform === 'venuepilot') {
-    what = `VenuePilot ${answered} with HTTP ${cause.httpStatus} for ${venueName}`;
+  } else if (cause.platform !== undefined) {
+    what = `${cause.platform} ${answered} with HTTP ${cause.httpStatus} for ${venueName}`;
   } else {
     what = `${venueName} ${answered} with HTTP ${cause.httpStatus}`;
   }
@@ -985,8 +990,9 @@ export async function crawlVenue(
       },
       fetchLog,
     );
-    // A test writes the run row only: the venue keeps what Source saved.
-    if (!test) {
+    // A test writes the run row only: the venue keeps what Source saved. The
+    // column describes the venue's own site, so an API's rule isn't stored.
+    if (!test && platformFetcher?.requestsOnly === undefined) {
       await db
         .update(venues)
         .set({
@@ -1032,8 +1038,9 @@ export async function crawlVenue(
   // came from: a redirect can land the page elsewhere, and a platform
   // adapter's events come from the platform's host. Verdicts are cached per
   // origin inside robots.ts, so asking per event costs no extra requests.
-  // A reader that only calls a licensed API sends nothing to a model, and
-  // asking the venue's site would be a request it is not meant to make.
+  // A reader that only calls a licensed API gets no artist adjudication: its
+  // acts are already named, and asking the venue's site for permission would
+  // be a request it is not meant to make.
   const siteAiUseAllowed =
     platformFetcher?.requestsOnly === undefined &&
     (await isAiUseAllowed(venue.websiteUrl, CRAWLER_USER_AGENT));
@@ -1066,8 +1073,8 @@ export async function crawlVenue(
     // silently fall back to the LLM path on platform errors — the
     // failure mode would be too easy to hide. The crawl.failed alert
     // makes it audible; the operator can manually clear the platform
-    // column to revert to LLM if needed (a Plot venue has none: set its
-    // Reader to Haiku instead).
+    // column to revert to LLM if needed (a Plot or Ticketmaster venue is
+    // matched by its host: set its Reader to Haiku instead).
 
     // Local widening of the runExtraction return type to also accept the
     // platform path's strategy values. crawl_runs.extraction_strategy_used

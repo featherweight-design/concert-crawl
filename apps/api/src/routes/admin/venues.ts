@@ -1446,8 +1446,8 @@ venuesAdminRouter.post(
       // The probe fetches the venue's website, a URL an admin typed, so it
       // must be a public website first. The site's robots.txt reads, and
       // every page the platform fetcher requests from it (each redirect hop
-      // included), are held to the same rule through `guard`. AEG and
-      // VenuePilot call fixed vendor hosts and never read it.
+      // included), are held to the same rule through `guard`. AEG,
+      // VenuePilot and Ticketmaster call fixed vendor hosts and never read it.
       try {
         await assertPublicHttpUrl(candidate.websiteUrl);
       } catch (err) {
@@ -1464,21 +1464,22 @@ venuesAdminRouter.post(
       }
       try {
         // Paced exactly as the crawl paces this venue: its stored delay, or
-        // the site's robots.txt Crawl-delay when that is longer, never under
-        // the 3 s floor. AEG and VenuePilot then apply their own hosts'
+        // the robots.txt Crawl-delay of the site it requests when that is
+        // longer, never under the 3 s floor. AEG and VenuePilot then apply their own hosts'
         // Crawl-delay on top, as they do in a crawl.
+        const requestedUrl = fetcher.requestsOnly ?? candidate.websiteUrl;
         const crawlDelayMs = resolveCrawlDelayMs(
           candidate.crawlDelayMs,
-          await getCrawlDelayMs(candidate.websiteUrl, CRAWLER_USER_AGENT, {
+          await getCrawlDelayMs(requestedUrl, CRAWLER_USER_AGENT, {
             onRedirect: assertPublicHttpUrl,
           }),
-          { venueId: id, url: candidate.websiteUrl },
+          { venueId: id, url: requestedUrl },
         );
         if (crawlDelayMs === null) {
           return {
             ok: false,
             reason: 'fetch_error',
-            error: `Not probed: ${candidate.websiteUrl} asks in robots.txt for a Crawl-delay above the crawler's cap, so the crawl skips this venue too`,
+            error: `Not probed: ${requestedUrl} asks in robots.txt for a Crawl-delay above the crawler's cap, so the crawl skips this venue too`,
           };
         }
         // Stopped after the first listing response (see `firstPageOnly`):

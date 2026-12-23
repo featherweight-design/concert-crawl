@@ -285,7 +285,6 @@ async function ticketmasterFetch(
   const byId = new Map<string, TicketmasterEvent>();
   let totalPages = 1;
   let totalElements = 0;
-  let received = 0;
   let pagesFetched = 0;
 
   for (let page = 0; page < Math.min(totalPages, pageCap); page += 1) {
@@ -307,7 +306,6 @@ async function ticketmasterFetch(
       );
     }
     for (const event of events) byId.set(event.id, event);
-    received += events.length;
     pagesFetched += 1;
     totalElements = result.page.totalElements;
     totalPages = Math.max(totalPages, result.page.totalPages);
@@ -315,11 +313,12 @@ async function ticketmasterFetch(
   }
 
   // A short list would mark every show it lacks as missing, so it fails the
-  // run instead.
-  if (!opts.firstPageOnly && received < totalElements) {
+  // run instead. Distinct shows are counted: a repeat across two pages can
+  // hide one that slipped between them.
+  if (!opts.firstPageOnly && byId.size < totalElements) {
     throw new TicketmasterFetchError(
       0,
-      `Ticketmaster listed ${totalElements} events but returned ${received} for ${publicUrl(venueIds, 0)}`,
+      `Ticketmaster listed ${totalElements} events but returned ${byId.size} for ${publicUrl(venueIds, 0)}`,
     );
   }
 
