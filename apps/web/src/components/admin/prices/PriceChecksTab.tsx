@@ -544,7 +544,7 @@ export const PriceChecksTab = () => {
                           style={{
                             gridColumn: '1 / -1',
                             fontSize: 13,
-                            color: 'var(--danger-fg)',
+                            color: 'var(--danger)',
                           }}
                         >
                           {errors[check.contestId]}

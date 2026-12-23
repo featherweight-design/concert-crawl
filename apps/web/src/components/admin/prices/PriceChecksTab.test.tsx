@@ -83,8 +83,9 @@ const resolved = vi.fn(
     total: 17,
   }),
 );
+const resolve = vi.fn(async () => {});
 vi.mock('./checks-api', () => ({
-  checksApi: () => ({ open, resolved, resolve: vi.fn() }),
+  checksApi: () => ({ open, resolved, resolve }),
 }));
 
 import { PriceChecksTab } from './PriceChecksTab';
@@ -115,6 +116,19 @@ describe('PriceChecksTab on desktop', () => {
     const column = ticket.parentElement as HTMLElement;
     expect(column.style.flexDirection).toBe('column');
     expect(ticket.style.height).toBe('32px');
+  });
+
+  it('shows a refused answer in the readable danger colour', async () => {
+    resolve.mockRejectedValueOnce(new Error('refused'));
+    render(<PriceChecksTab />);
+    const card = (await screen.findByText('Vince Staples')).closest('li');
+    const [use] = within(card as HTMLElement).getAllByRole('button');
+    if (!use) throw new Error('no Use button');
+    fireEvent.click(use);
+    const alert = await screen.findByRole('alert');
+    expect(alert).toHaveTextContent(COPY.resolveFailed);
+    // --danger-fg is the text on a filled danger button: near black here.
+    expect(alert.style.color).toBe('var(--danger)');
   });
 
   it('keeps the Resolved table, its deciding handle wrapping in its column', async () => {
