@@ -72,7 +72,7 @@ function UpNextStub({
           />
         </span>
         <span className="flex min-w-0 flex-col gap-1">
-          <span className="truncate font-mono text-[10px] font-bold uppercase tracking-[0.16em] text-signal">
+          <span className="font-mono text-[10px] font-bold uppercase tracking-[0.16em] text-signal">
             {first ? `${COPY.nextStamp} · ${days}` : days}
           </span>
           <span className="truncate text-[17px] font-extrabold leading-tight tracking-[-0.02em]">

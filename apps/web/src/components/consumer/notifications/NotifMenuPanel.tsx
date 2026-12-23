@@ -141,7 +141,7 @@ export const NotifMenuPanel = ({
           fontSize: 15,
           fontWeight: 600,
           color: 'var(--fg-muted)',
-          background: 'var(--bg-elevated)',
+          background: 'var(--notif-bg, var(--bg-elevated))',
         }}
       >
         <svg

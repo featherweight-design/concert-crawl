@@ -11,6 +11,7 @@ const show = (
   venue: `Venue ${index % 2}`,
   venueSlug: `v${index % 2}`,
   genre: 'punk',
+  attendingAt: '2026-03-01T18:00:00.000Z',
   date: `2026-03-${String(20 - index).padStart(2, '0')}`,
   priceFinal: null,
   ...over,

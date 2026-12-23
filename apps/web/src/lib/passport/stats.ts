@@ -16,6 +16,8 @@ export interface AttendedShow {
   genre: string | null;
   /** The event's local calendar date, `YYYY-MM-DD`. */
   date: string;
+  /** When the fan marked it, ISO. Breaks a tie the way Concerts does. */
+  attendingAt: string;
   /** What the user actually paid, when known. */
   priceFinal: number | null;
 }
@@ -23,6 +25,11 @@ export interface AttendedShow {
 export interface PassportTally {
   name: string;
   count: number;
+}
+
+interface RecentTally {
+  count: number;
+  recency: number;
 }
 
 export interface PassportStats {
@@ -53,16 +60,36 @@ const emptyStats = (): PassportStats => ({
 });
 
 /**
- * Highest count wins; an exact tie resolves to whichever name was seen first.
- * A `Map` is what makes that true — insertion order is the input order, so the
- * result is stable across renders instead of depending on key ordering.
+ * Highest count wins; an exact tie resolves to whichever name was marked most
+ * recently, then to the first one seen. This is the rule `computeHistoryStats`
+ * in the API uses, so Concerts and the Passport name the same top genre.
  */
-const topOf = (counts: Map<string, number>): PassportTally | null => {
-  let top: PassportTally | null = null;
-  for (const [name, count] of counts) {
-    if (top === null || count > top.count) top = { name, count };
+const topOf = (tallies: Map<string, RecentTally>): PassportTally | null => {
+  let top: (PassportTally & RecentTally) | null = null;
+  for (const [name, { count, recency }] of tallies) {
+    if (
+      top === null ||
+      count > top.count ||
+      (count === top.count && recency > top.recency)
+    ) {
+      top = { name, count, recency };
+    }
   }
-  return top;
+  return top === null ? null : { name: top.name, count: top.count };
+};
+
+const addTo = (
+  tallies: Map<string, RecentTally>,
+  name: string,
+  attendingAt: string,
+): void => {
+  const stamp = Date.parse(attendingAt);
+  const recency = Number.isNaN(stamp) ? 0 : stamp;
+  const existing = tallies.get(name);
+  tallies.set(name, {
+    count: (existing?.count ?? 0) + 1,
+    recency: Math.max(existing?.recency ?? 0, recency),
+  });
 };
 
 export const passportStats = (shows: AttendedShow[]): PassportStats => {
@@ -70,8 +97,8 @@ export const passportStats = (shows: AttendedShow[]): PassportStats => {
 
   const venues = new Set<string>();
   const artists = new Set<string>();
-  const genreCounts = new Map<string, number>();
-  const venueCounts = new Map<string, number>();
+  const genreCounts = new Map<string, RecentTally>();
+  const venueCounts = new Map<string, RecentTally>();
   let totalSpent = 0;
   // `YYYY-MM-DD` compares lexicographically, so the extremes need no `Date` at
   // all and no host-timezone drift can reach them (#596). Tracked in the same
@@ -82,11 +109,11 @@ export const passportStats = (shows: AttendedShow[]): PassportStats => {
   for (const show of shows) {
     venues.add(show.venue);
     artists.add(show.artist);
-    venueCounts.set(show.venue, (venueCounts.get(show.venue) ?? 0) + 1);
+    addTo(venueCounts, show.venue, show.attendingAt);
     // A show with no genre is not a genre called "null" — it simply does not
     // vote. The prototype counted `undefined` as a bucket and could print it.
     if (show.genre !== null && show.genre !== '') {
-      genreCounts.set(show.genre, (genreCounts.get(show.genre) ?? 0) + 1);
+      addTo(genreCounts, show.genre, show.attendingAt);
     }
     if (show.priceFinal !== null) totalSpent += show.priceFinal;
     // Strict on `first` and loose on `last` keeps the ties resolving the way a

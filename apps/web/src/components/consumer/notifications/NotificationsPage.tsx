@@ -41,8 +41,10 @@ export const NotificationsPage = () => {
   };
 
   return (
-    // Clears the fixed bottom nav, which stays visible on this page.
-    <main className="pb-24">
+    // Clears the fixed bottom nav, which stays visible on this page. The panel
+    // is see-through here, so the page's own background runs under it as drawn
+    // (`notif-tab-empty-m`) instead of stopping at the end of the list.
+    <main className="pb-24 [--notif-bg:transparent]">
       <NotifMenuPanel onBack={backToMenu} onNavigate={() => {}} />
     </main>
   );

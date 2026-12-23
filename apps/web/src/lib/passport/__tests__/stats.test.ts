@@ -8,6 +8,7 @@ const show = (over: Partial<AttendedShow> = {}): AttendedShow => ({
   venueSlug: 'bluebird-theater',
   genre: 'punk',
   date: '2026-03-14',
+  attendingAt: '2026-03-01T18:00:00.000Z',
   priceFinal: 28,
   ...over,
 });
@@ -52,13 +53,30 @@ describe('passportStats', () => {
 
   // The card prints one genre, so a tie has to resolve to something stable —
   // otherwise the same history renders a different passport on each request.
-  it('breaks a top-genre tie toward the first one seen', () => {
+  it('breaks an exact tie toward the first one seen', () => {
     const stats = passportStats([
       show({ id: '1', genre: 'punk' }),
       show({ id: '2', genre: 'jazz' }),
     ]);
 
     expect(stats.topGenre).toEqual({ name: 'punk', count: 1 });
+  });
+
+  // Concerts gets its top genre from the API, which breaks a tie this way. The
+  // two pages named different genres for the same five nights.
+  it('breaks a tie toward the most recently marked, as Concerts does', () => {
+    const stats = passportStats([
+      show({ id: '1', genre: 'punk', venue: 'Bluebird' }),
+      show({
+        id: '2',
+        genre: 'jazz',
+        venue: 'Ogden',
+        attendingAt: '2026-04-01T18:00:00.000Z',
+      }),
+    ]);
+
+    expect(stats.topGenre).toEqual({ name: 'jazz', count: 1 });
+    expect(stats.topVenue).toEqual({ name: 'Ogden', count: 1 });
   });
 
   it('picks the genre with the most nights regardless of order', () => {

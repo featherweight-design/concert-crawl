@@ -139,6 +139,17 @@ describe('HistoryItem', () => {
     );
   });
 
+  // At 320px a full-size image and stamp left a column that broke "rum.gold".
+  it('shrinks the image and the stamp under 360px', () => {
+    render(<HistoryItem show={SHOW} density="cozy" />);
+    expect(screen.getByTestId('history-image-ring')).toHaveClass(
+      'max-[359px]:[zoom:0.75]',
+    );
+    expect(screen.getByTestId('history-stamp')).toHaveClass(
+      'max-[359px]:[zoom:0.7]',
+    );
+  });
+
   // The board row stamp (`one-stamp-m`) is 58px.
   it("draws the row stamp at the board's 58px", () => {
     const { container } = render(<HistoryItem show={SHOW} density="cozy" />);

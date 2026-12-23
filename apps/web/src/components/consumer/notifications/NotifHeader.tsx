@@ -74,7 +74,7 @@ export const NotifHeader = ({
       flexDirection: 'column',
       gap: 6,
       padding: '10px 12px 12px 16px',
-      background: 'var(--bg-elevated)',
+      background: 'var(--notif-bg, var(--bg-elevated))',
       flexShrink: 0,
     }}
   >

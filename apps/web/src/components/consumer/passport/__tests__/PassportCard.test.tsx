@@ -23,6 +23,7 @@ const show = (
   venueSlug: `venue-${index}`,
   genre: 'punk',
   date: '2026-03-14',
+  attendingAt: '2026-03-01T18:00:00.000Z',
   priceFinal: 20,
   ...over,
 });
