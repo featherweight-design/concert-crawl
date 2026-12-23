@@ -70,4 +70,16 @@ describe('page-ambient', () => {
     expect(tokens[0]).toBe('page-ambient');
     expect(tokens).not.toContain('bg-bg');
   });
+
+  // These routes sit outside (main), so each phone page brings its own glow.
+  it.each(['page.tsx', 'edit/page.tsx', 'submissions/page.tsx'])(
+    'is the background of the phone page at /me: %s',
+    (file) => {
+      const page = readFileSync(
+        resolve(__dirname, '(protected)/me', file),
+        'utf8',
+      );
+      expect(page).toContain('className="page-ambient');
+    },
+  );
 });

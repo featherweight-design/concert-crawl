@@ -21,7 +21,7 @@ export default async function SubmittedPricesPage() {
   return (
     <>
       <ThemeSync serverTheme={profile.theme} />
-      <div className="mx-auto w-full max-w-[640px] lg:hidden">
+      <div className="page-ambient mx-auto w-full max-w-[640px] lg:hidden">
         <SubmissionsPage profile={profile} submissions={submissions} />
       </div>
       <div className="hidden lg:block">

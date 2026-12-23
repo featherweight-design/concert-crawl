@@ -87,7 +87,9 @@ export function PassportIdPage({ identity, stats }: PassportIdPageProps) {
           size={60}
         />
         <span className="flex min-w-0 flex-col gap-1">
-          <span className="truncate text-[28px] font-black leading-none tracking-[-0.03em] text-fg">
+          {/* Padding lets descenders out of `truncate`'s clip; the negative
+              margin keeps the drawn spacing. */}
+          <span className="-mb-1.5 truncate pb-1.5 text-[28px] font-black leading-none tracking-[-0.03em] text-fg">
             {passportHandle(identity.handle)}
           </span>
           {placeLine !== '' && (

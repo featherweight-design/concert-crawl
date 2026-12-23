@@ -70,6 +70,8 @@ export function SearchBar({
       <div
         style={{
           flex: 1,
+          // Without it the input's own width pushes the box past 320px screens.
+          minWidth: 0,
           ...SEARCH_FIELD_BOX,
           ...SEARCH_FIELD_GRADIENT_EDGE,
         }}
