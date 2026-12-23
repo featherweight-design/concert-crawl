@@ -209,6 +209,56 @@ describe('ticketmasterFetcher', () => {
     expect(events[1]).not.toHaveProperty('showTime');
   });
 
+  it('leaves out a listing filed under another venue, or none', async () => {
+    fetchMock.mockResolvedValueOnce(
+      page([
+        show('ours'),
+        show('elsewhere', { _embedded: { venues: [{ id: 'other' }] } }),
+        show('nowhere', { _embedded: {} }),
+      ]),
+    );
+    expect((await read()).events.map((event) => event.ticketUrl)).toEqual([
+      'https://www.ticketmaster.com/event/ours',
+    ]);
+  });
+
+  it('leaves out drink deals, and a pass whose first night is listed', async () => {
+    const act = (name: string) => ({
+      _embedded: { venues: [{ id: SUMMIT }], attractions: [{ name }] },
+    });
+    fetchMock.mockResolvedValueOnce(
+      page([
+        show('night', act('Dark Star Orchestra')),
+        show('pass', {
+          name: 'Dark Star Orchestra: 2-DAY Ticket',
+          ...act('Dark Star Orchestra'),
+        }),
+        show('soda', {
+          name: 'Bottomless Soda - Midrift - Not a Concert Ticket',
+          ...act('Live Nation Bottomless Soda'),
+        }),
+        show('other-weekend', {
+          name: 'Dark Star Orchestra Weekend Passes',
+          ...act('Dark Star Orchestra'),
+          dates: { start: { localDate: '2027-06-04' } },
+        }),
+        show('canceled-night', {
+          ...act('Fest'),
+          dates: {
+            start: { localDate: '2027-03-05' },
+            status: { code: 'canceled' },
+          },
+        }),
+        show('only-a-pass', { name: 'Some Fest 3 Day Pass', ...act('Fest') }),
+      ]),
+    );
+    expect((await read()).events.map((event) => event.ticketUrl)).toEqual([
+      'https://www.ticketmaster.com/event/night',
+      'https://www.ticketmaster.com/event/other-weekend',
+      'https://www.ticketmaster.com/event/only-a-pass',
+    ]);
+  });
+
   it('reads an empty calendar as no shows', async () => {
     fetchMock.mockResolvedValueOnce(page([], { totalPages: 0 }));
     expect((await read()).events).toEqual([]);
@@ -241,16 +291,6 @@ describe('ticketmasterFetcher', () => {
         'fewer events than it counted',
         () => page([show('a')], { totalElements: 2 }),
         /listed 2 events but returned 1/,
-      ],
-      [
-        "another venue's event",
-        () => page([show('a', { _embedded: { venues: [{ id: 'other' }] } })]),
-        /not at this venue/,
-      ],
-      [
-        'an event with no venue',
-        () => page([show('a', { _embedded: {} })]),
-        /not at this venue/,
       ],
       [
         'a changed shape',
