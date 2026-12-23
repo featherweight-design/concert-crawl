@@ -2196,6 +2196,17 @@ export interface AdminFeedbackItem {
   missingShow?: AdminMissingShow | null | undefined;
 }
 
+/** GET /v1/admin/venues/suggestions: a venue fans asked for, most asked first. */
+export interface AdminAskedForVenue {
+  /** The newest suggestion that names it, for Set it up to quote. */
+  feedbackId: string;
+  name: string;
+  websiteUrl: string | null;
+  fans: number;
+  /** ISO. */
+  latestAt: string;
+}
+
 /** GET /v1/admin/feedback/counts. `unread` stays for the existing badge. */
 export interface AdminFeedbackCounts {
   unread: number;
