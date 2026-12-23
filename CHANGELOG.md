@@ -1,3 +1,17 @@
+## [1.622.1](https://github.com/featherweight-design/concert-crawl/compare/v1.622.0...v1.622.1) (2026-12-23)
+
+
+### Bug Fixes
+
+* **admin:** stop counting venues we could not crawl as OK on Health ([3de1664](https://github.com/featherweight-design/concert-crawl/commit/3de1664dd8b941641c8f73e838cb320cd72fedfe))
+* **admin:** title missing show reports in the Feedback list ([279f87a](https://github.com/featherweight-design/concert-crawl/commit/279f87a34d336a64e4ab6926959191946d5c0f53))
+* **api:** let the past shows list load behind Vercel's rewrite ([d4ed34f](https://github.com/featherweight-design/concert-crawl/commit/d4ed34ff7f17ed75b7f059e727cd59a7d6526509))
+* **prices:** make editing a waiting price follow the submit rules ([#1039](https://github.com/featherweight-design/concert-crawl/issues/1039)) ([f3a56c4](https://github.com/featherweight-design/concert-crawl/commit/f3a56c4575b35549b0a4080b78c2999f28d65b82))
+* **prices:** refuse a confirm on a price edited meanwhile ([7c63042](https://github.com/featherweight-design/concert-crawl/commit/7c63042305ea1f16329548f2d258abd4339963c9))
+* **prices:** refuse a second box-office price instead of failing ([43ef9e0](https://github.com/featherweight-design/concert-crawl/commit/43ef9e0d9cb3d1b706789b9849287a32aa038261))
+* **web:** stop cut and broken text on small phones, and agree on top genre ([1a29432](https://github.com/featherweight-design/concert-crawl/commit/1a294320369bb5c9548b967e13d26b637add18f4))
+* **web:** stop Sign up flashing for signed-in visitors on page load ([71b45d3](https://github.com/featherweight-design/concert-crawl/commit/71b45d3f879e30d29ca600925e3449c168deb9d6))
+
 # [1.622.0](https://github.com/featherweight-design/concert-crawl/compare/v1.621.1...v1.622.0) (2026-12-23)
 
 
