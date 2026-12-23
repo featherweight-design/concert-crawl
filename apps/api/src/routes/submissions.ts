@@ -1,7 +1,7 @@
 import { Hono } from 'hono';
 import { zValidator } from '@hono/zod-validator';
 import { z } from 'zod';
-import { and, eq, getTableColumns, inArray, sql } from 'drizzle-orm';
+import { and, eq, getTableColumns, inArray, ne, sql } from 'drizzle-orm';
 import {
   db,
   events,
@@ -21,6 +21,7 @@ import {
   pendingCounterViolation,
 } from '../lib/pg-errors.js';
 import { idSchema } from '../lib/id-schema.js';
+import { acquireSubmissionLock } from '../lib/submission-lock.js';
 import {
   confirmPromotionColumns,
   readApprovePricesMyself,
@@ -88,15 +89,21 @@ submissionsRouter.get('/:id', clerkAuth, requireAuth, async (ctx) => {
   return ctx.json({ success: true, data: submission });
 });
 
-// A submission whose show is on an inactive venue is off the site, and a
-// removed venue's prices are gone for good, so confirming, checking or
+// A submission whose show is hidden or on an inactive venue is off the site,
+// and a removed venue's prices are gone for good, so confirming, checking or
 // editing one is refused as if it did not exist. Deleting your own still
 // works, through the plain lookup in DELETE.
-function selectOnActiveVenue(id: string) {
+function selectOnPublicShow(id: string) {
   return db
     .select(getTableColumns(priceSubmissions))
     .from(priceSubmissions)
-    .innerJoin(events, eq(events.id, priceSubmissions.eventId))
+    .innerJoin(
+      events,
+      and(
+        eq(events.id, priceSubmissions.eventId),
+        eq(events.hiddenFromConsumer, false),
+      ),
+    )
     .innerJoin(
       venues,
       and(eq(venues.id, events.venueId), eq(venues.active, true)),
@@ -114,7 +121,7 @@ submissionsRouter.post('/:id/confirm', clerkAuth, requireAuth, async (ctx) => {
   const submissionId = parsedId.data;
   const { userId } = getAuthUser(ctx);
 
-  const [submission] = await selectOnActiveVenue(submissionId);
+  const [submission] = await selectOnPublicShow(submissionId);
 
   if (!submission) {
     return ctx.json({ success: false, error: 'Not found' }, 404);
@@ -264,7 +271,7 @@ submissionsRouter.post(
     // identity is fixed; the dispute always inherits vendor from the parent.
     const { floor, ceiling } = ctx.req.valid('json');
 
-    const [parent] = await selectOnActiveVenue(submissionId);
+    const [parent] = await selectOnPublicShow(submissionId);
 
     if (!parent) {
       return ctx.json({ success: false, error: 'Not found' }, 404);
@@ -384,7 +391,13 @@ const patchBodySchema = z
       .min(SP_POLICY.floorMin)
       .max(SP_POLICY.floorMax)
       .optional(),
-    ceiling: z.number().int().min(1).max(SP_POLICY.ceilingMax).optional(),
+    ceiling: z
+      .number()
+      .int()
+      .min(1)
+      .max(SP_POLICY.ceilingMax)
+      .nullable()
+      .optional(),
     tier: z.enum(['GA', 'Reserved', 'VIP', 'Pit', 'Lawn']).optional(),
     vendor: z.enum(VENDOR_VALUES).optional(),
     howFound: z
@@ -398,6 +411,13 @@ const patchBodySchema = z
     (data) => !data.floor || !data.ceiling || data.ceiling >= data.floor,
     { message: "Ceiling can't be below floor.", path: ['ceiling'] },
   );
+
+type EditOutcome =
+  | { kind: 'updated'; row: typeof priceSubmissions.$inferSelect }
+  | { kind: 'not_pending' }
+  | { kind: 'inverted' }
+  | { kind: 'slot_fixed' }
+  | { kind: 'tier_taken' };
 
 // PATCH /v1/submissions/:id
 submissionsRouter.patch(
@@ -424,7 +444,7 @@ submissionsRouter.patch(
     const { userId } = getAuthUser(ctx);
     const body = ctx.req.valid('json');
 
-    const [submission] = await selectOnActiveVenue(id);
+    const [submission] = await selectOnPublicShow(id);
 
     if (!submission) {
       return ctx.json({ success: false, error: 'Not found' }, 404);
@@ -432,42 +452,143 @@ submissionsRouter.patch(
     if (submission.userId !== userId) {
       return ctx.json({ success: false, error: 'Forbidden' }, 403);
     }
-    if (submission.status !== 'pending') {
-      return ctx.json(
-        { success: false, error: 'Can only edit pending submissions' },
-        400,
-      );
+
+    // The edit runs under the same locks as submitting, confirming and
+    // approving, and re-reads the row under them: an edit that read 'pending'
+    // before a confirm published the price used to rewrite the live price.
+    // Lock order: the (event, user) submission lock, a counter's parent
+    // (lib/price-check.ts rule 4), then the row itself.
+    const outcome = await db.transaction(async (tx): Promise<EditOutcome> => {
+      await acquireSubmissionLock(tx, submission.eventId, userId);
+      if (submission.disputedSubmissionId !== null) {
+        await lockParent(tx, submission.disputedSubmissionId);
+      }
+      const [current] = await tx
+        .select()
+        .from(priceSubmissions)
+        .where(eq(priceSubmissions.id, id))
+        .for('update');
+      if (!current || current.status !== 'pending') {
+        return { kind: 'not_pending' };
+      }
+
+      const tier = body.tier ?? current.tier;
+      const vendor = body.vendor ?? current.vendor;
+      const howFound = body.howFound ?? current.howFound;
+      const priceMin =
+        body.floor != null ? String(body.floor) : current.priceMin;
+      // `ceiling: null` clears the top of the range; leaving it out keeps it.
+      const priceMax =
+        body.ceiling === undefined
+          ? current.priceMax
+          : body.ceiling === null
+            ? null
+            : String(body.ceiling);
+      if (priceMax !== null && Number(priceMax) < Number(priceMin)) {
+        return { kind: 'inverted' };
+      }
+
+      const tierChanged = tier !== current.tier;
+      // An update on a price under check holds the checked price's tier and
+      // vendor (fileCounterUnderLock's callers inherit them). Moving it to
+      // another tier hid the checked price and left a check no admin could
+      // resolve.
+      if (
+        current.disputedSubmissionId !== null &&
+        (tierChanged || vendor !== current.vendor)
+      ) {
+        return { kind: 'slot_fixed' };
+      }
+      // One waiting price per tier, as the submit routes require.
+      if (tierChanged) {
+        const [sameTier] = await tx
+          .select({ id: priceSubmissions.id })
+          .from(priceSubmissions)
+          .where(
+            and(
+              eq(priceSubmissions.eventId, current.eventId),
+              eq(priceSubmissions.userId, userId),
+              eq(priceSubmissions.status, 'pending'),
+              eq(priceSubmissions.tier, tier),
+              ne(priceSubmissions.id, id),
+            ),
+          )
+          .limit(1);
+        if (sameTier) return { kind: 'tier_taken' };
+      }
+
+      // Fans confirmed the price as it was. A different price or tier starts
+      // over with its submitter alone, or it would publish on the word of
+      // people who never saw it. They can confirm the new one.
+      const priceChanged =
+        tierChanged ||
+        Number(priceMin) !== Number(current.priceMin) ||
+        (priceMax === null) !== (current.priceMax === null) ||
+        Number(priceMax ?? 0) !== Number(current.priceMax ?? 0);
+      if (priceChanged) {
+        await tx
+          .delete(submissionConfirms)
+          .where(eq(submissionConfirms.submissionId, id));
+      }
+
+      const [updated] = await tx
+        .update(priceSubmissions)
+        .set({
+          priceMin,
+          priceMax,
+          tier,
+          vendor,
+          howFound,
+          ...(priceChanged
+            ? { corroborationCount: 1, heldForAdminAt: null }
+            : {}),
+          // Re-derive sourceCategory only when the row has NULL (legacy) and
+          // vendor or howFound is sent. An explicit value (e.g. 'resale'
+          // picked at submit time) is preserved: PATCH has no way to set it,
+          // so it should not silently flip provenance.
+          ...(current.sourceCategory == null &&
+          (body.vendor != null || body.howFound != null)
+            ? { sourceCategory: deriveSourceCategory(vendor, howFound) }
+            : {}),
+          updatedAt: sql`now()`,
+        })
+        .where(eq(priceSubmissions.id, id))
+        .returning();
+      if (!updated) throw new Error('Edited row vanished under its lock');
+      return { kind: 'updated', row: updated };
+    });
+
+    switch (outcome.kind) {
+      case 'updated':
+        return ctx.json({ success: true, data: outcome.row });
+      case 'not_pending':
+        return ctx.json(
+          { success: false, error: 'Can only edit pending submissions' },
+          400,
+        );
+      case 'inverted':
+        return ctx.json(
+          { success: false, error: "Ceiling can't be below floor." },
+          400,
+        );
+      case 'slot_fixed':
+        return ctx.json(
+          {
+            success: false,
+            error:
+              'An update keeps the tier and vendor of the price it checks.',
+          },
+          409,
+        );
+      case 'tier_taken':
+        return ctx.json(
+          {
+            success: false,
+            error: 'You already have a price waiting on this tier.',
+          },
+          409,
+        );
     }
-
-    const updates: Record<string, unknown> = { updatedAt: sql`now()` };
-    if (body.floor != null) updates['priceMin'] = String(body.floor);
-    if (body.ceiling != null) updates['priceMax'] = String(body.ceiling);
-    if (body.tier != null) updates['tier'] = body.tier;
-    if (body.vendor != null) updates['vendor'] = body.vendor;
-    if (body.howFound != null) updates['howFound'] = body.howFound;
-
-    // Re-derive sourceCategory only when the existing row has NULL (legacy)
-    // and vendor or howFound is changing. If the existing row already has an
-    // explicit value (e.g. 'resale' picked at submit time, or a future PATCH
-    // accepting sourceCategory directly), preserve it — PATCH should not
-    // silently flip provenance when the API has no way to set it explicitly.
-    if (
-      submission.sourceCategory == null &&
-      (body.vendor != null || body.howFound != null)
-    ) {
-      updates['sourceCategory'] = deriveSourceCategory(
-        body.vendor ?? submission.vendor,
-        body.howFound ?? submission.howFound,
-      );
-    }
-
-    const [updated] = await db
-      .update(priceSubmissions)
-      .set(updates)
-      .where(eq(priceSubmissions.id, id))
-      .returning();
-
-    return ctx.json({ success: true, data: updated });
   },
 );
 
