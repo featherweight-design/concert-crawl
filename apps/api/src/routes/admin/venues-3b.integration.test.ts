@@ -149,6 +149,8 @@ describe('admin venues API, redesign 3b', () => {
         eventsFound: 0,
         eventsInserted: 0,
         errorMessage: null,
+        low: false,
+        usual: null,
       });
 
       // The list carries the same shape, id included.
