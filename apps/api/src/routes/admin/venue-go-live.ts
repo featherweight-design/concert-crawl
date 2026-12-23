@@ -6,6 +6,7 @@ import {
   venueSuggestionDismissals,
   venues,
 } from '@concert-crawl/db';
+import type { AdminAskedForVenue } from '@concert-crawl/types';
 import { and, desc, eq, isNotNull, isNull, notInArray, or } from 'drizzle-orm';
 import { Hono } from 'hono';
 import { z } from 'zod';
@@ -321,7 +322,8 @@ venueGoLiveAdminRouter.post(
 
 // GET /v1/admin/venues/suggestions: "Venues people asked for". Fan
 // suggestions grouped by normalized name, most asked first, with active
-// dismissals left out (decision 6). Empty until fans can suggest a venue.
+// dismissals left out (decision 6), and so are venues we already have, drafts
+// included. Empty until fans can suggest a venue.
 venueGoLiveAdminRouter.get('/suggestions', async (ctx) => {
   const rows = await db
     .select({
@@ -344,9 +346,17 @@ venueGoLiveAdminRouter.get('/suggestions', async (ctx) => {
     .select({ nameKey: venueSuggestionDismissals.nameKey })
     .from(venueSuggestionDismissals)
     .where(isNull(venueSuggestionDismissals.clearedAt));
-  const hidden = new Set(dismissed.map((row) => row.nameKey));
+  const known = await db
+    .select({ name: venues.name })
+    .from(venues)
+    .where(isNull(venues.removedAt));
+  const hidden = new Set([
+    ...dismissed.map((row) => row.nameKey),
+    ...known.map((row) => venueNameKey(row.name)),
+  ]);
 
   type Group = {
+    feedbackId: string;
     name: string;
     websiteUrl: string | null;
     fans: Set<string>;
@@ -364,6 +374,7 @@ venueGoLiveAdminRouter.get('/suggestions', async (ctx) => {
     const group = groups.get(key);
     if (!group) {
       groups.set(key, {
+        feedbackId: row.id,
         name: parsed.name,
         websiteUrl: parsed.websiteUrl,
         fans: new Set([fan]),
@@ -375,17 +386,18 @@ venueGoLiveAdminRouter.get('/suggestions', async (ctx) => {
     group.websiteUrl ??= parsed.websiteUrl;
   }
 
-  const data = [...groups.values()]
+  const data: AdminAskedForVenue[] = [...groups.values()]
     .map((group) => ({
+      feedbackId: group.feedbackId,
       name: group.name,
       websiteUrl: group.websiteUrl,
       fans: group.fans.size,
-      latestAt: group.latestAt,
+      latestAt: group.latestAt.toISOString(),
     }))
     .sort(
       (left, right) =>
         right.fans - left.fans ||
-        right.latestAt.getTime() - left.latestAt.getTime(),
+        Date.parse(right.latestAt) - Date.parse(left.latestAt),
     );
   return ctx.json({ success: true, data });
 });
