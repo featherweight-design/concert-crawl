@@ -36,7 +36,6 @@ import {
   feedIdForSeller,
   rebaseDraft,
   isStoredManual,
-  readModeOf,
   sellerName,
   sourceColumnsOf,
   sourceFieldOf,
@@ -229,8 +228,7 @@ export const SourceTab = ({ venue }: { venue: SourceVenue }) => {
         return;
       }
       // The API's reason leads the toast, so a refusal is never silent, even
-      // when its input is collapsed (Advanced) or not drawn here (desktop's
-      // feed fields, #175).
+      // when its input is collapsed (Advanced).
       const saved = [result.error, stillSavedLine(baseline)]
         .filter(Boolean)
         .join(' ');
@@ -294,18 +292,7 @@ export const SourceTab = ({ venue }: { venue: SourceVenue }) => {
   };
   const radioName = `${ids}-mode`;
 
-  // Desktop's feed is read-only (#175 HOLD): a venue already on a feed shows
-  // it, naming the seller and ID, and can't move to or from it; any other
-  // venue sees no feed option at all. Phone keeps the full feed fields.
-  const onFeed = readModeOf(baseline) === 'feed';
-  const modes =
-    phone || onFeed ? READ_MODES : READ_MODES.filter((mode) => mode !== 'feed');
-  const modeLocked = !phone && onFeed;
-
-  const feedSub =
-    !phone && draft.seller !== null
-      ? COPY.read.modes.feed.subNamed(sellerName(draft.seller), draft.feedId)
-      : COPY.read.modes.feed.sub(FEED_SELLERS.map(sellerName));
+  const feedSub = COPY.read.modes.feed.sub(FEED_SELLERS.map(sellerName));
 
   const calendarPage = (
     <div>
@@ -332,11 +319,17 @@ export const SourceTab = ({ venue }: { venue: SourceVenue }) => {
   );
 
   const seller = draft.seller;
-  // The feed's fields are drawn on phone only; desktop's are held (#175).
-  const feedFields = phone && draft.mode === 'feed' && (
+  // Under the radio on both sizes, indented to its label on desktop (addendum
+  // 6 item 7, `04/source-feed-d`).
+  const feedFields = draft.mode === 'feed' && (
     <div
       data-testid="source-feed-fields"
-      style={{ display: 'flex', flexDirection: 'column', gap: 12 }}
+      style={{
+        display: 'flex',
+        flexDirection: 'column',
+        gap: 12,
+        ...(phone ? {} : { paddingLeft: 30 }),
+      }}
     >
       <FeedFields
         ids={ids}
@@ -408,18 +401,15 @@ export const SourceTab = ({ venue }: { venue: SourceVenue }) => {
         aria-label={COPY.read.title}
         style={{ display: 'flex', flexDirection: 'column', gap: 8 }}
       >
-        {modes.map((mode) => (
+        {READ_MODES.map((mode) => (
           <ModeRadio
             key={mode}
             name={radioName}
             mode={mode}
             checked={draft.mode === mode}
             sub={mode === 'feed' ? feedSub : COPY.read.modes[mode].sub}
-            disabled={saving || modeLocked}
-            onPick={(picked) => {
-              // A locked feed (desktop, #175) never changes mode.
-              if (!modeLocked) edit({ mode: picked });
-            }}
+            disabled={saving}
+            onPick={(picked) => edit({ mode: picked })}
           />
         ))}
       </div>
