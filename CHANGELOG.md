@@ -1,3 +1,10 @@
+# [1.620.0](https://github.com/featherweight-design/concert-crawl/compare/v1.619.0...v1.620.0) (2026-12-23)
+
+
+### Features
+
+* hold the weekly digest behind a feature flag ([#1023](https://github.com/featherweight-design/concert-crawl/issues/1023)) ([65dd8a4](https://github.com/featherweight-design/concert-crawl/commit/65dd8a49f4d66bc08da03cfead4f98527e03cca6))
+
 # [1.619.0](https://github.com/featherweight-design/concert-crawl/compare/v1.618.0...v1.619.0) (2026-12-23)
 
 
