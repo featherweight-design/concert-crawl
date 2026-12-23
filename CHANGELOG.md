@@ -1,3 +1,15 @@
+## [1.623.1](https://github.com/featherweight-design/concert-crawl/compare/v1.623.0...v1.623.1) (2026-12-23)
+
+
+### Bug Fixes
+
+* **follows:** stop counting follows on names ruled a series ([4cc68d6](https://github.com/featherweight-design/concert-crawl/commit/4cc68d6b838512be05af1da96d4c4d7eaae2c3b7))
+
+
+### Reverts
+
+* **artists:** hold the saved Spotify search limit for review ([df32be2](https://github.com/featherweight-design/concert-crawl/commit/df32be2b84d81cee4188772300040326a5559d70)), closes [#1048](https://github.com/featherweight-design/concert-crawl/issues/1048)
+
 # [1.623.0](https://github.com/featherweight-design/concert-crawl/compare/v1.622.2...v1.623.0) (2026-12-23)
 
 
