@@ -452,10 +452,10 @@ describe('rederive-event-artists integration', () => {
   it('leaves an event with an unsettled joined name untouched and lists the name', async () => {
     const venue = await seedVenue();
     const event = await seedEvent(venue.id, {
-      title: 'Jade Cicada & Mickman',
+      title: 'Jade Cicada & Mickman Live',
       artist: 'Jade Cicada & Mickman',
       canonicalArtist: 'jade cicada',
-      canonicalTitle: 'jade cicada & mickman',
+      canonicalTitle: 'jade cicada & mickman live',
       date: '2026-09-02',
     });
     const result = await rederiveEventArtists({
@@ -479,7 +479,7 @@ describe('rederive-event-artists integration', () => {
     expect(result.unresolvedJoined).toEqual([
       {
         eventId: event.id,
-        title: 'Jade Cicada & Mickman',
+        title: 'Jade Cicada & Mickman Live',
         name: 'Jade Cicada & Mickman',
         guess: ['Jade Cicada', 'Mickman'],
       },

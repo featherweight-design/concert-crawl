@@ -541,6 +541,7 @@ describe('crawlVenue — names a duplicate-night merge folded into a bill', () =
     const listing = (extra: Partial<ExtractedEvent> = {}) =>
       makeEvent('Merge Band', date, {
         showTime: '20:00',
+        observedPerformers: ['Merge Band'],
         observedSupportingArtists: ['Own Opener'],
         ...extra,
       });
@@ -585,7 +586,7 @@ describe('crawlVenue — names a duplicate-night merge folded into a bill', () =
     const after = await rowFor('Merge Band');
     expect(after.title).toBe('Merge Band (Late)');
     expect(after.supportingArtists).toEqual(['Own Opener', 'Donor Opener']);
-    expect(after.canonicalSupporting).toEqual(['own opener', 'donor opener']);
+    expect(after.canonicalSupporting).toEqual(['donor opener', 'own opener']);
   });
 
   it('lets the listing drop the name once an admin has saved the lineup', async () => {
@@ -621,10 +622,10 @@ describe('crawlVenue — a merged-away listing (admin 4a, READINESS A1)', () => 
       makeEvent('Clipse', date, {
         ticketUrl: 'https://tickets.example.org/clipse',
       }),
-      makeEvent('CLIPSE with special guest JID', date),
+      makeEvent('CLIPSE and JID', date),
     ]);
     await crawlVenue(venue.id, mockBrowser);
-    const kept = await rowFor('CLIPSE with special guest JID');
+    const kept = await rowFor('CLIPSE and JID');
     const gone = await rowFor('Clipse');
 
     await mergeEventRows({

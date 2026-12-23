@@ -292,3 +292,12 @@ jobs:
         run: pnpm turbo run test:integration --filter=@concert-crawl/api
         env:
           DATABASE_URL_TEST: postgresql://postgres:postgres@localhost:5432/concert_crawl_test
+
+      # Its own database: both suites truncate the tables they use.
+      - name: Run crawler integration tests
+        run: |
+          psql "$ADMIN_URL" -c 'CREATE DATABASE concert_crawl_test_crawler'
+          pnpm turbo run test:integration --filter=@concert-crawl/crawler-core
+        env:
+          ADMIN_URL: postgresql://postgres:postgres@localhost:5432/postgres
+          DATABASE_URL_TEST: postgresql://postgres:postgres@localhost:5432/concert_crawl_test_crawler

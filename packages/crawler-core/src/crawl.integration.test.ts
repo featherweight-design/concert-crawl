@@ -155,15 +155,16 @@ function futureDate(daysFromNow: number): string {
   return now.toISOString().slice(0, 10);
 }
 
-// Yield via setImmediate up to maxIterations times waiting for `predicate`
-// to become true. Used by the #649 await-regression tests to wait for
-// execution to actually reach the email call site without using real-time
-// sleeps (which were both slow and fragile under load).
+// Yield via setImmediate until `predicate` is true or the deadline passes. Used
+// by the #649 await-regression tests to wait for execution to actually reach the
+// email call site. Bounded by time, not by a count of yields: a thousand of them
+// can go by before Postgres answers once.
 async function pollUntil(
   predicate: () => boolean,
-  maxIterations = 1000,
+  timeoutMs = 5000,
 ): Promise<boolean> {
-  for (let idx = 0; idx < maxIterations; idx += 1) {
+  const deadline = Date.now() + timeoutMs;
+  while (Date.now() < deadline) {
     if (predicate()) return true;
     await new Promise((resolve) => setImmediate(resolve));
   }

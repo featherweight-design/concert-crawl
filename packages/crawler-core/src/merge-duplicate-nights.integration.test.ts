@@ -81,17 +81,17 @@ describe('merge-duplicate-nights integration', () => {
       date: '2026-12-12',
       imageUrl: 'https://example.com/rossi.jpg',
     });
+    // Two equal rows are settled by id, which is random: the watch decides.
+    await db
+      .insert(userEvents)
+      .values({ userId: 'user_1', eventId: plain.id, status: 'watching' });
 
     const result = await mergeDuplicateNights({ dryRun: true });
 
     expect(result.groups).toHaveLength(1);
     expect(result.groups[0]?.fills).toEqual(['imageUrl']);
-    expect(
-      [
-        result.groups[0]?.survivor.id,
-        ...(result.groups[0]?.losers ?? []).map((row) => row.id),
-      ].sort(),
-    ).toEqual([plain.id, dotted.id].sort());
+    expect(result.groups[0]?.survivor.id).toBe(plain.id);
+    expect(result.groups[0]?.losers.map((row) => row.id)).toEqual([dotted.id]);
     expect(await rowsOn(venue.id)).toHaveLength(2);
     expect(await db.select().from(eventRedirects)).toHaveLength(0);
   });
