@@ -176,6 +176,24 @@ describe('Venues people asked for', () => {
     ]);
   });
 
+  it('keeps the first Undo when the next Not for us fails, then says so', async () => {
+    show();
+    fireEvent.click((await row('Dazzle')).getByText(COPY.notForUs));
+    await screen.findByTestId('asked-for-undo');
+    status.dismiss = 500;
+    const lair = await row('Lion’s Lair');
+    fireEvent.click(lair.getByText(COPY.notForUs));
+    await waitFor(() => expect(posts()).toHaveLength(2));
+    await waitFor(() => expect(lair.getByText(COPY.notForUs)).toBeEnabled());
+    const toast = screen.getByTestId('asked-for-undo');
+    expect(toast).toHaveTextContent('Dazzle');
+    expect(screen.queryByText(COPY.asideFailed('Lion’s Lair'))).toBeNull();
+    fireEvent.click(within(toast).getByText(COPY.undo));
+    await waitFor(() =>
+      expect(screen.queryByTestId('asked-for-undo')).toBeNull(),
+    );
+  });
+
   it('takes the desktop Undo away after a few seconds', async () => {
     vi.useFakeTimers({ shouldAdvanceTime: true });
     try {
