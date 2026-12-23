@@ -700,3 +700,42 @@ describe('sendRunDegradedEmail', () => {
     expect(call.html).toContain('href="https://concertcrawl.app/admin/crawl"');
   });
 });
+
+describe('sendRobotsSkipEmail', () => {
+  const originalEnv = process.env;
+
+  beforeEach(() => {
+    vi.clearAllMocks();
+    vi.resetModules();
+    process.env = {
+      ...originalEnv,
+      RESEND_API_KEY: 're_test_key',
+      ADMIN_EMAIL: 'admin@example.com',
+      SENTRY_ENVIRONMENT: 'production',
+    };
+  });
+
+  afterEach(() => {
+    process.env = originalEnv;
+  });
+
+  it('says since when, how many tries, and what the site last answered', async () => {
+    const { sendRobotsSkipEmail } = await import('./email.js');
+    await sendRobotsSkipEmail({
+      venueName: 'Summit <Denver>',
+      venueId: 'venue-1',
+      streak: 28,
+      since: 'Nov 26, 2026',
+      lastAnswer: 'robots.txt unreachable (HTTP 429); not crawled',
+    });
+
+    expect(mockSend).toHaveBeenCalledOnce();
+    const call = mockSend.mock.calls[0][0];
+    expect(call.subject).toBe(
+      'Not crawled since Nov 26, 2026: Summit <Denver>',
+    );
+    expect(call.html).toContain('Summit &lt;Denver&gt;');
+    expect(call.html).toContain('last 28 tries');
+    expect(call.html).toContain('HTTP 429');
+  });
+});

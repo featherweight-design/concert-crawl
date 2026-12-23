@@ -30,6 +30,15 @@ vi.mock('./lib/missing-show-resolve.js', () => ({
   resolveMissingShows: mockResolveMissingShows,
 }));
 
+// The streak alert reads run history this file's db mock does not model; its
+// own rules are covered in robots-skip-alert.integration.test.
+const mockCheckRobotsSkipStreak = vi.hoisted(() =>
+  vi.fn(async () => ({ fired: false, reason: 'short_streak' })),
+);
+vi.mock('./lib/robots-skip-alert.js', () => ({
+  checkRobotsSkipStreak: mockCheckRobotsSkipStreak,
+}));
+
 import {
   crawlVenue,
   DEBUG_CAPTURE_CHUNK_CHARS,
@@ -303,6 +312,7 @@ beforeEach(() => {
   stores.eventRedirects.length = 0;
   mockFetchPage.mockClear();
   mockFetchPageHttp.mockClear();
+  mockCheckRobotsSkipStreak.mockClear();
   mockExtractWithLlm.mockClear();
   mockDispatch.mockReset();
   mockDispatch.mockReturnValue(null);
@@ -1649,6 +1659,9 @@ describe('crawlVenue — platform fetch budget (#1199)', () => {
     const stored = stores.venues.find((row) => row.id === venue.id);
     expect(stored?.consecutiveFailures).toBe(0);
     expect(stored?.blockedAt ?? null).toBeNull();
+    expect(mockCheckRobotsSkipStreak).toHaveBeenCalledExactlyOnceWith(
+      expect.objectContaining({ venueId: venue.id, crawlRunId: run.id }),
+    );
   });
 
   it('never issues a platform fetch without a per-request timeout', async () => {
@@ -2374,6 +2387,13 @@ describe('crawlVenue — crawlMode orchestration', () => {
     expect(run.reason).toBe('robots_unreachable');
     expect(run.robotsTxtBlocked).toBe('unchecked');
     expect(run.errorMessage).toContain('robots.txt unreachable');
+    expect(mockCheckRobotsSkipStreak).toHaveBeenCalledExactlyOnceWith(
+      expect.objectContaining({
+        venueId: venue.id,
+        crawlRunId: run.id,
+        errorMessage: 'robots.txt unreachable (HTTP 503); not crawled',
+      }),
+    );
   });
 
   it('never sends page text to the LLM when robots.txt closes the site to AI crawlers', async () => {

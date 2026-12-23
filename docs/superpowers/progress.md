@@ -5,6 +5,7 @@ The full phase log up to 2026-10-31 is kept in the private archive. New rows go 
 | Phase | Name                                                                                                                                                  | Status |
 | ----- | ----------------------------------------------------------------------------------------------------------------------------------------------------- | ------ |
 | Ops   | Daily crawl started by a Vercel Cron Job, GitHub schedule as backup                                                                                   | ✅     |
+| Ops   | Crawl alert when a venue's robots.txt can't be read three crawls running, then weekly: inbox, email and Sentry (was a silent skip)                    | ✅     |
 | Ramp  | Invite-code posters: multi-use codes (#76), poster page and pre-filled invite link (#79)                                                              | ✅     |
 | Edit  | Edit your Concerts: add a show you went to, from the Concerts rail (#127, PR4)                                                                        | ✅     |
 | Notif | Weekly digest is opt-in: every follower eligible, nobody mailed until they turn it on (migration 0124)                                                | ✅     |
