@@ -805,6 +805,23 @@ describe('DetailsTab', () => {
     expect(within(look).queryAllByRole('button')).toEqual([]);
   });
 
+  it('shows the venue’s own icon and backdrop in the Look card', () => {
+    render(
+      <DetailsTab
+        venue={{
+          ...venue,
+          slug: 'not-a-glyph-venue',
+          glyphSvg: '<svg viewBox="0 0 24 24"><path d="M4 12h16"/></svg>',
+          heroSetting: 'club',
+        }}
+      />,
+    );
+    const look = screen.getByRole('region', { name: COPY.cards.look });
+    expect(look.querySelector('[data-venue-tile="custom"]')).not.toBeNull();
+    expect(within(look).queryByText(COPY.look.iconNone)).toBeNull();
+    expect(within(look).getByText(COPY.capacityTypes.club)).toBeTruthy();
+  });
+
   it('ends the Look card with Short name, saved alone and cleared when blank', async () => {
     const { unmount } = render(
       <DetailsTab venue={{ ...venue, shortName: 'Ball' }} />,

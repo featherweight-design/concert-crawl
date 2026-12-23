@@ -191,7 +191,7 @@ describe('VenueGlyph', () => {
   it('draws the venue’s own icon, over the one drawn for its slug', () => {
     const { container } = render(
       <VenueTile
-        slug="red-rocks"
+        slug="red-rocks-amphitheatre"
         name="Red Rocks"
         glyphSvg='<svg viewBox="0 0 24 24"><path d="M4 12h16"/></svg>'
       />,
@@ -199,5 +199,18 @@ describe('VenueGlyph', () => {
     const tile = container.querySelector('svg');
     expect(tile?.getAttribute('data-venue-tile')).toBe('custom');
     expect(tile?.querySelectorAll('path')).toHaveLength(1);
+  });
+
+  it('keeps the drawn tile when an own icon fails the style check', () => {
+    const { container } = render(
+      <VenueTile
+        slug="red-rocks-amphitheatre"
+        name="Red Rocks"
+        glyphSvg="<svg><script>1</script></svg>"
+      />,
+    );
+    expect(
+      container.querySelector('svg')?.getAttribute('data-venue-tile'),
+    ).toBe('redrocks');
   });
 });

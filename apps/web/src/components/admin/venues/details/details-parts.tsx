@@ -7,8 +7,12 @@ import { MapPin } from 'lucide-react';
 import { ADMIN_COPY } from '@/components/admin/definitions/copy';
 import { AdminCard as Card } from '@/components/admin/primitives';
 import { SafeExternalLink } from '@/components/admin/SafeExternalLink';
-import { VenueTile, venueGlyphKey } from '@/components/consumer/venue-glyph';
-import { VENUE_HERO_SETTINGS } from '@/components/consumer/venue-glyph/definitions/venue-settings';
+import type { HeroSetting } from '@concert-crawl/types';
+import {
+  VenueTile,
+  hasVenueSign,
+  venueHeroSetting,
+} from '@/components/consumer/venue-glyph';
 import { errorStyle, fieldLabel, hintStyle } from '../source/source-parts';
 import { capacityTypeLabel, type MapPinState } from './details-rules';
 
@@ -186,8 +190,8 @@ const rule = (
 
 /**
  * The Look card (`details-d`, `details-no-icon`): the venue's icon and hero
- * setting as the site draws them today. Both come from code, keyed by slug,
- * until 3c adds their columns; Change, Draw one and Pick one are held (3c, 3e).
+ * setting as the site draws them: the venue's own when set, else those built
+ * for its slug. Change, Draw one and Pick one are held (3e).
  * `details-m` draws it at 16/18 on phone too, so it never takes phone padding;
  * on phone it draws smaller thumbs, no rule between the rows, and the hero
  * thumb without its stage bar.
@@ -195,24 +199,28 @@ const rule = (
 export const LookCard = ({
   slug,
   name,
+  glyphSvg,
+  heroSetting,
   phone,
   children,
 }: {
   slug: string;
   name: string;
+  glyphSvg: string | null | undefined;
+  heroSetting: HeroSetting | null | undefined;
   phone: boolean;
   /** The card's last row: the Short name field. */
   children?: ReactNode;
 }) => {
-  const glyph = venueGlyphKey(slug);
-  const hero = glyph === null ? null : VENUE_HERO_SETTINGS[glyph];
+  const hasIcon = hasVenueSign({ slug, glyphSvg });
+  const hero = venueHeroSetting({ slug, glyphSvg, heroSetting });
   return (
     <Card title={COPY.cards.look} phone={false} testId="details-look">
       <LookRow
         testId="details-look-icon"
         phone={phone}
         thumb={
-          glyph === null ? (
+          !hasIcon ? (
             <div
               data-testid="details-look-icon-thumb"
               style={emptyThumb(phone, iconRadius(phone))}
@@ -228,13 +236,14 @@ export const LookCard = ({
             <VenueTile
               slug={slug}
               name={name}
+              glyphSvg={glyphSvg}
               size={thumbSize(phone)}
               cornerRadius={iconRadius(phone)}
             />
           )
         }
         title={COPY.look.icon}
-        line={glyph === null ? COPY.look.iconNone : null}
+        line={hasIcon ? null : COPY.look.iconNone}
       />
       {!phone && rule}
       <LookRow
