@@ -7,12 +7,16 @@ import type {
   NeedsYouKind,
 } from '@concert-crawl/types';
 import { MT_TIME_ZONE } from '../../../../lib/time.js';
+import {
+  LOOK_AT_EACH_SLUG,
+  NEEDS_YOU_ANSWER_ACTION,
+  NEEDS_YOU_UNDO_ACTION,
+} from './keys.js';
 import { rankNeedsYou } from './rank.js';
 import { filterSnoozed, loadActiveSnoozes } from './snoozes.js';
 import { loadNeedsYouItems } from './sources.js';
 
-export const NEEDS_YOU_ANSWER_ACTION = 'needs_you.answer';
-export const NEEDS_YOU_UNDO_ACTION = 'needs_you.undo';
+export { NEEDS_YOU_ANSWER_ACTION, NEEDS_YOU_UNDO_ACTION };
 
 /** Visible items: sources, minus snoozes and Not useful, in queue order. */
 export const listNeedsYou = async ({
@@ -31,7 +35,8 @@ export const listNeedsYou = async ({
 
 /**
  * Answers recorded since midnight Mountain Time, net of undos: an answer that
- * has an undo row no longer counts as handled.
+ * has an undo row no longer counts as handled. Look at each decides nothing (it
+ * splits a venue notice into its show cards), so it never counts.
  */
 const handledSince = async (now: Date): Promise<number> => {
   const undone = alias(auditLog, 'undone');
@@ -42,6 +47,7 @@ const handledSince = async (now: Date): Promise<number> => {
     .where(
       and(
         eq(auditLog.action, NEEDS_YOU_ANSWER_ACTION),
+        sql`${auditLog.metadata}->>'slug' IS DISTINCT FROM ${LOOK_AT_EACH_SLUG}`,
         notExists(
           db
             .select({ one: sql`1` })
@@ -72,6 +78,7 @@ export const summarizeNeedsYou = async (
     'venue-failing': 0,
     'venue-blocked': 0,
     'venue-no-reply': 0,
+    'venue-notice': 0,
     artist: 0,
     'event-low-confidence': 0,
     'price-check': 0,

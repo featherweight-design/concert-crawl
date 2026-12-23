@@ -67,6 +67,18 @@
       ]
     },
     {
+      "id": "panel-venue-notice",
+      "label": "Venue notice panel (needs a venue-notice item)",
+      "steps": [
+        {
+          "goto": "/admin/needs-you",
+          "wait": "[data-item-key^=\"venue-notice:\"]"
+        },
+        { "click": "[data-item-key^=\"venue-notice:\"]:visible >> nth=0" },
+        { "wait": "[data-testid=\"evidence-panel\"]", "settle": 300 }
+      ]
+    },
+    {
       "id": "panel-venue-blocked",
       "label": "Venue blocked panel (needs a venue-blocked item)",
       "steps": [

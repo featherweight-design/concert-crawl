@@ -42,9 +42,7 @@ import {
   feedbackScreenshotOf,
 } from '@concert-crawl/types';
 import type {
-  NeedsYouAnswerOption,
   NeedsYouArtistCandidate,
-  NeedsYouEvidenceLine,
   NeedsYouItem,
   NeedsYouKind,
   NeedsYouRobotsResult,
@@ -66,7 +64,9 @@ import {
 import { TRIAGE_HISTORY_RUN_COUNT, deriveFaults } from '../triage.js';
 import { parseRunRows } from '../../triage.js';
 import { parseSuggestion, venueNameKey } from '../../venue-go-live.js';
+import { answer, line } from './item-parts.js';
 import { denverDate } from './keys.js';
+import { groupVenueNotices, type DroppedItem } from './venue-notices.js';
 import {
   EMAIL_FAILING_STREAK,
   EMAIL_HEALTH_RECENT_LIMIT,
@@ -100,31 +100,6 @@ export interface SourceContext {
 }
 
 type Adapter = (ctx: SourceContext) => Promise<NeedsYouItem[]>;
-
-// ---------------------------------------------------------------------------
-// Answers
-// ---------------------------------------------------------------------------
-
-const answer = (
-  slug: string,
-  label: string,
-  flags: Partial<Omit<NeedsYouAnswerOption, 'slug' | 'label'>> = {},
-): NeedsYouAnswerOption => ({
-  slug,
-  label,
-  notifiesFans: false,
-  undoable: false,
-  suggested: false,
-  ...flags,
-});
-
-const line = (
-  label: string,
-  value: string | number | null | undefined,
-): NeedsYouEvidenceLine[] =>
-  value === null || value === undefined || value === ''
-    ? []
-    : [{ label, value: String(value) }];
 
 // ---------------------------------------------------------------------------
 // Watchers
@@ -162,7 +137,7 @@ export const watcherCounts = async (
 };
 
 // ---------------------------------------------------------------------------
-// Missing shows: show-dropped and show-moved
+// Missing shows: show-dropped, show-moved and venue-notice
 // ---------------------------------------------------------------------------
 
 const missingItems: Adapter = async ({ now }) => {
@@ -203,7 +178,9 @@ const missingItems: Adapter = async ({ now }) => {
     today,
   );
 
-  return rows.map((row): NeedsYouItem => {
+  const moved: NeedsYouItem[] = [];
+  const dropped: DroppedItem[] = [];
+  for (const row of rows) {
     const common = {
       title: row.title,
       venueId: row.venueId,
@@ -224,7 +201,7 @@ const missingItems: Adapter = async ({ now }) => {
     // classifyMissing, so only a row classified `moved` becomes show-moved.
     if (row.classification === 'moved' && row.movedCandidate) {
       const target = row.movedCandidate;
-      return {
+      moved.push({
         ...common,
         key: `show-moved:${row.id}:${target.id}`,
         kind: 'show-moved',
@@ -249,10 +226,11 @@ const missingItems: Adapter = async ({ now }) => {
           answer('cancelled', 'Cancelled', { notifiesFans: true }),
           answer('still_on', 'Still on', { undoable: true }),
         ],
-      };
+      });
+      continue;
     }
 
-    return {
+    dropped.push({
       ...common,
       key: `show-dropped:${row.id}:${since}`,
       kind: 'show-dropped',
@@ -271,8 +249,10 @@ const missingItems: Adapter = async ({ now }) => {
         answer('cancelled', 'Cancelled', { notifiesFans: true }),
         answer('moved', 'Moved', { notifiesFans: true }),
       ],
-    };
-  });
+      firstMissingAt: row.firstMissingAt,
+    });
+  }
+  return [...moved, ...(await groupVenueNotices(dropped, crawledFine))];
 };
 
 // ---------------------------------------------------------------------------
@@ -1317,11 +1297,14 @@ const emailFailingItems: Adapter = async ({ now }) => {
 // Registry
 // ---------------------------------------------------------------------------
 
-// show-dropped and show-moved share one query, and so do the two venue kinds,
+// show-dropped, show-moved and venue-notice share one query, and so do the two venue kinds,
 // so adapters are keyed by the group of kinds they produce. Each runs once per
 // request no matter how many of its kinds are wanted.
 const GROUPS: { kinds: NeedsYouKind[]; adapter: Adapter }[] = [
-  { kinds: ['show-dropped', 'show-moved'], adapter: missingItems },
+  {
+    kinds: ['show-dropped', 'show-moved', 'venue-notice'],
+    adapter: missingItems,
+  },
   { kinds: ['venue-failing', 'venue-blocked'], adapter: venueFaultItems },
   { kinds: ['venue-no-reply'], adapter: venueNoReplyItems },
   { kinds: ['artist'], adapter: artistItems },

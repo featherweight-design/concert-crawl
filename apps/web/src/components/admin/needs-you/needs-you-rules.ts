@@ -41,6 +41,7 @@ const KIND_FILTER: Record<NeedsYouKind, Exclude<FilterKey, 'all'> | null> = {
   'venue-failing': 'venues',
   'venue-blocked': 'venues',
   'venue-no-reply': 'venues',
+  'venue-notice': 'venues',
   artist: 'artists',
   'price-check': 'prices',
   'price-batch': 'prices',
@@ -56,6 +57,7 @@ const KIND_LABEL: Record<NeedsYouKind, Kind> = {
   'venue-failing': 'venue',
   'venue-blocked': 'venue',
   'venue-no-reply': 'venue',
+  'venue-notice': 'venue',
   artist: 'artist',
   'price-check': 'priceCheck',
   'price-batch': 'prices',
@@ -184,12 +186,27 @@ const listedMetaOf = (row: QueueRow): string | null => {
   return range === null ? null : COPY.listedMeta(range);
 };
 
+/** A venue notice's meta names its run: "Nov 11, 3 AM run · first show Thu Nov 12". */
+const noticeMetaOf = (row: QueueRow): (string | null)[] => {
+  const stamp = row.noticeFacts?.runAt
+    ? mountainStamp(row.noticeFacts.runAt)
+    : null;
+  return [
+    stamp ? COPY.noticeRun(stamp) : null,
+    row.fanDate ? COPY.noticeFirst(metaDate(row.fanDate)) : null,
+  ];
+};
+
 export const metaOf = (row: QueueRow): string =>
   [
     row.venueName,
-    row.fanDate ? metaDate(row.fanDate) : null,
-    metaTime(row.showTime),
-    listedMetaOf(row),
+    ...(row.kind === 'venue-notice'
+      ? noticeMetaOf(row)
+      : [
+          row.fanDate ? metaDate(row.fanDate) : null,
+          metaTime(row.showTime),
+          listedMetaOf(row),
+        ]),
   ]
     .filter((part): part is string => part !== null)
     .join(' · ');
@@ -258,6 +275,8 @@ export const whatOf = (row: QueueRow): string => {
       return what.venueBlocked(evidenceValue(row, 'HTTP status'));
     case 'venue-no-reply':
       return what.venueNoReply;
+    case 'venue-notice':
+      return what.venueNotice(row.venueName, row.otherShowsCrawledFine);
     case 'artist':
       return what.artist(
         evidenceValue(row, 'Match status'),
@@ -338,6 +357,9 @@ export const NAVIGATION_SLUGS: ReadonlySet<string> = new Set([
   'edit_then_list',
   'review',
 ]);
+
+/** Splits a venue notice into its show cards: a view of the queue, not a decision. */
+export const LOOK_AT_EACH_SLUG = 'look_at_each';
 
 /** Email failing's two answers act in the browser; the API refuses both. */
 export const EMAIL_SLUGS: ReadonlySet<string> = new Set([
@@ -522,6 +544,28 @@ export const droppedWhat = (row: QueueRow): string => {
     ? mountainDay(row.lastSeenAt)
     : evidenceValue(row, 'Last seen');
   return PANEL.showDropped.wasOn(answeredName(row.title), row.venueName, seen);
+};
+
+/** WHAT HAPPENED on a venue notice. */
+export const noticeWhat = (row: QueueRow): string => {
+  const runAt = row.noticeFacts?.runAt ?? null;
+  const what = PANEL.venueNotice.what(
+    row.noticeFacts?.shows.length ?? 0,
+    row.venueName,
+    row.lastSeenAt ? mountainDay(row.lastSeenAt) : null,
+    runAt ? mountainDay(runAt) : null,
+  );
+  return row.otherShowsCrawledFine === null
+    ? what
+    : `${what} ${PANEL.venueNotice.others(row.otherShowsCrawledFine)}`;
+};
+
+/** WHO SEES IT on a venue notice. */
+export const whoSeesNotice = (row: QueueRow, today: string): string => {
+  const watching = PANEL.venueNotice.watchers(row.watchers);
+  return row.fanDate
+    ? `${watching} ${PANEL.venueNotice.first(whenWord(row.fanDate, today))}`
+    : watching;
 };
 
 /** The date in a moved show's "Looks like" line ("<title> on 2026-11-14"). */

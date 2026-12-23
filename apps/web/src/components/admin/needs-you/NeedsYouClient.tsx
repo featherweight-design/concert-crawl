@@ -48,6 +48,7 @@ import {
 } from './needs-you-api';
 import {
   FILTERS,
+  LOOK_AT_EACH_SLUG,
   NAVIGATION_SLUGS,
   PAUSE_SLUGS,
   answeredName,
@@ -275,18 +276,23 @@ export const NeedsYouClient = ({ item }: { item: string | null }) => {
         ...defaultParams(answer.slug),
         ...params,
       });
+      const split = answer.slug === LOOK_AT_EACH_SLUG;
       settle(
         row,
         {
-          line: COPY.answered(
-            answeredName(row.title),
-            answer.label,
-            result.watchersNotified,
-          ),
+          line: split
+            ? COPY.splitLine(row.noticeFacts?.shows.length ?? 0)
+            : COPY.answered(
+                answeredName(row.title),
+                answer.label,
+                result.watchersNotified,
+              ),
           auditId: result.undoable ? result.auditId : null,
         },
-        true,
+        !split,
       );
+      // The notice's shows are cards of their own now.
+      if (split) await refresh();
     } catch {
       setFailure({
         // Names the answer that failed, as `panel-answer-failed` draws it.
@@ -408,6 +414,12 @@ export const NeedsYouClient = ({ item }: { item: string | null }) => {
     } finally {
       setBusyKey(null);
     }
+  };
+
+  const turnOff = async (row: QueueRow, reason: string) => {
+    await runSnooze(row, () => api.notUseful(row.key, reason));
+    // With notices off for this venue, its shows come back as their own cards.
+    if (row.kind === 'venue-notice') await refresh();
   };
 
   const onUndo = async () => {
@@ -615,9 +627,7 @@ export const NeedsYouClient = ({ item }: { item: string | null }) => {
                         until.slice(0, 10),
                       )
                     }
-                    onNotUseful={(reason) =>
-                      void runSnooze(row, () => api.notUseful(row.key, reason))
-                    }
+                    onNotUseful={(reason) => void turnOff(row, reason)}
                   />
                 </Fragment>
               ))}
@@ -681,11 +691,7 @@ export const NeedsYouClient = ({ item }: { item: string | null }) => {
               until.slice(0, 10),
             )
           }
-          onNotUseful={(reason) =>
-            void runSnooze(selectedRow, () =>
-              api.notUseful(selectedRow.key, reason),
-            )
-          }
+          onNotUseful={(reason) => void turnOff(selectedRow, reason)}
         />
       )}
 

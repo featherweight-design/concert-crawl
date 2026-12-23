@@ -1,6 +1,7 @@
-// Needs you answers: failing and blocked venues. See answer-kit.ts for the handler shape.
+// Needs you answers: failing and blocked venues, venue notices and drafts. See answer-kit.ts for the handler shape.
 
 import { and, eq, isNotNull, isNull } from 'drizzle-orm';
+import { z } from 'zod';
 import { db, venues } from '@concert-crawl/db';
 import type { NeedsYouKind } from '@concert-crawl/types';
 import { queueVenueCrawl } from '../crawl-trigger.js';
@@ -11,14 +12,15 @@ import {
 } from '../venue-crawl-pause.js';
 import { VENUE_REMOVED_CODE, VENUE_REMOVED_ERROR } from '../venue-hide.js';
 import { define, fail, noParams } from './answer-kit.js';
+import { LOOK_AT_EACH_SLUG } from './keys.js';
 
 export const reCrawl = (
   slug: 're_crawl_now' | 're_crawl_once',
-  kind: NeedsYouKind,
+  ...kinds: NeedsYouKind[]
 ) =>
   define({
     slug,
-    kinds: [kind],
+    kinds,
     schema: noParams,
     run: async (item, _params, actorId) => {
       if (item.venueId === null) return fail(422, 'This item has no venue');
@@ -46,6 +48,20 @@ export const reCrawl = (
       }
     },
   });
+
+// Splits a venue notice into its show cards. Nothing is written but the
+// answer's own audit row, which is what the queue reads to keep it split
+// (`splitNoticeKeys`); undoing the answer groups the shows again.
+export const lookAtEach = define({
+  slug: LOOK_AT_EACH_SLUG,
+  kinds: ['venue-notice'],
+  schema: noParams,
+  run: async () => ({ ok: true, params: {}, before: { split: false } }),
+  undo: {
+    schema: z.object({ split: z.literal(false) }),
+    run: async (before) => ({ ok: true, restored: before }),
+  },
+});
 
 export const pauseAnswer = (
   slug: 'keep_paused' | 'pause_crawling',

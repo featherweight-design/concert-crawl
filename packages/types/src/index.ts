@@ -2540,6 +2540,7 @@ export type NeedsYouKind =
   | 'venue-failing'
   | 'venue-blocked'
   | 'venue-no-reply'
+  | 'venue-notice'
   | 'artist'
   | 'event-low-confidence'
   | 'price-check'
@@ -2677,6 +2678,35 @@ export type NeedsYouItem =
       evidence: NeedsYouEvidenceLine[];
     })
   | (NeedsYouItemBase & {
+      /**
+       * One crawl run that dropped many of a venue's shows, as one decision.
+       * `watchers` counts the people Watching at least one of the shows, once
+       * each. `fanDate` is the soonest show.
+       */
+      kind: 'venue-notice';
+      /** When the run that dropped them started (ISO). */
+      runAt: string;
+      /** The newest sighting of any of the shows before that run (ISO), or null. */
+      lastSeenAt: string | null;
+      /** As `show-dropped`'s: null when no successful run can say. */
+      otherShowsCrawledFine: number | null;
+      /** The dropped shows, soonest first. */
+      shows: {
+        eventId: string;
+        title: string;
+        date: string;
+        watchers: number;
+      }[];
+      /** The venue's stored state, for its status chips. */
+      venueLive: boolean;
+      pausedAt: string | null;
+      pauseReason: string | null;
+      blockedAt: string | null;
+      consecutiveFailures: number;
+      robotsTxtAllowed: boolean | null;
+      evidence: NeedsYouEvidenceLine[];
+    })
+  | (NeedsYouItemBase & {
       kind: 'venue-no-reply';
       /** Asked, Sent to, Shows found, robots.txt, Asked for by: each only when known. */
       evidence: NeedsYouEvidenceLine[];
@@ -2785,7 +2815,8 @@ export type NeedsYouItem =
     });
 
 // The badge: decisions waiting and nothing else. A batch is one decision.
-// `handledToday` is needs_you.answer audit rows since midnight Mountain Time.
+// `handledToday` is needs_you.answer audit rows since midnight Mountain Time,
+// less Look at each, which splits a venue notice and decides nothing.
 export interface NeedsYouCount {
   decisions: number;
   byKind: Record<NeedsYouKind, number>;

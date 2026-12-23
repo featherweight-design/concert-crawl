@@ -8,7 +8,7 @@ import {
   type ReactNode,
 } from 'react';
 import { createPortal } from 'react-dom';
-import { Check, Pause, RefreshCw, type LucideIcon } from 'lucide-react';
+import { Check, List, Pause, RefreshCw, type LucideIcon } from 'lucide-react';
 import { ADMIN_COPY } from '@/components/admin/definitions/copy';
 import { AdminButton, StatusBadge } from '@/components/admin/primitives';
 import type { StatusKind } from '@/components/admin/primitives';
@@ -131,6 +131,7 @@ export const Chip = ({
 const ANSWER_ICONS: Record<string, LucideIcon> = {
   still_on: Check,
   resolve: Check,
+  look_at_each: List,
   re_crawl_now: RefreshCw,
   re_crawl_once: RefreshCw,
   keep_paused: Pause,
