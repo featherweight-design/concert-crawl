@@ -2,6 +2,7 @@
 
 import { useId } from 'react';
 import {
+  FEEDBACK_REPLY_EMAILS,
   MAX_FEEDBACK_REPLY_LENGTH,
   type AdminFeedbackItem,
 } from '@concert-crawl/types';
@@ -101,7 +102,7 @@ export const ReplyForm = ({
         }),
       }}
     >
-      {isPhone ? COPY.notePhone : COPY.note}
+      {(isPhone ? COPY.notePhone : COPY.note)(FEEDBACK_REPLY_EMAILS)}
     </p>
   );
   const fields = (

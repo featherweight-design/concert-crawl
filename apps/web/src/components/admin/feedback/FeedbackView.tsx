@@ -4,10 +4,11 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { useAuth } from '@clerk/nextjs';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { Inbox, Search } from 'lucide-react';
-import type {
-  AdminFeedbackCounts,
-  AdminFeedbackItem,
-  AdminFeedbackStatus,
+import {
+  FEEDBACK_REPLY_EMAILS,
+  type AdminFeedbackCounts,
+  type AdminFeedbackItem,
+  type AdminFeedbackStatus,
 } from '@concert-crawl/types';
 import {
   CouldntLoad,
@@ -364,11 +365,12 @@ export const FeedbackView = ({
           ? { title: REPLY.alreadyReplied, body: REPLY.alreadyRepliedBody }
           : {
               title: REPLY.sentTitle(next.submittedBy),
-              body: !next.reply?.emailed
-                ? REPLY.sentNoEmail
-                : isDoneItem(next)
-                  ? REPLY.sentDone
-                  : null,
+              body:
+                FEEDBACK_REPLY_EMAILS && !next.reply?.emailed
+                  ? REPLY.sentNoEmail
+                  : isDoneItem(next)
+                    ? REPLY.sentDone
+                    : null,
             },
       );
       if (!current()) return;
