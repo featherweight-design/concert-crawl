@@ -1,3 +1,12 @@
+## [1.617.1](https://github.com/featherweight-design/concert-crawl/compare/v1.617.0...v1.617.1) (2026-12-23)
+
+
+### Bug Fixes
+
+* **crawler:** alert when a venue's robots.txt can't be read night after night ([4f76b85](https://github.com/featherweight-design/concert-crawl/commit/4f76b85851d3274e28b5a25222b112cea262114c))
+* **crawler:** redirect the old link when a renamed show is folded ([66822d9](https://github.com/featherweight-design/concert-crawl/commit/66822d92c6e3b005b71a8f17a771e4ec51c001f2))
+* **web:** keep the desktop account menu inside the viewport ([c086ad5](https://github.com/featherweight-design/concert-crawl/commit/c086ad59af33ba89ca04060b4a2e80c6df3f856c))
+
 # [1.617.0](https://github.com/featherweight-design/concert-crawl/compare/v1.616.2...v1.617.0) (2026-12-08)
 
 
