@@ -48,6 +48,7 @@ import { SourceStep } from './SourceStep';
 import { useIconDrafts } from './useIconDrafts';
 import type { TestState } from './source-test-rules';
 import { StartScreen } from './StartScreen';
+import { ADD_VENUE_HREF, setUpHref } from './asked-for-rules';
 import {
   BASICS_FIELD_ORDER,
   basicsFieldId,
@@ -180,6 +181,14 @@ export const AddVenueFlow = ({
   const saving = useRef(false);
   // The draft's id the moment a create returns, before `venueId` re-renders.
   const idRef = useRef<string | null>(draft?.id ?? null);
+
+  // Set it up on Start changes only `?from=`, so the suggestion arrives here
+  // as a prop and Basics opens under it.
+  const suggestionId = suggestion?.id ?? null;
+  useEffect(() => {
+    if (suggestionId !== null)
+      setStage((prev) => (prev === 'start' ? 'basics' : prev));
+  }, [suggestionId]);
 
   // "Venues / Add a venue" (`basics-desktop`'s crumbs).
   useEffect(() => {
@@ -425,11 +434,23 @@ export const AddVenueFlow = ({
       setErrors({});
       setFormError(null);
       setStage('start');
+      // The list picks the next one: the fan's words go with the link.
+      if (suggestion !== null) router.replace(ADD_VENUE_HREF);
     } else if (await save()) router.push(VENUES_HREF);
   };
 
   if (stage === 'start') {
-    return <StartScreen phone={phone} onStart={() => setStage('basics')} />;
+    return (
+      <StartScreen
+        phone={phone}
+        onStart={() => setStage('basics')}
+        onSetUp={(venue) => {
+          // A replace, as Start from scratch adds no history entry either:
+          // Back leaves the flow.
+          router.replace(setUpHref(venue.feedbackId));
+        }}
+      />
+    );
   }
   if (gone !== null && venueId !== null) {
     return (

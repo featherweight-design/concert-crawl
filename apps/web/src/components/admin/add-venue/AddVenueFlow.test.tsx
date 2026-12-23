@@ -65,8 +65,15 @@ vi.mock('@/components/admin/shell/PageTitleContext', () => ({
 
 // The robots.txt card's check is a network read; desktop draws it.
 vi.mock('@/lib/api', () => ({
-  adminFetch: () => Promise.resolve(new Response('{}', { status: 500 })),
+  adminFetch: (url: string) =>
+    Promise.resolve(
+      url.endsWith('/v1/admin/venues/suggestions')
+        ? Response.json({ success: true, data: askedFor })
+        : new Response('{}', { status: 500 }),
+    ),
 }));
+
+let askedFor: unknown[] = [];
 
 import { AddVenueFlow } from './AddVenueFlow';
 
@@ -82,6 +89,7 @@ const fillDazzle = () => {
 };
 
 beforeEach(() => {
+  askedFor = [];
   // `useIsPhone` reads matchMedia, which jsdom does not ship: desktop.
   window.matchMedia = vi.fn().mockImplementation(() => ({
     matches: false,
@@ -103,12 +111,43 @@ beforeEach(() => {
 afterEach(cleanup);
 
 describe('AddVenueFlow', () => {
-  it('opens on Start, with Nobody asked yet and Start from scratch', () => {
+  it('opens on Start, with Nobody asked yet and Start from scratch', async () => {
     render(<AddVenueFlow draft={null} />);
-    expect(screen.getByText(COPY.start.emptyTitle)).toBeTruthy();
+    expect(await screen.findByText(COPY.start.emptyTitle)).toBeTruthy();
     fireEvent.click(screen.getByTestId('add-venue-from-scratch'));
     expect(screen.getByTestId('add-venue-shell')).toBeTruthy();
     expect(screen.getByText(COPY.basics.title)).toBeTruthy();
+  });
+
+  it('sets up a venue people asked for, its words above Basics, and drops them on Back', async () => {
+    askedFor = [
+      {
+        feedbackId: 'f-1',
+        name: 'Dazzle',
+        websiteUrl: null,
+        fans: 1,
+        latestAt: '2026-11-09T20:00:00Z',
+      },
+    ];
+    const { rerender } = render(<AddVenueFlow draft={null} />);
+    fireEvent.click(await screen.findByText(COPY.start.setUp));
+    expect(mockReplace).toHaveBeenLastCalledWith('/admin/venues/new?from=f-1');
+    // The page answers the new link with the suggestion.
+    rerender(
+      <AddVenueFlow
+        draft={null}
+        suggestion={{
+          id: 'f-1',
+          handle: 'mira.k',
+          createdAt: '2026-11-09T20:00:00Z',
+          message: 'Dazzle',
+        }}
+      />,
+    );
+    expect(screen.getByTestId('suggestion-quote')).toBeTruthy();
+    fireEvent.click(screen.getByTestId('add-venue-back'));
+    expect(screen.getByTestId('add-venue-start')).toBeTruthy();
+    expect(mockReplace).toHaveBeenLastCalledWith('/admin/venues/new');
   });
 
   it('makes the link from the name until the link is edited', () => {
