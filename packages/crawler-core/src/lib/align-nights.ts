@@ -162,6 +162,31 @@ const misreadOnSamePage = (
   );
 };
 
+/** Lowercase words with single spaces, so a phrase can be found whole. */
+const words = (text: string | null | undefined): string =>
+  ` ${(text ?? '')
+    .toLowerCase()
+    .replace(/['\u2018\u2019]/g, '')
+    .replace(/[^\p{L}\p{N}]+/gu, ' ')
+    .trim()} `;
+
+/**
+ * Whether a listing is still about the stored row's act: the same title, or
+ * the act as whole words of the new title ("Low" is not in "Lowdown"), or the
+ * act on the new bill.
+ */
+const namesStoredAct = (slot: Slot, listing: UrlNightRow): boolean => {
+  if (slot.canonicalTitle && slot.canonicalTitle === listing.canonicalTitle) {
+    return true;
+  }
+  const act = words(slot.canonicalArtist);
+  if (act.trim() === '') return false;
+  return (
+    words(listing.canonicalTitle).includes(act) ||
+    billNames(listing).has(nightArtistKey(slot.canonicalArtist))
+  );
+};
+
 /**
  * The stored row a listing is a rewording of, or null.
  *
@@ -176,8 +201,8 @@ const misreadOnSamePage = (
  *   - exactly one crawled row holds it on that date, and no listing of this
  *     crawl is already that row's night by artist, or two listings would land
  *     on one row and one of them would be lost;
- *   - the show times do not disagree;
- *   - the listing still names the stored act, in its title or on its bill. The
+ *   - the show times are the same (two untimed shows count as the same);
+ *   - the title is unchanged, or the listing still names the stored act. The
  *     upsert never rewrites `artist`, so a page reused for a different act has
  *     to become a new row or it would keep the old name.
  */
@@ -197,31 +222,9 @@ function samePageTarget(
   if (onPage.length !== 1 || only === undefined || only.manual === true) {
     return null;
   }
-  const slotTime = showTimeKey(only.showTime);
-  const listingTime = showTimeKey(listing.showTime);
-  if (slotTime !== '' && listingTime !== '' && slotTime !== listingTime) {
-    return null;
-  }
+  if (showTimeKey(only.showTime) !== showTimeKey(listing.showTime)) return null;
   if (datedListings.some((row) => sameNight(only, row))) return null;
-  const act = nightArtistKey(only.canonicalArtist);
-  if (act === '') return null;
-  if (
-    !(listing.canonicalTitle ?? '').includes(act) &&
-    !billNames(listing).has(act)
-  ) {
-    return null;
-  }
-  // Dating an untimed row must not land it on another row's key.
-  const collides =
-    slotTime === '' &&
-    listingTime !== '' &&
-    daySlots.some(
-      (slot) =>
-        slot !== only &&
-        nightArtistKey(slot.canonicalArtist) === act &&
-        showTimeKey(slot.showTime) === listingTime,
-    );
-  return collides ? null : only;
+  return namesStoredAct(only, listing) ? only : null;
 }
 
 /**

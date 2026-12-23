@@ -488,16 +488,32 @@ describe('alignToNights: one show page credited to a different act', () => {
     expect(aligned[0]?.canonicalArtist).toBe('swing nights');
   });
 
-  it('dates a stored untimed row', () => {
-    const { aligned, promotions } = alignToNights(
-      [reworded],
-      [onPage(stored('a', 'swing nights', null))],
+  it('keeps the row on an unchanged title, whatever act is credited', () => {
+    const { aligned } = alignToNights(
+      [onPage(listing('swing nights', '18:00:00'), { canonicalTitle: 'gala' })],
+      [
+        onPage(stored('a', 'lindy jam band', '18:00:00'), {
+          canonicalTitle: 'gala',
+        }),
+      ],
     );
-    expect(promotions).toEqual([{ id: 'a', showTime: '18:00:00' }]);
-    expect(aligned[0]).toMatchObject({
-      canonicalArtist: 'swing nights',
-      showTime: '18:00:00',
-    });
+    expect(aligned[0]?.canonicalArtist).toBe('lindy jam band');
+  });
+
+  it('finds an act with an apostrophe in a title that has none', () => {
+    const { aligned } = alignToNights(
+      [
+        onPage(listing('deadbeats tour', '20:00:00'), {
+          canonicalTitle: 'deadbeats tour ft. zeds dead',
+        }),
+      ],
+      [
+        onPage(stored('a', "zed's dead", '20:00:00'), {
+          canonicalTitle: 'zeds dead',
+        }),
+      ],
+    );
+    expect(aligned[0]?.canonicalArtist).toBe("zed's dead");
   });
 
   const staysNew = (incoming: object[], existing: object[]) => {
@@ -515,10 +531,23 @@ describe('alignToNights: one show page credited to a different act', () => {
     expect(staysNew([replaced], [held])).toEqual(['kokoroko']);
   });
 
-  it('starts a new row when the times disagree', () => {
-    const late = onPage(listing('swing nights lindy jam', '22:00:00'));
-    expect(staysNew([late], [held])).toEqual(['swing nights lindy jam']);
+  it('starts a new row when only part of a word matches the act', () => {
+    const lowdown = onPage(listing('lowdown brass band', '20:00:00'), {
+      canonicalTitle: 'lowdown brass band',
+    });
+    const low = onPage(stored('a', 'low', '20:00:00'), {
+      canonicalTitle: 'low',
+    });
+    expect(staysNew([lowdown], [low])).toEqual(['lowdown brass band']);
   });
+
+  it.each(['22:00:00', null])(
+    'starts a new row at another time (%s)',
+    (time) => {
+      const other = onPage(listing('swing nights lindy jam', time));
+      expect(staysNew([other], [held])).toEqual(['swing nights lindy jam']);
+    },
+  );
 
   it('does not guess when the crawl lists the page twice', () => {
     const other = onPage(listing('swing nights late', '18:00:00'));
