@@ -276,10 +276,17 @@ export const StartScreen = ({ phone, onStart, onSetUp }: StartScreenProps) => {
   const answer = async (name: string, kind: Answer) => {
     setBusy((prev) => new Set(prev).add(name));
     setFailure(null);
-    setUndoable(null);
+    // Only its own: another venue's answer may land while this one saves.
+    setUndoable((prev) => (prev === name ? null : prev));
     try {
       await call(`${LIST_PATH}/${kind}`, { name });
-      setUndoable(kind === 'dismiss' ? name : null);
+      if (kind === 'dismiss') setUndoable(name);
+      // The list was re-read since and left it out, so read it again.
+      else if (
+        list.kind === 'ready' &&
+        !list.venues.some((venue) => venue.name === name)
+      )
+        void load();
       setAnswered(name);
       setAside((prev) => {
         const next = new Set(prev);
@@ -517,7 +524,8 @@ export const StartScreen = ({ phone, onStart, onSetUp }: StartScreenProps) => {
           }
         />
       )}
-      {failure && (
+      {/* One toast at a time: a failure keeps, so it waits out a brief Undo. */}
+      {failure && (phone || undoable === null) && (
         <ToastDock>
           <SaveFailedToast
             title={

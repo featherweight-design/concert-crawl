@@ -201,8 +201,9 @@ export function VenueDetailsClient({
         gap: VENUE_PAGE_GAP,
         maxWidth: PAGE_MAX_WIDTH,
         // `details-d` draws 24 between the last card and the pinned bar,
-        // which now sits past this column, at the end of the pane.
-        paddingBottom: CONTENT_GUTTER_Y,
+        // which now sits past this column, at the end of the pane. The phone's
+        // bar sits in the column, and the shell leaves its own room below.
+        paddingBottom: isPhone ? 0 : CONTENT_GUTTER_Y,
         position: 'relative',
       }}
     >
