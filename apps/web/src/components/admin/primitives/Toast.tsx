@@ -14,8 +14,14 @@ export const ToastDock = ({
   children,
   role,
   testId,
+  besidePanel = false,
 }: {
   children: ReactNode;
+  /**
+   * Over an open side panel's scrim, at the content column's left edge so the
+   * panel never covers it (`12/reply-sent-d`).
+   */
+  besidePanel?: boolean;
   role?: 'status';
   testId?: string;
 }) => {
@@ -26,21 +32,21 @@ export const ToastDock = ({
       data-testid={testId}
       style={{
         position: 'fixed',
-        zIndex: 60,
+        zIndex: besidePanel ? 96 : 60,
         // `07/role-changed-with-undo` centres it under the content column
         // (left:232px;right:0), not the viewport; the phone keeps 16 sides.
-        left: isPhone ? 16 : SIDEBAR_WIDTH,
+        left: isPhone ? 16 : besidePanel ? SIDEBAR_WIDTH + 28 : SIDEBAR_WIDTH,
         right: isPhone ? 16 : 0,
         // `43/approve-m` floats it at bottom:96px, 32 above the 64px tab bar.
         bottom: isPhone ? 'calc(96px + env(safe-area-inset-bottom))' : 24,
         display: 'flex',
-        justifyContent: 'center',
+        justifyContent: besidePanel ? 'flex-start' : 'center',
         pointerEvents: 'none',
       }}
     >
       <div
         style={{
-          width: isPhone ? '100%' : 420,
+          width: isPhone ? '100%' : besidePanel ? 360 : 420,
           pointerEvents: 'auto',
         }}
       >
@@ -60,13 +66,16 @@ export const Toast = ({
   body,
   action,
   testId = 'admin-toast',
+  besidePanel = false,
 }: {
   title: string;
   body: string | null;
   action?: ReactNode;
   testId?: string;
+  /** See `ToastDock`. */
+  besidePanel?: boolean;
 }) => (
-  <ToastDock role="status" testId={testId}>
+  <ToastDock role="status" testId={testId} besidePanel={besidePanel}>
     <div
       style={{
         display: 'flex',

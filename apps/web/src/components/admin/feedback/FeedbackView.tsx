@@ -12,6 +12,7 @@ import type {
 import {
   CouldntLoad,
   EmptyState,
+  Toast,
   useIsPhone,
 } from '@/components/admin/primitives';
 import {
@@ -23,6 +24,7 @@ import { FeedbackRow, type FeedbackItem } from './FeedbackRow';
 import { AddShow } from '@/components/admin/events/add/AddShow';
 import { draftFromReport } from '@/components/admin/events/add/add-show-rules';
 import { FeedbackItemView, type ItemFailure } from './FeedbackItemView';
+import type { ReplyDraft, ReplyFailure } from './ReplyForm';
 import { FeedbackSkeleton } from './FeedbackSkeleton';
 import {
   KIND_CHIPS,
@@ -31,6 +33,7 @@ import {
   parseFeedbackCounts,
   parseFeedbackItem,
   parseFeedbackList,
+  parseReplyRefusal,
   type FeedbackChip,
 } from './feedback-list-rules';
 import { ADMIN_COPY } from '@/components/admin/definitions/copy';
@@ -38,7 +41,9 @@ import { ADMIN_COPY } from '@/components/admin/definitions/copy';
 const API_BASE = process.env.NEXT_PUBLIC_API_URL ?? 'http://localhost:3001';
 const COPY = ADMIN_COPY.feedback;
 const FAILED = COPY.item.failed;
+const REPLY = COPY.item.replyForm;
 const SEARCH_DEBOUNCE_MS = 300;
+const SENT_TOAST_MS = 6000;
 const LIST_HREF = '/admin/operations';
 const itemHref = (id: string) =>
   `${LIST_HREF}?tab=feedback&item=${encodeURIComponent(id)}`;
@@ -89,6 +94,19 @@ export const FeedbackView = ({
   const [failure, setFailure] = useState<ItemFailure | null>(null);
   // A reopened item, kept open after it leaves the Done list.
   const [held, setHeld] = useState<AdminFeedbackItem | null>(null);
+  // The reply form, and what its last send came to.
+  const [replying, setReplying] = useState(false);
+  const [sendingReply, setSendingReply] = useState(false);
+  const [replyFailure, setReplyFailure] = useState<ReplyFailure | null>(null);
+  const [sent, setSent] = useState<{
+    title: string;
+    body: string | null;
+  } | null>(null);
+  useEffect(() => {
+    if (!sent) return undefined;
+    const timer = setTimeout(() => setSent(null), SENT_TOAST_MS);
+    return () => clearTimeout(timer);
+  }, [sent]);
   const latestLoad = useRef(0);
 
   const authed = useCallback(
@@ -186,6 +204,8 @@ export const FeedbackView = ({
     setAddingShow(false);
     setFailure(null);
     setHeld(null);
+    setReplying(false);
+    setReplyFailure(null);
     router.replace(id ? itemHref(id) : LIST_HREF, { scroll: false });
   };
 
@@ -325,6 +345,67 @@ export const FeedbackView = ({
         router.refresh();
       });
   };
+  // The one reply. A sent one keeps the item open in its replied form, held
+  // because Also mark this done takes it out of To read. `already_replied`
+  // means an earlier try did go out (its answer was lost), so the item is
+  // re-read and shows it, rather than a failure that would not be true.
+  const onSendReply = (item: AdminFeedbackItem, draft: ReplyDraft) => {
+    const path = `/v1/admin/feedback/${encodeURIComponent(item.id)}`;
+    const current = () => mounted.current && openIdRef.current === item.id;
+    const fail = (body: string, retryable: boolean) => {
+      if (current()) setReplyFailure({ body, retryable });
+    };
+    const show = (next: AdminFeedbackItem) => {
+      if (!mounted.current) return;
+      setSent({
+        title: REPLY.sentTitle(next.submittedBy),
+        body: !next.reply?.emailed
+          ? REPLY.sentNoEmail
+          : next.resolvedBy !== null
+            ? REPLY.sentDone
+            : null,
+      });
+      if (!current()) return;
+      setReplying(false);
+      setHeld(next);
+    };
+    const run = async () => {
+      let res: Response;
+      try {
+        res = await authed(`${path}/reply`, {
+          method: 'POST',
+          body: JSON.stringify(draft),
+        });
+      } catch (err) {
+        console.warn('Feedback: no answer to the reply', err);
+        return fail(REPLY.unsure, true);
+      }
+      const body: unknown = await res.json().catch(() => null);
+      const refusal = res.status === 409 ? parseReplyRefusal(body) : null;
+      if (refusal === 'reporter_left') return fail(REPLY.reporterLeft, false);
+      if (refusal === 'no_email') return fail(REPLY.noEmail, false);
+      if (!res.ok && refusal !== 'already_replied')
+        return fail(REPLY.nothingSent, true);
+      const next =
+        parseFeedbackItem(body) ?? parseFeedbackItem(await readJson(path));
+      if (!next) return fail(REPLY.unsure, true);
+      show(next);
+    };
+    setSendingReply(true);
+    setReplyFailure(null);
+    void run()
+      .catch((err: unknown) => {
+        console.warn('Feedback: could not read the replied item', err);
+        fail(REPLY.unsure, true);
+      })
+      .finally(() => {
+        if (!mounted.current) return;
+        setSendingReply(false);
+        void loadRef.current(true);
+        router.refresh();
+      });
+  };
+
   // The note shows at once; a refused save says so and re-reads, so the item
   // shows what stuck. Try again sends the newest note for that item.
   const latestNotes = useRef(new Map<string, string>());
@@ -495,6 +576,8 @@ export const FeedbackView = ({
       )}
       {openItem && (
         <FeedbackItemView
+          // Another item is another draft.
+          key={openItem.id}
           item={openItem}
           isPhone={isPhone}
           busy={busy}
@@ -506,8 +589,17 @@ export const FeedbackView = ({
           // Back to To read as unread, so a reopened bug is in Needs you again.
           onReopen={() => onStatusChange(openItem, 'unread')}
           onNotes={(notes) => onNotesChange(openItem.id, notes)}
+          replying={replying}
+          onReplying={(next) => {
+            setReplyFailure(null);
+            setReplying(next);
+          }}
+          sendingReply={sendingReply}
+          replyFailure={replyFailure}
+          onSendReply={(draft) => onSendReply(openItem, draft)}
         />
       )}
+      {sent && <Toast {...sent} besidePanel={openItem !== null} />}
       {addingShow && openItem?.missingShow && (
         // Rendered only while open, so closing drops the draft.
         <AddShow

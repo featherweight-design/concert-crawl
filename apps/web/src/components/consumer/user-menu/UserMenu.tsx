@@ -47,6 +47,12 @@ import {
   hasUnseen as hasUnseenNotifications,
 } from '@/lib/queries/use-notifications';
 import { ShareAppSheet } from '@/components/consumer/share-app/lazy';
+import { FeedbackReplySheet } from '@/components/consumer/feedback/FeedbackReplySheet';
+import {
+  FEEDBACK_REPLY_EVENT,
+  takeFeedbackReplyRequest,
+  type FeedbackReply,
+} from '@/lib/feedback-reply-sheet';
 import { FeedbackModal } from '@/components/consumer/feedback/FeedbackModal';
 import {
   MISSING_SHOW_EVENT,
@@ -233,6 +239,21 @@ export function AccountMenuProvider({
     open();
     window.addEventListener(MISSING_SHOW_EVENT, open);
     return () => window.removeEventListener(MISSING_SHOW_EVENT, open);
+  }, [sheetAvailable]);
+  // The reply to a fan's feedback, opened from its notice. Here for the same
+  // reason as the sheets above: the notice's popover closes under it.
+  const [feedbackReply, setFeedbackReply] = useState<FeedbackReply | null>(
+    null,
+  );
+  const closeFeedbackReply = useCallback(() => setFeedbackReply(null), []);
+  useEffect(() => {
+    if (!sheetAvailable) return;
+    const show = () => {
+      const request = takeFeedbackReplyRequest();
+      if (request) setFeedbackReply(request);
+    };
+    window.addEventListener(FEEDBACK_REPLY_EVENT, show);
+    return () => window.removeEventListener(FEEDBACK_REPLY_EVENT, show);
   }, [sheetAvailable]);
   // Starts true so the server render and first paint carry no pill; the
   // effect below reads the device's flag once mounted.
@@ -580,6 +601,16 @@ export function AccountMenuProvider({
             open={feedbackOpen}
             onClose={closeFeedback}
             prefill={missingShowPrefill}
+          />
+        )}
+        {isSignedIn === true && (
+          <FeedbackReplySheet
+            reply={feedbackReply}
+            onClose={closeFeedbackReply}
+            onSendMore={() => {
+              setFeedbackReply(null);
+              setFeedbackOpen(true);
+            }}
           />
         )}
       </AccountMenuBodyContext.Provider>

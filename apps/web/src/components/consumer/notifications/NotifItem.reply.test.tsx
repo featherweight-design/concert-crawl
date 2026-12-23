@@ -34,7 +34,9 @@ describe('NotifItem: a reply to feedback', () => {
     expect(screen.getByText('Hugh replied to your feedback')).toHaveClass(
       'ph-no-capture',
     );
-    expect(screen.getByText(/^Thanks Mira/)).toHaveClass('ph-no-capture');
+    expect(screen.getByText('“Thanks Mira, found it.”')).toHaveClass(
+      'ph-no-capture',
+    );
     const labelId = row.getAttribute('aria-labelledby') ?? '';
     expect(document.getElementById(labelId)).toHaveClass('ph-no-capture');
   });

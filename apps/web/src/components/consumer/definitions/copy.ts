@@ -373,6 +373,21 @@ export const CONSUMER_COPY = {
   // ── Feedback modal ──────────────────────────────────────────────
   // Opened from the account menu's Send feedback row
   feedback: {
+    // `07/fan-the-reply`: the one reply to a fan's note.
+    reply: {
+      us: 'Concert Crawl',
+      title: (sender: string | null) =>
+        sender ? `${sender} from Concert Crawl` : 'Concert Crawl',
+      repliedToday: 'Replied today',
+      repliedYesterday: 'Replied yesterday',
+      repliedOn: (day: string) => `Replied ${day}`,
+      youWrote: (day: string) => `You wrote · ${day}`,
+      quote: (message: string) => `“${message}”`,
+      sendMore: 'Send more feedback',
+      done: 'Done',
+      footnote:
+        'Replies can’t be answered here; Send more feedback starts a new note.',
+    },
     modal: {
       ariaLabel: 'Feedback',
       closeAriaLabel: 'Close',

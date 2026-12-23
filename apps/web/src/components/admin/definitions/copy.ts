@@ -2328,11 +2328,46 @@ export const ADMIN_COPY = {
       github: 'GitHub',
       reply: 'Reply…',
       replyPhone: 'Reply',
-      // `10/venue-blocked-before-3c`'s disabled-with-a-line.
-      replyLine: 'Reply arrives in a later update.',
+      // `07/reply-in-flow` and `07/reply-mobile`.
+      replyForm: {
+        title: (handle: string | null) =>
+          handle ? `Reply to @${handle}` : 'Reply to this fan',
+        about: (title: string) => `About “${title}”`,
+        back: 'Back to the feedback',
+        markDone: 'Also mark this done',
+        note: 'Arrives as one notice in the app and one email, signed by you. It’s a single reply, not a conversation: if they answer, it comes back as new feedback.',
+        notePhone:
+          'One notice in the app and one email. If they answer, it comes back as new feedback.',
+        send: 'Send reply',
+        sending: 'Sending…',
+        cancel: 'Cancel',
+        // `12/reply-failed-d`.
+        failed: 'Couldn’t send the reply',
+        nothingSent: 'Your text is still here. Nothing was sent.',
+        // No answer came back, so whether it went is not known.
+        unsure:
+          'Your text is still here. We didn’t hear back; it can only go out once.',
+        reporterLeft: 'They’ve deleted their account. Nothing was sent.',
+        noEmail: 'Their account has no email address. Nothing was sent.',
+        // `12/reply-sent-d`.
+        sentTitle: (handle: string | null) =>
+          handle ? `Reply sent to @${handle}` : 'Reply sent',
+        sentDone: 'Marked done.',
+        sentNoEmail: 'It’s in the app. The email didn’t go out.',
+      },
+      // A sent reply on its item (`12/reply-sent-d`).
+      repliedJustNow: 'Replied just now',
+      repliedSuffix: (doneBy: string) => `${doneBy} · replied`,
+      yourReply: (when: string) => `Your reply · sent ${when}`,
+      sentToday: (time: string) => `today, ${time}`,
+      sentOn: (day: string, time: string) => `${day}, ${time}`,
+      deliveredBoth: 'In the app and by email.',
+      deliveredApp: 'In the app. The email didn’t go out.',
       errorFootnote:
         'One report from one person. Copy the Sentry event to find it in Sentry.',
       reopenFootnote: 'Reopen moves it back to To read.',
+      reopenRepliedFootnote:
+        'Reopen moves it back to To read. It was a single reply, so Reply stays off.',
       failed: {
         markDone: "Couldn't mark it done",
         reopen: "Couldn't reopen it",
@@ -4553,6 +4588,7 @@ export const ADMIN_COPY = {
     venueSuggestion: 'SUGGEST A VENUE',
     missingShow: 'MISSING SHOW',
     merge: 'MERGE',
+    reply: 'REPLY',
   },
   // The venue page's Hide, Take down and Delete confirms (`A3/03/hide-other-d`,
   // `A3/03/take-down-d`, `04/delete-venue`) and the delete-refused line
