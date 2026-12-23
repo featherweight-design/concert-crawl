@@ -98,5 +98,39 @@
       "ep-raspy-hall-a6f9qakl": "production's compute",
       "ep-snowy-mud-a64kkck0": "staging's compute"
     }
+  },
+  "testChecklist": {
+    "environments": [
+      {
+        "label": "Staging",
+        "baseUrl": "https://staging.concertcrawl.app"
+      }
+    ],
+    "copyGlobs": [
+      "apps/web/src/**/definitions/copy.ts",
+      "apps/web/src/lib/definitions/about.ts"
+    ],
+    "routes": {
+      "command": "find apps/web/src/app -name page.tsx | sed -e 's|^apps/web/src/app||' -e 's|/page.tsx$||' | sort"
+    },
+    "vocabulary": {
+      "accounts": [
+        "Audit user",
+        "Audit admin",
+        "New account",
+        "Second account"
+      ],
+      "preconditions": [
+        "Signed out",
+        "Signed in, not yet onboarded",
+        "Signed in, onboarded",
+        "Watching at least one show",
+        "Following at least one artist",
+        "Admin signed in"
+      ]
+    },
+    "switches": ["crews", "release-notes"],
+    "hardware": ["A second phone", "Android phone with Brave"],
+    "destructive": ["destructive"]
   }
 }
