@@ -161,6 +161,7 @@ export const ADMIN_COPY = {
           : [`Answered ${status}`, when].filter(Boolean).join(' · '),
       robotsLine: (checked: string | null) =>
         checked === null ? 'Disallows us' : `Disallows us · checked ${checked}`,
+      robotsUnreadLine: 'Couldn’t read it, so not crawled',
       pageUnchanged: 'Page unchanged',
       hiddenLabel: 'Hidden',
       hiddenSummary: (count: number) =>

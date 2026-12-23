@@ -233,7 +233,7 @@ const lastNight = lastNightWindow(new Date('2026-11-12T17:00:00Z'));
 const run = (
   status: 'success' | 'failed' | 'skipped' | 'in_progress',
   createdAt = '2026-11-12T10:41:00Z',
-  reason: 'page_unchanged' | null = null,
+  reason: NonNullable<HealthStatusRow['lastRun']>['reason'] = null,
 ) => ({
   status,
   reason,
@@ -270,6 +270,19 @@ describe('summarizeCrawl and crawlTileState', () => {
       added: 6,
     });
     expect(crawlTileState(summary)).toBe('failed');
+  });
+
+  it('never counts a run that stopped at robots.txt as OK', () => {
+    const summary = summarizeCrawl(
+      [
+        row('a', run('success')),
+        row('b', run('skipped', undefined, 'robots_unreachable')),
+        row('c', run('skipped', undefined, 'robots_crawl_delay')),
+      ],
+      lastNight,
+      [],
+    );
+    expect(summary).toMatchObject({ ok: 1, total: 3, failed: 0 });
   });
 
   it('leaves a hidden venue out of the total and the failures (G6)', () => {
@@ -376,6 +389,24 @@ describe('groupVenues', () => {
     crawlPauseNote: null,
     crawlResumeOn: null,
     ...patch,
+  });
+
+  it('puts a run that stopped at robots.txt under robots, not OK', () => {
+    const groups = groupVenues(
+      [
+        row('Marquis', run('skipped', undefined, 'robots_unreachable')),
+        row('Summit', run('skipped', undefined, 'robots_crawl_delay')),
+      ],
+      [venue('Marquis'), venue('Summit')],
+      lastNight,
+    );
+    expect(groups.ok).toEqual([]);
+    expect(groups.robots.map((each) => [each.name, each.robotsUnread])).toEqual(
+      [
+        ['Marquis', true],
+        ['Summit', false],
+      ],
+    );
   });
 
   it('groups worst first, by name, and leaves out what has no group', () => {

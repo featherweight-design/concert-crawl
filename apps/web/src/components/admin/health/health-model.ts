@@ -154,6 +154,16 @@ const runLastNight = (row: HealthStatusRow, window: Window) =>
     ? row.lastRun
     : null;
 
+/**
+ * A run that stopped at robots.txt: it could not be read, it asks for a longer
+ * delay than we keep, or it disallows us. The run is only `skipped`, but no
+ * page was fetched, so it is never an OK (Crawl runs counts it as not OK too).
+ */
+const stoppedAtRobots = (run: HealthStatusRow['lastRun']): boolean =>
+  run?.reason === 'robots_unreachable' ||
+  run?.reason === 'robots_crawl_delay' ||
+  run?.reason === 'robots_disallowed';
+
 const hiddenIds = (venues: GridVenue[]): Set<string> =>
   new Set(
     venues
@@ -192,7 +202,7 @@ export const summarizeCrawl = (
     if (!run) continue;
     summary.total += 1;
     if (run.status === 'failed') summary.failed += 1;
-    else summary.ok += 1;
+    else if (!stoppedAtRobots(run)) summary.ok += 1;
     summary.shows += run.eventsFound;
     summary.added += run.eventsInserted;
     if (!summary.finishedAt || run.createdAt > summary.finishedAt) {
@@ -406,6 +416,8 @@ export interface GridCell {
   pauseNote: string | null;
   resumeOn: string | null;
   robotsCheckedAt: string | null;
+  /** Last night stopped at a robots.txt we could not read. */
+  robotsUnread?: boolean;
   /** Hidden venues: why and when they came off the site, or when they were removed. */
   hiddenReason: VenueHideReason | null;
   hiddenNote: string | null;
@@ -463,6 +475,7 @@ export const groupVenues = (
       pauseNote: venue.crawlPauseNote ?? null,
       resumeOn: venue.crawlResumeOn ?? null,
       robotsCheckedAt: venue.robotsTxtCheckedAt,
+      robotsUnread: run?.reason === 'robots_unreachable',
       hiddenReason: venue.hiddenReason ?? null,
       hiddenNote: venue.hiddenNote ?? null,
       hiddenAt: venue.hiddenAt ?? null,
@@ -485,6 +498,8 @@ export const groupVenues = (
     } else if (!run) {
       // No run last night and not paused is "Didn't run", which waits on 1d.
       continue;
+    } else if (stoppedAtRobots(run)) {
+      groups.robots.push(cell);
     } else if (run.reason === 'page_unchanged') groups.quiet.push(cell);
     else groups.ok.push(cell);
   }
