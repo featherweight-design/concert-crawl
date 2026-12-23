@@ -19,4 +19,5 @@ export const toAttendedShows = (rows: HistoryShow[]): AttendedShow[] =>
     genre: row.genre,
     date: row.date,
     priceFinal: row.priceFinal,
+    attendingAt: row.attendingAt,
   }));

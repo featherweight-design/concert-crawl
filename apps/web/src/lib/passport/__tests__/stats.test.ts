@@ -52,13 +52,23 @@ describe('passportStats', () => {
 
   // The card prints one genre, so a tie has to resolve to something stable —
   // otherwise the same history renders a different passport on each request.
-  it('breaks a top-genre tie toward the first one seen', () => {
+  it('breaks a top-genre tie toward the first one seen when no mark time is known', () => {
     const stats = passportStats([
       show({ id: '1', genre: 'punk' }),
       show({ id: '2', genre: 'jazz' }),
     ]);
 
     expect(stats.topGenre).toEqual({ name: 'punk', count: 1 });
+  });
+
+  // Concerts breaks the same tie this way; the two pages sit a tap apart.
+  it('breaks a top-genre tie toward the most recently marked, like Concerts', () => {
+    const stats = passportStats([
+      show({ id: '1', genre: 'punk', attendingAt: '2026-11-12T10:00:00Z' }),
+      show({ id: '2', genre: 'jazz', attendingAt: '2026-11-20T10:00:00Z' }),
+    ]);
+
+    expect(stats.topGenre).toEqual({ name: 'jazz', count: 1 });
   });
 
   it('picks the genre with the most nights regardless of order', () => {
