@@ -36,6 +36,8 @@ for (const [role, prefix] of [['admin', 'E2E_AUDIT_ADMIN'], ['ann', 'E2E_AUDIT_U
 }
 if (acc.ann && !API) { await acc.ann.page.waitForTimeout(8000); }
 if (!API && process.env.STAGING_API) API = process.env.STAGING_API;
+const shared = !acc.bob && !!acc.admin;
+if (shared) { acc.bob = acc.admin; console.log('bob: no third account, the admin account acts as the second fan'); }
 console.log('API origin', API);
 if (!API || new URL(API).host === 'api.concertcrawl.app') { console.log('No staging API origin; stopping.'); await browser.close(); process.exit(2); }
 const call = (role, method, p, body) => acc[role].page.evaluate(async ([api, method, p, body]) => {
@@ -85,7 +87,8 @@ if (mode === 'flows') {
   // 3 update published by fans alone
   r = await sub('ann', E2, [GA(50), { tier: 'VIP', priceMin: 120 }]); ok('two tiers in one go', [r.s, r.j.data?.length, r.j.submissionsRemaining], [201, 2, 2]); const g2 = r.j.data.find((x) => x.tier === 'GA').id, v2 = r.j.data.find((x) => x.tier === 'VIP').id;
   ok('admin approves', (await call('admin', 'POST', `/v1/admin/prices/submissions/${g2}/approve`, {})).s, 200); ok('approve twice refused', (await call('admin', 'POST', `/v1/admin/prices/submissions/${g2}/approve`, {})).s, 409);
-  r = await disp('bob', g2, 45); ok('fan confirm settles check', (await conf('admin', E2, r.j.data.id)).j.data?.submissionStatus, 'corroborated'); b = await block('ann', E2); ok('settled price', b?.headline?.priceMin, '45.00');
+  if (shared) console.log('SKIP fan confirm settles a check (needs three accounts)');
+  else { r = await disp('bob', g2, 45); ok('fan confirm settles check', (await conf('admin', E2, r.j.data.id)).j.data?.submissionStatus, 'corroborated'); b = await block('ann', E2); ok('settled price', b?.headline?.priceMin, '45.00'); }
   ok('admin turns VIP down', (await call('admin', 'POST', `/v1/admin/prices/submissions/${v2}/reject`, { reason: process.env.REJECT ?? 'wrong-amount' })).s, 200); ok('turned down reads closed', await mine('ann', v2), 'closed');
   // 4 bugs found on the private copy
   r = await sub('ann', E3, [GA(40, 60), { tier: 'VIP', priceMin: 90 }]); const g3 = r.j.data.find((x) => x.tier === 'GA').id;
@@ -98,7 +101,7 @@ if (mode === 'flows') {
   // 5 near show needs three
   r = await sub('ann', NEAR, [GA(22)]); const n1 = r.j.data[0].id; ok('near show: two is not enough', (await conf('bob', NEAR, n1)).j.data?.submissionStatus, 'pending');
   r = await call('ann', 'PATCH', '/v1/submissions/' + n1, { floor: 5 }); b = await block('bob', NEAR); ok('BUG edited price drops old confirms', b?.pending?.[0]?.confirmsCount, 0);
-  if ((await conf('bob', NEAR, n1)).s === 409) console.log('note: bob could not confirm again'); ok('near show: third fan publishes', (await conf('admin', NEAR, n1)).j.data?.submissionStatus, 'corroborated');
+  if ((await conf('bob', NEAR, n1)).s === 409) console.log('note: bob could not confirm again'); if (shared) console.log('SKIP near show: third fan publishes'); else ok('near show: third fan publishes', (await conf('admin', NEAR, n1)).j.data?.submissionStatus, 'corroborated');
   ok('$0 and $2001 refused', [(await sub('ann', NEAR, [{ tier: 'VIP', priceMin: 0 }])).s, (await sub('ann', NEAR, [{ tier: 'VIP', priceMin: 2001 }])).s], [422, 422]);
   console.log('TOTAL', pass, 'pass', fail, 'fail');
 }
