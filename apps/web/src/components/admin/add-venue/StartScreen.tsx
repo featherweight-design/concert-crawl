@@ -213,7 +213,8 @@ export const StartScreen = ({ phone, onStart, onSetUp }: StartScreenProps) => {
   const { getToken } = useAuth();
   const [list, setList] = useState<ListState>({ kind: 'loading' });
   const [aside, setAside] = useState<ReadonlySet<string>>(new Set());
-  const [busy, setBusy] = useState<string | null>(null);
+  const [busy, setBusy] = useState<ReadonlySet<string>>(new Set());
+  const [answered, setAnswered] = useState<string | null>(null);
   const [failure, setFailure] = useState<{
     name: string;
     answer: Answer;
@@ -254,8 +255,9 @@ export const StartScreen = ({ phone, onStart, onSetUp }: StartScreenProps) => {
       next = { kind: 'failed' };
     }
     if (mine !== latestLoad.current) return;
+    // Names set aside stay so: a read that began before one was saved still
+    // lists it.
     setList(next);
-    setAside(new Set());
   }, [call]);
   useEffect(() => {
     void load();
@@ -266,10 +268,11 @@ export const StartScreen = ({ phone, onStart, onSetUp }: StartScreenProps) => {
 
   // Not for us and its Undo. The row changes once the answer is saved.
   const answer = async (name: string, kind: Answer) => {
-    setBusy(name);
+    setBusy((prev) => new Set(prev).add(name));
     setFailure(null);
     try {
       await call(`${LIST_PATH}/${kind}`, { name });
+      setAnswered(name);
       setAside((prev) => {
         const next = new Set(prev);
         if (kind === 'dismiss') next.add(name);
@@ -280,7 +283,11 @@ export const StartScreen = ({ phone, onStart, onSetUp }: StartScreenProps) => {
       console.warn(`Add a venue: ${kind} not saved`, err);
       setFailure({ name, answer: kind });
     }
-    setBusy(null);
+    setBusy((prev) => {
+      const next = new Set(prev);
+      next.delete(name);
+      return next;
+    });
   };
 
   const empty = list.kind === 'ready' && list.venues.length === 0;
@@ -355,6 +362,7 @@ export const StartScreen = ({ phone, onStart, onSetUp }: StartScreenProps) => {
         venues={list.venues}
         aside={aside}
         busy={busy}
+        answered={answered}
         onSetUp={onSetUp}
         onNotForUs={(name) => void answer(name, 'dismiss')}
         onUndo={(name) => void answer(name, 'undo')}

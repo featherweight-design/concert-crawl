@@ -7,7 +7,7 @@
  * the board's neighborhood, kind and IN FEEDBACK rows have no source yet.
  */
 
-import { useRef, useState, type CSSProperties } from 'react';
+import { useEffect, useRef, useState, type CSSProperties } from 'react';
 import { Check, Flag, MapPin } from 'lucide-react';
 import type { AdminAskedForVenue } from '@concert-crawl/types';
 import { ADMIN_COPY } from '@/components/admin/definitions/copy';
@@ -86,7 +86,41 @@ const RobotsLine = ({
   );
 };
 
+/**
+ * The draft an ask is recorded on. Its link comes from the name, with a second
+ * try when another venue has it (a removed one keeps its link); the admin can
+ * change it in Basics. Null when it could not be made.
+ */
+const makeDraft = async (
+  name: string,
+  website: string,
+): Promise<string | null> => {
+  const base = slugify(name) || 'venue';
+  for (const slug of [base, `${base}-2`]) {
+    const columns = basicsColumnsOf({ ...EMPTY_BASICS, name, slug, website });
+    const outcome = await createDraftVenue(
+      basicsFormData(columns, changedBasics(columns, null)),
+    );
+    if (outcome.id !== undefined) return outcome.id;
+    if (outcome.conflict !== true) return null;
+  }
+  return null;
+};
+
+/** Focus follows an answer to the row that replaced the one just pressed. */
+const useAnsweredFocus = (answered: boolean) => {
+  const ref = useRef<HTMLLIElement>(null);
+  useEffect(() => {
+    if (answered) ref.current?.focus();
+    // Only as the row appears: later answers are other rows' business.
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- mount only
+  }, []);
+  return ref;
+};
+
 interface RowProps {
+  /** The answer just saved brought this row back. */
+  answered: boolean;
   phone: boolean;
   venue: AdminAskedForVenue;
   busy: boolean;
@@ -97,6 +131,7 @@ interface RowProps {
 }
 
 const AskedForRow = ({
+  answered,
   phone,
   venue,
   busy,
@@ -104,27 +139,23 @@ const AskedForRow = ({
   onNotForUs,
   onAsked,
 }: RowProps) => {
+  const ref = useAnsweredFocus(answered);
   const website = normalizeWebsite(venue.websiteUrl ?? '');
   const verdict = useRobotsVerdict(website ?? '');
   const [asking, setAsking] = useState(false);
   // Asking is recorded on a venue, so it makes the draft, once per opening
-  // however often the note is opened or copied.
+  // however often the note is opened or copied. A failed one can be retried.
   const draft = useRef<Promise<string | null> | null>(null);
   const draftId = (): Promise<string | null> => {
-    draft.current ??= (async () => {
-      const columns = basicsColumnsOf({
-        ...EMPTY_BASICS,
-        name: venue.name,
-        slug: slugify(venue.name),
-        website: website ?? '',
+    draft.current ??= makeDraft(venue.name, website ?? '')
+      .catch((err: unknown) => {
+        console.warn('Add a venue: draft not created', err);
+        return null;
+      })
+      .then((id) => {
+        if (id === null) draft.current = null;
+        return id;
       });
-      const outcome = await createDraftVenue(
-        basicsFormData(columns, changedBasics(columns, null)),
-      );
-      // A failed create may be tried again.
-      if (outcome.id === undefined) draft.current = null;
-      return outcome.id ?? null;
-    })();
     return draft.current;
   };
 
@@ -142,7 +173,8 @@ const AskedForRow = ({
         </AdminButton>
       ) : (
         <AdminButton
-          disabled={busy}
+          // Until robots.txt is read, this may turn out to be Ask the venue.
+          disabled={busy || verdict === 'checking'}
           onClick={onSetUp}
           style={{ ...box, ...setUpStyle, ...(phone && { flex: 1 }) }}
         >
@@ -214,6 +246,8 @@ const AskedForRow = ({
 
   return (
     <li
+      ref={ref}
+      tabIndex={-1}
       data-testid="asked-for-row"
       style={
         phone
@@ -253,7 +287,10 @@ const AskedForRow = ({
           venueName={venue.name}
           onClose={() => {
             setAsking(false);
-            if (draft.current !== null) onAsked();
+            // Once the draft exists, so the list no longer names the venue.
+            void draft.current?.then((id) => {
+              if (id !== null) onAsked();
+            });
           }}
         />
       )}
@@ -266,71 +303,79 @@ const AskedForRow = ({
  * phone only; desktop's is Hugh's open call (READINESS), so it has none.
  */
 const AsideRow = ({
+  answered,
   phone,
   name,
   busy,
   onUndo,
 }: {
+  answered: boolean;
   phone: boolean;
   name: string;
   busy: boolean;
   onUndo: () => void;
-}) => (
-  <li
-    data-testid="asked-for-aside"
-    style={{
-      display: 'flex',
-      alignItems: 'center',
-      gap: 10,
-      fontSize: 13,
-      color: 'var(--fg-muted)',
-      ...(phone
-        ? {
-            padding: '12px 14px',
-            borderRadius: 14,
-            border: '1px dashed var(--border-strong)',
-          }
-        : { padding: '14px 18px', borderTop: '1px solid var(--border)' }),
-    }}
-  >
-    <Check
-      size={14}
-      strokeWidth={2.2}
-      color="var(--success)"
-      aria-hidden
-      style={{ flex: 'none' }}
-    />
-    <span
-      role="status"
+}) => {
+  const ref = useAnsweredFocus(answered);
+  return (
+    <li
+      ref={ref}
+      tabIndex={-1}
+      data-testid="asked-for-aside"
       style={{
-        flex: 1,
-        minWidth: 0,
-        lineHeight: 1.4,
-        overflowWrap: 'anywhere',
+        display: 'flex',
+        alignItems: 'center',
+        gap: 10,
+        fontSize: 13,
+        color: 'var(--fg-muted)',
+        ...(phone
+          ? {
+              padding: '12px 14px',
+              borderRadius: 14,
+              border: '1px dashed var(--border-strong)',
+            }
+          : { padding: '14px 18px', borderTop: '1px solid var(--border)' }),
       }}
     >
-      <b style={{ color: 'var(--fg)' }}>{name}</b>
-      {COPY.setAside}
-    </span>
-    {phone && (
-      <AdminButton
-        disabled={busy}
-        onClick={onUndo}
-        style={{ height: 30, fontSize: 12.5 }}
+      <Check
+        size={14}
+        strokeWidth={2.2}
+        color="var(--success)"
+        aria-hidden
+        style={{ flex: 'none' }}
+      />
+      <span
+        style={{
+          flex: 1,
+          minWidth: 0,
+          lineHeight: 1.4,
+          overflowWrap: 'anywhere',
+        }}
       >
-        {COPY.undo}
-      </AdminButton>
-    )}
-  </li>
-);
+        <b style={{ color: 'var(--fg)' }}>{name}</b>
+        {COPY.setAside}
+      </span>
+      {phone && (
+        <AdminButton
+          disabled={busy}
+          onClick={onUndo}
+          style={{ height: 30, fontSize: 12.5 }}
+        >
+          {COPY.undo}
+        </AdminButton>
+      )}
+    </li>
+  );
+};
 
 interface AskedForListProps {
   phone: boolean;
   venues: AdminAskedForVenue[];
   /** Names answered Not for us since the list loaded, kept in place. */
   aside: ReadonlySet<string>;
-  /** The name whose answer is being saved. */
-  busy: string | null;
+  /** Names whose answer is being saved. */
+  busy: ReadonlySet<string>;
+  /** The name answered last, whose new row takes focus. */
+  answered: string | null;
   onSetUp: (venue: AdminAskedForVenue) => void;
   onNotForUs: (name: string) => void;
   onUndo: (name: string) => void;
@@ -342,6 +387,7 @@ export const AskedForList = ({
   venues,
   aside,
   busy,
+  answered,
   onSetUp,
   onNotForUs,
   onUndo,
@@ -362,7 +408,8 @@ export const AskedForList = ({
           key={venue.feedbackId}
           phone={phone}
           name={venue.name}
-          busy={busy === venue.name}
+          answered={answered === venue.name}
+          busy={busy.has(venue.name)}
           onUndo={() => onUndo(venue.name)}
         />
       ) : (
@@ -370,7 +417,8 @@ export const AskedForList = ({
           key={venue.feedbackId}
           phone={phone}
           venue={venue}
-          busy={busy === venue.name}
+          answered={answered === venue.name}
+          busy={busy.has(venue.name)}
           onSetUp={() => onSetUp(venue)}
           onNotForUs={() => onNotForUs(venue.name)}
           onAsked={onAsked}

@@ -12,6 +12,7 @@
 import { useAuth } from '@clerk/nextjs';
 import { useEffect, useRef, useState } from 'react';
 import { useRouter } from 'next/navigation';
+import type { AdminAskedForVenue } from '@concert-crawl/types';
 import { ADMIN_COPY } from '@/components/admin/definitions/copy';
 import { useIsPhone } from '@/components/admin/primitives';
 import { usePageTitle } from '@/components/admin/shell/PageTitleContext';
@@ -182,14 +183,6 @@ export const AddVenueFlow = ({
   // The draft's id the moment a create returns, before `venueId` re-renders.
   const idRef = useRef<string | null>(draft?.id ?? null);
 
-  // Set it up on Start changes only `?from=`, so the suggestion arrives here
-  // as a prop and Basics opens under it.
-  const suggestionId = suggestion?.id ?? null;
-  useEffect(() => {
-    if (suggestionId !== null)
-      setStage((prev) => (prev === 'start' ? 'basics' : prev));
-  }, [suggestionId]);
-
   // "Venues / Add a venue" (`basics-desktop`'s crumbs).
   useEffect(() => {
     setPageTitle(COPY.crumb);
@@ -332,6 +325,12 @@ export const AddVenueFlow = ({
     else setGoLiveFailed(outcome.reason);
   };
 
+  // Set it up on Start: also a full load, so what was typed for one venue is
+  // never saved under another. A replace, as Start from scratch adds no
+  // history entry either: Back leaves the flow.
+  const setUp = (venue: AdminAskedForVenue) =>
+    window.location.replace(setUpHref(venue.feedbackId));
+
   // A full load, so the next venue starts with none of this one's state.
   const addAnother = () => {
     // eslint-disable-next-line @next/next/no-location-assign-relative-destination -- a full load is the point: a client push would keep this flow's state
@@ -444,11 +443,7 @@ export const AddVenueFlow = ({
       <StartScreen
         phone={phone}
         onStart={() => setStage('basics')}
-        onSetUp={(venue) => {
-          // A replace, as Start from scratch adds no history entry either:
-          // Back leaves the flow.
-          router.replace(setUpHref(venue.feedbackId));
-        }}
+        onSetUp={setUp}
       />
     );
   }
