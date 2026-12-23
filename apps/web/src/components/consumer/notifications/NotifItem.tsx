@@ -14,7 +14,10 @@
 // and a trailing dot. Any one of them can be missed; all four cannot.
 
 import { useId } from 'react';
-import type { ConsumerNotification } from '@/lib/notifications';
+import {
+  FEEDBACK_REPLY_CATEGORY,
+  type ConsumerNotification,
+} from '@/lib/notifications';
 import { categoryFor } from './definitions/categories';
 import { NMono } from './NMono';
 import { NotifTile } from './NotifTile';
@@ -42,9 +45,12 @@ export const NotifItem = ({
   // autocapture skips (`ph-no-capture`) rather than from an aria-label on the
   // row, and its title and body are skipped too: a tap on them sends nothing,
   // a tap elsewhere on the row still records the open, with its category.
-  // Other categories name nobody and keep their aria-label and text.
+  // A reply to feedback is private words to one person, so it is skipped the
+  // same way. Other categories name nobody and keep their aria-label and text.
   const labelId = useId();
-  const namesSomeone = item.category.startsWith(CREW_CATEGORY_PREFIX);
+  const namesSomeone =
+    item.category.startsWith(CREW_CATEGORY_PREFIX) ||
+    item.category === FEEDBACK_REPLY_CATEGORY;
   const noCapture = namesSomeone ? 'ph-no-capture' : undefined;
 
   const open = (): void => {

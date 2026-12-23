@@ -119,13 +119,22 @@ export const USER_DATA_REGISTRY: readonly UserDataEntry[] = [
     tableName: 'feedback',
     disposition: 'anonymize',
     userIdColumn: 'user_id',
-    otherUserIdColumns: ['resolved_by'],
+    otherUserIdColumns: ['resolved_by', 'replied_by'],
     exportKey: 'feedback',
-    exportColumns: ['page_url', 'category', 'message', 'created_at'],
+    exportColumns: [
+      'page_url',
+      'category',
+      'message',
+      'reply_body',
+      'replied_at',
+      'created_at',
+    ],
     reason:
       'Product feedback stays actionable after the reporter leaves; the ' +
-      'attribution does not need to. `resolved_by` is the admin who marked ' +
-      'it done, not a customer, and stays as the record of who acted.',
+      'attribution does not need to. `resolved_by` and `replied_by` are the ' +
+      'admins who marked it done and answered it, not customers, and stay as ' +
+      'the record of who acted. `reply_body` was written to the reporter, so ' +
+      'deleteUserData clears it.',
   },
 
   // ---- Prices ----

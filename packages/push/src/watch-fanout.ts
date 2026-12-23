@@ -184,10 +184,12 @@ const composeMessage = (
     case 'crew.going':
     case 'crew.joined':
     case 'crew.left':
+    case 'feedback.reply':
       // Not fanned out here — contest.* handled by contest-notifications;
       // artist.new_show handled by the crawler artist fan-out helper;
       // artist.report_fixed written by the admin artists route, bell-only;
-      // crew.* handled by crew-notifications (#1226 PR-7), bell-only.
+      // crew.* handled by crew-notifications (#1226 PR-7), bell-only;
+      // feedback.reply written by the admin feedback route, bell-only.
       return { title: '', body: '' };
     default: {
       // Exhaustiveness assertion — a new category added to the union forces

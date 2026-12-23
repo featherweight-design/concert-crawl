@@ -129,6 +129,13 @@ export const CATEGORY_MAP: Record<NotificationCategory, CategoryPresentation> =
       glyph: 'crew',
       verb: 'Crew member left',
     },
+    // `07/fan-what-you-missed`: the reply arrow, from us rather than a channel.
+    'feedback.reply': {
+      label: 'From Concert Crawl',
+      ink: 'var(--signal)',
+      glyph: 'reply',
+      verb: 'Reply to your feedback',
+    },
   };
 
 /** An unknown category from a future writer renders a neutral bell row. */
@@ -175,6 +182,7 @@ const TAB_BY_CATEGORY: Record<NotificationCategory, NotificationTab> = {
   'crew.going': 'alerts',
   'crew.joined': 'alerts',
   'crew.left': 'alerts',
+  'feedback.reply': 'alerts',
 };
 
 /** An unknown category (the CATEGORY_FALLBACK path) lands under Alerts. */

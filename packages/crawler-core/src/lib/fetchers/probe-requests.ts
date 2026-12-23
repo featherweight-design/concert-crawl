@@ -7,6 +7,7 @@ import { DETAIL_PAGE_PROBE_REQUESTS } from './detail-page.js';
 import type { PlatformSource, ProbeRequests } from './index.js';
 import { LIVENATION_PROBE_REQUESTS } from './livenation.js';
 import { PLOT_PROBE_REQUESTS } from './plot.js';
+import { TICKETMASTER_PROBE_REQUESTS } from './ticketmaster.js';
 import { VENUEPILOT_PROBE_REQUESTS } from './venuepilot.js';
 
 export const PROBE_REQUESTS: Readonly<Record<PlatformSource, ProbeRequests>> = {
@@ -15,4 +16,5 @@ export const PROBE_REQUESTS: Readonly<Record<PlatformSource, ProbeRequests>> = {
   livenation: LIVENATION_PROBE_REQUESTS,
   'detail-page': DETAIL_PAGE_PROBE_REQUESTS,
   plot: PLOT_PROBE_REQUESTS,
+  ticketmaster: TICKETMASTER_PROBE_REQUESTS,
 };

@@ -255,7 +255,7 @@ describe('monetization schema (execution plan PR 2.1)', () => {
       expect(emailTemplateConfig.enabled.default).toBe(true);
     });
 
-    it('EMAIL_TEMPLATE_KEYS lists the 11 #783 template keys plus spotify_digest (#763)', () => {
+    it('EMAIL_TEMPLATE_KEYS lists the 11 #783 template keys plus spotify_digest (#763) and feedback_reply', () => {
       expect(EMAIL_TEMPLATE_KEYS).toEqual([
         'welcome_paid',
         'welcome_gifted',
@@ -269,6 +269,7 @@ describe('monetization schema (execution plan PR 2.1)', () => {
         'gifting_ending_notice',
         'winback',
         'spotify_digest',
+        'feedback_reply',
       ]);
     });
   });

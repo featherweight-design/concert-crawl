@@ -39,7 +39,11 @@ export const NOTIFICATION_CATEGORIES = [
   'crew.going',
   'crew.joined',
   'crew.left',
+  'feedback.reply',
 ] as const;
+
+/** An admin's reply to the fan's own feedback: private, so never autocaptured. */
+export const FEEDBACK_REPLY_CATEGORY: NotificationCategory = 'feedback.reply';
 
 /**
  * Derived from the array above, not declared alongside it: the runtime guard

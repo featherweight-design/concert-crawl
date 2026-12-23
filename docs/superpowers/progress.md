@@ -8,7 +8,9 @@ The full phase log up to 2026-10-31 is kept in the private archive. New rows go 
 | Ops   | Crawl alert when a venue's robots.txt can't be read three crawls running, then weekly: inbox, email and Sentry (was a silent skip)                    | ✅     |
 | Ramp  | Invite-code posters: multi-use codes (#76), poster page and pre-filled invite link (#79)                                                              | ✅     |
 | Edit  | Edit your Concerts: add a show you went to, from the Concerts rail (#127, PR4)                                                                        | ✅     |
+| Admin | Reply to feedback, part 1: one stored reply per item, sent as a What you missed notice and one email, audited; the form and the sheet follow          | ✅     |
 | Notif | Weekly digest is opt-in: every follower eligible, nobody mailed until they turn it on (migration 0124)                                                | ✅     |
+| Notif | Weekly digest held behind the `weekly-digest` flag (off by default): no send and no Settings switch; never sends without MAILING_ADDRESS              | ✅     |
 | Photo | Spotify photos re-fetched by stored id, dropped when Spotify no longer has them, never served past 30 days (artist-search PR 7)                       | ✅     |
 | Photo | Spotify photo refresh keeps up: own daily budget sized from the catalogue, oldest photo first, refetch at day 20 so none reaches the 30-day ceiling   | ✅     |
 | Find  | Artist search API-A: MusicBrainz rows carry a type, follow-by-MBID returns the slug, list cap 8 (dark)                                                | ✅     |
@@ -36,4 +38,4 @@ The full phase log up to 2026-10-31 is kept in the private archive. New rows go 
 | Data  | A show the crawl folds as a renamed duplicate leaves a redirect, so its old link opens the live listing; crawler integration tests run in CI          | ✅     |
 | Data  | Hi-Dive full listing: the crawler pages through the venue's own Plot listing instead of the 24 shows on page 1; venue host sets the reader            | ✅     |
 | Data  | Same-page identity: a listing on a stored show's page, date and time keeps that show's row when the extractor credits another act on the bill         | ✅     |
-| Notif | Weekly digest held behind the `weekly-digest` flag (off by default): no send and no Settings switch; never sends without MAILING_ADDRESS              | ✅     |
+| Data  | Marquis, Fillmore, Summit and The Junkyard read from the Ticketmaster Discovery API instead of their sites, once `TICKETMASTER_API_KEY` is set        | ✅     |

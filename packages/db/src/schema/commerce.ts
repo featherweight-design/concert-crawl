@@ -57,7 +57,8 @@ export const subscriptionEventTypeEnum = pgEnum('subscription_event_type', [
 ]);
 
 // The 11 #783 transactional email template keys (eng infra spec Part 2 §4.4),
-// plus the #763 spotify_digest weekly digest key (Spotify sync eng spec §8.2).
+// plus the #763 spotify_digest weekly digest key (Spotify sync eng spec §8.2)
+// and feedback_reply, an admin's one reply to a fan's feedback (0138).
 // email_template_config is seeded with one enabled row per key.
 export const EMAIL_TEMPLATE_KEYS = [
   'welcome_paid',
@@ -72,6 +73,7 @@ export const EMAIL_TEMPLATE_KEYS = [
   'gifting_ending_notice',
   'winback',
   'spotify_digest',
+  'feedback_reply',
 ] as const;
 
 export type EmailTemplateKey = (typeof EMAIL_TEMPLATE_KEYS)[number];

@@ -11,6 +11,7 @@ import type { LiveEmailTemplateKey } from './types.js';
 // is listed, and the picker test below then covers it.
 const LIVE_KEY_SET: Record<LiveEmailTemplateKey, true> = {
   spotify_digest: true,
+  feedback_reply: true,
 };
 const LIVE_TEMPLATE_KEYS = Object.keys(LIVE_KEY_SET);
 
