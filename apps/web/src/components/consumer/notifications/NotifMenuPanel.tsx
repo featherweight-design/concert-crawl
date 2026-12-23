@@ -80,11 +80,10 @@ export const NotifMenuPanel = ({
 
   const open = (item: ConsumerNotification): void => {
     if (item.readAt === null) markRead.mutate(item.id);
-    // A reply has no page: it opens in its own sheet. The popover closes first,
-    // and the phone's page stays under it (`07/fan-the-reply`).
+    // A reply has no page: it opens in its own sheet. The provider closes
+    // the popover; the phone's page stays under it (`07/fan-the-reply`).
     const reply = feedbackReplyOf(item);
     if (reply !== null) {
-      onNavigate();
       requestFeedbackReply(reply);
       return;
     }

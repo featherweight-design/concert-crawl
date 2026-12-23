@@ -670,9 +670,19 @@ describe('Reply', () => {
   });
 
   it('does not claim nothing was sent when no answer came back', async () => {
-    answering(() => Promise.reject(new TypeError('network')));
-    await write('Fixed tonight.');
+    await openFirst();
+    // The whole connection drops, the list's own reads included.
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(() => Promise.reject(new TypeError('network'))),
+    );
+    fireEvent.click(button(COPY.reply));
+    const box = screen.getByRole('textbox', { name: FORM.title('mira.k') });
+    expect(box).toHaveFocus();
+    fireEvent.change(box, { target: { value: 'Fixed tonight.' } });
+    fireEvent.click(button(FORM.send));
     expect(await screen.findByText(FORM.unsure)).toBeVisible();
+    expect(box).toHaveValue('Fixed tonight.');
     expect(screen.queryByText(FORM.nothingSent)).toBeNull();
   });
 
@@ -681,6 +691,21 @@ describe('Reply', () => {
     await write('Fixed tonight.');
     expect(await screen.findByTestId('feedback-reply')).toBeInTheDocument();
     expect(screen.queryByText(FORM.failed)).toBeNull();
+  });
+
+  it('does not claim nothing was sent on a gateway error', async () => {
+    answering(() => new Response('Gateway Timeout', { status: 504 }));
+    await write('Fixed tonight.');
+    expect(await screen.findByText(FORM.unsure)).toBeVisible();
+  });
+
+  it('says the text was not sent when a different reply already went out', async () => {
+    answering(() => json({ success: false, reason: 'already_replied' }, 409));
+    await write('A second thought.');
+    expect(await screen.findByText(FORM.alreadyReplied)).toBeVisible();
+    expect(screen.getByText(FORM.alreadyRepliedBody)).toBeVisible();
+    expect(screen.queryByText(FORM.sentTitle('mira.k'))).toBeNull();
+    expect(screen.getByText('Fixed tonight.')).toBeVisible();
   });
 
   it('offers no Try again to someone who left', async () => {

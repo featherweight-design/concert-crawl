@@ -3,6 +3,8 @@
 import { useId, type CSSProperties } from 'react';
 import { CONSUMER_COPY } from '@/components/consumer/definitions/copy';
 import { ModalShell } from '@/components/consumer/modal-shell';
+import { NOTIFICATIONS_COPY } from '@/components/consumer/notifications/definitions/copy';
+import { dayKey } from '@/components/consumer/notifications/lib/format-time';
 import type { FeedbackReply } from '@/lib/feedback-reply-sheet';
 import { formatISODate } from '@/lib/time';
 
@@ -12,15 +14,12 @@ const MT = 'America/Denver';
 const dayOf = (iso: string): string =>
   formatISODate(iso, MT, { month: 'short', day: 'numeric' });
 
-const DAY_MS = 86_400_000;
-
 /** "Replied today", "Replied yesterday", then "Replied Nov 8", Mountain Time. */
 const repliedLabel = (iso: string, now: Date): string => {
-  const day = dayOf(iso);
-  if (day === dayOf(now.toISOString())) return COPY.repliedToday;
-  if (day === dayOf(new Date(now.getTime() - DAY_MS).toISOString()))
-    return COPY.repliedYesterday;
-  return COPY.repliedOn(day);
+  const day = dayKey(iso, now);
+  if (day === NOTIFICATIONS_COPY.today) return COPY.repliedToday;
+  if (day === NOTIFICATIONS_COPY.yesterday) return COPY.repliedYesterday;
+  return COPY.repliedOn(dayOf(iso));
 };
 
 const eyebrow: CSSProperties = {

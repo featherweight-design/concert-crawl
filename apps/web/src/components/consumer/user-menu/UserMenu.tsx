@@ -246,15 +246,6 @@ export function AccountMenuProvider({
     null,
   );
   const closeFeedbackReply = useCallback(() => setFeedbackReply(null), []);
-  useEffect(() => {
-    if (!sheetAvailable) return;
-    const show = () => {
-      const request = takeFeedbackReplyRequest();
-      if (request) setFeedbackReply(request);
-    };
-    window.addEventListener(FEEDBACK_REPLY_EVENT, show);
-    return () => window.removeEventListener(FEEDBACK_REPLY_EVENT, show);
-  }, [sheetAvailable]);
   // Starts true so the server render and first paint carry no pill; the
   // effect below reads the device's flag once mounted.
   const [feedbackMenuSeen, setFeedbackMenuSeen] = useState(true);
@@ -342,6 +333,20 @@ export function AccountMenuProvider({
     setMode('menu');
     triggerRef.current?.focus();
   }, []);
+
+  useEffect(() => {
+    if (!sheetAvailable) return;
+    const show = () => {
+      const request = takeFeedbackReplyRequest();
+      if (!request) return;
+      // `close` hands focus back to the trigger, so the sheet's own
+      // return-focus lands there. The phone's page has no menu open.
+      if (open) close();
+      setFeedbackReply(request);
+    };
+    window.addEventListener(FEEDBACK_REPLY_EVENT, show);
+    return () => window.removeEventListener(FEEDBACK_REPLY_EVENT, show);
+  }, [sheetAvailable, open, close]);
 
   const openFrom = useCallback((trigger: HTMLElement | null) => {
     triggerRef.current = trigger;
