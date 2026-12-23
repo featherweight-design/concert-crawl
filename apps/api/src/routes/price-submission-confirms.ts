@@ -155,6 +155,7 @@ priceSubmissionConfirmsRouter.post(
     let pricedrop: PriceDrop | undefined;
     let alreadyConfirmed = false;
     let notPending = false;
+    let priceChanged = false;
     let uniqueViolation = false;
     try {
       const txResult = await db.transaction(async (tx) => {
@@ -169,12 +170,27 @@ priceSubmissionConfirmsRouter.post(
           await lockParent(tx, submission.disputedSubmissionId);
         }
         const [locked] = await tx
-          .select({ status: priceSubmissions.status })
+          .select({
+            status: priceSubmissions.status,
+            priceMin: priceSubmissions.priceMin,
+            priceMax: priceSubmissions.priceMax,
+            tier: priceSubmissions.tier,
+          })
           .from(priceSubmissions)
           .where(eq(priceSubmissions.id, submissionId))
           .for('update');
         if (locked?.status !== 'pending') {
           notPending = true;
+          return undefined;
+        }
+        // Its owner edited it since the read above. The fan did not confirm
+        // the new price, and the old one must not reach the event.
+        if (
+          locked.priceMin !== submission.priceMin ||
+          locked.priceMax !== submission.priceMax ||
+          locked.tier !== submission.tier
+        ) {
+          priceChanged = true;
           return undefined;
         }
 
@@ -221,18 +237,6 @@ priceSubmissionConfirmsRouter.post(
           !hold &&
           priorRow?.status === 'pending' &&
           priorRow.corroborationCount + 1 >= confirmsRequired;
-        // A second box-office price can't publish while the first is under a
-        // Price check (boxOfficeUnderCheck). Rolls this confirm back whole, as
-        // the unique index does when the first is live.
-        if (
-          promotes &&
-          submission.disputedSubmissionId === null &&
-          submission.sourceCategory === 'boxoffice' &&
-          (await boxOfficeUnderCheck(tx, eventId, submission.tier))
-        ) {
-          uniqueViolation = true;
-          tx.rollback();
-        }
         const priceRowsBefore = promotes
           ? await readTouchedPriceRows(tx, eventId, touchedIds)
           : [];
@@ -257,6 +261,20 @@ priceSubmissionConfirmsRouter.post(
             // fan-out's transition marker.
             updatedAt: priceSubmissions.updatedAt,
           });
+
+        // A second box-office price can't publish while the first is under a
+        // Price check. Rolls this confirm back whole, as the unique index does
+        // when the first is live. Asked after the write: if that check was
+        // being opened, the write waited for it on the index.
+        if (
+          updatedRow?.status === 'corroborated' &&
+          submission.disputedSubmissionId === null &&
+          submission.sourceCategory === 'boxoffice' &&
+          (await boxOfficeUnderCheck(tx, eventId, submission.tier))
+        ) {
+          uniqueViolation = true;
+          tx.rollback();
+        }
 
         // Promotion propagates the corroborated community price to the
         // event, inside the same transaction so a 23505 rollback can't leave
@@ -351,6 +369,16 @@ priceSubmissionConfirmsRouter.post(
       return ctx.json(
         { success: false, error: 'Submission is not pending' },
         400,
+      );
+    }
+
+    if (priceChanged) {
+      return ctx.json(
+        {
+          success: false,
+          error: 'This price was just edited. Reload to see the new one.',
+        },
+        409,
       );
     }
 

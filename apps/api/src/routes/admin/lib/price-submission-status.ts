@@ -41,6 +41,9 @@ export type SetSubmissionStatusResult =
 export const BOX_OFFICE_TAKEN_ERROR =
   'This tier already has a box-office price. Edit that one, or turn this one down.';
 
+/** Rolls an approval back when the tier's box-office price is under check. */
+class BoxOfficeUnderCheckError extends Error {}
+
 /**
  * Approve (corroborated), dispute or stale one price submission: cred award,
  * event price projection and the watch.pricedrop fan-out after commit.
@@ -136,13 +139,6 @@ const commitSubmissionStatus = async (
     // an approval can lower a price, so nothing else reads it.
     const approving =
       status === 'corroborated' && existing.status !== 'corroborated';
-    if (
-      approving &&
-      existing.sourceCategory === 'boxoffice' &&
-      (await boxOfficeUnderCheck(tx, existing.eventId, existing.tier))
-    ) {
-      return { ok: 'box_office_taken' as const };
-    }
     const priceRowsBefore = approving
       ? await readTouchedPriceRows(tx, existing.eventId, [id])
       : [];
@@ -160,6 +156,16 @@ const commitSubmissionStatus = async (
       .returning();
 
     if (!updated) return { ok: false };
+
+    // Asked after the write: if a check was being opened on the tier's price,
+    // the write waited for it on the unique index, so it is visible by now.
+    if (
+      approving &&
+      existing.sourceCategory === 'boxoffice' &&
+      (await boxOfficeUnderCheck(tx, existing.eventId, existing.tier))
+    ) {
+      throw new BoxOfficeUnderCheckError();
+    }
 
     let pricedropForFanout: PriceDrop | undefined;
     if (approving) {
@@ -213,15 +219,17 @@ const commitSubmissionStatus = async (
   return result;
 };
 
-/** `commitSubmissionStatus`, with a second box-office price in one tier (the
- * unique index refuses it) reported instead of thrown. */
+/** `commitSubmissionStatus`, with a second box-office price in one tier
+ * reported instead of thrown. */
 export const setSubmissionStatus = async (
   ...args: Parameters<typeof commitSubmissionStatus>
 ): Promise<SetSubmissionStatusResult> => {
   try {
     return await commitSubmissionStatus(...args);
   } catch (err) {
-    if (isBoxOfficeSlotTaken(err)) return { ok: 'box_office_taken' };
+    if (isBoxOfficeSlotTaken(err) || err instanceof BoxOfficeUnderCheckError) {
+      return { ok: 'box_office_taken' };
+    }
     throw err;
   }
 };
