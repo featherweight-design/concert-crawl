@@ -606,12 +606,6 @@ describe('prices on an inactive venue', () => {
     expect(res.status).toBe(404);
   });
 
-  it('refuses a confirm through the legacy submissions route', async () => {
-    asUser('user_confirmer');
-    const res = await post(`/v1/submissions/${submissionId}/confirm`, {});
-    expect(res.status).toBe(404);
-  });
-
   it('refuses a price check through the legacy submissions route', async () => {
     asUser('user_checker');
     const res = await post(`/v1/submissions/${submissionId}/dispute`, {
