@@ -1969,64 +1969,6 @@ export const ADMIN_COPY = {
     },
   },
 
-  eventReviewTable: {
-    empty: 'No events pending review. All extractions have been verified.',
-    columns: {
-      event: 'Event',
-      date: 'Date',
-      flags: 'Flags',
-      source: 'Source',
-      actions: 'Actions',
-    },
-    source: {
-      viewSource: 'View source',
-    },
-    actions: {
-      approvePending: 'Saving…',
-      approve: 'Approve',
-      reject: 'Reject',
-      approveAriaLabel: (title: string) => `Approve ${title}`,
-      rejectAriaLabel: (title: string) => `Reject ${title}`,
-    },
-    errors: {
-      approveFailed: 'Failed to approve event. Please try again.',
-      deleteFailed: 'Failed to delete event. Please try again.',
-    },
-    confirms: {
-      deleteEvent: 'Delete this event? This cannot be undone.',
-    },
-  },
-
-  review: {
-    missing: {
-      lastSeenLabel: 'last seen',
-      actionPostponed: 'Postponed',
-      actionCancelled: 'Cancelled',
-      actionDismiss: 'Dismiss',
-      actionConfirmMove: 'Confirm move',
-      chipMissed: (count: number) =>
-        `missed ${count} sweep${count === 1 ? '' : 's'}`,
-      chipCadence: 'expected daily',
-      classificationRemoved: 'Likely removed',
-      classificationCrawlGap: 'Possible crawl gap',
-      classificationDuplicate: 'Possible duplicate',
-      classificationMoved: 'Possibly moved',
-      clusterBadge: (count: number, venue: string) =>
-        `${count} missing at ${venue}`,
-      checkAtVenue: 'Check at venue',
-      checkAtVenueAria: (title: string) =>
-        `Check ${title} on the venue's own site, opens in a new tab`,
-      openEventAria: (title: string) => `Edit the event record for ${title}`,
-      // venueName arrives via a LEFT JOIN, so a row can carry a live venueId
-      // with no name. The link still works, so it still needs a label.
-      openVenueAria: (venue: string | null) =>
-        venue === null
-          ? 'Open the admin page for this venue'
-          : `Open the admin page for ${venue}`,
-      venueUnknown: '—',
-    },
-  },
-
   feedback: {
     title: 'Feedback',
     // `07/feedback` and `07/feedback-done`: the chips over the list.
