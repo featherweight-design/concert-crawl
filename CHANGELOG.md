@@ -1,3 +1,11 @@
+## [1.617.2](https://github.com/featherweight-design/concert-crawl/compare/v1.617.1...v1.617.2) (2026-12-23)
+
+
+### Bug Fixes
+
+* **crawler:** keep a show's row when its page is credited to another act ([f01cf82](https://github.com/featherweight-design/concert-crawl/commit/f01cf82dd1c9773846527cd5a239cc106fd752a4))
+* **crawler:** match the stored act by whole words and the exact show time ([b56743b](https://github.com/featherweight-design/concert-crawl/commit/b56743b0b8e1051411489c1990dc75ddcbd9ec72))
+
 ## [1.617.1](https://github.com/featherweight-design/concert-crawl/compare/v1.617.0...v1.617.1) (2026-12-23)
 
 
