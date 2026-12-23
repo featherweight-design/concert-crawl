@@ -1,3 +1,18 @@
+# [1.621.0](https://github.com/featherweight-design/concert-crawl/compare/v1.620.0...v1.621.0) (2026-12-23)
+
+
+### Bug Fixes
+
+* **feedback:** keep the reply form through a dropped connection and report what was really sent ([8540772](https://github.com/featherweight-design/concert-crawl/commit/8540772539046aeae15240185955a59aa783d7be))
+* **web:** draw the landing cards whole on desktop ([574dac7](https://github.com/featherweight-design/concert-crawl/commit/574dac792fc7d90e7191bf6b5c539d36d3e6428d))
+* **web:** show one Get Tickets on live and checked prices ([629ce41](https://github.com/featherweight-design/concert-crawl/commit/629ce41bf16bb90a8bf432b2864c1fa139817c83))
+
+
+### Features
+
+* **admin:** edit a venue's ticketing feed on desktop ([59efb2a](https://github.com/featherweight-design/concert-crawl/commit/59efb2a636ce52d68af5852cb616f83a779b5230))
+* **feedback:** reply from Operations and read the reply in a sheet ([5d6c95a](https://github.com/featherweight-design/concert-crawl/commit/5d6c95acff135d282f65c68b1f19ade5eb36dba3))
+
 # [1.620.0](https://github.com/featherweight-design/concert-crawl/compare/v1.619.0...v1.620.0) (2026-12-23)
 
 
