@@ -107,7 +107,7 @@ const TONES: Record<
     border: 'color-mix(in srgb, var(--warning) 32%, transparent)',
   },
   red: {
-    fg: 'var(--danger-fg)',
+    fg: 'var(--danger)',
     bg: 'color-mix(in srgb, var(--danger) 14%, transparent)',
     border: 'color-mix(in srgb, var(--danger) 32%, transparent)',
   },

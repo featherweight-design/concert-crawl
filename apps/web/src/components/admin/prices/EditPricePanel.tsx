@@ -170,7 +170,7 @@ export const EditPricePanel = ({
         {ADD.free}
       </label>
       {error && (
-        <div role="alert" style={{ fontSize: 13, color: 'var(--danger-fg)' }}>
+        <div role="alert" style={{ fontSize: 13, color: 'var(--danger)' }}>
           {error}
         </div>
       )}

@@ -48,6 +48,7 @@ The full phase log up to 2026-10-31 is kept in the private archive. New rows go 
 | Data  | Hi-Dive full listing: the crawler pages through the venue's own Plot listing instead of the 24 shows on page 1; venue host sets the reader            | ✅     |
 | Admin | A tier's second box-office price is refused with a reason: on approve, in the Needs you batch (the rest still go through), on confirm and on resolve  | ✅     |
 | Admin | Undo toast on desktop after Not for us, and the phone Save bar meets the tab bar with no gap                                                          | ✅     |
+| UI    | Error messages on the admin Prices screens, and the Rejected state, use the readable danger colour instead of near black on the dark themes           | ✅     |
 | Data  | Same-page identity: a listing on a stored show's page, date and time keeps that show's row when the extractor credits another act on the bill         | ✅     |
 | Data  | Marquis, Fillmore, Summit and The Junkyard read from the Ticketmaster Discovery API instead of their sites, once `TICKETMASTER_API_KEY` is set        | ✅     |
 | Data  | Editing a waiting price: the top can be cleared, an update keeps its tier, a changed price starts its confirms over, and Edit opens the price tapped  | ✅     |

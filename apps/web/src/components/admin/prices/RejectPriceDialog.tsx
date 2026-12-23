@@ -163,7 +163,7 @@ export const RejectPriceDialog = ({
       {error && (
         <div
           role="alert"
-          style={{ marginTop: 12, fontSize: 13, color: 'var(--danger-fg)' }}
+          style={{ marginTop: 12, fontSize: 13, color: 'var(--danger)' }}
         >
           {error}
         </div>
