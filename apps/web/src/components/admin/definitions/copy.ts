@@ -1046,6 +1046,18 @@ export const ADMIN_COPY = {
       iconNone: 'Fans see a plain pin until you add one.',
       hero: 'Hero setting',
       heroNone: 'Not picked. The venue page uses the plain backdrop.',
+      change: 'Change',
+      drawOne: 'Draw one',
+      pickOne: 'Pick one',
+      // A button's name out of its row: "Change: Icon".
+      actionName: (action: string, row: string) => `${action}: ${row}`,
+      // Draft wording, copy-review: no board draws the opened step's bar.
+      cancel: 'Cancel',
+      save: 'Save',
+      saving: 'Saving…',
+      heroNote: 'The backdrop behind the venue’s name on its page.',
+      heroWaits: 'Icons are still drafting. Save once they’re done.',
+      heroSaveFailed: 'The hero setting didn’t save. Try again.',
       // `details-d` / `details-m`. The desktop board's "(addendum 4)" is a
       // design note, so both use the phone's wording.
       shortName: 'Short name',

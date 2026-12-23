@@ -11,7 +11,7 @@ import { useBodyScrollLock } from '@/lib/hooks/useBodyScrollLock';
 // disables its confirm until the token is typed — the state it is in for most
 // of its life.
 const FOCUSABLE =
-  'button:not([disabled]), [href], input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])';
+  'button:not([disabled]), [href], input:not([disabled]):not([hidden]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])';
 
 /** Open dialogs, oldest first: only the newest handles Escape and Tab. */
 const OPEN_DIALOGS: object[] = [];

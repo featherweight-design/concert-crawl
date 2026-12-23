@@ -80,8 +80,12 @@ interface IconStepProps {
   venueId: string;
   venueName: string;
   icon: IconDrafts;
-  /** Skip for now sits in the failed card as well as the footer. */
-  onSkip: () => void;
+  /**
+   * Skip for now sits in the failed card as well as the footer. Absent when
+   * Details opens the step in a dialog, which has its own title, no Basics to
+   * have guessed from, and nothing to skip to.
+   */
+  onSkip?: () => void;
 }
 
 const References = ({ phone, icon }: { phone: boolean; icon: IconDrafts }) => {
@@ -397,14 +401,19 @@ const PhoneDraft = ({
   </button>
 );
 
-const HeroPicker = ({ phone, icon }: { phone: boolean; icon: IconDrafts }) => {
+/** The six-settings picker; `value` null has nothing picked yet. */
+export const HeroPicker = ({
+  phone,
+  value,
+  onPick,
+  note = null,
+}: {
+  phone: boolean;
+  value: VenueHeroSetting | null;
+  onPick: (setting: VenueHeroSetting) => void;
+  note?: string | null;
+}) => {
   const order = phone ? HERO_SETTINGS_PHONE : HERO_SETTINGS_DESKTOP;
-  const note =
-    icon.settingSource === 'basics'
-      ? COPY.hero.fromBasics
-      : icon.settingSource === 'default'
-        ? COPY.hero.fromDefault
-        : null;
   return (
     <div
       role="radiogroup"
@@ -416,10 +425,10 @@ const HeroPicker = ({ phone, icon }: { phone: boolean; icon: IconDrafts }) => {
           key={setting}
           type="button"
           role="radio"
-          aria-checked={icon.setting === setting}
-          onClick={() => icon.setSetting(setting)}
+          aria-checked={value === setting}
+          onClick={() => onPick(setting)}
           data-testid={`add-venue-icon-setting-${setting}`}
-          style={chipStyle(icon.setting === setting)}
+          style={chipStyle(value === setting)}
         >
           {capacityTypeLabel(setting)}
         </button>
@@ -465,6 +474,14 @@ export const IconStep = ({
 }: IconStepProps) => {
   const upload = useRef<HTMLInputElement>(null);
   const drafting = icon.phase === 'drafting';
+  const embedded = onSkip === undefined;
+  const settingNote = embedded
+    ? null
+    : icon.settingSource === 'basics'
+      ? COPY.hero.fromBasics
+      : icon.settingSource === 'default'
+        ? COPY.hero.fromDefault
+        : null;
   const have = icon.choices.length > 0;
   const sources = [
     ...icon.references.map((reference) => reference.name),
@@ -568,22 +585,24 @@ export const IconStep = ({
         <AdminButton variant="outline" onClick={() => upload.current?.click()}>
           {COPY.drafts.upload}
         </AdminButton>
-        <button
-          type="button"
-          onClick={onSkip}
-          style={{
-            padding: '0 8px',
-            background: 'none',
-            border: 'none',
-            fontFamily: 'inherit',
-            fontSize: 13,
-            fontWeight: 600,
-            color: 'var(--fg-muted)',
-            cursor: 'pointer',
-          }}
-        >
-          {ADMIN_COPY.addVenue.footer.skip}
-        </button>
+        {!embedded && (
+          <button
+            type="button"
+            onClick={onSkip}
+            style={{
+              padding: '0 8px',
+              background: 'none',
+              border: 'none',
+              fontFamily: 'inherit',
+              fontSize: 13,
+              fontWeight: 600,
+              color: 'var(--fg-muted)',
+              cursor: 'pointer',
+            }}
+          >
+            {ADMIN_COPY.addVenue.footer.skip}
+          </button>
+        )}
       </div>
     </div>
   ) : have ? (
@@ -627,7 +646,12 @@ export const IconStep = ({
           glyphSize={phone ? 90 : 150}
         />
         {!phone && <p style={lineStyle}>{COPY.hero.note}</p>}
-        <HeroPicker phone={phone} icon={icon} />
+        <HeroPicker
+          phone={phone}
+          value={icon.setting}
+          onPick={icon.setSetting}
+          note={settingNote}
+        />
       </>
     );
 
@@ -637,9 +661,11 @@ export const IconStep = ({
         data-testid="add-venue-icon"
         style={{ display: 'flex', flexDirection: 'column', gap: 14 }}
       >
-        <h1 style={{ margin: 0, fontSize: 26, fontWeight: 800 }}>
-          {COPY.phoneTitle(name)}
-        </h1>
+        {!embedded && (
+          <h1 style={{ margin: 0, fontSize: 26, fontWeight: 800 }}>
+            {COPY.phoneTitle(name)}
+          </h1>
+        )}
         <References phone icon={icon} />
         {list}
         {!failed && actions}
@@ -659,12 +685,14 @@ export const IconStep = ({
       data-testid="add-venue-icon"
       style={{ display: 'flex', flexDirection: 'column', gap: 18 }}
     >
-      <div>
-        <h1 style={{ margin: 0, fontSize: 26, fontWeight: 800 }}>
-          {COPY.title(name)}
-        </h1>
-        <p style={{ ...lineStyle, marginTop: 4 }}>{COPY.sub}</p>
-      </div>
+      {!embedded && (
+        <div>
+          <h1 style={{ margin: 0, fontSize: 26, fontWeight: 800 }}>
+            {COPY.title(name)}
+          </h1>
+          <p style={{ ...lineStyle, marginTop: 4 }}>{COPY.sub}</p>
+        </div>
+      )}
       <Card
         title={`1 · ${COPY.references.title}`}
         phone={false}

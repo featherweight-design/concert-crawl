@@ -797,12 +797,18 @@ describe('DetailsTab', () => {
     expect(screen.queryByTestId('details-save-bar')).toBeNull();
   });
 
-  it('draws the Look card before an icon (`details-no-icon`), with no held actions', () => {
+  it('draws the Look card before an icon (`details-no-icon`), with Draw one and Pick one', () => {
     render(<DetailsTab venue={{ ...venue, slug: 'not-a-glyph-venue' }} />);
     const look = screen.getByRole('region', { name: COPY.cards.look });
     expect(within(look).getByText(COPY.look.iconNone)).toBeTruthy();
     expect(within(look).getByText(COPY.look.heroNone)).toBeTruthy();
-    expect(within(look).queryAllByRole('button')).toEqual([]);
+    expect(
+      within(look)
+        .getAllByRole('button')
+        .map((btn) => btn.textContent),
+    ).toEqual([COPY.look.drawOne, COPY.look.pickOne]);
+    fireEvent.click(within(look).getByText(COPY.look.pickOne));
+    expect(screen.getByRole('dialog', { name: COPY.look.hero })).toBeTruthy();
   });
 
   it('shows the venue’s own icon and backdrop in the Look card', () => {
