@@ -23,18 +23,39 @@ interface VenueSignProps {
   fallback: ReactNode;
 }
 
-/** Where an own icon hangs with no setting stored and no drawn venue's to keep (addendum 6, item 2). */
-const DEFAULT_SETTING: VenueHeroSetting = 'street';
+/** The venue's own icon when it passes the style check, else null. */
+export const ownGlyph = (glyphSvg: string | null | undefined): string | null =>
+  glyphSvg && validateGlyphSvg(glyphSvg).ok ? glyphSvg : null;
 
-/** Whether the venue has any hero art of its own, so a caller can drop its initials. */
+/** Whether the venue has a sign, own or drawn, so a caller can drop its initials. */
 export const hasVenueSign = ({
   slug,
   glyphSvg,
+}: Pick<VenueSignProps, 'slug' | 'glyphSvg'>): boolean =>
+  venueGlyphKey(slug) !== null || ownGlyph(glyphSvg) !== null;
+
+/**
+ * The backdrop a venue's hero shows: the one picked for it, else the drawn
+ * venue's, else Street behind an own icon (addendum 6, item 2), else none.
+ */
+export const venueHeroSetting = ({
+  slug,
+  glyphSvg,
   heroSetting,
-}: Pick<VenueSignProps, 'slug' | 'glyphSvg' | 'heroSetting'>): boolean =>
-  venueGlyphKey(slug) !== null ||
-  Boolean(heroSetting) ||
-  (Boolean(glyphSvg) && validateGlyphSvg(glyphSvg ?? '').ok);
+}: Pick<
+  VenueSignProps,
+  'slug' | 'glyphSvg' | 'heroSetting'
+>): VenueHeroSetting | null => {
+  const glyphKey = venueGlyphKey(slug);
+  return (
+    heroSetting ??
+    (glyphKey !== null
+      ? VENUE_HERO_SETTINGS[glyphKey]
+      : ownGlyph(glyphSvg) !== null
+        ? 'street'
+        : null)
+  );
+};
 
 /**
  * A venue's hero art, whichever it has: its own icon in neon, the sign drawn
@@ -47,24 +68,18 @@ export const VenueSign = ({
   fallback,
   ...layout
 }: VenueSignProps) => {
-  const own = glyphSvg && validateGlyphSvg(glyphSvg).ok ? glyphSvg : null;
+  const own = ownGlyph(glyphSvg);
   const glyphKey = venueGlyphKey(slug);
+  const setting = venueHeroSetting({ slug, glyphSvg, heroSetting });
+  if (setting === null) return fallback;
   if (own === null && glyphKey !== null)
-    return (
-      <VenueNeonArt
-        glyphKey={glyphKey}
-        {...(heroSetting ? { setting: heroSetting } : {})}
-        {...layout}
-      />
-    );
-  if (own === null && !heroSetting) return fallback;
+    return <VenueNeonArt glyphKey={glyphKey} setting={setting} {...layout} />;
   return (
     <CustomNeonHero
       glyphSvg={own}
-      setting={
-        heroSetting ??
-        (glyphKey === null ? DEFAULT_SETTING : VENUE_HERO_SETTINGS[glyphKey])
-      }
+      setting={setting}
+      // Only the page hero, which grows its sign, is wide enough for that scene.
+      wide={layout.glyphSizeSm !== undefined}
       {...layout}
     />
   );

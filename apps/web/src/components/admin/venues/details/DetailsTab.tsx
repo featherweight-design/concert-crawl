@@ -38,7 +38,8 @@ import {
 const COPY = ADMIN_COPY.venueDetails;
 const FIELDS = COPY.fields;
 
-export type DetailsVenue = DetailsColumns & Pick<Venue, 'id' | 'websiteUrl'>;
+export type DetailsVenue = DetailsColumns &
+  Pick<Venue, 'id' | 'websiteUrl' | 'glyphSvg' | 'heroSetting'>;
 
 /** A failed save's draft and the baseline it was made against. */
 type RetryFrom = { attempt: DetailsDraft; base: DetailsColumns };
@@ -407,7 +408,13 @@ export const DetailsTab = ({ venue }: { venue: DetailsVenue }) => {
   // (the venue guide today; the small tiles next), and without one falls
   // back to its own shortening of the full name.
   const lookCard = (
-    <LookCard slug={venue.slug} name={venue.name} phone={phone}>
+    <LookCard
+      slug={venue.slug}
+      name={venue.name}
+      glyphSvg={venue.glyphSvg}
+      heroSetting={venue.heroSetting}
+      phone={phone}
+    >
       <Field
         id={idOf('shortName')}
         label={COPY.look.shortName}

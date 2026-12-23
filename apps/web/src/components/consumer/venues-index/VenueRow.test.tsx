@@ -104,6 +104,40 @@ describe('VenueFeatureCard', () => {
     expect(getAllByText('NR').length).toBe(2);
   });
 
+  it('hangs an own icon in the card-sized scene and drops the initials', () => {
+    const { container, queryByText } = render(
+      <VenueFeatureCard
+        venue={makeVenue({
+          name: 'New Room',
+          slug: 'new-room-denver',
+          glyphSvg: '<svg viewBox="0 0 24 24"><path d="M4 12h16"/></svg>',
+          heroSetting: 'outdoor',
+        })}
+      />,
+    );
+    expect(
+      container.querySelectorAll('[data-venue-glyph="custom"]'),
+    ).toHaveLength(2);
+    expect(container.querySelector('[data-venue-backdrop-wide]')).toBeNull();
+    expect(queryByText('NR')).toBeNull();
+  });
+
+  it('keeps the initials over a backdrop with no icon', () => {
+    const { container, getAllByText } = render(
+      <VenueFeatureCard
+        venue={makeVenue({
+          name: 'New Room',
+          slug: 'new-room-denver',
+          heroSetting: 'club',
+        })}
+      />,
+    );
+    expect(
+      container.querySelectorAll('[data-venue-setting="club"]'),
+    ).toHaveLength(2);
+    expect(getAllByText('NR')).toHaveLength(2);
+  });
+
   it('sets the FLAGSHIP chip in neon yellow on both cards', () => {
     const { getAllByTestId } = render(
       <VenueFeatureCard

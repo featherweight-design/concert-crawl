@@ -25,11 +25,13 @@ interface CustomNeonHeroProps {
   glyphSizeSm?: number;
   /** Where the sign sits, as `VenueNeonArt`'s. */
   align?: VenueSignAlign;
+  /** Draw the wide scene from `lg` up; the flagship cards turn it off. */
+  wide?: boolean;
 }
 
 /**
- * The venue page hero for a venue whose glyph is its own (not one of the drawn
- * 21): the glyph in neon, in the palette of the backdrop it hangs
+ * The venue page hero for a venue with its own glyph, saved over any drawn for
+ * its slug: the glyph in neon, in the palette of the backdrop it hangs
  * in (`CUSTOM_NEON[setting]`). The Icon step previews it before the glyph is
  * saved. Fills its positioned parent. Decorative.
  */
@@ -39,6 +41,7 @@ export function CustomNeonHero({
   glyphSize,
   glyphSizeSm,
   align = 'center',
+  wide = true,
 }: CustomNeonHeroProps) {
   const uid = useId().replace(/:/g, '');
   const glowId = `cn${uid}f`;
@@ -65,7 +68,7 @@ export function CustomNeonHero({
         to={to}
         ground={ground}
         uid={uid}
-        wide
+        wide={wide}
       />
       <div className={signBoxClass(align)}>
         {checked?.ok && (
