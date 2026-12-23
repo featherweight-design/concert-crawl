@@ -33,6 +33,7 @@ describe('parseItemKey', () => {
       'venue-blocked',
       'venue-failing',
       'venue-no-reply',
+      'venue-notice',
     ]);
   });
 });

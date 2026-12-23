@@ -32,6 +32,8 @@ import {
   inFilter,
   emailNameOf,
   whenChipOf,
+  noticeWhat,
+  whoSeesNotice,
 } from './needs-you-rules';
 
 describe('metaTime', () => {
@@ -292,6 +294,7 @@ describe('countAfterRemoval', () => {
       'venue-failing': 1,
       'venue-blocked': 0,
       'venue-no-reply': 0,
+      'venue-notice': 0,
       artist: 0,
       'event-low-confidence': 0,
       'price-check': 0,
@@ -503,5 +506,55 @@ describe('email failing', () => {
 
   it('names a send from its template key', () => {
     expect(emailNameOf('show_moved')).toBe('Show moved');
+  });
+});
+
+describe('a venue notice', () => {
+  // 3 AM Mountain on Nov 11: the run on the board.
+  const notice = {
+    kind: 'venue-notice',
+    venueName: 'Globe Hall',
+    fanDate: '2026-11-12',
+    watchers: 46,
+    lastSeenAt: '2026-11-10T10:00:00.000Z',
+    otherShowsCrawledFine: 32,
+    noticeFacts: {
+      runAt: '2026-11-11T10:00:00.000Z',
+      shows: Array.from({ length: 10 }, (_, index) => ({
+        eventId: `e${index}`,
+        title: 'Olive Jones',
+        date: '2026-11-12',
+        watchers: 1,
+      })),
+    },
+  } as unknown as QueueRow;
+
+  it('reads as the board draws it', () => {
+    expect(metaOf(notice)).toBe(
+      'Globe Hall · Nov 11, 3 AM run · first show Thu Nov 12',
+    );
+    expect(whatOf(notice)).toBe(
+      'The other 32 Globe Hall shows are still there, so it’s probably the venue, not us.',
+    );
+    expect(noticeWhat(notice)).toBe(
+      '10 shows were on Globe Hall’s calendar on Nov 10 and gone on Nov 11. The page loaded fine and 32 other shows are still on it.',
+    );
+    expect(whoSeesNotice(notice, '2026-11-11')).toBe(
+      '46 people are Watching one of them. The first is tomorrow.',
+    );
+    expect(inFilter(notice, 'venues')).toBe(true);
+    expect(inFilter(notice, 'shows')).toBe(false);
+  });
+
+  it('blames nobody when it has no count, or nothing is left', () => {
+    expect(whatOf({ ...notice, otherShowsCrawledFine: null })).not.toMatch(
+      /not us/,
+    );
+    expect(whatOf({ ...notice, otherShowsCrawledFine: 0 })).not.toMatch(
+      /not us/,
+    );
+    expect(noticeWhat({ ...notice, otherShowsCrawledFine: null })).toBe(
+      '10 shows were on Globe Hall’s calendar on Nov 10 and gone on Nov 11.',
+    );
   });
 });

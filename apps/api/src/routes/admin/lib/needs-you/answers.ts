@@ -21,6 +21,7 @@ import {
 } from './answers-prices.js';
 import {
   askAgain,
+  lookAtEach,
   pauseAnswer,
   reCrawl,
   theySaidYes,
@@ -36,7 +37,8 @@ export const ANSWER_HANDLERS: ReadonlyMap<string, AnswerHandler> = new Map(
     cancelled,
     moved,
     moveTo,
-    reCrawl('re_crawl_now', 'venue-failing'),
+    lookAtEach,
+    reCrawl('re_crawl_now', 'venue-failing', 'venue-notice'),
     reCrawl('re_crawl_once', 'venue-blocked'),
     pauseAnswer('keep_paused', 'venue-failing'),
     pauseAnswer('pause_crawling', 'venue-blocked'),

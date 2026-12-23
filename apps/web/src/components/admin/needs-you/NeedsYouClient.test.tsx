@@ -251,6 +251,53 @@ describe('NeedsYouClient', () => {
     expect(within(line).getByRole('button', { name: 'Undo' })).toBeEnabled();
   });
 
+  it('Look at each swaps the notice for its show cards and counts nothing as handled', async () => {
+    const notice = item({
+      key: 'venue-notice:v1:1',
+      kind: 'venue-notice',
+      title: '5 Globe Hall shows dropped off in one run',
+      runAt: '2026-11-11T10:00:00.000Z',
+      shows: [1, 2, 3, 4, 5].map((index) => ({
+        eventId: `e${index}`,
+        title: `Act ${index}`,
+        date: '2099-01-01',
+        watchers: 0,
+      })),
+      answers: [
+        answer({
+          slug: 'look_at_each',
+          label: 'Look at each',
+          suggested: true,
+        }),
+        answer({ slug: 're_crawl_now', label: 'Re-crawl now' }),
+      ],
+      evidence: [],
+    });
+    let split = false;
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async (url: string) => {
+        if (url.endsWith('/needs-you/count')) return json(COUNT);
+        if (url.endsWith('/answer')) {
+          split = true;
+          return json({ auditId: 'audit-n', undoable: true });
+        }
+        return json(split ? ITEMS : [notice]);
+      }),
+    );
+    render(<NeedsYouClient item={null} />);
+    const card = await screen.findByTestId('needs-you-item');
+    expect(within(card).getByTestId('card-check-source')).toBeInTheDocument();
+    fireEvent.click(within(card).getByRole('button', { name: 'Look at each' }));
+    const line = await screen.findByTestId('needs-you-answered');
+    expect(line).toHaveTextContent('Split into 5 show cards.');
+    expect(within(line).getByRole('button', { name: 'Undo' })).toBeEnabled();
+    await waitFor(() =>
+      expect(screen.getAllByTestId('needs-you-item')).toHaveLength(2),
+    );
+    expect(screen.getByText(/6 handled today\./)).toBeInTheDocument();
+  });
+
   it('asks before an answer that tells fans, and leaves no Undo', async () => {
     render(<NeedsYouClient item={null} />);
     await screen.findAllByTestId('needs-you-item');

@@ -1,5 +1,6 @@
 'use client';
 
+import Link from 'next/link';
 import type { CSSProperties } from 'react';
 import {
   AdminButton,
@@ -18,6 +19,7 @@ import {
 } from './needs-you-rules';
 import type { NeedsYouAnswer, QueueRow } from './needs-you-api';
 import { ADMIN_COPY } from '@/components/admin/definitions/copy';
+import { venueTabHref } from '@/lib/admin/venue-tabs';
 import { SnoozeMenu } from './SnoozeMenu';
 
 interface QueueItemProps {
@@ -33,6 +35,22 @@ interface QueueItemProps {
 }
 
 const MONO: CSSProperties = { fontFamily: "'JetBrains Mono', monospace" };
+
+/** A card's third action when it is a link, not an answer. */
+const quietLink = (isPhone: boolean): CSSProperties => ({
+  ...MONO,
+  gridColumn: isPhone ? '1 / -1' : undefined,
+  display: 'inline-flex',
+  alignItems: 'center',
+  justifyContent: 'center',
+  minHeight: isPhone ? 30 : 28,
+  padding: '0 8px',
+  textAlign: 'center',
+  fontSize: 12.5,
+  fontWeight: 600,
+  color: 'var(--fg-muted)',
+  textDecoration: 'none',
+});
 
 /**
  * One decision, as `02/needs-you-desktop` and `needs-you-mobile` draw it: the
@@ -243,6 +261,16 @@ export const QueueItem = ({
             {answer.label}
           </button>
         ))}
+        {row.kind === 'venue-notice' && row.venueId && (
+          // The notice's third action (`venue-notice-d`, `venue-notice-m`).
+          <Link
+            href={venueTabHref(row.venueId, 'source')}
+            data-testid="card-check-source"
+            style={quietLink(isPhone)}
+          >
+            {ADMIN_COPY.needsYou.panel.venue.checkSource}
+          </Link>
+        )}
         {row.kind === 'price-check' && row.priceFacts?.ticketUrl && (
           // The card's third action: the ticket page, a quiet link beside the
           // two answers (`price-check-m`). A link, not an answer: no API call.
@@ -251,20 +279,7 @@ export const QueueItem = ({
             target="_blank"
             rel="noopener noreferrer"
             data-testid="card-open-ticket-page"
-            style={{
-              ...MONO,
-              gridColumn: isPhone ? '1 / -1' : undefined,
-              display: 'inline-flex',
-              alignItems: 'center',
-              justifyContent: 'center',
-              minHeight: isPhone ? 30 : 28,
-              padding: '0 8px',
-              textAlign: 'center',
-              fontSize: 12.5,
-              fontWeight: 600,
-              color: 'var(--fg-muted)',
-              textDecoration: 'none',
-            }}
+            style={quietLink(isPhone)}
           >
             {ADMIN_COPY.needsYou.panel.priceCheck.openTicket}
           </a>

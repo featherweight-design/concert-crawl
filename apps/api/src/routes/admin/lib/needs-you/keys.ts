@@ -1,5 +1,11 @@
 import type { NeedsYouKind } from '@concert-crawl/types';
 
+export const NEEDS_YOU_ANSWER_ACTION = 'needs_you.answer';
+export const NEEDS_YOU_UNDO_ACTION = 'needs_you.undo';
+
+/** Splits a venue notice into its show cards. Undoing it groups them again. */
+export const LOOK_AT_EACH_SLUG = 'look_at_each';
+
 // Every kind, as a runtime list. The Record forces a compile error here when a
 // kind is added to the type and not to this file.
 const KIND_PRESENT: Record<NeedsYouKind, true> = {
@@ -8,6 +14,7 @@ const KIND_PRESENT: Record<NeedsYouKind, true> = {
   'venue-failing': true,
   'venue-blocked': true,
   'venue-no-reply': true,
+  'venue-notice': true,
   artist: true,
   'event-low-confidence': true,
   'price-check': true,

@@ -26,6 +26,7 @@ import { BugPanel } from './panels/BugPanel';
 import { EventPanel } from './panels/EventPanel';
 import { PriceCheckPanel } from './panels/PriceCheckPanel';
 import { VenueNoReplyPanel } from './panels/VenueNoReplyPanel';
+import { VenueNoticePanel } from './panels/VenueNoticePanel';
 import { VenuePanel } from './panels/VenuePanel';
 import { SnoozeMenu } from './SnoozeMenu';
 
@@ -59,6 +60,8 @@ const drawnPanel = (kind: QueueRow['kind']) => {
       return VenuePanel;
     case 'venue-no-reply':
       return VenueNoReplyPanel;
+    case 'venue-notice':
+      return VenueNoticePanel;
     case 'artist':
       return ArtistPanel;
     case 'event-low-confidence':

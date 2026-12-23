@@ -64,6 +64,7 @@ const row = (over: Partial<QueueRow>): QueueRow => ({
   priceFacts: null,
   bugFacts: null,
   emailFacts: null,
+  noticeFacts: null,
   submissionIds: [],
   fanWindow: null,
   ...over,
@@ -795,5 +796,49 @@ describe('EmailPanel', () => {
     );
     expect(screen.queryByText('Last good send')).toBeNull();
     expect(screen.getByText('Failed')).toBeInTheDocument();
+  });
+});
+
+describe('VenueNoticePanel', () => {
+  const shows = Array.from({ length: 6 }, (_, index) => ({
+    eventId: `e${index}`,
+    title: `Act ${index} w/ Opener`,
+    date: '2026-11-13',
+    watchers: index === 0 ? 12 : 0,
+  }));
+  const notice = row({
+    key: 'venue-notice:v1:1',
+    kind: 'venue-notice',
+    title: '6 Globe Hall shows dropped off in one run',
+    venueLive: true,
+    otherShowsCrawledFine: 32,
+    noticeFacts: { runAt: '2026-11-11T10:00:00.000Z', shows },
+    answers: [
+      answer({ slug: 'look_at_each', label: 'Look at each', suggested: true }),
+      answer({ slug: 're_crawl_now', label: 'Re-crawl now' }),
+    ],
+  });
+
+  it('lists four shows, then the rest on request', () => {
+    open(notice);
+    expect(screen.getByText('THE 6 SHOWS')).toBeInTheDocument();
+    expect(screen.getByText('Live')).toBeInTheDocument();
+    expect(screen.getByText('Crawling')).toBeInTheDocument();
+    expect(screen.getByText('Tomorrow')).toBeInTheDocument();
+    expect(screen.getAllByRole('listitem')).toHaveLength(4);
+    fireEvent.click(screen.getByRole('button', { name: '2 more' }));
+    expect(screen.getAllByRole('listitem')).toHaveLength(6);
+    expect(screen.queryByTestId('notice-shows-more')).toBeNull();
+  });
+
+  it('answers Look at each and links Check source to the venue', () => {
+    const onAnswer = open(notice);
+    fireEvent.click(screen.getByRole('button', { name: 'Look at each' }));
+    expect(onAnswer).toHaveBeenCalledWith(
+      expect.objectContaining({ slug: 'look_at_each' }),
+    );
+    expect(screen.getByTestId('check-source').getAttribute('href')).toMatch(
+      /v1.*source/,
+    );
   });
 });

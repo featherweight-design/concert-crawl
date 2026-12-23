@@ -25,6 +25,7 @@ const NEEDS_YOU_KINDS = [
   'venue-failing',
   'venue-blocked',
   'venue-no-reply',
+  'venue-notice',
   'artist',
   'event-low-confidence',
   'price-check',

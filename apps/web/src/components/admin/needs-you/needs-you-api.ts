@@ -125,6 +125,14 @@ export interface MoveTo {
   crawledAt: string | null;
 }
 
+/** What a venue notice adds: the run that dropped the shows, and the shows. */
+export interface NoticeFacts {
+  /** When that run started, an ISO instant. */
+  runAt: string | null;
+  /** The dropped shows, soonest first. */
+  shows: { eventId: string; title: string; date: string; watchers: number }[];
+}
+
 /** One card: the fields the queue draws, whatever the item's kind. */
 export interface QueueRow {
   key: string;
@@ -180,6 +188,8 @@ export interface QueueRow {
   bugFacts: BugFacts | null;
   /** The email Failing item's facts; null on other kinds. */
   emailFacts: EmailFacts | null;
+  /** A venue notice's facts; null on other kinds. */
+  noticeFacts: NoticeFacts | null;
   /** A price batch's submissions (empty on other kinds). */
   submissionIds: string[];
   /** The days-ahead window a batch's shows fall in; null when none holds. */
@@ -194,6 +204,7 @@ const KIND_SEEN: Record<NeedsYouKind, true> = {
   'venue-failing': true,
   'venue-blocked': true,
   'venue-no-reply': true,
+  'venue-notice': true,
   artist: true,
   'event-low-confidence': true,
   'price-check': true,
@@ -379,6 +390,28 @@ const emailFactsFrom = (value: Record<string, unknown>): EmailFacts => ({
   lastGoodSendAt: textOf(value['lastGoodSendAt']),
 });
 
+const noticeFactsFrom = (value: Record<string, unknown>): NoticeFacts => ({
+  runAt: textOf(value['runAt']),
+  shows: Array.isArray(value['shows'])
+    ? value['shows'].flatMap((show): NoticeFacts['shows'] =>
+        isRecord(show) &&
+        isText(show['eventId']) &&
+        isText(show['title']) &&
+        isText(show['date']) &&
+        isCount(show['watchers'])
+          ? [
+              {
+                eventId: show['eventId'],
+                title: show['title'],
+                date: show['date'],
+                watchers: show['watchers'],
+              },
+            ]
+          : [],
+      )
+    : [],
+});
+
 const rowFrom = (value: unknown): QueueRow | null => {
   if (
     !isRecord(value) ||
@@ -436,6 +469,8 @@ const rowFrom = (value: unknown): QueueRow | null => {
     bugFacts: value['kind'] === 'bug' ? bugFactsFrom(value) : null,
     emailFacts:
       value['kind'] === 'email-failing' ? emailFactsFrom(value) : null,
+    noticeFacts:
+      value['kind'] === 'venue-notice' ? noticeFactsFrom(value) : null,
     submissionIds: Array.isArray(value['submissionIds'])
       ? value['submissionIds'].filter(isText)
       : [],
@@ -496,6 +531,7 @@ const countFrom = (value: unknown): NeedsYouCount | null => {
     'venue-failing': counts['venue-failing'] ?? 0,
     'venue-blocked': counts['venue-blocked'] ?? 0,
     'venue-no-reply': counts['venue-no-reply'] ?? 0,
+    'venue-notice': counts['venue-notice'] ?? 0,
     artist: counts['artist'] ?? 0,
     'event-low-confidence': counts['event-low-confidence'] ?? 0,
     'price-check': counts['price-check'] ?? 0,

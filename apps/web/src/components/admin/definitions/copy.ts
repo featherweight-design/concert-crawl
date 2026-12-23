@@ -784,13 +784,14 @@ export const ADMIN_COPY = {
       // It is still off. Nothing changed."
       turnBackOnSaved: 'It is still off.',
       // What each kind of warning is called once turned off. Only the first
-      // five can be turned off as Not useful; the rest are named anyway.
+      // six can be turned off as Not useful; the rest are named anyway.
       kinds: {
         'show-dropped': 'Shows dropping off the calendar',
         'show-moved': 'Shows moving',
         'venue-failing': 'Failing crawls',
         'venue-blocked': 'Blocked crawls',
         'venue-no-reply': 'Venues that have not replied',
+        'venue-notice': 'Many shows dropping at once',
         'event-low-confidence': 'Listings we’re unsure of',
         artist: 'Artist matches',
         'price-check': 'Price checks',
@@ -2531,6 +2532,15 @@ export const ADMIN_COPY = {
           : 'The site refused the crawler.',
       venueNoReply:
         'You asked for permission to list their calendar. Nothing has come back.',
+      // `addendum-3/06-venue-notice`. The two short lines are for a venue with
+      // nothing left on its page, or with no count to go by: neither is drawn.
+      venueNotice: (venue: string | null, others: number | null) => {
+        const name = venue ?? 'venue';
+        if (others === null)
+          return 'Check the source before you answer them one by one.';
+        if (others === 0) return `No other ${name} shows are left on the page.`;
+        return `The other ${others} ${name} ${others === 1 ? 'show is' : 'shows are'} still there, so it’s probably the venue, not us.`;
+      },
       // `status` arrives already in words (`matchStatus` below).
       artist: (status: string | null, reports: string | null) =>
         `${status ?? 'No match status'}${reports ? `. ${reports} open reports.` : '.'}`,
@@ -2763,6 +2773,30 @@ export const ADMIN_COPY = {
         answerNote:
           'Cancelled and Postponed tell Watchers; Still on keeps it listed and stops this warning for this show.',
       },
+      // `addendum-3/06-venue-notice/venue-notice-d`.
+      venueNotice: {
+        what: (
+          count: number,
+          venue: string | null,
+          seen: string | null,
+          gone: string | null,
+        ) =>
+          `${count} shows were on ${venue ?? 'the venue'}’s calendar${seen ? ` on ${seen}` : ''} and gone${gone ? ` on ${gone}` : ' in the next run'}.`,
+        others: (count: number) =>
+          count === 0
+            ? 'The page loaded fine, but no other shows are on it.'
+            : `The page loaded fine and ${count} other ${count === 1 ? 'show is' : 'shows are'} still on it.`,
+        shows: (count: number) => `THE ${count} SHOWS`,
+        more: (count: number) => `${count} more`,
+        watchers: (count: number) =>
+          count === 0
+            ? 'Nobody is Watching any of them yet.'
+            : count === 1
+              ? '1 person is Watching one of them.'
+              : `${count} people are Watching one of them.`,
+        first: (when: string) => `The first is ${when}.`,
+        note: 'Look at each splits this into one show card per show, soonest first. Nobody is told anything until you answer a show.',
+      },
       showMoved: {
         title: (name: string, venue: string) => `${name} moved to ${venue}`,
         nowLists: (venue: string) =>
@@ -2874,6 +2908,12 @@ export const ADMIN_COPY = {
     // told, only when the API reports a number above zero.
     answered: (name: string, label: string, told: number | null = null) =>
       `${name} marked ${label}.${told ? ` ${told} ${told === 1 ? 'Watcher was' : 'Watchers were'} told.` : ''}`,
+    // A venue notice after Look at each: its show cards are in the queue now.
+    splitLine: (count: number) =>
+      `Split into ${count} show ${count === 1 ? 'card' : 'cards'}.`,
+    // The notice card's meta (`06/venue-notice-d`).
+    noticeRun: (stamp: string) => `${stamp} run`,
+    noticeFirst: (date: string) => `first show ${date}`,
     snoozedLine: (name: string) => `${name} snoozed.`,
     // `01-snooze/answered-d`: the return time, with Undo beside it.
     snoozedUntilLine: (name: string, when: string) =>
@@ -2897,6 +2937,7 @@ export const ADMIN_COPY = {
         cancelled: "Couldn't mark it cancelled",
         moved: "Couldn't move the show",
         move_to: "Couldn't move the show",
+        look_at_each: "Couldn't split the notice",
         re_crawl_now: "Couldn't start the re-crawl",
         re_crawl_once: "Couldn't start the re-crawl",
         keep_paused: "Couldn't keep it paused",
@@ -2958,6 +2999,7 @@ export const ADMIN_COPY = {
         'venue-failing': 'Crawl failing',
         'venue-blocked': 'Venue blocked',
         'venue-no-reply': 'No reply',
+        'venue-notice': 'Shows dropped together',
         artist: 'Photo reports',
         'event-low-confidence': 'Not sure it’s a concert',
         'price-check': 'Price check',

@@ -31,6 +31,7 @@ The full phase log up to 2026-10-31 is kept in the private archive. New rows go 
 | UI    | Missing a show? PR 3: the fan form in Send feedback (venue picker, fields, errors, duplicate and sent states), missing-show sign-in intent card       | ✅     |
 | UI    | Missing a show? PR 4: the dashed Missing a show? link at the end of Browse, on filtered-empty Browse, search no-results and the venue page            | ✅     |
 | UI    | Start adding it: venue suggestion panel link, Add a venue opens on Basics with the fan message quoted, clamp, Show all and Back to it                 | ✅     |
+| Admin | Needs you venue notice: one run that drops 5 shows, or a quarter of a venue's listings, is one card; Look at each splits it, with Undo (addendum 3)   | ✅     |
 | UI    | Admin More: the Health row counts venues failing, blocked or crawler-paused as plain text, with Email failing named beside it (addendum 10)           | ✅     |
 | Data  | A show the crawl folds as a renamed duplicate leaves a redirect, so its old link opens the live listing; crawler integration tests run in CI          | ✅     |
 | Data  | Hi-Dive full listing: the crawler pages through the venue's own Plot listing instead of the 24 shows on page 1; venue host sets the reader            | ✅     |
