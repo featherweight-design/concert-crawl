@@ -280,6 +280,9 @@ export const repliedLineOf = (
   return doneBy ? COPY.repliedSuffix(doneBy) : null;
 };
 
+const dayWithYear = (iso: string): string =>
+  formatISODate(iso, MT, { year: 'numeric', month: 'short', day: 'numeric' });
+
 /** "Your reply · sent today, 2:14 PM", or the day it went, in Mountain Time. */
 export const replyLabelOf = (
   sentAt: string,
@@ -291,7 +294,7 @@ export const replyLabelOf = (
   });
   const day = shortDay(sentAt);
   return COPY.yourReply(
-    day === shortDay(now.toISOString())
+    dayWithYear(sentAt) === dayWithYear(now.toISOString())
       ? COPY.sentToday(time)
       : COPY.sentOn(day, time),
   );

@@ -110,6 +110,7 @@ export const ReplyForm = ({
       style={{ display: 'flex', flexDirection: 'column', gap: 14 }}
     >
       <textarea
+        data-autofocus
         aria-label={title}
         aria-describedby={noteId}
         value={draft.body}

@@ -2137,6 +2137,9 @@ export const ADMIN_COPY = {
           handle ? `Reply sent to @${handle}` : 'Reply sent',
         sentDone: 'Marked done.',
         sentNoEmail: 'It’s in the app. The email didn’t go out.',
+        // Another try, or another admin, got there first.
+        alreadyReplied: 'Already replied',
+        alreadyRepliedBody: 'The reply below went out. Your text wasn’t sent.',
       },
       // A sent reply on its item (`12/reply-sent-d`).
       repliedJustNow: 'Replied just now',

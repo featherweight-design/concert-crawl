@@ -20,6 +20,7 @@ import {
   chipStyle,
 } from '@/components/admin/events/list/FilterPicker';
 import { adminFetch } from '@/lib/api';
+import { isDoneItem } from './feedback-item-rules';
 import { FeedbackRow, type FeedbackItem } from './FeedbackRow';
 import { AddShow } from '@/components/admin/events/add/AddShow';
 import { draftFromReport } from '@/components/admin/events/add/add-show-rules';
@@ -96,7 +97,7 @@ export const FeedbackView = ({
   const [held, setHeld] = useState<AdminFeedbackItem | null>(null);
   // The reply form, and what its last send came to.
   const [replying, setReplying] = useState(false);
-  const [sendingReply, setSendingReply] = useState(false);
+  const [sendingReply, setSendingReply] = useState<string | null>(null);
   const [replyFailure, setReplyFailure] = useState<ReplyFailure | null>(null);
   const [sent, setSent] = useState<{
     title: string;
@@ -357,14 +358,19 @@ export const FeedbackView = ({
     };
     const show = (next: AdminFeedbackItem) => {
       if (!mounted.current) return;
-      setSent({
-        title: REPLY.sentTitle(next.submittedBy),
-        body: !next.reply?.emailed
-          ? REPLY.sentNoEmail
-          : next.resolvedBy !== null
-            ? REPLY.sentDone
-            : null,
-      });
+      setSent(
+        // An earlier reply stands: this text is not the one that went out.
+        next.reply && next.reply.body !== draft.body.trim()
+          ? { title: REPLY.alreadyReplied, body: REPLY.alreadyRepliedBody }
+          : {
+              title: REPLY.sentTitle(next.submittedBy),
+              body: !next.reply?.emailed
+                ? REPLY.sentNoEmail
+                : isDoneItem(next)
+                  ? REPLY.sentDone
+                  : null,
+            },
+      );
       if (!current()) return;
       setReplying(false);
       setHeld(next);
@@ -384,14 +390,23 @@ export const FeedbackView = ({
       const refusal = res.status === 409 ? parseReplyRefusal(body) : null;
       if (refusal === 'reporter_left') return fail(REPLY.reporterLeft, false);
       if (refusal === 'no_email') return fail(REPLY.noEmail, false);
-      if (!res.ok && refusal !== 'already_replied')
-        return fail(REPLY.nothingSent, true);
+      if (!res.ok && refusal !== 'already_replied') {
+        // Only the API's own answers promise nothing went out; a gateway's
+        // error, or a 500 after the write, does not.
+        const refused = res.status < 500 || (res.status === 502 && body);
+        return fail(refused ? REPLY.nothingSent : REPLY.unsure, true);
+      }
       const next =
         parseFeedbackItem(body) ?? parseFeedbackItem(await readJson(path));
       if (!next) return fail(REPLY.unsure, true);
       show(next);
+      // Only after a send: a failed one changed nothing, and a re-read that
+      // failed too would replace the form, and its text, with an error page.
+      if (!mounted.current) return;
+      void loadRef.current(true);
+      router.refresh();
     };
-    setSendingReply(true);
+    setSendingReply(item.id);
     setReplyFailure(null);
     void run()
       .catch((err: unknown) => {
@@ -400,9 +415,7 @@ export const FeedbackView = ({
       })
       .finally(() => {
         if (!mounted.current) return;
-        setSendingReply(false);
-        void loadRef.current(true);
-        router.refresh();
+        setSendingReply((prev) => (prev === item.id ? null : prev));
       });
   };
 
@@ -594,7 +607,7 @@ export const FeedbackView = ({
             setReplyFailure(null);
             setReplying(next);
           }}
-          sendingReply={sendingReply}
+          sendingReply={sendingReply === openItem.id}
           replyFailure={replyFailure}
           onSendReply={(draft) => onSendReply(openItem, draft)}
         />
