@@ -182,6 +182,7 @@ describe('VenueGrid', () => {
             cell('Black Box', 0, false, {
               robotsCheckedAt: '2026-11-20T18:00:00Z',
             }),
+            cell('Marquis', 0, false, { robotsUnread: true }),
           ],
         })}
       />,
@@ -195,6 +196,9 @@ describe('VenueGrid', () => {
     expect(paused).toHaveTextContent('Off-season · back Apr 1');
     expect(screen.getByTestId('venue-grid-robots')).toHaveTextContent(
       grid.robotsLine('Nov 20'),
+    );
+    expect(screen.getByTestId('venue-grid-robots')).toHaveTextContent(
+      grid.robotsUnreadLine,
     );
   });
 

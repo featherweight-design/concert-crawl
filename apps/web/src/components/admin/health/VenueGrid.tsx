@@ -81,6 +81,7 @@ const cellLine = (group: GridGroup, cell: GridCell): string => {
     case 'paused':
       return pausedLine(cell);
     case 'robots':
+      if (cell.robotsUnread) return copy.robotsUnreadLine;
       return copy.robotsLine(
         cell.robotsCheckedAt ? formatMtDate(cell.robotsCheckedAt) : null,
       );
