@@ -114,6 +114,8 @@ export interface RunLine {
   errorMessage: string | null;
   /** Events the run's extractor found, when it recorded a count. */
   eventsFound: number | null;
+  /** It found far fewer shows than usual; absent from an older API. */
+  low?: boolean;
 }
 
 /** The show a moved one now looks like. */
@@ -254,6 +256,7 @@ const runsFrom = (value: unknown): RunLine[] =>
                 eventsFound: isCount(run['eventsFound'])
                   ? run['eventsFound']
                   : null,
+                low: run['low'] === true,
               },
             ]
           : [],

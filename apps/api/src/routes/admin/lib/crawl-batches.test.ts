@@ -182,6 +182,21 @@ describe('groupCrawlBatches: nightly', () => {
     expect(single?.retry).toBeNull();
   });
 
+  it('reads low from each venue’s last run, so a retry can clear it', () => {
+    const [night] = groupCrawlBatches({
+      runs: [
+        run('a1', '2026-11-12T10:10:00Z', { venueId: 'a', low: true }),
+        run('b1', '2026-11-12T10:11:00Z', { venueId: 'b', low: true }),
+        run('a2', '2026-11-12T12:10:00Z', { venueId: 'a' }),
+        run('b2', '2026-11-12T12:11:00Z', { venueId: 'b', low: true }),
+      ],
+      triggers: [],
+      now: NOW,
+    });
+    expect(night?.retried).toBe(true);
+    expect(night?.counts.low).toBe(1);
+  });
+
   it('calls a night retried only when its runs come in a second wave', () => {
     const [together, retried] = [
       groupCrawlBatches({

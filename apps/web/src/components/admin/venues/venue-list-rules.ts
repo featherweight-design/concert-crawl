@@ -335,8 +335,8 @@ const OK_RANK = 6;
 const DRAFT_RANK = 7;
 
 /**
- * Worst first (ruling 19): blocked, auto-paused, failing, the Needs you dot,
- * paused, then OK by name. A dot outranks paused, so a paused venue with an
+ * Worst first (ruling 19): blocked, auto-paused, failing, the Needs you dot or
+ * a low latest run, paused, then OK by name. A dot outranks paused, so a paused venue with an
  * item waiting rises to rank 3. A hidden venue isn't crawled, so it reads as
  * not OK and sorts after paused, before OK. A draft was never live, so it
  * sorts after OK, last.
@@ -351,13 +351,17 @@ export const worstRank = (venue: RankedVenue): number => {
   if (crawling === 'blocked') return 0;
   if (crawling === 'auto_paused') return 1;
   if (crawling === 'crawling' && isFailing(venue)) return 2;
-  if (venue.needsLook === true) return 3;
+  // A low latest run isn't OK either: it must not fold under "all OK".
+  if (venue.needsLook === true || isLow(venue)) return 3;
   if (crawling === 'paused' || crawling === 'robots_disallowed') return 4;
   return OK_RANK;
 };
 
 const isFailing = (venue: VenueWithEventCount): boolean =>
   venue.consecutiveFailures > 0 || venue.lastRunStatus === 'failed';
+
+const isLow = ({ latestRun }: RankedVenue): boolean =>
+  latestRun?.status === 'success' && latestRun.low === true;
 
 export const isOk = (venue: RankedVenue): boolean =>
   worstRank(venue) === OK_RANK;
