@@ -44,6 +44,8 @@ describe('Crews B14 fidelity', () => {
           patchSalt: 0,
           memberCount: 5,
           upcomingCount: 0,
+          isKeeper: false,
+          muted: false,
           members,
         }}
       />,
