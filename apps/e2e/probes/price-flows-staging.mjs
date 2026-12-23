@@ -1,5 +1,5 @@
 // Staging-only price flow run. Run from the repo's apps/e2e folder:
-//   node probes/price-flows-staging.mjs probe | flows <e1> <e2> <e3> <nearEvent> | clean
+//   node probes/price-flows-staging.mjs probe | flows <e1> <e2> <e3> <nearEvent> | several <e1> <dummyPrice> <e2> | clean
 // Credentials load in-process from apps/e2e/.env.local; nothing secret is printed.
 import { createRequire } from 'node:module';
 import { pathToFileURL } from 'node:url';
@@ -75,7 +75,7 @@ if (mode === 'flows') {
   ok('own price cannot be checked', (await disp('ann', p1, 30)).s, 403);
   r = await disp('bob', p1, 31); ok('Price check opens', r.s, 201); const c1 = r.j.data.id;
   b = await block('ann', E1); ok('price stays up during the check', [b?.headline?.priceMin, !!b?.counterSubmission], ['41.00', true]);
-  ok('same fan cannot stack', (await disp('bob', p1, 32)).s, 409); ok('third account update (known limit)', (await disp('admin', p1, 33)).s, 409);
+  ok('same fan cannot stack', (await disp('bob', p1, 32)).s, 409); ok('third account update (same fan here)', (await disp('admin', p1, 33)).s, 409);
   ok('withdraw update', (await call('bob', 'DELETE', '/v1/submissions/' + c1)).s, 204); b = await block('ann', E1); ok('check closes, price kept', [b?.headline?.priceMin, b?.counterSubmission ?? null], ['41.00', null]);
   r = await disp('bob', p1, 31); const c2 = r.j.data.id; ok('fan cannot resolve', (await call('ann', 'POST', `/v1/admin/contests/prices/${p1}/resolve`, { resolution: 'parent_wins', reason: 'Staging test' })).s, 403);
   ok('admin asks for more info', (await call('admin', 'POST', `/v1/admin/contests/prices/${p1}/defer`, { reason: 'Staging test, please ignore' })).s, 200);
@@ -103,6 +103,29 @@ if (mode === 'flows') {
   r = await call('ann', 'PATCH', '/v1/submissions/' + n1, { floor: 5 }); b = await block('bob', NEAR); ok('BUG edited price drops old confirms', b?.pending?.[0]?.confirmsCount, 0);
   if ((await conf('bob', NEAR, n1)).s === 409) console.log('note: bob could not confirm again'); if (shared) console.log('SKIP near show: third fan publishes'); else ok('near show: third fan publishes', (await conf('admin', NEAR, n1)).j.data?.submissionStatus, 'corroborated');
   ok('$0 and $2001 refused', [(await sub('ann', NEAR, [{ tier: 'VIP', priceMin: 0 }])).s, (await sub('ann', NEAR, [{ tier: 'VIP', priceMin: 2001 }])).s], [422, 422]);
+  console.log('TOTAL', pass, 'pass', fail, 'fail');
+}
+if (mode === 'several') {
+  // several <event> <price owned by a dummy fan> <second event>: two fans' updates on one price (migration 0139), and a confirm from an old page.
+  let pass = 0, fail = 0; const [EV, P, E2] = process.argv.slice(3);
+  const ok = (name, got, want) => { const g = JSON.stringify(got), w = JSON.stringify(want); g === w ? pass++ : fail++; console.log(g === w ? 'PASS' : 'FAIL', name, g === w ? '' : `got ${g} want ${w}`); };
+  const disp = async (role, floor) => { const r = await call(role, 'POST', `/v1/submissions/${P}/dispute`, { floor }); if (r.s === 201) { state.subs.push({ role, id: r.j.data.id }); save(); } return r; };
+  const ga = async (role, ev) => { const r = await call(role, 'GET', '/v1/events/' + ev); return (r.j?.data ?? r.j).priceByTier?.find((b) => b.tier === 'GA') ?? null; };
+  for (const e of [EV, E2]) if (!state.events.includes(e)) state.events.push(e); save();
+  const a = await disp('ann', 45); ok('first fan update', a.s, 201);
+  const c = await disp('admin', 47); ok('second fan update on the same price', c.s, 201);
+  ok('same fan twice refused', (await disp('admin', 48)).s, 409);
+  let b = await ga('ann', EV); ok('price stays up, two updates waiting', [b?.headline?.priceMin, b?.counterSubmission?.pendingCount], ['40.00', 2]);
+  const items = (await call('admin', 'GET', '/v1/admin/needs-you?kind=price-check')).j.data.filter((x) => x.contestId === P);
+  ok('Needs you lists the check once', items.map((x) => [x.counterId, x.checkedPrice]), [[a.j?.data?.id, '45.00']]);
+  ok('Needs you answer', (await call('admin', 'POST', `/v1/admin/needs-you/items/${encodeURIComponent(items[0]?.key ?? 'x')}/answer`, { answer: 'use_checked_price', reason: 'Staging test, please ignore' })).s, 200);
+  b = await ga('ann', EV); ok('the shown update is live', [b?.headline?.priceMin, b?.counterSubmission ?? null], ['45.00', null]);
+  const r = await call('ann', 'POST', `/v1/events/${E2}/price-submissions/batch`, { vendor: 'AXS', howFound: 'saw_listing', sourceCategory: 'standard', tiers: [{ tier: 'GA', priceMin: 41 }] });
+  const id = r.j?.data?.[0]?.id; if (id) { state.subs.push({ role: 'ann', id }); save(); } ok('submit', r.s, 201);
+  ok('edit', (await call('ann', 'PATCH', '/v1/submissions/' + id, { floor: 42 })).s, 200);
+  const conf = (min) => call('bob', 'POST', `/v1/events/${E2}/price-submissions/${id}/confirm`, { method: 'same-vendor', seen: { priceMin: min, priceMax: null, tier: 'GA' } });
+  let x = await conf(41); ok('old page confirm refused', [x.s, x.j?.code], [409, 'price_edited']);
+  x = await conf(42); ok('fresh page confirm publishes', [x.s, x.j?.data?.submissionStatus], [200, 'corroborated']);
   console.log('TOTAL', pass, 'pass', fail, 'fail');
 }
 await browser.close();
