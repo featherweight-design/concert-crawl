@@ -45,6 +45,8 @@ let venues: AdminAskedForVenue[];
 /** Per path tail: the status its next answer has. */
 let status: { list: number; dismiss: number; undo: number };
 let allowed: boolean | null;
+/** What a robots.txt check waits for before it answers. */
+let robotsRead: Promise<void>;
 
 const posts = () =>
   adminFetch.mock.calls
@@ -77,10 +79,14 @@ beforeEach(() => {
   ];
   status = { list: 200, dismiss: 200, undo: 200 };
   allowed = true;
+  robotsRead = Promise.resolve();
   createDraft.mockReset().mockResolvedValue({ success: true, id: 'v-1' });
   askPermission.mockReset().mockResolvedValue({ ok: true });
   adminFetch.mockReset().mockImplementation(async (url) => {
-    if (url.includes('robots-check')) return Response.json({ allowed });
+    if (url.includes('robots-check')) {
+      await robotsRead;
+      return Response.json({ allowed });
+    }
     if (url.endsWith(LIST))
       return Response.json(
         { success: true, data: venues },
@@ -117,10 +123,15 @@ describe('Venues people asked for', () => {
   });
 
   it('sets one up, or starts from scratch', async () => {
+    let answer = () => {};
+    robotsRead = new Promise((resolve) => {
+      answer = resolve;
+    });
     const { onSetUp, onStart } = show();
     const dazzle = await row('Dazzle');
     // Held until robots.txt is read: it may turn into Ask the venue.
     expect(dazzle.getByText(COPY.setUp)).toBeDisabled();
+    answer();
     await dazzle.findByText(COPY.robots.allowed);
     fireEvent.click(dazzle.getByText(COPY.setUp));
     expect(onSetUp).toHaveBeenCalledWith(venues[0]);
