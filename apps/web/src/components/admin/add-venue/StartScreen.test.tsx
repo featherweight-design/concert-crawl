@@ -200,6 +200,8 @@ describe('Venues people asked for', () => {
       show();
       fireEvent.click((await row('Dazzle')).getByText(COPY.notForUs));
       await screen.findByTestId('asked-for-undo');
+      // The toast can be on screen before the effect that times it has run.
+      await act(async () => {});
       act(() => vi.advanceTimersByTime(6_000));
       expect(screen.queryByTestId('asked-for-undo')).toBeNull();
       expect(screen.getByTestId('asked-for-aside')).toBeVisible();
