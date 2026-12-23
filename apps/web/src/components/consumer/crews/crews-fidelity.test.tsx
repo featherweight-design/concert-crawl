@@ -16,6 +16,7 @@ vi.mock('next/link', () => ({
 
 import { EmptyState } from '../empty-state/EmptyState';
 import { InviteShell } from './InviteShell';
+import { CrewRow } from './CrewRow';
 import { CREW_ROW, gradientEdgeCard } from './lib/styles';
 
 afterEach(cleanup);
@@ -25,6 +26,32 @@ describe('Crews B14 fidelity', () => {
     expect(CREW_ROW.patch).toBe(76);
     const padded = 14 * 2 + 2;
     expect(CREW_ROW.minHeight).toBeLessThanOrEqual(CREW_ROW.patch + padded);
+  });
+
+  it('swaps to one face under 360px, so the crew name keeps its room', () => {
+    const members = ['ana', 'ben', 'cy'].map((handle) => ({
+      userId: handle,
+      handle,
+      avatarColor: null,
+      avatarSecondColor: null,
+    }));
+    render(
+      <CrewRow
+        wide={false}
+        crew={{
+          id: 'c1',
+          name: 'Balcony Regulars',
+          patchSalt: 0,
+          memberCount: 5,
+          upcomingCount: 0,
+          members,
+        }}
+      />,
+    );
+    const faces = (extra: string) =>
+      screen.getByText(extra).parentElement?.parentElement;
+    expect(faces('+2')).toHaveClass('max-[359px]:hidden');
+    expect(faces('+4')).toHaveClass('hidden', 'max-[359px]:inline-flex');
   });
 
   it('glows the invite page from the top centre over the ground', () => {

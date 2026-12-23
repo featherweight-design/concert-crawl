@@ -42,6 +42,21 @@ const base = {
 const bannerImage = () =>
   (screen.getByTestId('profile-banner') as HTMLElement).style.backgroundImage;
 
+// `truncate` clips at the padding box, so a tight line cut the tails off g and
+// y. The padding has to be cancelled or the row grows past the board.
+describe('ProfileHero handle', () => {
+  it('pads the clip box for descenders without growing the row', () => {
+    render(
+      <ProfileHero {...base} avatarColor="signal" avatarSecondColor={null} />,
+    );
+    expect(screen.getByText('@hugh')).toHaveClass(
+      'truncate',
+      'pb-1.5',
+      '-mb-1.5',
+    );
+  });
+});
+
 // Addendum 5 item 9 (role-chips-m): every role chip is drawn in its own
 // colour, text and hairline, with a matching dot: ADMIN amber, PROMOTER
 // accent, BETA signal. Everyone else gets no chip.

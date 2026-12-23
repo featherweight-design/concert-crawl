@@ -11,5 +11,9 @@ export default async function EditProfilePage() {
 
   const profile = await fetchMe(token);
 
-  return <EditProfileForm profile={profile} />;
+  return (
+    <div className="page-ambient">
+      <EditProfileForm profile={profile} />
+    </div>
+  );
 }

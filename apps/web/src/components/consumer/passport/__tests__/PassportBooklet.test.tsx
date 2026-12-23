@@ -77,6 +77,25 @@ describe('PassportIdPage since', () => {
     expect(id).not.toHaveTextContent('SINCE');
   });
 
+  // `truncate` clips at the padding box, so a one-line-high handle lost the
+  // tails of g and y. The negative margin keeps the leaf's drawn height.
+  it('pads the handle for descenders without growing the leaf', () => {
+    render(
+      <PassportBooklet
+        pages={bookletPages([], null)}
+        identity={IDENTITY}
+        stats={passportStats([])}
+      />,
+    );
+    const id = document.querySelector<HTMLElement>('[data-booklet-leaf="id"]');
+    if (!id) throw new Error('no id leaf');
+    expect(within(id).getByText('@hugh')).toHaveClass(
+      'truncate',
+      'pb-1.5',
+      '-mb-1.5',
+    );
+  });
+
   it('prefers the first stamp once there is one', () => {
     const past = [row(0)];
     render(

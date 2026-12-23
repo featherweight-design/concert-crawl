@@ -59,6 +59,17 @@ describe('VenueFilterBar phone sheet', () => {
     setViewport(false);
   });
 
+  // The strip cancels the page's 18px gutter and pads it back, so the first
+  // chip starts under the heading.
+  it('bleeds the chip strip through the page gutter', () => {
+    const { container } = render(
+      <VenueFilterBar state={STATE} onChange={vi.fn()} />,
+    );
+    const strip = container.querySelector<HTMLElement>('.overflow-x-auto');
+    expect(strip?.className).toContain('-mx-[18px]');
+    expect(strip?.style.paddingLeft).toBe('18px');
+  });
+
   it('mounts no popover, so an option press is not an outside press', () => {
     const onChange = vi.fn();
     render(<VenueFilterBar state={STATE} onChange={onChange} />);

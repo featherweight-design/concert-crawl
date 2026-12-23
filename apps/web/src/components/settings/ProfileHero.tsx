@@ -266,8 +266,10 @@ export function ProfileHero({
         </div>
 
         <div className="flex min-w-0 flex-wrap items-center gap-x-2.5 gap-y-1.5 pt-1">
+          {/* The padding lets descenders out of `truncate`'s clip, and the
+              negative margin keeps the row its drawn height. */}
           <span
-            className="min-w-0 truncate text-[28px] leading-[1.1] tracking-[-0.02em] text-fg"
+            className="-mb-1.5 min-w-0 truncate pb-1.5 text-[28px] leading-[1.1] tracking-[-0.02em] text-fg"
             style={{ fontWeight: 900 }}
           >
             {isAnon ? (

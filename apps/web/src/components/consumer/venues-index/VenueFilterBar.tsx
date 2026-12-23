@@ -85,10 +85,12 @@ export function VenueFilterBar({ state, onChange }: VenueFilterBarProps) {
 
   return (
     <>
-      {/* Mobile: horizontally scrollable chip strip */}
+      {/* Mobile: horizontally scrollable chip strip. It bleeds through the
+          page's 18px gutter, so the first chip lines up with the heading and
+          the last one runs off the screen edge. */}
       <div
-        className="flex lg:hidden items-center gap-1.5 overflow-x-auto"
-        style={{ padding: '8px 16px 14px', scrollbarWidth: 'none' }}
+        className="-mx-[18px] flex lg:hidden items-center gap-1.5 overflow-x-auto"
+        style={{ padding: '8px 18px 14px', scrollbarWidth: 'none' }}
       >
         {VENUE_FILTER_ORDER.map((key) => {
           const def = VENUE_FILTER_DEFS[key];

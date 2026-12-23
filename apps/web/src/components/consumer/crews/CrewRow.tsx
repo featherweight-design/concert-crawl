@@ -100,12 +100,24 @@ export const CrewRow = ({ crew, wide }: CrewRowProps) => {
           {meta}
         </span>
       </span>
-      <MemberCluster
-        members={crew.members}
-        memberCount={crew.memberCount}
-        size={24}
-        max={3}
-      />
+      {/* Under 360px three faces leave the name too little room to read, so
+          one face and the count stand in. Only one of the two is displayed. */}
+      <span className="inline-flex shrink-0 max-[359px]:hidden">
+        <MemberCluster
+          members={crew.members}
+          memberCount={crew.memberCount}
+          size={24}
+          max={3}
+        />
+      </span>
+      <span className="hidden shrink-0 max-[359px]:inline-flex">
+        <MemberCluster
+          members={crew.members}
+          memberCount={crew.memberCount}
+          size={24}
+          max={1}
+        />
+      </span>
       <svg
         width="8"
         height="14"
