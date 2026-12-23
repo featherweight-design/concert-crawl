@@ -455,7 +455,15 @@ export const TRIGGER_CLASS =
  * "Crawl all venues…" (`07/crawl-all-venues`, `09/crawl-all-m`): opens the
  * confirm. Full width on the phone.
  */
-export const CrawlAllButton = () => {
+export const CrawlAllButton = ({
+  hidden = false,
+  onStarted,
+}: {
+  /** No trigger while a Crawl all runs; a confirm already open stays. */
+  hidden?: boolean;
+  /** The crawl was queued: the page reads it. */
+  onStarted?: () => void;
+}) => {
   const [open, setOpen] = useState(false);
   // Set for 5 s after a start; `count` only when it differs from the
   // number confirmed.
@@ -470,41 +478,44 @@ export const CrawlAllButton = () => {
 
   return (
     <>
-      <AdminButton
-        type="button"
-        variant="outline"
-        icon={RefreshCw}
-        disabled={queued !== null}
-        onClick={() => setOpen(true)}
-        data-testid="crawl-all-trigger"
-        // Sized by the admin breakpoint in CSS (as SectionHead's actions),
-        // so the first paint on a phone is already 40px and full width: 36px
-        // and 13 on desktop, 40px, 13.5 and full width at 720 and under.
-        className={TRIGGER_CLASS}
-        style={{
-          ...raised,
-          // Left to the class: AdminButton's inline size would override it.
-          height: undefined,
-          fontSize: undefined,
-          borderRadius: 9,
-          ...(queued !== null && {
-            color: 'var(--success)',
-            cursor: 'default',
-          }),
-        }}
-      >
-        {queued === null
-          ? COPY.trigger
-          : queued.count === null
-            ? COPY.queued
-            : COPY.queuedCount(queued.count)}
-      </AdminButton>
+      {!hidden && (
+        <AdminButton
+          type="button"
+          variant="outline"
+          icon={RefreshCw}
+          disabled={queued !== null}
+          onClick={() => setOpen(true)}
+          data-testid="crawl-all-trigger"
+          // Sized by the admin breakpoint in CSS (as SectionHead's actions),
+          // so the first paint on a phone is already 40px and full width: 36px
+          // and 13 on desktop, 40px, 13.5 and full width at 720 and under.
+          className={TRIGGER_CLASS}
+          style={{
+            ...raised,
+            // Left to the class: AdminButton's inline size would override it.
+            height: undefined,
+            fontSize: undefined,
+            borderRadius: 9,
+            ...(queued !== null && {
+              color: 'var(--success)',
+              cursor: 'default',
+            }),
+          }}
+        >
+          {queued === null
+            ? COPY.trigger
+            : queued.count === null
+              ? COPY.queued
+              : COPY.queuedCount(queued.count)}
+        </AdminButton>
+      )}
       {open && (
         <CrawlAllDialog
           onClose={() => setOpen(false)}
           onStarted={(queuedCount) => {
             setOpen(false);
             setQueued({ count: queuedCount });
+            onStarted?.();
             if (timer.current) clearTimeout(timer.current);
             timer.current = setTimeout(() => setQueued(null), 5000);
           }}

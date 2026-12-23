@@ -440,7 +440,7 @@ export type PlatformProbeResult =
 // Why an admin paused a venue's crawl. Mirrors PAUSE_REASONS in
 // apps/api/src/routes/admin/lib/venue-crawl-pause.ts.
 export type CrawlPauseReason =
-  'waiting_on_permission' | 'site_broken_or_moved' | 'other';
+  'waiting_on_permission' | 'off_season' | 'site_broken_or_moved' | 'other';
 
 // When a paused crawl resumes by itself: never (an admin resumes it), a whole
 // number of days from today (1 to 366), or on a Mountain Time calendar date.
@@ -710,6 +710,8 @@ export interface CrawlBatch {
   eventsInserted: number;
   /** Triggers queued but not yet run (by-hand only). */
   pending: number;
+  /** Venues never reached, because an admin stopped the Crawl all. */
+  stopped: number;
   /** A nightly that ran in more than one wave: the scheduled run, then a retry. */
   retried: boolean;
   /** A night with no scheduled run at all, derived, not stored. */
@@ -842,7 +844,24 @@ export interface CrawlRun {
 // created, the resulting `crawlRunId`. Clients poll GET
 // /v1/admin/crawl/triggers/:id to learn when the async crawl finished, then
 // fetch the linked run for its result.
-export type CrawlTriggerStatus = 'pending' | 'processing' | 'done' | 'failed';
+// 'skipped' is a venue an admin's Stop left unreached (a Crawl all only).
+export type CrawlTriggerStatus =
+  'pending' | 'processing' | 'done' | 'failed' | 'skipped';
+
+/** GET /v1/admin/crawl/running: the Crawl all under way, or null. */
+export interface RunningCrawlAll {
+  /** Names it for POST /v1/admin/crawl/batches/:key/stop; no Clerk id in it. */
+  key: string;
+  total: number;
+  /** Venues it has finished with. */
+  done: number;
+  /** Venues still waiting. 0 with one under way: the last one, or stopped. */
+  waiting: number;
+  /** Venues a Stop left unreached. */
+  skipped: number;
+  /** The venue being crawled now, or null between two of them. */
+  venueName: string | null;
+}
 
 export interface CrawlTrigger {
   id: string;
@@ -2484,6 +2503,7 @@ export const AUDIT_ACTION_KEYS = [
   'crawl.daily_cron',
   'crawl.trigger',
   'crawl.trigger_all',
+  'crawl.stop_all',
   'crawl.trigger_test',
   'crawl.trigger_trial',
   'event.auto_cancel.stale',

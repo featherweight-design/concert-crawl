@@ -13,6 +13,7 @@ import {
   filterFromParam,
   isClickableBatch,
   keepForFilter,
+  minutesLeft,
   notOkCountOf,
 } from './batch-rules';
 
@@ -45,6 +46,7 @@ const nightly = (over: Partial<BatchRow> = {}): BatchRow => ({
   },
   eventsFound: 900,
   pending: 0,
+  stopped: 0,
   didntStart: false,
   costUsd: 0.71,
   linkKey: 'nightly:2026-11-11',
@@ -454,5 +456,34 @@ describe('paging', () => {
     ).toBe(false);
     expect(parseBatchPage({ success: true, data: [] })).toBeNull();
     expect(parseBatchPage(null)).toBeNull();
+  });
+});
+
+describe('a stopped Crawl all', () => {
+  it('counts the venues it took, then the ones it never reached', () => {
+    const stopped = byHand({
+      crawlAll: true,
+      venueName: null,
+      venueCount: 19,
+      stopped: 11,
+      counts: { ...COUNTS, ok: 7, unchanged: 1, total: 8 },
+    });
+    expect(batchSummary(stopped)).toBe(
+      '8 venues · 7 OK · 1 unchanged · 11 skipped',
+    );
+    expect(
+      batchSummary({
+        ...stopped,
+        pending: 1,
+        counts: { ...COUNTS, ok: 7, total: 7 },
+      }),
+    ).toBe('7 of 8 so far · 7 OK · 11 skipped');
+  });
+
+  it('estimates only the venues still to go', () => {
+    const crawl = { total: 19, done: 8, skipped: 0 };
+    expect(minutesLeft(crawl, 19 * 60_000)).toBe(11);
+    expect(minutesLeft({ ...crawl, skipped: 11 }, 19 * 60_000)).toBeNull();
+    expect(minutesLeft(crawl, null)).toBeNull();
   });
 });

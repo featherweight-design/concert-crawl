@@ -17,6 +17,8 @@ export const crawlTriggerStatusEnum = pgEnum('crawl_trigger_status', [
   'processing',
   'done',
   'failed',
+  // Never reached: an admin stopped the Crawl all it was queued by.
+  'skipped',
 ]);
 
 // 'test' crawls a venue without publishing what it finds (admin redesign 3c).

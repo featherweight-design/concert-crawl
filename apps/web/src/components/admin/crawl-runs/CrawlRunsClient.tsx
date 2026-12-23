@@ -4,14 +4,19 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { useAuth } from '@clerk/nextjs';
 import { ADMIN_COPY } from '@/components/admin/definitions/copy';
-import { CouldntLoad, useIsPhone } from '@/components/admin/primitives';
+import {
+  CouldntLoad,
+  SaveFailedToast,
+  useIsPhone,
+} from '@/components/admin/primitives';
 import {
   BATCH_FILTERS,
   batchesPath,
   fetchBatchPage,
-  fetchNextCrawlAt,
+  fetchCrawlSchedule,
   type BatchFilter,
   type BatchPage,
+  type CrawlSchedule,
 } from './batch-data';
 import {
   BATCHES_STEP,
@@ -22,6 +27,8 @@ import {
   notOkCountOf,
 } from './batch-rules';
 import { BatchesSkeleton, BatchesTable, CrawlRunsHeader } from './BatchesTable';
+import { RunningCrawlBanner } from './RunningCrawlBanner';
+import { useRunningCrawl } from './useRunningCrawl';
 import {
   FilterPills,
   LoadMoreFooter,
@@ -54,19 +61,24 @@ export const CrawlRunsClient = () => {
   const filter = filterFromParam(searchParams?.get('kind'));
 
   const [loaded, setLoaded] = useState<Loaded | null>(null);
+  const loadedRef = useRef(loaded);
+  useEffect(() => {
+    loadedRef.current = loaded;
+  });
   const [failed, setFailed] = useState(false);
   const [loadState, setLoadState] = useState<LoadMoreState>('idle');
   // Not OK's count, over the loaded All or Not OK rows: the other filters
   // can't count it, so it holds until one of those loads again.
   const [notOkCount, setNotOkCount] = useState(0);
-  // The next nightly (the API's nextDailyCrawlAt); null hides the line.
-  const [nextCrawlAt, setNextCrawlAt] = useState<string | null>(null);
+  // The next nightly (the API's nextDailyCrawlAt), whose line a null hides,
+  // and how long a night takes, for the banner's time left.
+  const [schedule, setSchedule] = useState<CrawlSchedule | null>(null);
 
   useEffect(() => {
     let live = true;
-    fetchNextCrawlAt(() => tokenRef.current())
-      .then((at) => {
-        if (live) setNextCrawlAt(at);
+    fetchCrawlSchedule(() => tokenRef.current())
+      .then((next) => {
+        if (live) setSchedule(next);
       })
       .catch((err: unknown) => {
         // The line is left off; the list doesn't depend on it.
@@ -113,6 +125,32 @@ export const CrawlRunsClient = () => {
   useEffect(() => {
     void load();
   }, [load]);
+
+  /**
+   * The newest batches read again in place, while a Crawl all moves on. Older
+   * pages already loaded stay, and a read that fails leaves the list as it is.
+   */
+  const refreshNewest = async () => {
+    const mine = latest.current;
+    try {
+      const page = await fetchBatchPage(
+        () => tokenRef.current(),
+        batchesPath(filter, BATCHES_STEP, null),
+      );
+      if (mine !== latest.current) return;
+      const current = loadedRef.current;
+      if (current === null || current.filter !== filter) return;
+      const longer = current.page.rows.length > BATCHES_STEP;
+      accept(
+        filter,
+        longer ? current.page : page,
+        longer ? appendBatches(page.rows, current.page.rows) : page.rows,
+      );
+    } catch (err) {
+      console.warn('[admin crawl runs] refresh failed', err);
+    }
+  };
+  const running = useRunningCrawl(getToken, () => void refreshNewest());
 
   const shown = loaded !== null && loaded.filter === filter ? loaded : null;
 
@@ -176,7 +214,33 @@ export const CrawlRunsClient = () => {
     />
   );
 
-  const header = <CrawlRunsHeader nextCrawlAt={nextCrawlAt} />;
+  const header = (
+    <>
+      <CrawlRunsHeader
+        nextCrawlAt={schedule?.nextCrawlAt ?? null}
+        running={running.crawl !== null}
+        onStarted={() => {
+          void running.refresh();
+          void refreshNewest();
+        }}
+      />
+      {running.crawl !== null && (
+        <RunningCrawlBanner
+          crawl={running.crawl}
+          usualMs={schedule?.usualMs ?? null}
+          stopping={running.stopping}
+          onStop={() => void running.stop()}
+        />
+      )}
+      {running.stopFailed && (
+        <SaveFailedToast
+          title={COPY.running.stopFailed}
+          body={COPY.running.stopFailedSaved}
+          onRetry={() => void running.stop()}
+        />
+      )}
+    </>
+  );
 
   // The first load is `A3/09/loading-runs-d` whole: blank pill bars too. The
   // page's gaps come from admin.css by the breakpoint, not useIsPhone, so

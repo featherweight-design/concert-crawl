@@ -15,12 +15,14 @@ vi.mock('@hono/clerk-auth', () => ({
   getAuth: () => authState.current,
 }));
 
-import { crawlRuns, crawlTriggers } from '@concert-crawl/db';
+import { eq } from 'drizzle-orm';
+import { auditLog, crawlRuns, crawlTriggers } from '@concert-crawl/db';
 import type {
   CrawlAllEstimate,
   CrawlBatch,
   CrawlBatchDetail,
   CrawlBatchPage,
+  RunningCrawlAll,
 } from '@concert-crawl/types';
 import { createApp } from '../../app.js';
 import {
@@ -746,5 +748,135 @@ describe('admin crawl batches', () => {
         }
       }
     });
+  });
+});
+
+describe('a running Crawl all', () => {
+  beforeEach(async () => {
+    authState.current = null;
+    await clearTables();
+  });
+
+  const running = async (): Promise<RunningCrawlAll | null> => {
+    const res = await app.request('/v1/admin/crawl/running');
+    expect(res.status).toBe(200);
+    const body: { data: RunningCrawlAll | null } = await res.json();
+    return body.data;
+  };
+  const stop = (key: string) =>
+    app.request(`/v1/admin/crawl/batches/${encodeURIComponent(key)}/stop`, {
+      method: 'POST',
+    });
+
+  /** One Crawl all: every trigger shares its instant and its admin. */
+  const seedCrawlAll = async (
+    statuses: (typeof crawlTriggers.$inferInsert)['status'][],
+    at = new Date(),
+  ) => {
+    for (const [index, status] of statuses.entries()) {
+      const venue = await seedVenue({
+        name: `Venue ${index}`,
+        slug: `venue-${index}`,
+      });
+      await testDb.insert(crawlTriggers).values({
+        venueId: venue.id,
+        triggeredBy: 'user_admin',
+        createdAt: at,
+        ...(status !== undefined && { status }),
+      });
+    }
+  };
+
+  it('is admin only', async () => {
+    setAuth('user');
+    expect((await app.request('/v1/admin/crawl/running')).status).toBe(403);
+    expect((await stop('run:1762809240:abcd1234')).status).toBe(403);
+  });
+
+  it('stops after the venue it is on, and marks the rest skipped', async () => {
+    setAuth('admin');
+    expect(await running()).toBeNull();
+    await seedCrawlAll(['done', 'processing', 'pending', 'pending']);
+    const before = await running();
+    expect(before).toMatchObject({
+      total: 4,
+      done: 1,
+      waiting: 2,
+      skipped: 0,
+      venueName: 'Venue 1',
+    });
+    if (before === null) throw new Error('expected a running crawl');
+
+    const res = await stop(before.key);
+    expect(res.status).toBe(200);
+    expect(await res.json()).toMatchObject({ data: { skipped: 2 } });
+    expect(await running()).toMatchObject({
+      done: 1,
+      waiting: 0,
+      skipped: 2,
+      venueName: 'Venue 1',
+    });
+    const statuses = await testDb
+      .select({ status: crawlTriggers.status })
+      .from(crawlTriggers);
+    expect(statuses.map((row) => row.status).sort()).toEqual([
+      'done',
+      'processing',
+      'skipped',
+      'skipped',
+    ]);
+    const audits = await testDb.select().from(auditLog);
+    expect(audits.map((row) => row.action)).toEqual(['crawl.stop_all']);
+
+    const list = await get('?kind=by_hand');
+    const body: { data: CrawlBatch[] } = await list.json();
+    expect(body.data[0]).toMatchObject({ stopped: 2, pending: 1 });
+
+    // A skipped venue re-crawled by hand soon after was reached after all.
+    const [skippedOne] = await testDb
+      .select({ venueId: crawlTriggers.venueId })
+      .from(crawlTriggers)
+      .where(eq(crawlTriggers.status, 'skipped'));
+    await testDb.insert(crawlTriggers).values({
+      venueId: skippedOne?.venueId ?? '',
+      triggeredBy: 'user_admin',
+      createdAt: new Date(Date.now() + 1000),
+    });
+    const later = await get('?kind=by_hand');
+    const again: { data: CrawlBatch[] } = await later.json();
+    expect(again.data[0]).toMatchObject({ venueCount: 4, stopped: 1 });
+
+    // Nothing is left to skip: refused, and not audited again.
+    expect((await stop(before.key)).status).toBe(409);
+    expect(await testDb.select().from(auditLog)).toHaveLength(1);
+  });
+
+  it('leaves other queued re-crawls alone', async () => {
+    setAuth('admin');
+    const at = new Date(Date.now() - 60_000);
+    const other = await seedVenue({ name: 'Other', slug: 'other' });
+    await testDb.insert(crawlTriggers).values({
+      venueId: other.id,
+      triggeredBy: 'user_admin',
+      createdAt: new Date(at.getTime() - 5_000),
+    });
+    // A one-venue re-crawl is not a Crawl all.
+    expect(await running()).toBeNull();
+    await seedCrawlAll(['pending', 'pending'], at);
+    const crawl = await running();
+    expect((await stop(crawl?.key ?? '')).status).toBe(200);
+    const [left] = await testDb
+      .select({ status: crawlTriggers.status })
+      .from(crawlTriggers)
+      .where(eq(crawlTriggers.venueId, other.id));
+    expect(left?.status).toBe('pending');
+    expect(await running()).toBeNull();
+  });
+
+  it('refuses a key that names no Crawl all', async () => {
+    setAuth('admin');
+    expect((await stop('nightly:2026-11-12')).status).toBe(400);
+    expect((await stop('run:1762809240')).status).toBe(400);
+    expect((await stop('run:1762809240:abcd1234')).status).toBe(404);
   });
 });

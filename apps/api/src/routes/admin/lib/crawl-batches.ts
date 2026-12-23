@@ -17,6 +17,7 @@ import type {
   CrawlBatchRun,
   CrawlRunReason,
   CrawlStatus,
+  CrawlTriggerStatus,
   UsualNightly,
 } from '@concert-crawl/types';
 import { createHash } from 'node:crypto';
@@ -56,7 +57,7 @@ export interface BatchTriggerInput {
   /** The trigger's venue, so a one-venue batch is named before its run lands. */
   venueName: string | null;
   triggeredBy: string | null;
-  status: 'pending' | 'processing' | 'done' | 'failed';
+  status: CrawlTriggerStatus;
   crawlRunId: string | null;
   /** Queued as a test re-crawl of a paused venue (crawl_triggers.trial). */
   trial: boolean;
@@ -386,6 +387,7 @@ export const groupCrawlBatches = ({
         eventsFound: sum(sorted, (run) => run.eventsFound),
         eventsInserted: sum(sorted, (run) => run.eventsInserted),
         pending: 0,
+        stopped: 0,
         retried: retryStart(sorted) > 0,
         didntStart: false,
         costUsd: costOf(sorted),
@@ -427,6 +429,7 @@ export const groupCrawlBatches = ({
           eventsFound: 0,
           eventsInserted: 0,
           pending: 0,
+          stopped: 0,
           retried: false,
           didntStart: true,
           costUsd: 0,
@@ -484,6 +487,12 @@ export const groupCrawlBatches = ({
       .sort(byTime);
     const actor = first.triggeredBy;
     const venueIds = new Set(burst.map((trigger) => trigger.venueId));
+    // By venue: one a stop skipped and a later re-crawl took was reached.
+    const reached = new Set(
+      burst.flatMap((trigger) =>
+        trigger.status === 'skipped' ? [] : [trigger.venueId],
+      ),
+    );
     batches.push({
       sortAt: first.createdAt.getTime(),
       batch: {
@@ -503,6 +512,7 @@ export const groupCrawlBatches = ({
             !claimedRunByTrigger.has(trigger.id) &&
             (trigger.status === 'pending' || trigger.status === 'processing'),
         ).length,
+        stopped: venueIds.size - reached.size,
         retried: false,
         didntStart: false,
         costUsd: costOf(burstRuns),

@@ -249,8 +249,8 @@ const runLine = (
  * Oct 28" (`A3/03/venues-select-d`). An auto-paused row reads the failures
  * that paused it, "Failed Nov 9, 10, 11" (`01/venues-list-status-columns`,
  * addendum-2 item 29), when it has every date; Unchanged reads "Unchanged
- * since Nov 10" when the last full run is known. HOLD: "off-season until
- * Apr 1" has no data yet.
+ * since Nov 10" when the last full run is known. A venue paused for its
+ * off-season with a resume date reads "Off-season until Apr 1".
  */
 export const latestRunLine = (
   venue: VenueListRow,
@@ -268,6 +268,14 @@ export const latestRunLine = (
     (chips.crawling === 'paused' ||
       (chips.crawling === 'auto_paused' && pauseSkip))
   ) {
+    if (venue.crawlPauseReason === 'off_season' && venue.crawlResumeOn) {
+      return RUN.offSeasonUntil(
+        formatISODate(`${venue.crawlResumeOn}T12:00:00Z`, 'UTC', {
+          month: 'short',
+          day: 'numeric',
+        }),
+      );
+    }
     const date = formatISODate(venue.crawlPausedAt, DENVER_TIME_ZONE, {
       month: 'short',
       day: 'numeric',

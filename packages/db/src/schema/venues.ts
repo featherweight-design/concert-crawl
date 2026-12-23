@@ -191,7 +191,7 @@ export const venues = pgTable(
   (table) => [
     check(
       'venues_crawl_pause_reason_check',
-      sql`${table.crawlPauseReason} IS NULL OR ${table.crawlPauseReason} IN ('waiting_on_permission', 'site_broken_or_moved', 'other')`,
+      sql`${table.crawlPauseReason} IS NULL OR ${table.crawlPauseReason} IN ('waiting_on_permission', 'off_season', 'site_broken_or_moved', 'other')`,
     ),
     check(
       'venues_crawl_mode_source_check',

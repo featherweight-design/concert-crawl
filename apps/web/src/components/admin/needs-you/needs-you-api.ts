@@ -296,6 +296,7 @@ const moveToFrom = (value: unknown): MoveTo | null =>
 
 const PAUSE_REASONS: readonly CrawlPauseReason[] = [
   'waiting_on_permission',
+  'off_season',
   'site_broken_or_moved',
   'other',
 ];

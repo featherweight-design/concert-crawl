@@ -311,6 +311,19 @@ describe('venue list rules', () => {
     expect(latestRunLine(venue('A'), NOW)).toBe('No runs yet');
   });
 
+  it('reads an off-season pause by the date it ends, when it has one', () => {
+    const row = venue('Fiddler’s Green', {
+      crawlPausedAt: PAUSED,
+      crawlPauseReason: 'off_season',
+      crawlResumeOn: '2027-04-01',
+    });
+    expect(latestRunLine(row, NOW)).toBe('Off-season until Apr 1');
+    expect(crawlingLabel(row)).toBe('Paused: off-season');
+    expect(latestRunLine({ ...row, crawlResumeOn: null }, NOW)).toContain(
+      'Paused',
+    );
+  });
+
   it('reads Unchanged with the date of the last full run, in Mountain Time', () => {
     expect(
       lineFor(run({ status: 'skipped', reason: 'page_unchanged' }), {

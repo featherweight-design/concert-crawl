@@ -147,6 +147,7 @@ export const ADMIN_COPY = {
       pausedNoReason: 'Paused · no reason given',
       pauseReasons: {
         waiting_on_permission: 'Asked the venue',
+        off_season: 'Off-season',
         site_broken_or_moved: 'Site broken or moved',
       },
       pausedLine: (reason: string, when: string, resumes: boolean) =>
@@ -425,6 +426,8 @@ export const ADMIN_COPY = {
       newShows: (count: number) => `${count.toLocaleString('en-US')} new`,
       withReason: (outcome: string, reason: string) => `${outcome}: ${reason}`,
       pausedOn: (date: string) => `Paused · ${date}`,
+      // `01/venues-list-status-columns`, a venue paused for its off-season.
+      offSeasonUntil: (date: string) => `Off-season until ${date}`,
       pausedBy: (name: string, date: string) => `Paused by ${name} · ${date}`,
       // `04/venues-desktop`: "Skipped: page unchanged since Nov 10", in the
       // Unchanged word `09/run-result-chips` gives the outcome.
@@ -459,6 +462,7 @@ export const ADMIN_COPY = {
     // panel's radios keep the long names ("Waiting on permission").
     pauseReason: {
       waiting_on_permission: 'awaiting reply',
+      off_season: 'off-season',
       site_broken_or_moved: 'site down or moved',
     },
     moreOk: (count: number) => `${count} more, all OK`,
@@ -523,6 +527,7 @@ export const ADMIN_COPY = {
     resume: 'Resume',
     reasons: {
       waiting_on_permission: 'Waiting on permission',
+      off_season: 'Off-season',
       site_broken_or_moved: 'Site is broken or moved',
       other: 'Other',
     },
@@ -1210,6 +1215,31 @@ export const ADMIN_COPY = {
     shows: (count: number) => showCount(count),
     soFar: (done: number, of: number) =>
       `${done.toLocaleString('en-US')} of ${of.toLocaleString('en-US')} so far`,
+    // Venues a stopped Crawl all never reached.
+    skipped: (count: number) => `${count.toLocaleString('en-US')} skipped`,
+    // `07/crawl-all-running`. Only the running line is drawn; the stopping
+    // one follows it.
+    running: {
+      title: (done: number, total: number) =>
+        `Crawling all venues · ${done.toLocaleString('en-US')} of ${total.toLocaleString('en-US')}`,
+      stoppingTitle: (skipped: number) =>
+        `Stopping · ${skipped.toLocaleString('en-US')} ${skipped === 1 ? 'venue' : 'venues'} skipped`,
+      now: (venue: string) => `Now: ${venue}`,
+      left: (minutes: number) =>
+        `about ${minutes.toLocaleString('en-US')} min left`,
+      leave: 'you can leave this page',
+      lastVenue: (venue: string | null) =>
+        venue === null
+          ? 'Finishing the last venue'
+          : `${venue} finishes first, then the crawl ends`,
+      label: 'Crawl under way',
+      progress: 'Venues crawled',
+      stop: 'Stop',
+      stopLabel: 'Stop crawling all venues',
+      stopping: 'Stopping…',
+      stopFailed: 'Couldn’t stop the crawl',
+      stopFailedSaved: 'It is still running.',
+    },
     // Ruling 18: a night's retry folds into its one row.
     retriedAt: (time: string) => `retried at ${time}`,
     parts: (parts: readonly string[]) => parts.join(' · '),
@@ -1429,6 +1459,7 @@ export const ADMIN_COPY = {
           'Auto-paused after 3 failures. Try a re-crawl first.',
         reasons: {
           waiting_on_permission: 'waiting on permission',
+          off_season: 'off-season',
           site_broken_or_moved: 'site is broken or moved',
         },
         // Rule 10, through `states.saveFailed`: "Couldn't change crawling for
@@ -3540,6 +3571,7 @@ export const ADMIN_COPY = {
         'crawl.daily_cron': ['Started the daily crawl', ''],
         'crawl.trigger': ['Queued a crawl of ', ''],
         'crawl.trigger_all': ['Queued a crawl of all venues', ''],
+        'crawl.stop_all': ['Stopped a crawl of all venues', ''],
         'crawl.trigger_test': ['Queued a test crawl of ', ''],
         'crawl.trigger_trial': ['Queued a test re-crawl of ', ''],
         'event.auto_cancel.stale': [

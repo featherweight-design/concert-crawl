@@ -1,5 +1,5 @@
 import { z } from 'zod';
-import { adminFetch } from '@/lib/api';
+import { adminFetch, apiClient } from '@/lib/api';
 
 /**
  * `GET /v1/admin/crawl/batches`, checked at the boundary, keeping only the
@@ -33,6 +33,8 @@ const batchSchema = z.object({
   counts: countsSchema,
   eventsFound: z.number(),
   pending: z.number(),
+  // Venues a Stop left unreached. An older API sends none.
+  stopped: z.number().default(0),
   didntStart: z.boolean(),
   costUsd: z.number(),
   linkKey: z.string(),
@@ -100,12 +102,21 @@ export const batchesPath = (
  */
 const nextCrawlSchema = z.object({
   success: z.literal(true),
-  data: z.object({ nextCrawlAt: z.iso.datetime().nullable().optional() }),
+  data: z.object({
+    nextCrawlAt: z.iso.datetime().nullable().optional(),
+    usual: z.object({ durationMs: z.number() }).nullish().catch(null),
+  }),
 });
 
-export const fetchNextCrawlAt = async (
+export interface CrawlSchedule {
+  nextCrawlAt: string | null;
+  /** How long a night's crawl of every venue usually takes, or null. */
+  usualMs: number | null;
+}
+
+export const fetchCrawlSchedule = async (
   getToken: () => Promise<string | null>,
-): Promise<string | null> => {
+): Promise<CrawlSchedule> => {
   const token = await getToken();
   if (!token) throw new Error('No session token');
   const res = await adminFetch(`${API_BASE}/v1/admin/crawl/estimate`, {
@@ -115,7 +126,51 @@ export const fetchNextCrawlAt = async (
   const body: unknown = await res.json().catch(() => null);
   const parsed = res.ok ? nextCrawlSchema.safeParse(body) : null;
   if (!parsed?.success) throw new Error(`crawl estimate: status ${res.status}`);
-  return parsed.data.data.nextCrawlAt ?? null;
+  const { nextCrawlAt, usual } = parsed.data.data;
+  return {
+    nextCrawlAt: nextCrawlAt ?? null,
+    usualMs: usual?.durationMs ?? null,
+  };
+};
+
+const runningSchema = z
+  .object({
+    key: z.string(),
+    total: z.number(),
+    done: z.number(),
+    waiting: z.number(),
+    skipped: z.number(),
+    venueName: z.string().nullable(),
+  })
+  .nullable();
+export type RunningCrawl = NonNullable<z.infer<typeof runningSchema>>;
+
+/** `GET /v1/admin/crawl/running`: the Crawl all under way, or null. */
+export const fetchRunningCrawl = async (
+  getToken: () => Promise<string | null>,
+): Promise<RunningCrawl | null> => {
+  const token = await getToken();
+  if (!token) throw new Error('No session token');
+  return runningSchema.parse(
+    await apiClient.get<unknown>('/v1/admin/crawl/running', token, {
+      signal: AbortSignal.timeout(REQUEST_TIMEOUT_MS),
+    }),
+  );
+};
+
+/** Ends a Crawl all after the venue it is on; the rest are skipped. */
+export const stopCrawl = async (
+  getToken: () => Promise<string | null>,
+  key: string,
+): Promise<void> => {
+  const token = await getToken();
+  if (!token) throw new Error('No session token');
+  await apiClient.post<unknown>(
+    `/v1/admin/crawl/batches/${encodeURIComponent(key)}/stop`,
+    token,
+    {},
+    { signal: AbortSignal.timeout(REQUEST_TIMEOUT_MS) },
+  );
 };
 
 export const fetchBatchPage = async (
