@@ -54,6 +54,7 @@ import {
   answeredName,
   countAfterRemoval,
   defaultParams,
+  eightAmMountain,
   filterCount,
   inFilter,
   mountainDayAhead,
@@ -348,6 +349,16 @@ export const NeedsYouClient = ({ item }: { item: string | null }) => {
     if (answer.slug === 'email_on_health')
       return router.push('/admin?panel=email');
     if (answer.slug === 'send_test') return void sendTest(row, answer);
+    // Off-season is a snooze until the season opens.
+    if (answer.slug === 'off_season') {
+      const day = row.quiet?.offSeasonUntil;
+      if (!day) return select(row.key);
+      return void runSnooze(
+        row,
+        () => api.snooze(row.key, eightAmMountain(day)),
+        day,
+      );
+    }
     // An answer that only navigates opens the item (the API refuses it).
     if (NAVIGATION_SLUGS.has(answer.slug)) return select(row.key);
     // Pausing a crawl asks why and for how long first (A3 2c #16, #22).

@@ -493,6 +493,62 @@ describe('NeedsYouClient', () => {
     );
   });
 
+  it('Off-season snoozes the warning until the season opens', async () => {
+    const base = globalThis.fetch as unknown as (
+      url: string,
+      init?: { method?: string; body?: string },
+    ) => Promise<Response>;
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async (url: string, init?: { method?: string; body?: string }) =>
+        /count$|snooze$/.test(url)
+          ? base(url, init)
+          : json([
+              item({
+                key: 'venue-quiet:v1',
+                kind: 'venue-quiet',
+                title: 'Fiddler’s Green found 3 shows, usually 28',
+                fanDate: null,
+                lastRuns: [],
+                quiet: {
+                  cause: 'off_season',
+                  eventsFound: 3,
+                  usual: 28,
+                  venueType: 'Amphitheater',
+                  outdoor: true,
+                  monthsLastYear: null,
+                  offSeasonUntil: '2099-04-01',
+                  reader: null,
+                  usualReader: null,
+                },
+                answers: [
+                  answer({
+                    slug: 'off_season',
+                    label: 'Off-season until Apr 1',
+                    suggested: true,
+                  }),
+                  answer({ slug: 're_crawl_now', label: 'Re-crawl now' }),
+                ],
+              }),
+            ]),
+      ),
+    );
+    render(<NeedsYouClient item={null} />);
+    const card = (await screen.findAllByTestId('needs-you-item'))[0];
+    if (!card) throw new Error('expected a card');
+    expect(card).toHaveTextContent('Off-season?');
+    fireEvent.click(
+      within(card).getByRole('button', { name: /Off-season until Apr 1/ }),
+    );
+    await screen.findByTestId('needs-you-answered');
+    expect(
+      calls.find((call) => call.url.endsWith('/snooze'))?.body,
+    ).toMatchObject({
+      until: expect.stringMatching(/^2099-04-01T08:00:00-0[67]:00$/),
+    });
+    expect(calls.some((call) => call.url.endsWith('/answer'))).toBe(false);
+  });
+
   it('opens the price batch sheet on the phone and approves exactly the ticked ids', async () => {
     window.matchMedia = vi.fn().mockImplementation(() => ({
       matches: true,

@@ -16,6 +16,9 @@ export const NAVIGATION_SLUGS: ReadonlySet<string> = new Set([
   // a link), never as an answer.
   'send_test',
   'email_on_health',
+  // Off-season is a snooze until the season opens, so the browser sends it to
+  // the snooze route.
+  'off_season',
 ]);
 
 export type AnswerFailureStatus = 400 | 404 | 409 | 422 | 500;

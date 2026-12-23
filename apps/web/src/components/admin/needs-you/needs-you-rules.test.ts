@@ -34,6 +34,8 @@ import {
   whenChipOf,
   noticeWhat,
   whoSeesNotice,
+  quietBarsOf,
+  quietCauseText,
 } from './needs-you-rules';
 
 describe('metaTime', () => {
@@ -293,6 +295,7 @@ describe('countAfterRemoval', () => {
       'show-moved': 0,
       'venue-failing': 1,
       'venue-blocked': 0,
+      'venue-quiet': 0,
       'venue-no-reply': 0,
       'venue-notice': 0,
       artist: 0,
@@ -556,5 +559,80 @@ describe('a venue notice', () => {
     expect(noticeWhat({ ...notice, otherShowsCrawledFine: null })).toBe(
       '10 shows were on Globe Hall’s calendar on Nov 10 and gone on Nov 11.',
     );
+  });
+});
+
+describe('fewer shows than usual', () => {
+  const quiet: NonNullable<QueueRow['quiet']> = {
+    cause: 'off_season',
+    eventsFound: 3,
+    usual: 28,
+    venueType: 'Amphitheater',
+    outdoor: true,
+    monthsLastYear: null,
+    offSeasonUntil: '2027-04-01',
+    reader: null,
+    usualReader: null,
+  };
+  const run = (
+    at: string,
+    eventsFound: number,
+    over: Partial<QueueRow['lastRuns'][number]> = {},
+  ): QueueRow['lastRuns'][number] => ({
+    at,
+    status: 'success',
+    eventsFound,
+    reason: null,
+    errorMessage: null,
+    ...over,
+  });
+
+  it('names the season from last year only when we have last year', () => {
+    expect(quietCauseText(quiet, '2026-12-23')).toBe(
+      'Off-season. It’s an outdoor venue, and those go quiet for the winter. The page loads fine and lists 3 shows.',
+    );
+    expect(
+      quietCauseText(
+        { ...quiet, monthsLastYear: [0, 0, 0, 2, 9, 9, 9, 9, 5, 1, 0, 0] },
+        '2026-12-23',
+      ),
+    ).toBe(
+      'Off-season. Last year it had no shows in December, and its calendar filled again in April. The page loads fine and lists 3 shows.',
+    );
+  });
+
+  it('says a round count may be a cap, and admits when it can’t tell', () => {
+    expect(
+      quietCauseText({ ...quiet, cause: 'cap', eventsFound: 20 }, '2026-12-23'),
+    ).toContain('exactly 20');
+    expect(
+      quietCauseText({ ...quiet, cause: null, eventsFound: 1 }, '2026-12-23'),
+    ).toBe('The run doesn’t say why. The page loads fine and lists 1 show.');
+  });
+
+  it('draws the runs oldest first, and an unchanged page keeps its last count', () => {
+    const bars = quietBarsOf({
+      lastRuns: [
+        run('2026-12-23T16:00:00Z', 0, {
+          status: 'skipped',
+          reason: 'page_unchanged',
+        }),
+        run('2026-12-22T17:00:00Z', 0, {
+          status: 'partial',
+          reason: 'no_events_found',
+        }),
+        run('2026-12-22T16:00:00Z', 3, { low: true }),
+        run('2026-12-21T16:00:00Z', 0, { status: 'failed', reason: 'error' }),
+        run('2026-12-20T16:00:00Z', 28),
+      ],
+    });
+    expect(bars.map((bar) => bar.shows)).toEqual([28, null, 3, 0, 0]);
+    expect(bars.map((bar) => bar.low)).toEqual([
+      false,
+      false,
+      true,
+      true,
+      true,
+    ]);
   });
 });

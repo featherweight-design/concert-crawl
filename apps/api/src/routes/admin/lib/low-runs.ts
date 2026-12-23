@@ -19,15 +19,13 @@ const baselineRowsSchema = z.array(
 const NOT_LOW: LowRunReading = { low: false, usual: null };
 
 /**
- * Each run's reading, by run id. Only a successful run can be low, so the rest
- * are absent and `readingOf` answers for them. A run's baseline is the
+ * Each given run against its venue's usual, by run id. A run's baseline is the
  * successful runs before it, never a test re-crawl, so an old run is judged
  * against what was usual then.
  */
-export const lowReadingsOf = async (
-  runs: readonly { id: string; status: CrawlStatus; eventsFound: number }[],
+export const readingsAgainstUsual = async (
+  read: readonly { id: string; eventsFound: number }[],
 ): Promise<Map<string, LowRunReading>> => {
-  const read = runs.filter((run) => run.status === 'success');
   if (read.length === 0) return new Map();
   const ids = sql.join(
     read.map((run) => sql`${run.id}::uuid`),
@@ -61,6 +59,15 @@ export const lowReadingsOf = async (
     ]),
   );
 };
+
+/**
+ * Each run's reading, by run id. Only a successful run is marked low, so the
+ * rest are absent and `readingOf` answers for them.
+ */
+export const lowReadingsOf = (
+  runs: readonly { id: string; status: CrawlStatus; eventsFound: number }[],
+): Promise<Map<string, LowRunReading>> =>
+  readingsAgainstUsual(runs.filter((run) => run.status === 'success'));
 
 export const readingOf = (
   readings: ReadonlyMap<string, LowRunReading>,

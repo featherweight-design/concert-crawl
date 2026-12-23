@@ -41,6 +41,7 @@ The full phase log up to 2026-10-31 is kept in the private archive. New rows go 
 | UI    | Start adding it: venue suggestion panel link, Add a venue opens on Basics with the fan message quoted, clamp, Show all and Back to it                 | ✅     |
 | Admin | Needs you venue notice: one run that drops 5 shows, or a quarter of a venue's listings, is one card; Look at each splits it, with Undo (addendum 3)   | ✅     |
 | Admin | Crawl runs under half the venue's usual read Low: run chips, Overview bars, venue list, batch counts (Hugh's 8-run median rule, 2026-11-24)           | ✅     |
+| Admin | Needs you asks about a venue listing under half its usual shows, with a likely cause and an Off-season snooze (Hugh, 2026-11-24)                      | ✅     |
 | Admin | Venue Details: Change, Draw one and Pick one open the icon step and the hero setting picker, each saved on its own                                    | ✅     |
 | UI    | Admin More: the Health row counts venues failing, blocked or crawler-paused as plain text, with Email failing named beside it (addendum 10)           | ✅     |
 | UI    | Watching rows carry the Series label (the shared weekday, else Series), ahead of the price source; on a phone it is the one that stays                | ✅     |

@@ -68,6 +68,7 @@ import { parseSuggestion, venueNameKey } from '../../venue-go-live.js';
 import { answer, line } from './item-parts.js';
 import { denverDate } from './keys.js';
 import { lowReadingsOf, readingOf } from '../low-runs.js';
+import { findQuietVenues, quietVenueItem } from './quiet-venues.js';
 import { groupVenueNotices, type DroppedItem } from './venue-notices.js';
 import {
   EMAIL_FAILING_STREAK,
@@ -455,6 +456,8 @@ const venueFaultItems: Adapter = async ({ now }) => {
         // The stored robots.txt check and the page we crawl: never fetched here.
         robotsTxtAllowed: venues.robotsTxtAllowed,
         websiteUrl: venues.websiteUrl,
+        venueType: venues.venueType,
+        createdAt: venues.createdAt,
       })
       .from(venues)
       // A removed venue is never crawled again, so a fault on it is nothing
@@ -529,18 +532,26 @@ const venueFaultItems: Adapter = async ({ now }) => {
       ? [fault.crawlRunId]
       : [],
   );
+  const quietVenues = await findQuietVenues({
+    venues: venueRows,
+    runs,
+    faultVenueIds: new Set(faultVenueIds),
+    now,
+  });
+  const shownVenueIds = new Set([
+    ...faultVenueIds,
+    ...quietVenues.map(({ venue }) => venue.id),
+  ]);
   const [okStreaks, blockedRunExtras, readings] = await Promise.all([
     okStreakBeforeFailure(faultVenueIds),
     blockedRunDetails(blockedRunIds),
-    lowReadingsOf(runs.filter((run) => faultVenueIds.includes(run.venueId))),
+    lowReadingsOf(runs.filter((run) => shownVenueIds.has(run.venueId))),
   ]);
 
-  const items: NeedsYouItem[] = [];
-  for (const fault of faults) {
-    if (fault.condition !== 'failed' && fault.condition !== 'blocked') continue;
-    const venueRow = venueById.get(fault.venueId);
+  const commonOf = (venueId: string, venueName: string) => {
+    const venueRow = venueById.get(venueId);
     const lastRuns = runs
-      .filter((run) => run.venueId === fault.venueId)
+      .filter((run) => run.venueId === venueId)
       .sort(
         (left, right) => right.createdAt.getTime() - left.createdAt.getTime(),
       )
@@ -554,13 +565,10 @@ const venueFaultItems: Adapter = async ({ now }) => {
         httpStatus: run.httpStatusCode,
         low: readingOf(readings, run.id).low,
       }));
-    // The key is the venue and the kind of fault, with no timestamp. The
-    // "since" of a streak is read from a 30-run window and slides forward as
-    // old runs fall out of it, which would make a snoozed fault reappear.
-    const common = {
-      venueId: fault.venueId,
-      venueName: fault.venue,
-      fanDate: soonestByVenue.get(fault.venueId) ?? null,
+    return {
+      venueId,
+      venueName,
+      fanDate: soonestByVenue.get(venueId) ?? null,
       watchers: 0,
       lastRuns,
       venueLive: venueRow?.active ?? false,
@@ -570,8 +578,19 @@ const venueFaultItems: Adapter = async ({ now }) => {
       consecutiveFailures: venueRow?.consecutiveFailures ?? 0,
       robotsTxtAllowed: venueRow?.robotsTxtAllowed ?? null,
       robotsPath: pathOf(venueRow?.websiteUrl),
-      showCount: showCountByVenue.get(fault.venueId) ?? 0,
+      showCount: showCountByVenue.get(venueId) ?? 0,
     };
+  };
+
+  const items: NeedsYouItem[] = quietVenues.map((found) =>
+    quietVenueItem(found, commonOf(found.venue.id, found.venue.name)),
+  );
+  for (const fault of faults) {
+    if (fault.condition !== 'failed' && fault.condition !== 'blocked') continue;
+    // The key is the venue and the kind of fault, with no timestamp. The
+    // "since" of a streak is read from a 30-run window and slides forward as
+    // old runs fall out of it, which would make a snoozed fault reappear.
+    const common = commonOf(fault.venueId, fault.venue);
 
     if (fault.condition === 'failed') {
       items.push({
@@ -1305,15 +1324,18 @@ const emailFailingItems: Adapter = async ({ now }) => {
 // Registry
 // ---------------------------------------------------------------------------
 
-// show-dropped, show-moved and venue-notice share one query, and so do the two venue kinds,
-// so adapters are keyed by the group of kinds they produce. Each runs once per
-// request no matter how many of its kinds are wanted.
+// show-dropped, show-moved and venue-notice share one query, and so do the three
+// venue crawl kinds, so adapters are keyed by the group of kinds they produce.
+// Each runs once per request no matter how many of its kinds are wanted.
 const GROUPS: { kinds: NeedsYouKind[]; adapter: Adapter }[] = [
   {
     kinds: ['show-dropped', 'show-moved', 'venue-notice'],
     adapter: missingItems,
   },
-  { kinds: ['venue-failing', 'venue-blocked'], adapter: venueFaultItems },
+  {
+    kinds: ['venue-failing', 'venue-blocked', 'venue-quiet'],
+    adapter: venueFaultItems,
+  },
   { kinds: ['venue-no-reply'], adapter: venueNoReplyItems },
   { kinds: ['artist'], adapter: artistItems },
   { kinds: ['event-low-confidence'], adapter: lowConfidenceItems },

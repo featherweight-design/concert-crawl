@@ -8,7 +8,14 @@ import {
   type ReactNode,
 } from 'react';
 import { createPortal } from 'react-dom';
-import { Check, List, Pause, RefreshCw, type LucideIcon } from 'lucide-react';
+import {
+  Check,
+  List,
+  Moon,
+  Pause,
+  RefreshCw,
+  type LucideIcon,
+} from 'lucide-react';
 import { ADMIN_COPY } from '@/components/admin/definitions/copy';
 import { AdminButton, StatusBadge } from '@/components/admin/primitives';
 import type { StatusKind } from '@/components/admin/primitives';
@@ -136,6 +143,7 @@ const ANSWER_ICONS: Record<string, LucideIcon> = {
   re_crawl_once: RefreshCw,
   keep_paused: Pause,
   pause_crawling: Pause,
+  off_season: Moon,
 };
 
 const iconProps = (slug: string): { icon?: LucideIcon } => {

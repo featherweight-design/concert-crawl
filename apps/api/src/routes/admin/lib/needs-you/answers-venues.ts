@@ -24,7 +24,13 @@ export const reCrawl = (
     schema: noParams,
     run: async (item, _params, actorId) => {
       if (item.venueId === null) return fail(422, 'This item has no venue');
-      const queued = await queueVenueCrawl(item.venueId, actorId, false);
+      const queued = await queueVenueCrawl(
+        item.venueId,
+        actorId,
+        // A low read of an unchanged page would only be skipped as unchanged.
+        // `force` never overrides robots.txt or a pause.
+        item.kind === 'venue-quiet',
+      );
       switch (queued.ok) {
         case 'queued':
           return {

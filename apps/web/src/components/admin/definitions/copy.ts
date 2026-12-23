@@ -760,12 +760,13 @@ export const ADMIN_COPY = {
       // It is still off. Nothing changed."
       turnBackOnSaved: 'It is still off.',
       // What each kind of warning is called once turned off. Only the first
-      // six can be turned off as Not useful; the rest are named anyway.
+      // seven can be turned off as Not useful; the rest are named anyway.
       kinds: {
         'show-dropped': 'Shows dropping off the calendar',
         'show-moved': 'Shows moving',
         'venue-failing': 'Failing crawls',
         'venue-blocked': 'Blocked crawls',
+        'venue-quiet': 'Fewer shows than usual',
         'venue-no-reply': 'Venues that have not replied',
         'venue-notice': 'Many shows dropping at once',
         'event-low-confidence': 'Listings we’re unsure of',
@@ -2337,6 +2338,16 @@ export const ADMIN_COPY = {
     hiddenUntilDecided: 'Hidden until you decide',
     everyEmail: 'Every email',
     noFanImpact: 'No fan impact yet',
+    // A quiet venue's card (`02/needs-you-desktop`): the cause asked as a
+    // question, the meta line's run count, and Re-crawl's short label.
+    quietWhen: {
+      off_season: 'Off-season?',
+      page_change: 'Page change?',
+      cap: 'Cap?',
+    },
+    lastRunsMeta: (count: number) =>
+      count === 1 ? 'last run' : `last ${count} runs`,
+    recrawlShort: 'Re-crawl',
     // Undrawn: the card's "what happened" line. The API sends evidence lines,
     // not a sentence, so each kind's line is built from them.
     what: {
@@ -2352,6 +2363,18 @@ export const ADMIN_COPY = {
         status
           ? `The site refused the crawler (HTTP ${status}).`
           : 'The site refused the crawler.',
+      // Only the off-season line is drawn; the other causes follow it.
+      venueQuiet: {
+        offSeasonLastYear: (opens: string) =>
+          `Likely off-season. Last year its calendar filled again in ${opens}.`,
+        offSeasonOutdoor:
+          'Likely off-season. It’s an outdoor venue, and those go quiet for the winter.',
+        pageChange:
+          'The page may have changed. We had to read it another way this time.',
+        cap: (shows: number) =>
+          `Maybe a cap. Exactly ${shows} is where a page often stops.`,
+        unknown: 'The page loaded fine, but it lists far fewer shows.',
+      },
       venueNoReply:
         'You asked for permission to list their calendar. Nothing has come back.',
       // `addendum-3/06-venue-notice`. The two short lines are for a venue with
@@ -2693,6 +2716,38 @@ export const ADMIN_COPY = {
                 : `Its ${count} shows stay`
           } listed but won’t update.${next ? ` The next one is ${next}.` : ''}`,
         checkSource: 'Check source',
+        // `02/needs-you-desktop`, the quiet venue's panel. Only the
+        // off-season cause is drawn.
+        quiet: {
+          offSeasonLastYear: (month: string, opens: string) =>
+            `Off-season. Last year it had no shows in ${month}, and its calendar filled again in ${opens}.`,
+          offSeasonOutdoor:
+            'Off-season. It’s an outdoor venue, and those go quiet for the winter.',
+          pageChange: (reader: string, usual: string) =>
+            `The page may have changed. We read it with ${reader} this time, usually ${usual}.`,
+          pageChangePlain:
+            'The page may have changed. We read it another way this time.',
+          cap: (shows: number) =>
+            `Maybe a cap. The page lists exactly ${shows}, a number pages often stop at. Look for a “load more” or a second page.`,
+          unknown: 'The run doesn’t say why.',
+          lists: (shows: number) =>
+            `The page loads fine and lists ${shows} ${shows === 1 ? 'show' : 'shows'}.`,
+          sentences: (parts: readonly string[]) => parts.join(' '),
+          perRun: 'SHOWS FOUND PER RUN',
+          bar: (day: string, shows: number | null, low: boolean) =>
+            shows === null
+              ? `${day}: not read`
+              : `${day}: ${shows} ${shows === 1 ? 'show' : 'shows'}${low ? ', low' : ''}`,
+          byMonth: 'SHOWS BY MONTH, LAST YEAR',
+          months: ['J', 'F', 'M', 'A', 'M', 'J', 'J', 'A', 'S', 'O', 'N', 'D'],
+          monthLabel: (month: string, shows: number) =>
+            `${month}: ${shows} ${shows === 1 ? 'show' : 'shows'}`,
+          // `01-snooze/snooze-until-a-date-d` is the later board: a snooze
+          // holds to its date, so this drops "it comes off-season by itself".
+          offSeasonNote: (day: string) =>
+            `Off-season keeps crawling and listing, and stops this warning until ${day}.`,
+          note: 'Re-crawl reads the page again now. If it really lists this few, choose Not useful to turn this warning off for the venue.',
+        },
         failingNote:
           'Re-crawl tries the HTML, JSON-LD and Haiku steps again. If the page changed, Check source opens the venue’s Source tab to fix the address or the selector.',
         blockedNote: 'Re-crawl once is a single, manual try.',
@@ -2820,6 +2875,7 @@ export const ADMIN_COPY = {
         'show-moved': 'Show moved',
         'venue-failing': 'Crawl failing',
         'venue-blocked': 'Venue blocked',
+        'venue-quiet': 'Fewer shows than usual',
         'venue-no-reply': 'No reply',
         'venue-notice': 'Shows dropped together',
         artist: 'Photo reports',
