@@ -1,3 +1,20 @@
+# [1.618.0](https://github.com/featherweight-design/concert-crawl/compare/v1.617.2...v1.618.0) (2026-12-23)
+
+
+### Bug Fixes
+
+* **admin:** draw a card's link action in the body face, as the board does ([84f7e75](https://github.com/featherweight-design/concert-crawl/commit/84f7e75e40d38366185dcf370750467000611aa7))
+* **admin:** hold a venue notice together through a snooze and reload after a split ([4a89973](https://github.com/featherweight-design/concert-crawl/commit/4a899734cfc53a787ba75a9a7d1928986eaeec17))
+* **crawler:** read the whole Hi-Dive calendar, not just the first 24 shows ([e2b691a](https://github.com/featherweight-design/concert-crawl/commit/e2b691abdb346088277294dafac5c5e589c56ad3))
+* **web:** repair five phone-width layout defects ([6af436f](https://github.com/featherweight-design/concert-crawl/commit/6af436fa856beb30108ccd738cfc835ff27da2ef))
+* **web:** show the right date in the price forms ([69b667d](https://github.com/featherweight-design/concert-crawl/commit/69b667d166d072e0f0190dffd8b4e7524758de90))
+* **web:** stop the menu theme picker and venue captions colliding at 320px ([6b06d52](https://github.com/featherweight-design/concert-crawl/commit/6b06d5277e55135a2e7fca352f3c6a0e7b852444))
+
+
+### Features
+
+* **admin:** one venue notice when a run drops many of a venue's shows ([3aa96f7](https://github.com/featherweight-design/concert-crawl/commit/3aa96f79da5f50e500a37b99c02e69650ea094f4))
+
 ## [1.617.2](https://github.com/featherweight-design/concert-crawl/compare/v1.617.1...v1.617.2) (2026-12-23)
 
 
