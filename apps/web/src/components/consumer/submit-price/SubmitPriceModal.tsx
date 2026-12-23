@@ -3,6 +3,7 @@
 import { SignInRedirect } from '@/components/consumer/SignInRedirect';
 import { useState, useCallback, useEffect } from 'react';
 import { CONSUMER_COPY } from '@/components/consumer/definitions/copy';
+import { formatEventDate } from '@/components/consumer/definitions/lib';
 import { useAuth } from '@clerk/nextjs';
 import { ShieldCheck } from 'lucide-react';
 import { ModalShell } from '@/components/consumer/modal-shell';
@@ -682,11 +683,10 @@ export function SubmitPriceModal({
     }
   }, [existingSubmission, getToken, onWithdrawSuccess, onClose]);
 
-  const dateStr = new Date(date).toLocaleDateString('en-US', {
+  const dateStr = formatEventDate(date, undefined, {
     month: 'short',
     day: 'numeric',
     year: 'numeric',
-    timeZone: 'America/Denver',
   });
 
   const showForm = modalState === 'form' || modalState === 'submitting';

@@ -39,7 +39,7 @@ describe('PriceDisplay price provenance tip', () => {
         ticketUrl="https://example.com/tickets"
         eventId="evt_1"
         artist="Test Artist"
-        date="2026-09-01T02:00:00.000Z"
+        date="2026-09-01"
       />,
     );
 
@@ -61,7 +61,7 @@ describe('PriceDisplay live community card (price-states-age-trust)', () => {
     ticketUrl: null,
     eventId: 'evt_1',
     artist: 'Test Artist',
-    date: '2026-09-01T02:00:00.000Z',
+    date: '2026-09-01',
   };
 
   beforeEach(() => {
@@ -152,7 +152,7 @@ describe('PriceDisplay price age (addendum 4 item 5)', () => {
     ticketUrl: null,
     eventId: 'evt_1',
     artist: 'Test Artist',
-    date: '2026-09-01T02:00:00.000Z',
+    date: '2026-09-01',
     priceSubmitterHandle: 'hugh',
     priceConfirmsCount: 2,
   };
@@ -213,7 +213,7 @@ describe('PriceDisplay live box office card (price-states-age-trust)', () => {
     ticketUrl: null,
     eventId: 'evt_1',
     artist: 'Test Artist',
-    date: '2026-09-01T02:00:00.000Z',
+    date: '2026-09-01',
   };
 
   beforeEach(() => {
@@ -334,7 +334,7 @@ describe('FeeBreakdown fees toggle (price-states-age-trust)', () => {
         ticketUrl={null}
         eventId="evt_1"
         artist="Test Artist"
-        date="2026-09-01T02:00:00.000Z"
+        date="2026-09-01"
       />,
     );
     expect(screen.queryByTestId('fees-toggle')).toBeNull();
@@ -357,7 +357,7 @@ describe('PriceDisplay footer source link', () => {
         ticketUrl={ticketUrl}
         eventId="evt_1"
         artist="Test Artist"
-        date="2026-09-01T02:00:00.000Z"
+        date="2026-09-01"
       />,
     );
 

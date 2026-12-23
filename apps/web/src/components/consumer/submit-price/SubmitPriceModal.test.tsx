@@ -63,7 +63,7 @@ const defaultProps = {
   eventId: 'evt-1',
   artist: 'Radiohead',
   venueName: 'Red Rocks',
-  date: '2099-07-15T19:00:00.000Z',
+  date: '2099-07-15',
 };
 
 // Fill the form with values that pass the runtime type-guard in handleSubmit.
@@ -124,6 +124,14 @@ describe('SubmitPriceModal — form view', () => {
     await waitFor(() => expect(screen.getByText('Floor')).toBeTruthy());
     expect(screen.getByText('Radiohead')).toBeTruthy();
     expect(screen.getByText(/Red Rocks/)).toBeTruthy();
+  });
+
+  // The date is a bare YYYY-MM-DD. Read as UTC midnight and shown in Mountain
+  // Time, it named the night before the show.
+  it("names the show's own date, not the day before", async () => {
+    render(<SubmitPriceModal {...defaultProps} />);
+    await waitFor(() => expect(screen.getByText('Floor')).toBeTruthy());
+    expect(screen.getByText(/Red Rocks/).textContent).toContain('Jul 15, 2099');
   });
 
   it('renders the ShieldCheck icon in the anti-abuse banner', async () => {

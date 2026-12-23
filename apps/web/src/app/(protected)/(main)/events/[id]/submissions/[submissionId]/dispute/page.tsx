@@ -3,6 +3,7 @@ import { notFound, redirect } from 'next/navigation';
 import { DisputeForm } from '@/components/consumer/DisputeForm';
 import { apiClient } from '@/lib/api';
 import { CONSUMER_COPY } from '@/components/consumer/definitions/copy';
+import { formatEventDate } from '@/components/consumer/definitions/lib';
 import type { Event, PriceSubmission } from '@concert-crawl/types';
 
 interface DisputePageProps {
@@ -35,11 +36,10 @@ export default async function DisputePage({ params }: DisputePageProps) {
 
   if (!event || !submission) notFound();
 
-  const dateStr = new Date(event.date).toLocaleDateString('en-US', {
+  const dateStr = formatEventDate(event.date, undefined, {
     month: 'short',
     day: 'numeric',
     year: 'numeric',
-    timeZone: 'America/Denver',
   });
 
   return (
