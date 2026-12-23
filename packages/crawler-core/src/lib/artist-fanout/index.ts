@@ -40,6 +40,7 @@ import { and, eq, inArray, sql } from 'drizzle-orm';
 import {
   db,
   events,
+  followCounts,
   giftedComps,
   notifications,
   spotifyAlertLog,
@@ -314,7 +315,12 @@ export async function runArtistFanout(
       userNotificationPreferences,
       eq(userNotificationPreferences.userId, userArtistFollows.userId),
     )
-    .where(inArray(userArtistFollows.canonicalName, allCanonicalNames));
+    .where(
+      and(
+        inArray(userArtistFollows.canonicalName, allCanonicalNames),
+        followCounts,
+      ),
+    );
   if (candidates.length === 0) return summary;
 
   const usersByCanonical = new Map<string, MatchedConnection[]>();

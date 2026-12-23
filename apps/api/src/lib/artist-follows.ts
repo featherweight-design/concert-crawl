@@ -17,7 +17,13 @@ import {
   isNull,
   sql,
 } from 'drizzle-orm';
-import { db, events, userArtistFollows, venues } from '@concert-crawl/db';
+import {
+  db,
+  events,
+  followCounts,
+  userArtistFollows,
+  venues,
+} from '@concert-crawl/db';
 import type { FollowedArtistNextShow } from '@concert-crawl/types';
 import {
   billedCanonicalNames,
@@ -44,7 +50,8 @@ const SCHEDULED_STATUSES = ['upcoming', 'cancelled', 'postponed'] as const;
  * `source` filter.
  *
  * Matches when the viewer follows an act on the event's bill, as
- * `billsCanonicalName` defines that (lib/event-billing.ts).
+ * `billsCanonicalName` defines that (lib/event-billing.ts), and the follow
+ * still counts (`followCounts`).
  */
 export function followedArtistsCondition(userId: string): SQL {
   return exists(
@@ -54,6 +61,7 @@ export function followedArtistsCondition(userId: string): SQL {
       .where(
         and(
           eq(userArtistFollows.userId, userId),
+          followCounts,
           billsCanonicalName(userArtistFollows.canonicalName),
         ),
       ),
@@ -70,7 +78,7 @@ export async function loadFollowedCanonicalNames(
   const rows = await db
     .select({ canonicalName: userArtistFollows.canonicalName })
     .from(userArtistFollows)
-    .where(eq(userArtistFollows.userId, userId));
+    .where(and(eq(userArtistFollows.userId, userId), followCounts));
 
   return new Set(rows.map((row) => row.canonicalName));
 }

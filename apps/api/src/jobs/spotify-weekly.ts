@@ -48,6 +48,7 @@ import {
   costTracking,
   db,
   events,
+  followCounts,
   userArtistFollows,
   userEvents,
   userNotificationPreferences,
@@ -355,6 +356,7 @@ const digestForUser = async (
       and(
         eq(userArtistFollows.userId, userId),
         ne(userArtistFollows.canonicalName, ''),
+        followCounts,
       ),
     );
   const canonicalNames = followRows.map((row) => row.canonicalName);

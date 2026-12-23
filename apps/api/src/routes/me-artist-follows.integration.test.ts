@@ -20,8 +20,8 @@ vi.mock('@hono/clerk-auth', () => ({
   getAuth: () => authState.current,
 }));
 
-import { sql } from 'drizzle-orm';
-import { subscriptions, userArtistFollows } from '@concert-crawl/db';
+import { eq, sql } from 'drizzle-orm';
+import { artists, subscriptions, userArtistFollows } from '@concert-crawl/db';
 import type {
   ArtistFollowSource,
   BulkFollowResponse,
@@ -187,6 +187,42 @@ describe('GET /v1/me/artist-follows', () => {
 
   // A Spotify-synced follow for an act never billed in Denver has no
   // projection row, so there is nothing to link to. Not an error.
+  it.each(['series', 'not_an_artist'] as const)(
+    'leaves out a follow on a name since ruled %s, and brings it back when the ruling is lifted',
+    async (matchStatus) => {
+      signIn();
+      const ruled = await seedArtist({
+        name: 'Swing Nights',
+        matchStatus,
+        hidden: true,
+      });
+      await seedFollow('Swing Nights');
+      await seedFollow('Wooli');
+
+      const { body } = await fetchList();
+      expect(body.data.map((follow) => follow.name)).toEqual(['Wooli']);
+
+      await testDb
+        .update(artists)
+        .set({ matchStatus: 'unmatched', hidden: false })
+        .where(eq(artists.id, ruled.id));
+      const lifted = await fetchList();
+      expect(lifted.body.data.map((follow) => follow.name).sort()).toEqual([
+        'Swing Nights',
+        'Wooli',
+      ]);
+    },
+  );
+
+  it('still lists a follow on an artist hidden for another reason', async () => {
+    signIn();
+    await seedArtist({ name: 'Phoebe Bridgers', hidden: true });
+    await seedFollow('Phoebe Bridgers');
+
+    const { body } = await fetchList();
+    expect(body.data.map((follow) => follow.name)).toEqual(['Phoebe Bridgers']);
+  });
+
   it('returns a null slug when no projection row exists', async () => {
     await seedFollow('Never Played Denver');
     signIn();

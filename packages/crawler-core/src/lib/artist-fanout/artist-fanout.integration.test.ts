@@ -1,6 +1,7 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { and, eq, sql } from 'drizzle-orm';
 import {
+  artists,
   db,
   events,
   notifications,
@@ -25,7 +26,7 @@ const BYSTANDER_USER = 'user_fanout_bystander';
 
 async function clearFanoutState(): Promise<void> {
   await db.execute(
-    sql`TRUNCATE events, venues, notifications, spotify_alert_log, user_events, user_artist_follows, user_notification_preferences, user_spotify_connections, subscriptions, gifted_comps, user_billing RESTART IDENTITY CASCADE`,
+    sql`TRUNCATE artists, events, venues, notifications, spotify_alert_log, user_events, user_artist_follows, user_notification_preferences, user_spotify_connections, subscriptions, gifted_comps, user_billing RESTART IDENTITY CASCADE`,
   );
 }
 
@@ -156,6 +157,48 @@ const makeSendPush = () =>
 
 beforeEach(async () => {
   await clearFanoutState();
+});
+
+describe('runArtistFanout — follows a human ruled out', () => {
+  it('neither watches nor alerts on a new series night, but still does for a followed guest', async () => {
+    const venueId = await seedVenue('Cervantes');
+    await db.insert(artists).values({
+      name: 'BASS BINGO',
+      canonicalName: 'bass bingo',
+      slug: 'bass-bingo',
+      matchStatus: 'series',
+      hidden: true,
+    });
+    const eventId = await seedEvent({
+      venueId,
+      artist: 'BASS BINGO',
+      canonicalArtist: 'bass bingo',
+      canonicalSupporting: ['wooli'],
+    });
+    await seedFollower({
+      userId: FREE_USER,
+      canonicalName: 'bass bingo',
+      autoWatch: true,
+    });
+    await seedFollower({ userId: BYSTANDER_USER, canonicalName: 'wooli' });
+
+    const sendPush = makeSendPush();
+    const summary = await runArtistFanout([eventId], {
+      sendPush,
+      getRole: noRole,
+    });
+
+    expect(summary).toMatchObject({
+      matchedPairs: 1,
+      autoWatched: 0,
+      pushesClaimed: 1,
+      failures: 0,
+    });
+    expect(sendPush).toHaveBeenCalledTimes(1);
+    expect(sendPush).toHaveBeenCalledWith(
+      expect.objectContaining({ userId: BYSTANDER_USER }),
+    );
+  });
 });
 
 describe('runArtistFanout — channel gating (#763 §10.1)', () => {
