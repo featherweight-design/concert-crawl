@@ -30,7 +30,7 @@ export interface CrawlBatchResult {
  *   - Skipped is the larger of the two waves' (a paused venue skips in each).
  *   - Unchanged is both waves', capped so the counts fit the venues.
  *   - OK is the rest of the venues, so the parts always add up to them.
- *   - Low is both waves', and part of OK.
+ *   - Low is already each venue's final reading, and part of OK.
  */
 export const finalBatchCounts = (
   batch: Pick<CrawlBatch, 'counts' | 'retry' | 'venueCount'>,

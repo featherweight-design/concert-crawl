@@ -118,8 +118,8 @@ const medianOf = (counts: readonly number[]): number => {
  * row selection (successful, not a test re-crawl). Under COLD_START_MIN_RUNS
  * readings nothing is low, as for the drop classifier above.
  *
- * Softer than `classifyDrop` on purpose: that one emails, this one draws a chip
- * and a Needs you card.
+ * Softer than `classifyDrop` on purpose: that one emails, this one only marks
+ * the run for an admin.
  */
 export const evaluateLowRun = (
   eventsFound: number,

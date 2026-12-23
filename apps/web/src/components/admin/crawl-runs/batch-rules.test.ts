@@ -197,6 +197,14 @@ describe('batchSummary (SUMMARY)', () => {
     expect(batchSummary(low)).toBe('21 venues · 13 OK · 1 low · 7 unchanged');
   });
 
+  it('says a one-venue re-crawl came back low', () => {
+    const low = byHand({
+      counts: { ...COUNTS, ok: 1, low: 1, total: 1 },
+      eventsFound: 28,
+    });
+    expect(batchSummary(low)).toBe('1 venue · 28 shows · 1 low');
+  });
+
   it('leaves skipped venues out of the venue count (row 5)', () => {
     const paused = nightly({
       counts: { ...COUNTS, ok: 20, skipped: 1, total: 21 },

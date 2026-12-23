@@ -194,13 +194,32 @@ const NOT_FAILED_REASONS = new Set<string>([
   'llm_account',
 ]);
 
-const countRuns = (runs: readonly BatchRunInput[]): CrawlBatchCounts => {
-  const counts: CrawlBatchCounts = { ...EMPTY_COUNTS, total: runs.length };
+/**
+ * Venues whose last read in the batch was low. By venue, not by run: a venue
+ * low at 3:00 and back to normal on the night's retry is not low any more, and
+ * one low both times is one.
+ */
+const countLow = (runs: readonly BatchRunInput[]): number => {
+  const lastRead = new Map<string, BatchRunInput>();
   for (const run of runs) {
-    if (run.status === 'success') {
-      counts.ok += 1;
-      if (run.low) counts.low += 1;
-    } else if (run.status === 'skipped' && run.reason === 'page_unchanged') {
+    if (run.status !== 'success') continue;
+    const last = lastRead.get(run.venueId);
+    if (last === undefined || run.createdAt > last.createdAt) {
+      lastRead.set(run.venueId, run);
+    }
+  }
+  return [...lastRead.values()].filter((run) => run.low).length;
+};
+
+const countRuns = (runs: readonly BatchRunInput[]): CrawlBatchCounts => {
+  const counts: CrawlBatchCounts = {
+    ...EMPTY_COUNTS,
+    total: runs.length,
+    low: countLow(runs),
+  };
+  for (const run of runs) {
+    if (run.status === 'success') counts.ok += 1;
+    else if (run.status === 'skipped' && run.reason === 'page_unchanged') {
       counts.unchanged += 1;
     } else if (run.status === 'skipped' && run.reason === 'crawl_paused') {
       counts.skipped += 1;

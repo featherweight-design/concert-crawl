@@ -104,8 +104,17 @@ describe('admin crawl batches', () => {
       await seedRun(venue.id, nightAt(daysAgo), { eventsFound: 20 });
     }
     // Neither a test re-crawl nor a failure is a reading of what's usual.
-    await seedRun(venue.id, nightAt(5), { eventsFound: 0, trial: true });
-    await seedRun(venue.id, nightAt(4), { eventsFound: 0, status: 'failed' });
+    // With more of either than real runs, counting them would make usual 0.
+    for (const minutes of [0, 1, 2, 3, 4]) {
+      await seedRun(venue.id, nightAt(5, minutes), {
+        eventsFound: 0,
+        trial: true,
+      });
+      await seedRun(venue.id, nightAt(4, minutes), {
+        eventsFound: 0,
+        status: 'failed',
+      });
+    }
     const lowRun = await seedRun(venue.id, nightAt(3), { eventsFound: 9 });
 
     const res = await get('?kind=nightly');

@@ -752,7 +752,11 @@ const runWord = (run: RunLine): { word: string; tone: string } => {
   if (!isRunStatus(run.status)) {
     return { word: run.status, tone: RUN_OUTCOME_TONE.failed };
   }
-  const outcome = { status: run.status, reason: run.reason ?? null };
+  const outcome = {
+    status: run.status,
+    reason: run.reason ?? null,
+    low: run.low === true,
+  };
   const tone = RUN_OUTCOME_TONE[runOutcomeKey(outcome)];
   return {
     word: runOutcome(outcome),

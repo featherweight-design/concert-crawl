@@ -143,7 +143,11 @@ export const batchSummary = (batch: BatchRow): string => {
     batch.pending > 0
       ? [COPY.soFar(counts.total, batch.venueCount), ...countParts(counts)]
       : batch.venueCount === 1 && counts.ok > 0
-        ? [COPY.venues(1), COPY.shows(batch.eventsFound)]
+        ? [
+            COPY.venues(1),
+            COPY.shows(batch.eventsFound),
+            ...(counts.low > 0 ? [COPY.low(counts.low)] : []),
+          ]
         : [
             COPY.venues(Math.max(0, batch.venueCount - counts.skipped)),
             ...countParts(counts),

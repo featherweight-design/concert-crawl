@@ -664,7 +664,11 @@ export interface CrawlBatchRun {
 export interface CrawlBatchCounts {
   /** Runs that fetched and read the venue's page, the low ones included. */
   ok: number;
-  /** Part of `ok`: runs that found far fewer shows than the venue usually lists. */
+  /**
+   * Part of `ok`: venues whose last read in the batch found far fewer shows
+   * than they usually list. Over a retried night's waves it is each venue's
+   * final reading.
+   */
   low: number;
   /** Failed or partial runs, and skips for a reason an admin has to look at. */
   notOk: number;
@@ -2727,6 +2731,8 @@ export type NeedsYouItem =
         eventsFound?: number | null;
         /** HTTP status the run recorded, or null when it recorded none. */
         httpStatus?: number | null;
+        /** It found far fewer shows than the venue usually lists. */
+        low?: boolean;
       }[];
       /** The venue is published (`venues.active`). Pausing the crawl leaves it true. */
       venueLive?: boolean;

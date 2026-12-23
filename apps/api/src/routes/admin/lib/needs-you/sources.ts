@@ -67,6 +67,7 @@ import { parseRunRows } from '../../triage.js';
 import { parseSuggestion, venueNameKey } from '../../venue-go-live.js';
 import { answer, line } from './item-parts.js';
 import { denverDate } from './keys.js';
+import { lowReadingsOf, readingOf } from '../low-runs.js';
 import { groupVenueNotices, type DroppedItem } from './venue-notices.js';
 import {
   EMAIL_FAILING_STREAK,
@@ -528,9 +529,10 @@ const venueFaultItems: Adapter = async ({ now }) => {
       ? [fault.crawlRunId]
       : [],
   );
-  const [okStreaks, blockedRunExtras] = await Promise.all([
+  const [okStreaks, blockedRunExtras, readings] = await Promise.all([
     okStreakBeforeFailure(faultVenueIds),
     blockedRunDetails(blockedRunIds),
+    lowReadingsOf(runs.filter((run) => faultVenueIds.includes(run.venueId))),
   ]);
 
   const items: NeedsYouItem[] = [];
@@ -550,6 +552,7 @@ const venueFaultItems: Adapter = async ({ now }) => {
         errorMessage: run.errorMessage,
         eventsFound: run.eventsFound,
         httpStatus: run.httpStatusCode,
+        low: readingOf(readings, run.id).low,
       }));
     // The key is the venue and the kind of fault, with no timestamp. The
     // "since" of a streak is read from a 30-run window and slides forward as

@@ -3,6 +3,7 @@ import type { VenueLatestRun } from '@concert-crawl/types';
 import {
   crawlingLabel,
   foldOk,
+  isOk,
   latestRunLine,
   matchesFilter,
   needsByVenue,
@@ -228,6 +229,14 @@ describe('venue list rules', () => {
     expect(
       matchesFilter(venue('R', { robotsTxtAllowed: false }), 'disallowed'),
     ).toBe(true);
+  });
+
+  it('reads a low run as Low, and never as OK in the order', () => {
+    const latestRun = run({ low: true, usual: 104 });
+    expect(lineFor(latestRun)).toBe('Low · 3:04 AM');
+    const low = venue('Zed', { latestRun });
+    expect(isOk(low)).toBe(false);
+    expect(sortWorstFirst([venue('Abe'), low])[0]?.name).toBe('Zed');
   });
 
   it('reads an OK run with its time and new shows', () => {
