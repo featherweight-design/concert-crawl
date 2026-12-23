@@ -22,6 +22,7 @@ import {
   crews,
   db,
   events,
+  feedback,
   inviteCodes,
   priceSubmissions,
   userEvents,
@@ -58,6 +59,14 @@ export const deleteUserData = async (userId: string): Promise<void> => {
       .where(
         and(eq(inviteCodes.createdBy, userId), eq(inviteCodes.kind, 'member')),
       );
+
+    // A reply to feedback was written to this person and usually greets them by
+    // name, so its words go while the report itself stays. Before the loop,
+    // which nulls the column this matches on.
+    await tx
+      .update(feedback)
+      .set({ replyBody: null })
+      .where(eq(feedback.userId, userId));
 
     for (const entry of USER_DATA_REGISTRY) {
       if (entry.userIdColumn === null) continue;
