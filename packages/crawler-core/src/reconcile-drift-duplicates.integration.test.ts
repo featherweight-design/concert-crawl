@@ -2,6 +2,7 @@ import { describe, it, expect, beforeEach } from 'vitest';
 import { eq, sql } from 'drizzle-orm';
 import {
   db,
+  eventRedirects,
   events,
   venues,
   userEvents,
@@ -17,7 +18,7 @@ import {
 
 async function clearState(): Promise<void> {
   await db.execute(
-    sql`TRUNCATE events, venues, user_events, price_submissions RESTART IDENTITY CASCADE`,
+    sql`TRUNCATE events, venues, user_events, price_submissions, event_redirects RESTART IDENTITY CASCADE`,
   );
 }
 
@@ -126,6 +127,12 @@ describe('reconcileDriftDuplicates', () => {
 
     if (!watch || !submission) throw new Error('FK seed returned no row');
 
+    // An earlier merge already sent an older link to the row about to go.
+    const olderId = crypto.randomUUID();
+    await db
+      .insert(eventRedirects)
+      .values({ sourceId: olderId, targetId: orphan.id, reason: 'moved' });
+
     const result = await reconcileDriftDuplicates(venueId);
 
     expect(result.reconciledLosers).toBe(1);
@@ -152,6 +159,33 @@ describe('reconcileDriftDuplicates', () => {
       .from(priceSubmissions)
       .where(eq(priceSubmissions.id, submission.id));
     expect(submissionAfter[0]?.eventId).toBe(sibling.id);
+
+    // Links to the deleted event, and to the one before it, open the sibling.
+    const redirects = await db
+      .select({
+        sourceId: eventRedirects.sourceId,
+        targetId: eventRedirects.targetId,
+        reason: eventRedirects.reason,
+        sourceVenueId: eventRedirects.sourceVenueId,
+      })
+      .from(eventRedirects);
+    expect(redirects).toHaveLength(2);
+    expect(redirects).toEqual(
+      expect.arrayContaining([
+        {
+          sourceId: orphan.id,
+          targetId: sibling.id,
+          reason: null,
+          sourceVenueId: null,
+        },
+        {
+          sourceId: olderId,
+          targetId: sibling.id,
+          reason: 'moved',
+          sourceVenueId: null,
+        },
+      ]),
+    );
   });
 
   it('is a no-op when there are no drift orphans', async () => {
