@@ -233,7 +233,8 @@ const provenanceUnknown = (row: ProvenanceRow): boolean => {
   if (
     adapter === 'livenation' ||
     adapter === 'detail-page' ||
-    adapter === 'plot'
+    adapter === 'plot' ||
+    adapter === 'ticketmaster'
   )
     return true;
   return adapter === 'aeg' && !(row.platform === 'aeg' && row.platformVenueId);

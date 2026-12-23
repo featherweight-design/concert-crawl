@@ -22,7 +22,7 @@ export type { VenuePlatform } from '@concert-crawl/types';
  * error until every consumer is updated.
  */
 export type PlatformSource =
-  'aeg' | 'venuepilot' | 'livenation' | 'detail-page' | 'plot';
+  'aeg' | 'venuepilot' | 'livenation' | 'detail-page' | 'plot' | 'ticketmaster';
 
 export interface PlatformFetchResult {
   events: NormalizedEvent[];
@@ -83,7 +83,7 @@ export interface PlatformFetchOptions {
    * probe sets this, so a probe stays inside its budget and never walks a
    * venue's whole calendar; the crawl never sets it. Per adapter:
    * - AEG: unchanged, its one blob is the whole listing.
-   * - VenuePilot and Plot: page 1 only, no pagination.
+   * - VenuePilot, Plot and Ticketmaster: page 1 only, no pagination.
    * - Live Nation: the sitemap, then one calendar month (the current one in
    *   Mountain Time, or the first after it).
    * - detail-page: the sitemap and the listing, then at most one detail page,
@@ -99,8 +99,8 @@ export interface PlatformFetchOptions {
    * cap bounds how long a redirect chain can hold the caller. Defaults to
    * `fetchFollowingRobots`'s MAX_REDIRECTS (fetch's own 20); the admin probe
    * sets a much lower one so its budget stays short. Only the adapters that
-   * follow redirects read it (Live Nation, detail-page and Plot); AEG and
-   * VenuePilot never follow one.
+   * follow redirects read it (Live Nation, detail-page and Plot); AEG,
+   * VenuePilot and Ticketmaster never follow one.
    */
   maxRedirects?: number;
   /**
@@ -108,8 +108,8 @@ export interface PlatformFetchOptions {
    * records (the admin probe): every page request, each redirect hop and the
    * robots.txt reads behind them pass it before they go out, and a throw
    * refuses the request. Only the adapters that request the venue's own site
-   * read it (Live Nation, detail-page and Plot); AEG and VenuePilot call fixed
-   * vendor hosts.
+   * read it (Live Nation, detail-page and Plot); AEG, VenuePilot and
+   * Ticketmaster call fixed vendor hosts.
    */
   guard?: RedirectGuard;
   /** Collects a record of each page this fetch requests. */
@@ -163,6 +163,14 @@ export interface PlatformFetcher {
    * above what the site has ever served.
    */
   readonly maxRequests: number;
+  /**
+   * Set by an adapter whose data comes from a licensed API and that never
+   * requests the venue's own site: the endpoint it calls instead. The crawl
+   * then checks robots.txt and Crawl-delay there, since a rule on a site we do
+   * not request says nothing about this one, and sends none of its text to an
+   * AI model.
+   */
+  readonly requestsOnly?: string;
   /** Returns false if this fetcher can't handle the venue
    * (e.g. missing platformVenueId / apiAccountId). */
   canHandle(venue: Venue): boolean;
@@ -174,6 +182,7 @@ export { aegFetcher } from './aeg.js';
 export { detailPageFetcher, CalendarNotFoundError } from './detail-page.js';
 export { liveNationFetcher } from './livenation.js';
 export { plotFetcher } from './plot.js';
+export { ticketmasterFetcher } from './ticketmaster.js';
 export { venuePilotFetcher } from './venuepilot.js';
 export { dispatch } from './dispatch.js';
 export { PROBE_REQUESTS } from './probe-requests.js';

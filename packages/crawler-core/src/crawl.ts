@@ -929,16 +929,21 @@ export async function crawlVenue(
     JSON.stringify({ event: 'crawl.start', venueId, venueName: venue.name }),
   );
 
+  const platformFetcher = dispatch(venue);
+  // The URL whose site this run requests: the venue's own, unless its reader
+  // only calls a licensed API.
+  const requestedUrl = platformFetcher?.requestsOnly ?? venue.websiteUrl;
+
   // Check robots.txt. An explicit Disallow marks the venue blocked; a robots.txt
   // we could not reach (5xx, 429, timeout) skips this run without marking the
   // venue, since RFC 9309 says to assume a full disallow until it answers.
-  const robots = await checkRobots(venue.websiteUrl, CRAWLER_USER_AGENT);
+  const robots = await checkRobots(requestedUrl, CRAWLER_USER_AGENT);
   if (robots.status === 'unreachable') {
     console.log(
       JSON.stringify({
         event: 'crawl.robots_unreachable',
         venueId,
-        url: venue.websiteUrl,
+        url: requestedUrl,
         reason: robots.reason,
       }),
     );
@@ -964,7 +969,7 @@ export async function crawlVenue(
       JSON.stringify({
         event: 'crawl.robots_blocked',
         venueId,
-        url: venue.websiteUrl,
+        url: requestedUrl,
       }),
     );
     const crawlRun = await recordRun(
@@ -1001,8 +1006,8 @@ export async function crawlVenue(
   // faster than it asked.
   const crawlDelayMs = resolveCrawlDelayMs(
     venue.crawlDelayMs,
-    await getCrawlDelayMs(venue.websiteUrl, CRAWLER_USER_AGENT),
-    { venueId, url: venue.websiteUrl },
+    await getCrawlDelayMs(requestedUrl, CRAWLER_USER_AGENT),
+    { venueId, url: requestedUrl },
   );
   if (crawlDelayMs === null) {
     const crawlRun = await recordRun(
@@ -1027,10 +1032,11 @@ export async function crawlVenue(
   // came from: a redirect can land the page elsewhere, and a platform
   // adapter's events come from the platform's host. Verdicts are cached per
   // origin inside robots.ts, so asking per event costs no extra requests.
-  const siteAiUseAllowed = await isAiUseAllowed(
-    venue.websiteUrl,
-    CRAWLER_USER_AGENT,
-  );
+  // A reader that only calls a licensed API sends nothing to a model, and
+  // asking the venue's site would be a request it is not meant to make.
+  const siteAiUseAllowed =
+    platformFetcher?.requestsOnly === undefined &&
+    (await isAiUseAllowed(venue.websiteUrl, CRAWLER_USER_AGENT));
   const aiUseAllowedFor = async (
     sourceUrl: string | null | undefined,
   ): Promise<boolean> => {
@@ -1047,7 +1053,7 @@ export async function crawlVenue(
 
   try {
     // Platform fetcher dispatch (#623). If the venue is on a known
-    // platform (AEG today; Etix / Ticketmaster / AXS in follow-up PRs),
+    // platform (AEG, Ticketmaster and the rest in dispatch.ts),
     // hit the platform's JSON endpoint directly and skip the HTML
     // retrieval + extraction stages entirely. The dispatcher returns
     // null when no fetcher applies, falling through to the existing
@@ -1062,7 +1068,6 @@ export async function crawlVenue(
     // makes it audible; the operator can manually clear the platform
     // column to revert to LLM if needed (a Plot venue has none: set its
     // Reader to Haiku instead).
-    const platformFetcher = dispatch(venue);
 
     // Local widening of the runExtraction return type to also accept the
     // platform path's strategy values. crawl_runs.extraction_strategy_used
@@ -2616,8 +2621,10 @@ export async function crawlVenue(
         // start of the crawl).
         ...(foundNothing || trial ? {} : { consecutiveFailures: 0 }),
         ...(trial ? {} : { blockedAt: null }),
-        robotsTxtAllowed: true,
-        robotsTxtCheckedAt: new Date(),
+        // Says what the venue's own site allows, so only a run that asked it.
+        ...(platformFetcher?.requestsOnly === undefined
+          ? { robotsTxtAllowed: true, robotsTxtCheckedAt: new Date() }
+          : {}),
         // Auto-detect crawlMode write is HTML-path-only. On the platform
         // path we didn't actually probe HTTP vs browser, so persisting
         // resolvedMode here would silently flip a null crawlMode to
