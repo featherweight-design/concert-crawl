@@ -1,12 +1,15 @@
 import { useId } from 'react';
 
-import { cn } from '@/lib/utils';
-
 import { VENUE_GLYPHS, type VenueGlyphKey } from './definitions/glyphs';
 import {
   VENUE_HERO_SETTINGS,
   type VenueHeroSetting,
 } from './definitions/venue-settings';
+import {
+  signBoxClass,
+  signSize,
+  type VenueSignAlign,
+} from './definitions/sign-layout';
 import { VENUE_NEON } from './definitions/venue-neon';
 import { VenueBackdrop } from './VenueBackdrop';
 import { GlyphShapes } from './VenueGlyph';
@@ -20,13 +23,7 @@ interface VenueNeonArtProps {
   glyphSize: number;
   /** A larger edge from `sm` up; omit to keep `glyphSize` at every width. */
   glyphSizeSm?: number;
-  /**
-   * Where the sign sits: always centred, or centred on a phone and toward the
-   * right from `sm` up, where the page title takes the left; or toward the
-   * right at every width (the phone flagship card, which keeps its badge on
-   * the left).
-   */
-  align?: 'center' | 'endFromSm' | 'end';
+  align?: VenueSignAlign;
   /** The backdrop family; defaults to the board's assignment for this venue. */
   setting?: VenueHeroSetting;
   className?: string;
@@ -119,33 +116,12 @@ export function VenueNeonArt({
         uid={uid}
         wide={responsive}
       />
-      <div
-        className={cn(
-          'absolute inset-0 flex items-center justify-center',
-          align === 'endFromSm' && 'lg:justify-end lg:pr-[14%]',
-          align === 'end' && 'justify-end pr-[13%]',
-        )}
-      >
+      <div className={signBoxClass(align)}>
         <svg
-          width={glyphSize}
-          height={glyphSize}
           viewBox="-2 -2 28 28"
           focusable="false"
           data-venue-glyph={glyphKey}
-          className={
-            responsive ? 'w-(--vn-size) lg:w-(--vn-size-sm)' : undefined
-          }
-          style={{
-            overflow: 'visible',
-            ...(responsive
-              ? {
-                  '--vn-size': `${glyphSize}px`,
-                  '--vn-size-sm': `${glyphSizeSm}px`,
-                  height: 'auto',
-                  aspectRatio: '1',
-                }
-              : null),
-          }}
+          {...signSize(glyphSize, glyphSizeSm)}
         >
           <defs>
             <filter id={glowId} x="-50%" y="-50%" width="200%" height="200%">

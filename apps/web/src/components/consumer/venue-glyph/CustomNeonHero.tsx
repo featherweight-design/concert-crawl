@@ -3,16 +3,28 @@ import { GLYPH_STROKE_WIDTH, validateGlyphSvg } from '@concert-crawl/types';
 
 import { CUSTOM_NEON, customStrokeColour } from './definitions/custom-neon';
 import type { VenueHeroSetting } from './definitions/venue-settings';
+import {
+  signBoxClass,
+  signSize,
+  type VenueSignAlign,
+} from './definitions/sign-layout';
 import { VenueBackdrop } from './VenueBackdrop';
 import { CustomShape } from './VenueGlyph';
 
 interface CustomNeonHeroProps {
-  /** The venue's own `glyph_svg`; checked again here, never drawn as HTML. */
-  glyphSvg: string;
+  /**
+   * The venue's own `glyph_svg`; checked again here, never drawn as HTML. Null
+   * draws the backdrop alone, for a venue with a setting and no icon.
+   */
+  glyphSvg: string | null;
   /** The backdrop family the glyph hangs in front of. */
   setting: VenueHeroSetting;
   /** Edge of the glyph's square, px. */
   glyphSize: number;
+  /** A larger edge from `lg` up, as `VenueNeonArt`'s. */
+  glyphSizeSm?: number;
+  /** Where the sign sits, as `VenueNeonArt`'s. */
+  align?: VenueSignAlign;
 }
 
 /**
@@ -25,10 +37,15 @@ export function CustomNeonHero({
   glyphSvg,
   setting,
   glyphSize,
+  glyphSizeSm,
+  align = 'center',
 }: CustomNeonHeroProps) {
   const uid = useId().replace(/:/g, '');
   const glowId = `cn${uid}f`;
-  const checked = useMemo(() => validateGlyphSvg(glyphSvg), [glyphSvg]);
+  const checked = useMemo(
+    () => (glyphSvg === null ? null : validateGlyphSvg(glyphSvg)),
+    [glyphSvg],
+  );
   const { ground, from, to, halo } = CUSTOM_NEON[setting];
   return (
     <div
@@ -50,23 +67,13 @@ export function CustomNeonHero({
         uid={uid}
         wide
       />
-      <div
-        style={{
-          position: 'absolute',
-          inset: 0,
-          display: 'flex',
-          alignItems: 'center',
-          justifyContent: 'center',
-        }}
-      >
-        {checked.ok && (
+      <div className={signBoxClass(align)}>
+        {checked?.ok && (
           <svg
-            width={glyphSize}
-            height={glyphSize}
             viewBox="-2 -2 28 28"
             focusable="false"
             data-venue-glyph="custom"
-            style={{ overflow: 'visible' }}
+            {...signSize(glyphSize, glyphSizeSm)}
           >
             <defs>
               <filter id={glowId} x="-50%" y="-50%" width="200%" height="200%">

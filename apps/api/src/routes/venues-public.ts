@@ -74,6 +74,8 @@ venuesPublicRouter.get('/', publicReadLimit('list'), async (ctx) => {
       featured: venues.featured,
       lat: venues.lat,
       lng: venues.lng,
+      glyphSvg: venues.glyphSvg,
+      heroSetting: venues.heroSetting,
     })
     .from(venues)
     .where(eq(venues.active, true))
@@ -143,6 +145,8 @@ venuesPublicRouter.get(
         featured: venues.featured,
         lat: venues.lat,
         lng: venues.lng,
+        glyphSvg: venues.glyphSvg,
+        heroSetting: venues.heroSetting,
         // #764 first-timer guide. Both columns are stripped from the venue
         // object below — they only feed the assembled `guide`, and a draft
         // insiderTip must never reach the consumer surface.

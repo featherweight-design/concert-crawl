@@ -585,7 +585,12 @@ export function PhoneFilterSheet({
                     : 'transparent',
                 }}
               >
-                <VenueTile slug={venue.slug} name={venue.name} size={40} />
+                <VenueTile
+                  slug={venue.slug}
+                  name={venue.name}
+                  glyphSvg={venue.glyphSvg}
+                  size={40}
+                />
                 <span
                   className="line-clamp-2 text-[12px] leading-[1.1] break-words max-[359px]:text-[11px] max-[359px]:tracking-[-0.02em]"
                   style={{

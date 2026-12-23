@@ -150,6 +150,7 @@ export const VenueOptionGrid = ({
                 <VenueTile
                   slug={venue.slug}
                   name={venue.name}
+                  glyphSvg={venue.glyphSvg}
                   size={look.tile}
                   multicolour
                   edgeWeight={TILE_RING}

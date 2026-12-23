@@ -470,6 +470,7 @@ export function FilterBar({
               key={venue.slug}
               slug={venue.slug}
               name={venue.name}
+              glyphSvg={venue.glyphSvg}
               size={tileSize}
             />
           ))}

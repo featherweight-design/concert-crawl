@@ -187,4 +187,17 @@ describe('VenueGlyph', () => {
     ).toBe('');
     expect(render(<VenueGlyph glyphKey={null} />).container.innerHTML).toBe('');
   });
+
+  it('draws the venue’s own icon, over the one drawn for its slug', () => {
+    const { container } = render(
+      <VenueTile
+        slug="red-rocks"
+        name="Red Rocks"
+        glyphSvg='<svg viewBox="0 0 24 24"><path d="M4 12h16"/></svg>'
+      />,
+    );
+    const tile = container.querySelector('svg');
+    expect(tile?.getAttribute('data-venue-tile')).toBe('custom');
+    expect(tile?.querySelectorAll('path')).toHaveLength(1);
+  });
 });
