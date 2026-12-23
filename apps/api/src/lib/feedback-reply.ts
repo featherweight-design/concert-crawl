@@ -2,10 +2,11 @@ import { createClerkClient, type User } from '@clerk/backend';
 import { eq } from 'drizzle-orm';
 import { db, feedback, notifications } from '@concert-crawl/db';
 import type { UserNotificationCategory } from '@concert-crawl/push';
-import type {
-  AdminFeedbackStatus,
-  FeedbackReplyNoticeMetadata,
-  FeedbackReplyRefusal,
+import {
+  FEEDBACK_REPLY_EMAILS,
+  type AdminFeedbackStatus,
+  type FeedbackReplyNoticeMetadata,
+  type FeedbackReplyRefusal,
 } from '@concert-crawl/types';
 import { isClerkNotFound } from './clerk-errors.js';
 import { feedbackReplyTitle } from './definitions/feedback-reply-copy.js';
@@ -38,17 +39,19 @@ export type FeedbackReplyOutcome =
   | { kind: 'refused'; reason: FeedbackReplyRefusal }
   | {
       kind: 'sent';
-      email: TransactionalSendOutcome;
+      /** Null while reply emails are off. */
+      email: TransactionalSendOutcome | null;
       /** The status move, when Also mark this done made one. */
       resolvedFrom: AdminFeedbackStatus | null;
     };
 
 /**
  * Send the one reply a feedback item can have: stored on the row, delivered as
- * a What you missed notice and one email.
+ * a What you missed notice, and as one email too while
+ * `FEEDBACK_REPLY_EMAILS` is on.
  *
  * The row and the notice commit together, so a failure before that point sent
- * nothing and the admin can try again. The email goes after the commit and is
+ * nothing and the admin can try again. Any email goes after the commit and is
  * best effort: a mail provider's bad minute must not undo a reply the fan can
  * already read in the app, and the item says when it did not go out.
  *
@@ -79,7 +82,7 @@ export const sendFeedbackReply = async (input: {
     clerkUserOf(actorId),
   ]);
   if (!reporter) return { kind: 'refused', reason: 'reporter_left' };
-  if (reporter.emailAddresses.length === 0)
+  if (FEEDBACK_REPLY_EMAILS && reporter.emailAddresses.length === 0)
     return { kind: 'refused', reason: 'no_email' };
   const senderName = sender?.firstName?.trim() || null;
 
@@ -147,6 +150,9 @@ export const sendFeedbackReply = async (input: {
     };
   });
   if (written.kind !== 'written') return written;
+  const { resolvedFrom } = written;
+  if (!FEEDBACK_REPLY_EMAILS)
+    return { kind: 'sent', email: null, resolvedFrom };
 
   const email = await sendTransactionalEmail({
     templateKey: 'feedback_reply',
@@ -159,5 +165,5 @@ export const sendFeedbackReply = async (input: {
       messageSentAt: written.createdAt,
     },
   });
-  return { kind: 'sent', email, resolvedFrom: written.resolvedFrom };
+  return { kind: 'sent', email, resolvedFrom };
 };

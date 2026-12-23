@@ -2145,12 +2145,22 @@ export interface AdminMissingShow {
 /** Longest reply an admin can send. */
 export const MAX_FEEDBACK_REPLY_LENGTH = 2000;
 
+/**
+ * Whether a feedback reply also goes out by email. Off: Hugh ruled on
+ * 2026-11-29 that a reply is an in-app notice only. Turning it on brings back
+ * the send and the admin's email wording together.
+ */
+export const FEEDBACK_REPLY_EMAILS: boolean = false;
+
 export interface AdminFeedbackReply {
   body: string;
   sentAt: string;
   /** Handle of the admin who sent it; null when they have no profile. */
   sentBy: string | null;
-  /** True once the email left; the in-app notice always arrives with the reply. */
+  /**
+   * True once the email left (never while `FEEDBACK_REPLY_EMAILS` is off); the
+   * in-app notice always arrives with the reply.
+   */
   emailed: boolean;
 }
 

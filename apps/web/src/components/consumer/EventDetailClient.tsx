@@ -30,6 +30,7 @@ import {
 import { isDelisted } from '@/components/consumer/event-row/lib/row-status';
 import { isSafeHttpUrl } from '@/lib/is-safe-http-url';
 import { PendingCardB } from '@/components/consumer/PendingCardB';
+import { usePriceActions } from '@/components/consumer/lib/use-price-actions';
 import { CorroborationSheet } from '@/components/consumer/CorroborationSheet';
 import { MixedTierCard } from '@/components/consumer/multi-tier/MixedTierCard';
 import { MultiTierLiveCard } from '@/components/consumer/multi-tier/MultiTierLiveCard';
@@ -69,7 +70,6 @@ import { corroborationConfirmsRequired } from '@/lib/confirms-required';
 
 // Without the fallback an unset var interpolates as the literal `undefined`,
 // which resolves relative and 404s rather than failing loudly.
-const API_URL = process.env['NEXT_PUBLIC_API_URL'] ?? '';
 
 // All five canonical tiers — used by MTAddTierSuccess to derive `remainingTiers`
 // from this session's submitted tiers (Q4-eng lock).
@@ -392,6 +392,7 @@ export function EventDetailPriceBlock({
 }) {
   const { getToken, isLoaded: authLoaded, isSignedIn } = useAuth();
   const router = useRouter();
+  const { confirmPrice, withdrawPrice } = usePriceActions(event.id);
   // Only announce the gate once Clerk has resolved; before that a signed-in
   // visitor would briefly get the sign-up accessible name (#1247).
   const priceGateSignedOut = authLoaded && !isSignedIn;
@@ -434,6 +435,14 @@ export function EventDetailPriceBlock({
   const [localSubmissions, setLocalSubmissions] = useState<PendingSubItem[]>(
     event.pendingSubmissions ?? [],
   );
+  // A refresh brings the server's list, which wins over the local copy: a
+  // refused confirm refreshes to show the price as it is now.
+  const [syncedPending, setSyncedPending] = useState(event.pendingSubmissions);
+  if (event.pendingSubmissions !== syncedPending) {
+    setSyncedPending(event.pendingSubmissions);
+    setLocalSubmissions(event.pendingSubmissions ?? []);
+    setLocalConfirms({});
+  }
   // Q4-eng lock — client-side React session state of "tiers I just submitted
   // in this session." Drives `remainingTiers` for MTAddTierSuccess without
   // a refetch of priceByTier. Resets only when the user clicks Done on the
@@ -482,30 +491,16 @@ export function EventDetailPriceBlock({
   const isPostponedConfirmed =
     event.status === 'postponed' && event.counterSubmission == null;
 
-  // The viewer takes their own pending update on a price under check back:
-  // DELETE /v1/submissions/:id, then a refresh re-fetches the server-rendered
-  // detail (the card flips to its "Submit an update" view).
+  // The viewer takes their own pending update on a price under check back. A
+  // refresh then re-fetches the server-rendered detail (the card flips to its
+  // "Submit an update" view).
   const handleWithdrawUpdate = useCallback(
     (submissionId: string) => {
-      void (async () => {
-        const token = await getToken();
-        if (!token) return;
-        try {
-          const res = await fetch(`${API_URL}/v1/submissions/${submissionId}`, {
-            method: 'DELETE',
-            headers: { Authorization: `Bearer ${token}` },
-          });
-          if (res.ok) {
-            router.refresh();
-          } else {
-            console.error('Withdraw failed', res.status);
-          }
-        } catch (err) {
-          console.error('Withdraw failed', err);
-        }
-      })();
+      void withdrawPrice(submissionId).then((done) => {
+        if (done) router.refresh();
+      });
     },
-    [getToken, router],
+    [withdrawPrice, router],
   );
 
   const handleConfirmReport = useCallback(
@@ -761,26 +756,9 @@ export function EventDetailPriceBlock({
         // driven by `event.priceByTier` (server prop), so we invalidate via
         // a router refresh instead.
         onWithdraw: () => {
-          void (async () => {
-            const token = await getToken();
-            if (!token) return;
-            try {
-              const res = await fetch(
-                `${API_URL}/v1/submissions/${firstPending.id}`,
-                {
-                  method: 'DELETE',
-                  headers: { Authorization: `Bearer ${token}` },
-                },
-              );
-              if (res.ok) {
-                router.refresh();
-              } else {
-                console.error('Withdraw failed', res.status);
-              }
-            } catch (err) {
-              console.error('Withdraw failed', err);
-            }
-          })();
+          void withdrawPrice(firstPending.id).then((done) => {
+            if (done) router.refresh();
+          });
         },
         // The only entry point into the modal's edit mode (#1378). The
         // submit-price modal's already_submitted error tells the user to
@@ -835,35 +813,11 @@ export function EventDetailPriceBlock({
             open={activeCorroborationId !== null}
             onClose={() => setActiveCorroborationId(null)}
             onConfirm={(method) => {
-              const confirmedId = activeAtt.pending.id;
+              const seen = { ...activeAtt.pending, tier: activeAtt.tier };
               setActiveCorroborationId(null);
-              void (async () => {
-                const token = await getToken();
-                if (!token) return;
-                try {
-                  const res = await fetch(
-                    `${API_URL}/v1/events/${event.id}/price-submissions/${confirmedId}/confirm`,
-                    {
-                      method: 'POST',
-                      headers: {
-                        'Content-Type': 'application/json',
-                        Authorization: `Bearer ${token}`,
-                      },
-                      body: JSON.stringify({ method }),
-                    },
-                  );
-                  if (res.ok) {
-                    router.refresh();
-                  } else {
-                    console.error('Confirm failed', res.status);
-                  }
-                } catch (err) {
-                  console.error(
-                    'EventDetailPriceBlock: price confirm failed',
-                    err,
-                  );
-                }
-              })();
+              void confirmPrice(seen, method).then((done) => {
+                if (done) router.refresh();
+              });
             }}
             onSubmitUpdate={() => {
               setActiveCorroborationId(null);
@@ -881,26 +835,9 @@ export function EventDetailPriceBlock({
             onWithdraw={() => {
               const withdrawnId = activeAtt.pending.id;
               setActiveCorroborationId(null);
-              void (async () => {
-                const token = await getToken();
-                if (!token) return;
-                try {
-                  const res = await fetch(
-                    `${API_URL}/v1/submissions/${withdrawnId}`,
-                    {
-                      method: 'DELETE',
-                      headers: { Authorization: `Bearer ${token}` },
-                    },
-                  );
-                  if (res.ok) {
-                    router.refresh();
-                  } else {
-                    console.error('Withdraw failed', res.status);
-                  }
-                } catch (err) {
-                  console.error('Withdraw failed', err);
-                }
-              })();
+              void withdrawPrice(withdrawnId).then((done) => {
+                if (done) router.refresh();
+              });
             }}
           />
         )}
@@ -1932,25 +1869,12 @@ export function EventDetailPriceBlock({
         note: sub.note,
         onConfirm: () => setActiveCorroborationId(sub.id),
         onWithdraw: () => {
-          void (async () => {
-            const token = await getToken();
-            if (!token) return;
-            try {
-              const res = await fetch(`${API_URL}/v1/submissions/${sub.id}`, {
-                method: 'DELETE',
-                headers: { Authorization: `Bearer ${token}` },
-              });
-              if (res.ok) {
-                setLocalSubmissions((prev) =>
-                  prev.filter((item) => item.id !== sub.id),
-                );
-              } else {
-                console.error('Withdraw failed', res.status);
-              }
-            } catch (err) {
-              console.error('Withdraw failed', err);
-            }
-          })();
+          void withdrawPrice(sub.id).then((done) => {
+            if (done)
+              setLocalSubmissions((prev) =>
+                prev.filter((item) => item.id !== sub.id),
+              );
+          });
         },
         onEdit: () => {
           setSubmitPriceEditId(sub.id);
@@ -2000,36 +1924,15 @@ export function EventDetailPriceBlock({
             open={activeCorroborationId !== null}
             onClose={() => setActiveCorroborationId(null)}
             onConfirm={(method) => {
-              const confirmedId = activeCorroboration.id;
+              const seen = activeCorroboration;
               setActiveCorroborationId(null);
-              void (async () => {
-                const token = await getToken();
-                if (!token) return;
-                try {
-                  const res = await fetch(
-                    `${API_URL}/v1/events/${event.id}/price-submissions/${confirmedId}/confirm`,
-                    {
-                      method: 'POST',
-                      headers: {
-                        'Content-Type': 'application/json',
-                        Authorization: `Bearer ${token}`,
-                      },
-                      body: JSON.stringify({ method }),
-                    },
-                  );
-                  if (res.ok) {
-                    setLocalConfirms((prev) => ({
-                      ...prev,
-                      [confirmedId]: (prev[confirmedId] ?? 0) + 1,
-                    }));
-                  }
-                } catch (err) {
-                  console.error(
-                    'EventDetailPriceBlock: price confirm failed',
-                    err,
-                  );
-                }
-              })();
+              void confirmPrice(seen, method).then((done) => {
+                if (done)
+                  setLocalConfirms((prev) => ({
+                    ...prev,
+                    [seen.id]: (prev[seen.id] ?? 0) + 1,
+                  }));
+              });
             }}
             onSubmitUpdate={() => {
               setActiveCorroborationId(null);
@@ -2051,28 +1954,12 @@ export function EventDetailPriceBlock({
             onWithdraw={() => {
               const withdrawnId = activeCorroboration.id;
               setActiveCorroborationId(null);
-              void (async () => {
-                const token = await getToken();
-                if (!token) return;
-                try {
-                  const res = await fetch(
-                    `${API_URL}/v1/submissions/${withdrawnId}`,
-                    {
-                      method: 'DELETE',
-                      headers: { Authorization: `Bearer ${token}` },
-                    },
+              void withdrawPrice(withdrawnId).then((done) => {
+                if (done)
+                  setLocalSubmissions((prev) =>
+                    prev.filter((item) => item.id !== withdrawnId),
                   );
-                  if (res.ok) {
-                    setLocalSubmissions((prev) =>
-                      prev.filter((item) => item.id !== withdrawnId),
-                    );
-                  } else {
-                    console.error('Withdraw failed', res.status);
-                  }
-                } catch (err) {
-                  console.error('Withdraw failed', err);
-                }
-              })();
+              });
             }}
           />
         )}

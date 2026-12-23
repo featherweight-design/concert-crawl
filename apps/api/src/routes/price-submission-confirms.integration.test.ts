@@ -116,6 +116,26 @@ describe('POST /v1/events/:id/price-submissions/:submissionId/confirm', () => {
     expect(res.status).toBe(400);
   });
 
+  it('refuses a confirm from a page that shows an older price', async () => {
+    setAuth(CONFIRMER);
+    const confirmSeen = (seen: Record<string, unknown>) =>
+      app.request(confirmUrl(), {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          Authorization: 'Bearer test-token',
+        },
+        body: JSON.stringify({ ...confirmBody, seen }),
+      });
+    const shown = { priceMin: 35, priceMax: null, tier: 'GA' };
+    for (const stale of [{ priceMin: 30 }, { priceMax: 60 }, { tier: 'VIP' }]) {
+      const res = await confirmSeen({ ...shown, ...stale });
+      expect(res.status).toBe(409);
+      expect(await res.json()).toMatchObject({ code: 'price_edited' });
+    }
+    expect((await confirmSeen(shown)).status).toBe(200);
+  });
+
   it('refuses a confirm when the price was edited while it waited', async () => {
     setAuth(CONFIRMER);
     let pending: Promise<Response> | undefined;

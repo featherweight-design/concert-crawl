@@ -1335,6 +1335,17 @@ export const CONSUMER_COPY = {
     aboveFaceValue: 'above face value',
   },
 
+  // ── Confirm and Withdraw errors ─────────────────────────────────
+  // The error toasts for a waiting price on the event detail page.
+  priceActions: {
+    confirmFailed: "Your confirm didn't go through. Try again.",
+    confirmEdited: 'That price was just edited. Take another look.',
+    confirmAlready: 'You already confirmed this price.',
+    confirmRefused: "That price can't take your confirm anymore.",
+    withdrawFailed: "Your price didn't come down. Try again.",
+    withdrawRefused: "That price can't be withdrawn anymore.",
+  },
+
   // ── PendingCardB ────────────────────────────────────────────────
   // Shown on the event detail page — pending price card for community and box-office tiers
   pendingCardB: {

@@ -10,6 +10,7 @@ The full phase log up to 2026-10-31 is kept in the private archive. New rows go 
 | Edit  | Edit your Concerts: add a show you went to, from the Concerts rail (#127, PR4)                                                                        | ✅     |
 | Admin | Reply to feedback, part 1: one stored reply per item, sent as a What you missed notice and one email, audited                                         | ✅     |
 | Admin | Reply to feedback, part 2: the reply form in Operations (panel, phone sheet), and the reply sheet a fan opens from What you missed                    | ✅     |
+| Admin | Feedback replies are in the app only: the email is off behind one constant, and the admin wording follows it                                          | ✅     |
 | Notif | Weekly digest is opt-in: every follower eligible, nobody mailed until they turn it on (migration 0124)                                                | ✅     |
 | Notif | Weekly digest held behind the `weekly-digest` flag (off by default): no send and no Settings switch; never sends without MAILING_ADDRESS              | ✅     |
 | Admin | Add a venue lists the venues people asked for: robots.txt line, Set it up, Ask the venue, Not for us with Undo on the phone                           | ✅     |
@@ -47,3 +48,4 @@ The full phase log up to 2026-10-31 is kept in the private archive. New rows go 
 | Data  | Same-page identity: a listing on a stored show's page, date and time keeps that show's row when the extractor credits another act on the bill         | ✅     |
 | Data  | Marquis, Fillmore, Summit and The Junkyard read from the Ticketmaster Discovery API instead of their sites, once `TICKETMASTER_API_KEY` is set        | ✅     |
 | Data  | Editing a waiting price: the top can be cleared, an update keeps its tier, a changed price starts its confirms over, and Edit opens the price tapped  | ✅     |
+| UI    | A failed Confirm or Withdraw on a price says so in a toast, and a confirm names the price on screen, so an old page can't confirm an edited one       | ✅     |

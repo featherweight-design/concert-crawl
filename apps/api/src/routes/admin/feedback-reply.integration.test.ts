@@ -58,6 +58,14 @@ vi.mock('resend', () => ({
   },
 }));
 
+const emails = vi.hoisted(() => ({ on: false }));
+vi.mock('@concert-crawl/types', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('@concert-crawl/types')>()),
+  get FEEDBACK_REPLY_EMAILS() {
+    return emails.on;
+  },
+}));
+
 import { auditLog, feedback, notifications } from '@concert-crawl/db';
 import { desc, eq } from 'drizzle-orm';
 import { z } from 'zod';
@@ -150,6 +158,8 @@ describe('POST /v1/admin/feedback/:id/reply', () => {
     ];
     resend.sent = [];
     resend.refuses = false;
+    // The switch is off in the app; most of these check the send behind it.
+    emails.on = true;
     vi.stubEnv('RESEND_API_KEY', 'test');
     vi.stubEnv('CLERK_SECRET_KEY', 'test');
     vi.stubEnv('SENTRY_ENVIRONMENT', 'production');
@@ -193,6 +203,25 @@ describe('POST /v1/admin/feedback/:id/reply', () => {
       to: 'mira@example.com',
       subject: 'Hugh replied to your feedback',
     });
+  });
+
+  it('is in the app only while reply emails are off, even with no address', async () => {
+    emails.on = false;
+    clerk.list = [
+      fakeUser(ADMIN_ID, 'Hugh', 'admin@example.com'),
+      fakeUser(FAN_ID, 'Mira', null),
+    ];
+    const res = await send(await seedItem(), REPLY);
+    expect(res.status).toBe(200);
+    expect(res.body.data?.reply?.emailed).toBe(false);
+    expect(await readNotices()).toHaveLength(1);
+    expect(resend.sent).toHaveLength(0);
+    const [entry] = await testDb
+      .select({ meta: auditLog.metadata })
+      .from(auditLog)
+      .orderBy(desc(auditLog.createdAt))
+      .limit(1);
+    expect(entry?.meta).not.toHaveProperty('email');
   });
 
   it('audits the send without the words of the reply', async () => {
