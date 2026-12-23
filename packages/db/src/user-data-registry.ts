@@ -133,7 +133,8 @@ export const USER_DATA_REGISTRY: readonly UserDataEntry[] = [
       'Product feedback stays actionable after the reporter leaves; the ' +
       'attribution does not need to. `resolved_by` and `replied_by` are the ' +
       'admins who marked it done and answered it, not customers, and stay as ' +
-      'the record of who acted.',
+      'the record of who acted. `reply_body` was written to the reporter, so ' +
+      'deleteUserData clears it.',
   },
 
   // ---- Prices ----

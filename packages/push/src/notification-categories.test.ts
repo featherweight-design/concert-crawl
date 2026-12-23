@@ -41,3 +41,12 @@ describe('crew notification categories', () => {
     ).toBe(false);
   });
 });
+
+describe('feedback.reply', () => {
+  it('is a valid category that never reaches the push pipeline', () => {
+    expect(
+      UserNotificationCategorySchema.safeParse('feedback.reply').success,
+    ).toBe(true);
+    expect(PUSH_ELIGIBLE_CATEGORIES.has('feedback.reply')).toBe(false);
+  });
+});

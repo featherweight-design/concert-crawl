@@ -63,6 +63,7 @@ import { desc, eq } from 'drizzle-orm';
 import { z } from 'zod';
 import { createApp } from '../../app.js';
 import { clearTables, seedUserProfile } from '../../test/helpers/seed.js';
+import { deleteUserData } from '../../lib/user-data.js';
 import { testDb } from '../../test/helpers/db.js';
 
 const app = createApp();
@@ -290,6 +291,28 @@ describe('POST /v1/admin/feedback/:id/reply', () => {
     expect(res.status).toBe(200);
     expect(res.body.data?.reply?.emailed).toBe(false);
     expect(await readNotices()).toHaveLength(1);
+  });
+
+  it('says the email did not go out when the send is held back', async () => {
+    // Staging holds every transactional email back.
+    vi.stubEnv('SENTRY_ENVIRONMENT', 'staging');
+    const res = await send(await seedItem(), REPLY);
+    expect(res.status).toBe(200);
+    expect(res.body.data?.reply?.emailed).toBe(false);
+    expect(resend.sent).toHaveLength(0);
+    expect(await readNotices()).toHaveLength(1);
+  });
+
+  it('clears the words of the reply when the fan deletes their account', async () => {
+    const id = await seedItem();
+    await send(id, REPLY);
+    await deleteUserData(FAN_ID);
+    expect(await readRow(id)).toMatchObject({
+      userId: null,
+      replyBody: null,
+      message: 'Map button does nothing on iPhone',
+    });
+    expect(await readNotices()).toHaveLength(0);
   });
 
   it('refuses a blank, oversized or NUL reply', async () => {
