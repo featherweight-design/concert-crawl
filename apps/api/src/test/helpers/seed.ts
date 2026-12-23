@@ -126,6 +126,11 @@ export async function seedArtist(
   const [artist] = await testDb
     .insert(artists)
     .values({
+      // The match job stamps every snapshot it writes, and an unstamped one is
+      // never served (lib/artist-candidates.ts).
+      ...(overrides.spotifyCandidates && {
+        spotifyCandidatesFetchedAt: new Date(),
+      }),
       ...overrides,
       name,
       canonicalName,

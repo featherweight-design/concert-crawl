@@ -51,6 +51,7 @@ import {
 } from '../lib/price-aggregation/index.js';
 import { parsePrice } from '../lib/price.js';
 import { todayInDenver } from '../lib/time.js';
+import { servableSpotifyCandidates } from '../lib/artist-candidates.js';
 import { servableArtistPhotoUrl } from '../lib/artist-photo.js';
 import { publicReadLimit } from '../middleware/public-read-limit.js';
 
@@ -334,7 +335,7 @@ artistsPublicRouter.get(
         canonicalName: artists.canonicalName,
         spotifyArtistId: artists.spotifyArtistId,
         photoUrl: servableArtistPhotoUrl(),
-        spotifyCandidates: artists.spotifyCandidates,
+        spotifyCandidates: servableSpotifyCandidates(),
       })
       .from(artists)
       // A hidden row (#1342) answers exactly like a slug that never existed —
