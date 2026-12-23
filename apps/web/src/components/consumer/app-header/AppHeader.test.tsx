@@ -242,6 +242,17 @@ describe('AppHeader crews tab (#1226)', () => {
     expect(desktop.className).toContain('border-b');
   });
 
+  // The rail sits on the page glow, so a filled strip drew a dark band there.
+  it('puts no bg class on the signed-out Sign in rail', () => {
+    render(<AppHeader />);
+    const rail = screen
+      .getAllByRole('link', { name: 'Sign in' })
+      .map((link) => link.parentElement)
+      .find((parent) => parent?.className.includes('justify-end'));
+    expect(rail).toBeDefined();
+    expect(rail?.className).not.toMatch(/\bbg-/);
+  });
+
   it('gives the active tab rounded-[10px], a transparent border and an inline style the others lack', () => {
     render(<AppHeader />);
     const browse = screen.getByRole('link', { name: 'Browse' });

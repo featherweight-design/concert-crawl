@@ -241,14 +241,15 @@ export function ShowFan({ shows }: { shows: InviteShow[] }) {
 
   return (
     <div
-      className="[--fan-card-w:165px] [--fan-dx:0.65] lg:[--fan-card-w:250px]"
+      // invite-320 draws the 165px cards at every phone width and lets the side
+      // ones run off the screen edge. `clip`, not `hidden`, so the fan makes no
+      // scroll container and the tilted tops are not cut. inv-desk draws all
+      // three whole, so from lg nothing is clipped and the cards scale down
+      // to stay clear of the pitch beside them.
+      className="max-lg:overflow-x-clip [--fan-card-w:165px] [--fan-dx:0.65] lg:[--fan-card-w:clamp(200px,19.5vw,250px)]"
       style={{
         position: 'relative',
         width: '100%',
-        // invite-320 draws the 165px cards at every phone width and lets the
-        // side ones run off the screen edge. `clip`, not `hidden`, so the
-        // fan makes no scroll container and the tilted tops are not cut.
-        overflowX: 'clip',
         // The board's 259px box for 216px cards: 1.57 of the width.
         height: 'calc(var(--fan-card-w) * 1.57)',
       }}
