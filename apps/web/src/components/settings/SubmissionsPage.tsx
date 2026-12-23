@@ -31,20 +31,21 @@ export const SubmissionsPage = ({
   return (
     <>
       {/* `submitted-prices-m`: the back link left, the title centred at 16px,
-          and a 60px spacer opposite the link so the title is centred on the
-          bar, in a 54px bar. */}
+          and a spacer as wide as the link opposite it so the title is centred
+          on the bar, in a 54px bar. The title steps down under 360px, where
+          the link would touch it. */}
       <div className="flex h-[54px] items-center justify-between border-b border-border bg-bg-elevated px-4">
         <Link
           href="/me"
-          className="w-[60px] shrink-0 whitespace-nowrap text-[10.5px] font-semibold uppercase tracking-[0.06em] text-fg-muted"
+          className="w-[80px] shrink-0 whitespace-nowrap text-[10.5px] font-semibold uppercase tracking-[0.06em] text-fg-muted"
           style={{ fontFamily: 'var(--font-mono)' }}
         >
           {SETTINGS_COPY.submissionsBack}
         </Link>
-        <h1 className="m-0 text-center text-[16px] font-extrabold text-fg">
+        <h1 className="m-0 text-center text-[16px] font-extrabold text-fg max-[359px]:text-[14px]">
           {SETTINGS_COPY.submissionsSection}
         </h1>
-        <span aria-hidden className="w-[60px] shrink-0" />
+        <span aria-hidden className="w-[80px] shrink-0" />
       </div>
       <div className="flex flex-col gap-5 px-4 pb-24 pt-5">
         <SubmissionStats

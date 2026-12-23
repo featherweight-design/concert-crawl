@@ -14,7 +14,8 @@
 // open the show as well as the menu.
 //
 // Text wraps rather than truncating (addendum 3, ruling 4): at 320 the meta line
-// takes a fourth line and the date is never cut.
+// takes a fourth line and the date is never cut. Under 360px the image, the
+// stamp and the gaps step down, or the text column is too narrow for one word.
 
 import Link from 'next/link';
 import type { HistoryShow } from '@concert-crawl/types';
@@ -76,7 +77,7 @@ export const HistoryItem = ({
   return (
     <div
       data-testid={preview ? 'history-item-preview' : 'history-item'}
-      className={`history-item group grid items-center rounded-xl border border-border bg-surface-1 transition-colors focus-within:bg-surface-2 hover:bg-surface-2 ${
+      className={`history-item group grid items-center rounded-xl max-[359px]:!gap-2 border border-border bg-surface-1 transition-colors focus-within:bg-surface-2 hover:bg-surface-2 ${
         restored
           ? 'transition-[opacity,background-color] duration-[var(--motion-base)] ease-[var(--motion-ease)] starting:opacity-0'
           : ''
@@ -98,9 +99,9 @@ export const HistoryItem = ({
               tabIndex: -1,
             }
           : {})}
-        className="grid min-w-0 items-center no-underline"
+        className="grid min-w-0 items-center no-underline max-[359px]:!gap-2.5"
         style={{
-          gridTemplateColumns: `${cfg.artSize}px 1fr`,
+          gridTemplateColumns: 'auto minmax(0, 1fr)',
           gap: cfg.gap,
         }}
       >
@@ -111,7 +112,7 @@ export const HistoryItem = ({
             under who played it, so that stage is deliberately absent here. */}
         <span
           data-testid="history-image-ring"
-          className="block overflow-hidden rounded-md"
+          className="block overflow-hidden rounded-md max-[359px]:[zoom:0.75]"
           style={{
             width: cfg.artSize,
             height: cfg.artSize,
@@ -175,7 +176,10 @@ export const HistoryItem = ({
       </Link>
 
       {/* Decorative; the row's text already names the venue. */}
-      <span style={{ display: 'flex', alignItems: 'center', flexShrink: 0 }}>
+      <span
+        data-testid="history-stamp"
+        className="flex shrink-0 items-center max-[359px]:[zoom:0.7]"
+      >
         <VenueStamp
           venueSlug={show.venueSlug}
           venueName={show.venueName}

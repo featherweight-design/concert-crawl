@@ -83,13 +83,14 @@ export const SubmissionsSummaryCard = ({
       </div>
       <div className="flex items-center gap-3 border-t border-border px-4 py-3">
         <span
-          className="shrink-0 text-[10px] font-bold uppercase tracking-[0.14em] text-fg-subtle"
+          className="shrink-0 text-[10px] font-bold uppercase tracking-[0.14em] text-fg-subtle max-[359px]:sr-only"
           style={{ fontFamily: 'var(--font-mono)' }}
         >
           {SETTINGS_COPY.submissionsLatestLabel}
         </span>
         {/* The artist gives way, the price never does: it is the point of the
-            row. The age drops below 360px, where the status pill needs the room. */}
+            row. Below 360px the age and the visible label drop, so the name and the
+            status pill have room. */}
         <span className="flex min-w-0 flex-1 items-baseline gap-1 text-[14px] text-fg-muted">
           <strong className="min-w-0 truncate font-extrabold text-fg">
             {latest.artist}

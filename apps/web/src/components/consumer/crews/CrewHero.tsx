@@ -19,9 +19,11 @@ interface CrewHeroProps {
   actions?: React.ReactNode;
 }
 
+// Under 360px the eyebrow wraps, and a dot would hang at the end of a line.
 const Dot = () => (
   <span
     aria-hidden="true"
+    className="max-[359px]:hidden"
     style={{
       width: 3,
       height: 3,

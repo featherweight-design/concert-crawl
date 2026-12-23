@@ -18,21 +18,36 @@ import {
 
 const COPY = HISTORY_COPY.header;
 
+// Of six columns: a phone draws thirds, and Top venue spans two of them
+// (`concerts-stats-320`). When Top genre holds a word a third cannot fit below
+// 414px ("alternative"), the two share that row in halves instead.
+const LONG_GENRE_WORD = 8;
+
+const hasLongWord = (value: string): boolean =>
+  value.split(/[\s-]+/).some((word) => word.length >= LONG_GENRE_WORD);
+
+const spanClassFor = (key: string, halves: boolean): string => {
+  const half = halves ? 'max-[413px]:col-span-3' : '';
+  if (key === 'topGenre') return `col-span-2 ${half}`;
+  if (key === 'topVenue') return `col-span-4 lg:max-w-[300px] ${half}`;
+  return 'col-span-2';
+};
+
 // dt precedes dd in the DOM because HTML requires that order inside a <dl>
 // wrapper div; flex-col-reverse puts the big number back on top visually.
 const StatTile = ({
   value,
   label,
   gradient,
-  wide,
+  spanClass,
 }: {
   value: string;
   label: string;
   gradient: boolean;
-  wide: boolean;
+  spanClass: string;
 }) => (
   <div
-    className={`flex min-w-0 flex-col-reverse gap-0.5 ${wide ? 'col-span-2 lg:col-span-1 lg:max-w-[300px]' : ''}`}
+    className={`flex min-w-0 flex-col-reverse gap-0.5 ${spanClass}`}
     data-stat-gradient={gradient || undefined}
   >
     <dt
@@ -148,6 +163,7 @@ const sinceLabelFor = (first: string | null): string | null => {
 export const HistoryHeader = ({ stats }: { stats: HistoryStats }) => {
   const tiles = historyTilesFor(stats);
   const since = sinceLabelFor(stats.first);
+  const halves = stats.topGenre !== null && hasLongWord(stats.topGenre);
 
   return (
     <header
@@ -177,14 +193,14 @@ export const HistoryHeader = ({ stats }: { stats: HistoryStats }) => {
           Top venue (spanning two) under them; desktop draws the five in one
           row. A missing stat gets no tile, so a missing pair drops row two
           (`concerts-stats-missing`). */}
-      <dl className="m-0 grid grid-cols-3 items-start gap-x-4 gap-y-4 lg:flex lg:flex-wrap lg:items-center lg:gap-x-8">
+      <dl className="m-0 grid grid-cols-6 items-start gap-x-4 gap-y-4 lg:flex lg:flex-wrap lg:items-center lg:gap-x-8">
         {tiles.map((tile) => (
           <StatTile
             key={tile.key}
             value={tile.value}
             label={tile.label}
             gradient={tile.gradient}
-            wide={tile.key === 'topVenue'}
+            spanClass={spanClassFor(tile.key, halves)}
           />
         ))}
       </dl>

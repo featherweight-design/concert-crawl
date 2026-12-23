@@ -33,7 +33,7 @@ function Stat({
   return (
     <span className="flex min-w-0 flex-col gap-1.5">
       <span
-        className="truncate text-[34px] font-black leading-none tracking-[-0.04em] text-fg"
+        className="truncate text-[34px] font-black leading-none tracking-[-0.04em] text-fg max-[359px]:text-[22px]"
         style={
           mark
             ? {

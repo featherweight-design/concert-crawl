@@ -25,6 +25,13 @@ describe('StatPill', () => {
     },
   );
 
+  // "Ballroom" spilled past the right margin at 320px.
+  it('scales an eight-letter word to a narrow column', () => {
+    render(<StatPill label="Type" value="Ballroom" />);
+    const value = screen.getByTestId('stat-value');
+    expect(value.style.fontSize).toBe('clamp(13px, 23cqw, 22px)');
+  });
+
   it('keeps a short value at its full size', () => {
     render(<StatPill label="Type" value="Club" />);
     const value = screen.getByTestId('stat-value');

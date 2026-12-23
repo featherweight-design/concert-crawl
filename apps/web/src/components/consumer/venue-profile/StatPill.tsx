@@ -7,12 +7,21 @@ interface StatPillProps {
 /** A single word longer than this can't fit a third of a 390px column at 22px. */
 const LONG_WORD = 8;
 
-function hasLongWord(value: string): boolean {
-  return value.split(/\s+/).some((word) => word.length > LONG_WORD);
-}
+/** A word of this length fits at 390px but not at 320px ("Ballroom"). */
+const SNUG_WORD = 7;
+
+const longestWord = (value: string): number =>
+  Math.max(...value.split(/\s+/).map((word) => word.length));
+
+const fontSizeFor = (wordLength: number): string => {
+  if (wordLength > LONG_WORD) return 'clamp(13px, 12.5cqw, 22px)';
+  if (wordLength >= SNUG_WORD) return 'clamp(13px, 23cqw, 22px)';
+  return '22px';
+};
 
 export function StatPill({ label, value, signal = false }: StatPillProps) {
-  const longWord = hasLongWord(value);
+  const wordLength = longestWord(value);
+  const longWord = wordLength > LONG_WORD;
   return (
     // The wrapper is a size container so a long word can scale to its column
     // (`cqw`) rather than break mid-word ("Amphithe/ater").
@@ -40,7 +49,7 @@ export function StatPill({ label, value, signal = false }: StatPillProps) {
         className="font-bold"
         style={{
           overflowWrap: 'normal',
-          fontSize: longWord ? 'clamp(13px, 12.5cqw, 22px)' : '22px',
+          fontSize: fontSizeFor(wordLength),
           lineHeight: 1.05,
           color: signal ? 'var(--signal)' : 'var(--fg)',
           letterSpacing: '-0.02em',

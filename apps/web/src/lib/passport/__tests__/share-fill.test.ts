@@ -10,6 +10,7 @@ const shows = (count: number): AttendedShow[] =>
     venueSlug: 'v',
     genre: null,
     // newest first, as toAttendedShows leaves them
+    attendingAt: '2026-01-01T18:00:00.000Z',
     date: `2026-01-${String(30 - index).padStart(2, '0')}`,
     priceFinal: null,
   }));

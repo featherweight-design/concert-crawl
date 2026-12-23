@@ -128,7 +128,7 @@ describe('HistoryHeader gradient', () => {
     render(<HistoryHeader stats={STATS} />);
 
     const tile = screen.getByText('Larimer Lounge').closest('div');
-    expect(tile).toHaveClass('col-span-2', 'lg:max-w-[300px]');
+    expect(tile).toHaveClass('col-span-4', 'lg:max-w-[300px]');
     expect(screen.getByText('12')).toHaveClass('text-[22px]', 'lg:text-[30px]');
   });
 
@@ -178,8 +178,23 @@ describe('HistoryHeader rule', () => {
   it('lays the stats out in equal thirds on a phone', () => {
     render(<HistoryHeader stats={STATS} />);
     const list = screen.getByTestId('history-header').querySelector('dl');
-    expect(list?.classList).toContain('grid-cols-3');
+    expect(list?.classList).toContain('grid-cols-6');
     expect(list?.classList).toContain('lg:flex');
+  });
+
+  // A third of a 320px phone cut "electronic" to "elect…".
+  it('gives a long Top genre half the row under 414px', () => {
+    render(<HistoryHeader stats={{ ...STATS, topGenre: 'electronic' }} />);
+    const tileOf = (label: string) => screen.getByText(label).parentElement;
+    expect(tileOf(COPY.stats.topGenre)).toHaveClass('max-[413px]:col-span-3');
+    expect(tileOf(COPY.stats.topVenue)).toHaveClass('max-[413px]:col-span-3');
+  });
+
+  it('keeps a short Top genre in its drawn third', () => {
+    render(<HistoryHeader stats={STATS} />);
+    const tile = screen.getByText(COPY.stats.topGenre).parentElement;
+    expect(tile).toHaveClass('col-span-2');
+    expect(tile).not.toHaveClass('max-[413px]:col-span-3');
   });
 
   // The rule must sit in a 1px transparent border row, as the old `border-b`

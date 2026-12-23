@@ -122,7 +122,7 @@ export const NotifBody = ({
           style={{
             padding: '8px 14px',
             borderBottom: '1px solid var(--border)',
-            background: 'var(--bg-elevated)',
+            background: 'var(--notif-bg, var(--bg-elevated))',
             fontFamily: 'Inter, system-ui',
             fontSize: 12,
             fontWeight: 600,
@@ -139,7 +139,7 @@ export const NotifBody = ({
           flex: 1,
           minHeight: 0,
           maxHeight,
-          background: 'var(--bg-elevated)',
+          background: 'var(--notif-bg, var(--bg-elevated))',
         }}
       >
         {/* B19a (`notif-tab-loading-m`): the tab row stays above the
