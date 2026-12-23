@@ -1,3 +1,15 @@
+# [1.625.0](https://github.com/featherweight-design/concert-crawl/compare/v1.624.0...v1.625.0) (2026-12-23)
+
+
+### Bug Fixes
+
+* **admin:** make error text on Prices readable on the dark themes ([00f207c](https://github.com/featherweight-design/concert-crawl/commit/00f207c618a20a3db7525a17dfc6bfef7ed52ed7))
+
+
+### Features
+
+* **admin:** add an off-season pause reason and stop a running Crawl all ([98d8cf4](https://github.com/featherweight-design/concert-crawl/commit/98d8cf48f8f1dc2fac278ba6de9152fa0be65ba8))
+
 # [1.624.0](https://github.com/featherweight-design/concert-crawl/compare/v1.623.1...v1.624.0) (2026-12-23)
 
 
