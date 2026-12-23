@@ -105,11 +105,7 @@ const ADMIN_HEADERS = { Authorization: 'Bearer admin-token' };
 const CANONICAL = 'sublime';
 
 /** When a seeded snapshot was taken — any instant before "now" works. */
-// Two days old: well inside the 30-day limit on a saved snapshot. Whole
-// seconds, so it survives the round trip through Postgres unchanged.
-const CACHED_AT = new Date(
-  Math.floor(Date.now() / 1000) * 1000 - 2 * 24 * 60 * 60 * 1000,
-);
+const CACHED_AT = new Date('2026-08-01T12:00:00Z');
 
 const snapshot = (
   id: string,
@@ -231,33 +227,6 @@ describe('GET /v1/admin/artists/:id/candidates', () => {
       ['ska punk', 'reggae rock'],
       ['hip hop'],
     ]);
-  });
-
-  it('searches again instead of serving a snapshot older than 30 days', async () => {
-    const id = await seedAmbiguous([snapshot('spotify_old', 'Sublime')]);
-    await testDb
-      .update(artists)
-      .set({
-        spotifyCandidatesFetchedAt: new Date(
-          Date.now() - 31 * 24 * 60 * 60 * 1000,
-        ),
-      })
-      .where(eq(artists.id, id));
-    searchState.candidates = [candidate('spotify_new', 'Sublime')];
-
-    const res = await app.request(`/v1/admin/artists/${id}/candidates`, {
-      headers: ADMIN_HEADERS,
-    });
-    const body: CandidateBody = await res.json();
-
-    expect(body.data?.map((row) => row.id)).toEqual(['spotify_new']);
-    const stored = await readCache(id);
-    expect(stored.spotifyCandidates?.map((row) => row.id)).toEqual([
-      'spotify_new',
-    ]);
-    expect(stored.spotifyCandidatesFetchedAt?.getTime()).toBeGreaterThan(
-      CACHED_AT.getTime(),
-    );
   });
 
   it('drops a legacy popularity key rather than writing it back', async () => {

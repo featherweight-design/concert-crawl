@@ -52,7 +52,6 @@ import {
   nextShowDateExpr,
   nextShowVenueExpr,
 } from '../../../../lib/artist-upcoming.js';
-import { servableSpotifyCandidates } from '../../../../lib/artist-candidates.js';
 import {
   EXHAUSTIBLE_STATUSES,
   isNotExhaustedExpr,
@@ -849,7 +848,7 @@ const artistItems: Adapter = async () => {
       canonicalName: artists.canonicalName,
       spotifyArtistId: artists.spotifyArtistId,
       photoUrl: artists.photoUrl,
-      candidates: servableSpotifyCandidates(),
+      candidates: artists.spotifyCandidates,
     })
     .from(artists)
     .where(
