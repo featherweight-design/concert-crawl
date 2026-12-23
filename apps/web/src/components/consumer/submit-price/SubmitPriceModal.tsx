@@ -349,9 +349,13 @@ export function SubmitPriceModal({
     setBundleState({ sourceCategory: null, vendor: null });
     setPanels([emptyPanel(preselectedTier)]);
 
+    // A slow answer from an earlier open must not fill this one: it could be
+    // for another of the fan's prices.
+    let cancelled = false;
     const checkExisting = async () => {
       try {
         const token = await getToken();
+        if (cancelled) return;
         if (!token) {
           setModalState('form');
           return;
@@ -360,8 +364,10 @@ export function SubmitPriceModal({
           `${API_URL}/v1/events/${eventId}/price-submissions`,
           { headers: { Authorization: `Bearer ${token}` } },
         );
+        if (cancelled) return;
         if (res.ok) {
           const raw: unknown = await res.json();
+          if (cancelled) return;
           if (!isSubmissionsListResponse(raw)) {
             setModalState('form');
             return;
@@ -424,9 +430,12 @@ export function SubmitPriceModal({
       } catch (err) {
         console.error('Failed to check existing submission', err);
       }
-      setModalState('form');
+      if (!cancelled) setModalState('form');
     };
     void checkExisting();
+    return () => {
+      cancelled = true;
+    };
   }, [
     open,
     isLoaded,
@@ -575,9 +584,13 @@ export function SubmitPriceModal({
             },
             body: JSON.stringify({
               floor: firstPanel.priceMin,
-              // null clears a top price the fan emptied; leaving it out
-              // would keep the old one.
-              ceiling: firstPanel.priceMax ?? null,
+              // null clears a top price the fan emptied. Sent only then, so
+              // every other edit also works on an API that predates it.
+              ...(firstPanel.priceMax != null
+                ? { ceiling: firstPanel.priceMax }
+                : existingSubmission.priceMax != null
+                  ? { ceiling: null }
+                  : {}),
               tier: firstPanel.tier,
               vendor,
               howFound,

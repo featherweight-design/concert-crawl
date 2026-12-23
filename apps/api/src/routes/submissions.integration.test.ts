@@ -15,7 +15,7 @@ vi.mock('@hono/clerk-auth', () => ({
   getAuth: () => authState.current,
 }));
 
-import { eq, sql } from 'drizzle-orm';
+import { eq } from 'drizzle-orm';
 import { priceSubmissions, submissionConfirms } from '@concert-crawl/db';
 import { createApp } from '../app.js';
 import { testDb } from '../test/helpers/db.js';
@@ -26,7 +26,7 @@ import {
   seedPriceSubmission,
   seedSubmissionConfirm,
 } from '../test/helpers/seed.js';
-import { observeBlocking, withLockHolder } from '../test/helpers/locks.js';
+import { waitForLockWaiter } from '../test/helpers/locks.js';
 import { allowSeveralPendingCountersPerPrice } from '../test/helpers/pending-counter-index.js';
 
 const app = createApp();
@@ -625,14 +625,22 @@ describe('PATCH /v1/submissions/:id: edit rules', () => {
     });
   });
 
-  it('waits for a publish in progress on the same price', async () => {
+  it('leaves a price alone that was published while the edit waited', async () => {
     const { id } = await seedPriceSubmission(eventId, 'user_owner');
-    const { blocked, result } = await withLockHolder(
-      [sql`SELECT id FROM price_submissions WHERE id = ${id} FOR UPDATE`],
-      () => observeBlocking(() => edit(id, { floor: 90 })),
-    );
-    expect(blocked).toBe(true);
-    expect((await result).status).toBe(200);
+    let pending: Promise<Response> | undefined;
+    await testDb.transaction(async (tx) => {
+      await tx
+        .update(priceSubmissions)
+        .set({ status: 'corroborated' })
+        .where(eq(priceSubmissions.id, id));
+      pending = Promise.resolve(edit(id, { floor: 90 }));
+      expect(await waitForLockWaiter(pending)).toBe(true);
+    });
+    expect((await pending)?.status).toBe(400);
+    expect(await rowOf(id)).toMatchObject({
+      status: 'corroborated',
+      priceMin: '35.00',
+    });
   });
 
   it('refuses an edit, a check and a confirm on a hidden show', async () => {

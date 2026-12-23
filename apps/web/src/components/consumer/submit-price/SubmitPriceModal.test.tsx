@@ -2,7 +2,13 @@
 
 import '@testing-library/jest-dom';
 import React from 'react';
-import { render, screen, fireEvent, waitFor } from '@testing-library/react';
+import {
+  act,
+  render,
+  screen,
+  fireEvent,
+  waitFor,
+} from '@testing-library/react';
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { VENUE_BOX_OFFICE_LABEL } from '@/components/consumer/vendor-display';
 
@@ -1116,6 +1122,50 @@ describe('SubmitPriceModal: a fan with prices waiting on two tiers', () => {
     );
     await waitFor(() => expect(screen.getByText('Box office')).toBeTruthy());
     expect(screen.queryByText('Save changes')).toBeNull();
+  });
+
+  it('ignores a slow answer from an earlier open', async () => {
+    let answerFirst: () => void = () => undefined;
+    const list = {
+      ok: true,
+      json: async () => ({
+        success: true,
+        data: {
+          alreadySubmitted: true,
+          submissionsRemaining: 1,
+          userSubmission: newest,
+          submissions: [newest, older],
+        },
+      }),
+    };
+    const fetchMock = vi
+      .fn()
+      .mockImplementationOnce(
+        () =>
+          new Promise((resolve) => {
+            answerFirst = () => resolve(list);
+          }),
+      )
+      .mockResolvedValue(list);
+    vi.stubGlobal('fetch', fetchMock);
+    const modal = (open: boolean, id: string) => (
+      <SubmitPriceModal
+        {...defaultProps}
+        open={open}
+        openInEditMode
+        editSubmissionId={id}
+      />
+    );
+    const { rerender } = render(modal(true, 'sub-ga'));
+    await waitFor(() => expect(fetchMock).toHaveBeenCalledTimes(1));
+    rerender(modal(false, 'sub-ga'));
+    rerender(modal(true, 'sub-vip'));
+    await waitFor(() => expect(screen.getByText('Save changes')).toBeTruthy());
+    await act(async () => {
+      answerFirst();
+      await new Promise((resolve) => setTimeout(resolve, 0));
+    });
+    expect(screen.getByLabelText(/Floor/i)).toHaveValue('80');
   });
 
   it('disables both waiting tiers on a new submission', async () => {
