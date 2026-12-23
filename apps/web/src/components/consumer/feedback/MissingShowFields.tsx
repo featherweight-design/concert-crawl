@@ -93,7 +93,12 @@ export function MissingShowFields({
         >
           {venue ? (
             <>
-              <VenueTile slug={venue.slug} name={venue.name} size={34} />
+              <VenueTile
+                slug={venue.slug}
+                glyphSvg={venue.glyphSvg}
+                name={venue.name}
+                size={34}
+              />
               <span style={{ display: 'grid', minWidth: 0, flex: 1 }}>
                 <span
                   style={{

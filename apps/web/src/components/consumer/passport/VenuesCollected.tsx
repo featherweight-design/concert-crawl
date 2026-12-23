@@ -54,6 +54,7 @@ export function VenuesCollected({
               >
                 <VenueTile
                   slug={venue.slug}
+                  glyphSvg={venue.glyphSvg}
                   name={venue.name}
                   size={TILE_SIZE}
                   labelled

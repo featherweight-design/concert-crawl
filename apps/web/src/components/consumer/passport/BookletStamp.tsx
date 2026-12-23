@@ -231,6 +231,7 @@ export function NextSlot({ show, size }: Omit<BookletStampProps, 'tilt'>) {
       >
         <VenueTile
           slug={show.venueSlug}
+          glyphSvg={show.venueGlyphSvg}
           name={show.venueName}
           size={Math.round(size * 0.36)}
         />

@@ -17,6 +17,7 @@ import { PriceChip } from './PriceChip';
 interface RunGroupProps {
   venue: string;
   venueSlug: string;
+  venueGlyphSvg: string | null;
   city: string | null;
   shows: ArtistShow[];
   /** Headliner name — only used to build the Watch control's signed-out name. */
@@ -31,6 +32,7 @@ interface RunGroupProps {
 export const RunGroup = ({
   venue,
   venueSlug,
+  venueGlyphSvg,
   city,
   shows,
   artist,
@@ -51,7 +53,12 @@ export const RunGroup = ({
       {/* A long venue name ellipsises; the icon and the pill never give up
           width to it, so the header holds at 320. */}
       <span data-testid="artist-run-tile" className="flex shrink-0">
-        <VenueTile slug={venueSlug} name={venue} size={AP_VENUE_TILE} />
+        <VenueTile
+          glyphSvg={venueGlyphSvg}
+          slug={venueSlug}
+          name={venue}
+          size={AP_VENUE_TILE}
+        />
       </span>
       <span
         data-testid="artist-run-venue"

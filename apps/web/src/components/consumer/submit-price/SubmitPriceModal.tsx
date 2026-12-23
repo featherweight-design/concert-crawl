@@ -152,6 +152,8 @@ type SubmissionsListResponse = {
   data: {
     alreadySubmitted: boolean;
     userSubmission: SubmissionWithMeta | null;
+    // Every price on the show. `userId` is set only on the caller's own rows.
+    submissions?: SubmissionWithMeta[];
     // #876 — acts left in the 24h window. Optional for deploy skew: when an
     // older API omits it, the modal falls back to the alreadySubmitted gate.
     submissionsRemaining?: number;
@@ -172,7 +174,9 @@ function isSubmissionsListResponse(
   ) {
     return false;
   }
-  return true;
+  return (
+    data['submissions'] === undefined || Array.isArray(data['submissions'])
+  );
 }
 
 type ModalState =
@@ -202,6 +206,9 @@ interface SubmitPriceModalProps {
   venueName: string;
   date: string;
   openInEditMode?: boolean;
+  // Which of the fan's waiting prices to edit. A fan can have one waiting per
+  // tier, and without this the form opens on the newest of them.
+  editSubmissionId?: string | null;
   // When set, the tier picker is pre-populated (still editable so the user
   // can correct it). Used by EventDetailClient when the user clicks "+ Add
   // <tier>" on MTAddTierSuccess.
@@ -270,6 +277,7 @@ export function SubmitPriceModal({
   venueName,
   date,
   openInEditMode = false,
+  editSubmissionId = null,
   preselectedTier = null,
   onSuccess,
   onWithdrawSuccess,
@@ -305,6 +313,8 @@ export function SubmitPriceModal({
   const [panelWarnings, setPanelWarnings] = useState<
     Array<Partial<Record<string, string>>>
   >([{}]);
+  // Tiers the fan already has a price waiting on (one waiting per tier).
+  const [pendingTiers, setPendingTiers] = useState<string[]>([]);
   // SubmissionWithMeta rather than PriceSubmission: the only writer is the
   // `userSubmission` field of the submissions-list response, whose `userId` is
   // null for anonymous callers since #794.
@@ -330,6 +340,7 @@ export function SubmitPriceModal({
     // copy (e.g. withdraw-specific message after a submit failure).
     setWithdrawError(null);
     setExistingSubmission(null);
+    setPendingTiers([]);
     // Reset the form on each open. Without this, the modal — which stays
     // mounted across open/close — would carry over the previous tier
     // selection, defeating the `preselectedTier` from the "+ Add VIP" loop
@@ -338,9 +349,13 @@ export function SubmitPriceModal({
     setBundleState({ sourceCategory: null, vendor: null });
     setPanels([emptyPanel(preselectedTier)]);
 
+    // A slow answer from an earlier open must not fill this one: it could be
+    // for another of the fan's prices.
+    let cancelled = false;
     const checkExisting = async () => {
       try {
         const token = await getToken();
+        if (cancelled) return;
         if (!token) {
           setModalState('form');
           return;
@@ -349,32 +364,47 @@ export function SubmitPriceModal({
           `${API_URL}/v1/events/${eventId}/price-submissions`,
           { headers: { Authorization: `Bearer ${token}` } },
         );
+        if (cancelled) return;
         if (res.ok) {
           const raw: unknown = await res.json();
+          if (cancelled) return;
           if (!isSubmissionsListResponse(raw)) {
             setModalState('form');
             return;
           }
           const body = raw;
-          if (body.data.userSubmission) {
-            setExistingSubmission(body.data.userSubmission);
+          const ownPending = (body.data.submissions ?? []).filter(
+            (sub) => sub.userId != null && sub.status === 'pending',
+          );
+          setPendingTiers(ownPending.map((sub) => sub.tier));
+          // The price the fan tapped Edit on. Gone from the list (published
+          // or withdrawn meanwhile), there is nothing to edit, and falling
+          // back to another of their prices would edit the wrong one.
+          const editTarget =
+            openInEditMode &&
+            editSubmissionId !== null &&
+            body.data.submissions !== undefined
+              ? (ownPending.find((sub) => sub.id === editSubmissionId) ?? null)
+              : body.data.userSubmission;
+          if (editTarget) {
+            setExistingSubmission(editTarget);
           }
-          if (openInEditMode && body.data.userSubmission) {
+          if (openInEditMode && editTarget) {
             // Skip the "Already in." screen — go straight to the edit form.
             // sourceCategory from the existing row drives the floor label.
             // For legacy rows where sourceCategory is null, derive it from
             // (vendor, howFound) via the shared helper so a box-office
             // submission isn't misrepresented as 'standard'.
             setBundleState({
-              vendor: body.data.userSubmission.vendor,
-              sourceCategory: fallbackSourceCategory(body.data.userSubmission),
+              vendor: editTarget.vendor,
+              sourceCategory: fallbackSourceCategory(editTarget),
             });
             setPanels([
               {
                 ...emptyPanel(),
-                tier: body.data.userSubmission.tier,
-                floor: body.data.userSubmission.priceMin,
-                ceiling: body.data.userSubmission.priceMax ?? '',
+                tier: editTarget.tier,
+                floor: editTarget.priceMin,
+                ceiling: editTarget.priceMax ?? '',
               },
             ]);
             setIsEditMode(true);
@@ -400,10 +430,21 @@ export function SubmitPriceModal({
       } catch (err) {
         console.error('Failed to check existing submission', err);
       }
-      setModalState('form');
+      if (!cancelled) setModalState('form');
     };
     void checkExisting();
-  }, [open, isLoaded, eventId, getToken, openInEditMode, preselectedTier]);
+    return () => {
+      cancelled = true;
+    };
+  }, [
+    open,
+    isLoaded,
+    eventId,
+    getToken,
+    openInEditMode,
+    editSubmissionId,
+    preselectedTier,
+  ]);
 
   const addPanel = () => {
     setPanels((prev) => [...prev, emptyPanel()]);
@@ -441,7 +482,9 @@ export function SubmitPriceModal({
         panels.some(
           (panel, idx) => idx !== panelIndex && panel.tier === option.value,
         ) ||
-        (!isEditMode && existingSubmission?.tier === option.value),
+        (!isEditMode &&
+          (existingSubmission?.tier === option.value ||
+            pendingTiers.includes(option.value))),
     }));
 
   const handleSubmit = useCallback(async () => {
@@ -541,9 +584,13 @@ export function SubmitPriceModal({
             },
             body: JSON.stringify({
               floor: firstPanel.priceMin,
+              // null clears a top price the fan emptied. Sent only then, so
+              // every other edit also works on an API that predates it.
               ...(firstPanel.priceMax != null
                 ? { ceiling: firstPanel.priceMax }
-                : {}),
+                : existingSubmission.priceMax != null
+                  ? { ceiling: null }
+                  : {}),
               tier: firstPanel.tier,
               vendor,
               howFound,

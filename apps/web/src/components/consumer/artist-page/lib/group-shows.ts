@@ -60,6 +60,7 @@ export const groupShows = (shows: ArtistShow[]): ShowItem[] => {
           kind: 'run',
           venue: head.venue,
           venueSlug: head.venueSlug,
+          venueGlyphSvg: head.venueGlyphSvg ?? null,
           city: head.city,
           shows: cluster,
         });

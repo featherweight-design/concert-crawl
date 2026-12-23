@@ -18,6 +18,11 @@ export interface ArtistShow {
   showTime: string | null;
   venue: string;
   venueSlug: string;
+  /**
+   * The venue's own icon, for its tile. Optional for the same reason as
+   * `isSoldOut`: without it the tile falls back to the one drawn for the slug.
+   */
+  venueGlyphSvg?: string | null;
   city: string | null;
   /**
    * Cheapest corroborated tier, falling back to `events.ticketPriceMin`
@@ -52,6 +57,8 @@ export interface ArtistPastShow {
   iso: string;
   venue: string;
   venueSlug: string;
+  /** As on `ArtistShow`. */
+  venueGlyphSvg?: string | null;
   city: string | null;
   /** The caller's own attendance: null when signed out. */
   attending: boolean | null;

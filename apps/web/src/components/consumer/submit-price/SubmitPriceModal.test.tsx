@@ -2,7 +2,13 @@
 
 import '@testing-library/jest-dom';
 import React from 'react';
-import { render, screen, fireEvent, waitFor } from '@testing-library/react';
+import {
+  act,
+  render,
+  screen,
+  fireEvent,
+  waitFor,
+} from '@testing-library/react';
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { VENUE_BOX_OFFICE_LABEL } from '@/components/consumer/vendor-display';
 
@@ -1036,6 +1042,139 @@ describe('SubmitPriceModal — edit mode PATCH (#832)', () => {
       id: 'sub-1',
       priceMin: '50',
     });
+  });
+});
+
+describe('SubmitPriceModal: a fan with prices waiting on two tiers', () => {
+  const waiting = (id: string, tier: string, priceMin: string) => ({
+    id,
+    userId: 'me',
+    status: 'pending',
+    priceMin,
+    priceMax: '90',
+    tier,
+    vendor: 'AXS',
+    howFound: 'saw_listing',
+    sourceCategory: 'standard',
+  });
+  const newest = waiting('sub-vip', 'VIP', '80');
+  const older = waiting('sub-ga', 'GA', '45');
+
+  const mockApi = (submissions: unknown[]) => {
+    const fetchMock = vi.fn((_url: string, init?: RequestInit) =>
+      Promise.resolve({
+        ok: true,
+        json: async () => ({
+          success: true,
+          data:
+            init?.method === 'PATCH'
+              ? older
+              : {
+                  alreadySubmitted: true,
+                  submissionsRemaining: 1,
+                  userSubmission: newest,
+                  submissions,
+                },
+        }),
+      }),
+    );
+    vi.stubGlobal('fetch', fetchMock);
+    return fetchMock;
+  };
+
+  it('edits the price that was tapped, and sends null for an emptied top', async () => {
+    const fetchMock = mockApi([newest, older]);
+    const onSuccess = vi.fn();
+    render(
+      <SubmitPriceModal
+        {...defaultProps}
+        openInEditMode
+        editSubmissionId="sub-ga"
+        onSuccess={onSuccess}
+      />,
+    );
+    await waitFor(() => expect(screen.getByText('Save changes')).toBeTruthy());
+    expect(screen.getByLabelText(/Floor/i)).toHaveValue('45');
+    fireEvent.change(screen.getByLabelText(/Ceiling/i), {
+      target: { value: '' },
+    });
+    fireEvent.click(screen.getByText('Save changes'));
+    await waitFor(() => expect(onSuccess).toHaveBeenCalledTimes(1));
+
+    const patch = fetchMock.mock.calls.find(
+      ([, init]) => init?.method === 'PATCH',
+    );
+    expect(patch?.[0]).toContain('/v1/submissions/sub-ga');
+    expect(JSON.parse(String(patch?.[1]?.body))).toMatchObject({
+      floor: 45,
+      ceiling: null,
+    });
+  });
+
+  it('never opens another price when the tapped one is gone', async () => {
+    mockApi([newest]);
+    render(
+      <SubmitPriceModal
+        {...defaultProps}
+        openInEditMode
+        editSubmissionId="sub-ga"
+      />,
+    );
+    await waitFor(() => expect(screen.getByText('Box office')).toBeTruthy());
+    expect(screen.queryByText('Save changes')).toBeNull();
+  });
+
+  it('ignores a slow answer from an earlier open', async () => {
+    let answerFirst: () => void = () => undefined;
+    const list = {
+      ok: true,
+      json: async () => ({
+        success: true,
+        data: {
+          alreadySubmitted: true,
+          submissionsRemaining: 1,
+          userSubmission: newest,
+          submissions: [newest, older],
+        },
+      }),
+    };
+    const fetchMock = vi
+      .fn()
+      .mockImplementationOnce(
+        () =>
+          new Promise((resolve) => {
+            answerFirst = () => resolve(list);
+          }),
+      )
+      .mockResolvedValue(list);
+    vi.stubGlobal('fetch', fetchMock);
+    const modal = (open: boolean, id: string) => (
+      <SubmitPriceModal
+        {...defaultProps}
+        open={open}
+        openInEditMode
+        editSubmissionId={id}
+      />
+    );
+    const { rerender } = render(modal(true, 'sub-ga'));
+    await waitFor(() => expect(fetchMock).toHaveBeenCalledTimes(1));
+    rerender(modal(false, 'sub-ga'));
+    rerender(modal(true, 'sub-vip'));
+    await waitFor(() => expect(screen.getByText('Save changes')).toBeTruthy());
+    await act(async () => {
+      answerFirst();
+      await new Promise((resolve) => setTimeout(resolve, 0));
+    });
+    expect(screen.getByLabelText(/Floor/i)).toHaveValue('80');
+  });
+
+  it('disables both waiting tiers on a new submission', async () => {
+    mockApi([newest, older]);
+    render(<SubmitPriceModal {...defaultProps} />);
+    await waitFor(() => expect(screen.getByText('Box office')).toBeTruthy());
+    expect(screen.getByRole('button', { name: 'GA' })).toBeDisabled();
+    expect(screen.getByRole('button', { name: 'VIP' })).toBeDisabled();
+    expect(screen.getByRole('button', { name: 'Pit' })).toBeEnabled();
   });
 });
 

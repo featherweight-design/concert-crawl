@@ -10,6 +10,7 @@ import { AdminCard as Card, useIsPhone } from '@/components/admin/primitives';
 import { inputStyle } from '../source/source-parts';
 import { Field, LookCard, MapPinHint, Pair } from './details-parts';
 import { DetailsAbout, useAboutDraft } from './DetailsAbout';
+import { LookEditor, useLookEditor } from './LookEditor';
 import { DetailsSaveBar } from './DetailsSaveBar';
 import {
   CAPACITY_TYPES,
@@ -79,6 +80,8 @@ export const DetailsTab = ({ venue }: { venue: DetailsVenue }) => {
   // About sits in different parents on phone and desktop, so it remounts
   // across the breakpoint: its state lives here, never in it.
   const aboutDraft = useAboutDraft(venue.id);
+  // Here for the same reason, and so closing the icon step keeps paid drafts.
+  const look = useLookEditor(venue, () => router.refresh());
 
   const savedDraft = draftOf(baseline);
   const edited = editedFields(draft, savedDraft);
@@ -414,6 +417,7 @@ export const DetailsTab = ({ venue }: { venue: DetailsVenue }) => {
       glyphSvg={venue.glyphSvg}
       heroSetting={venue.heroSetting}
       phone={phone}
+      onEdit={look.open}
     >
       <Field
         id={idOf('shortName')}
@@ -485,6 +489,7 @@ export const DetailsTab = ({ venue }: { venue: DetailsVenue }) => {
         onDiscard={discard}
         onSave={() => void save(draft)}
       />
+      <LookEditor phone={phone} venue={venue} look={look} />
     </div>
   );
 };

@@ -432,6 +432,63 @@ describe('GET /v1/events/:id/price-submissions', () => {
   });
 });
 
+describe("price submissions: ids and the fan's own row", () => {
+  beforeEach(async () => {
+    clearAuth();
+    await clearTables();
+  });
+
+  it.each([
+    ['GET', '', undefined],
+    ['POST', '', '{}'],
+    ['POST', '/batch', '{}'],
+  ])(
+    '%s%s answers a malformed show id with 400',
+    async (method, suffix, body) => {
+      setAuth();
+      const res = await app.request(
+        `/v1/events/nope/price-submissions${suffix}`,
+        {
+          method,
+          headers: {
+            'Content-Type': 'application/json',
+            Authorization: 'Bearer test-token',
+          },
+          ...(body === undefined ? {} : { body }),
+        },
+      );
+      expect(res.status).toBe(400);
+      expect(await res.json()).toMatchObject({ error: 'Invalid event ID' });
+    },
+  );
+
+  it('does not offer an update on a price under check as the price to edit', async () => {
+    const event = await seedEvent((await seedVenue()).id);
+    const parent = await seedPriceSubmission(event.id, 'user_parent', {
+      status: 'disputed',
+    });
+    await seedPriceSubmission(event.id, 'user_abc123', {
+      disputedSubmissionId: parent.id,
+    });
+    setAuth('user_abc123');
+    const read = async () => {
+      const res = await app.request(
+        `/v1/events/${event.id}/price-submissions`,
+        { headers: { Authorization: 'Bearer test-token' } },
+      );
+      const json = (await res.json()) as {
+        data: { userSubmission: { id: string } | null };
+      };
+      return json.data.userSubmission;
+    };
+    expect(await read()).toBeNull();
+    const own = await seedPriceSubmission(event.id, 'user_abc123', {
+      tier: 'VIP',
+    });
+    expect((await read())?.id).toBe(own.id);
+  });
+});
+
 describe('price submissions — anonymous access (#794)', () => {
   // Replaces the REQUIRE_BETA_AUTH 401 assertion. The router-wide gate is gone,
   // so reading is open while every write keeps its own per-route guard.

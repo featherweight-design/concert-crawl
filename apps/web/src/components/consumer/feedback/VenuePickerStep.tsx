@@ -178,7 +178,12 @@ export function VenuePickerStep({
                   padding: '6px 0',
                 }}
               >
-                <VenueTile slug={venue.slug} name={venue.name} size={36} />
+                <VenueTile
+                  slug={venue.slug}
+                  glyphSvg={venue.glyphSvg}
+                  name={venue.name}
+                  size={36}
+                />
                 <span style={{ display: 'grid', minWidth: 0 }}>
                   <span
                     style={{

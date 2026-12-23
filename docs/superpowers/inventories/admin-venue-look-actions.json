@@ -1,0 +1,70 @@
+{
+  "feature": "Admin venue Details \u00b7 change the icon and the hero setting",
+  "note": "CONTACT_SHEET_ROLE=admin. Boards: design_handoff_admin_redesign/addendum-3/screens/04-venue-details/details-d, details-m, details-no-icon for the Look card; boards/05-add-a-venue/step-3-icon-optional and icon-mobile for what the buttons open. Nothing is saved: the hero row picks a setting and stops. LookEditor.test.tsx covers the saves, a failed save and drafts kept over a close.",
+  "widths": [
+    {
+      "label": "phone-320",
+      "width": 320,
+      "height": 740,
+      "touch": true
+    },
+    {
+      "label": "phone",
+      "width": 390,
+      "height": 844,
+      "touch": true
+    },
+    {
+      "label": "desktop",
+      "width": 1300,
+      "height": 900
+    }
+  ],
+  "rows": [
+    {
+      "id": "look",
+      "label": "The Look card with its buttons",
+      "steps": [
+        {
+          "goto": "/admin/venues/685205dc-0605-4d9c-b7e8-e71a15f5cea0?tab=details",
+          "wait": "[data-testid='details-look']",
+          "settle": 2500
+        }
+      ]
+    },
+    {
+      "id": "hero",
+      "label": "Hero setting: the six-settings picker, Club picked",
+      "steps": [
+        {
+          "goto": "/admin/venues/685205dc-0605-4d9c-b7e8-e71a15f5cea0?tab=details",
+          "wait": "[data-testid='details-look']",
+          "settle": 2500
+        },
+        {
+          "click": "[data-testid='details-look-hero'] button",
+          "settle": 600
+        },
+        {
+          "click": "[data-testid='add-venue-icon-setting-club']",
+          "settle": 600
+        }
+      ]
+    },
+    {
+      "id": "icon",
+      "label": "Icon: the Add a venue icon step",
+      "steps": [
+        {
+          "goto": "/admin/venues/685205dc-0605-4d9c-b7e8-e71a15f5cea0?tab=details",
+          "wait": "[data-testid='details-look']",
+          "settle": 2500
+        },
+        {
+          "click": "[data-testid='details-look-icon'] button",
+          "settle": 600
+        }
+      ]
+    }
+  ]
+}
