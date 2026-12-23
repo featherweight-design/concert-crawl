@@ -414,7 +414,10 @@ export function EventDetailPriceBlock({
     string | null
   >(null);
   const [submitPriceOpen, setSubmitPriceOpen] = useState(false);
-  const [submitPriceEditMode, setSubmitPriceEditMode] = useState(false);
+  // The waiting price the submit form is editing; null opens a new one.
+  const [submitPriceEditId, setSubmitPriceEditId] = useState<string | null>(
+    null,
+  );
   const [soldOutSawDifferentOpen, setSoldOutSawDifferentOpen] = useState(false);
   const [soldOutEvidenceFormOpen, setSoldOutEvidenceFormOpen] = useState(false);
   const [soldOutEvidenceReportType, setSoldOutEvidenceReportType] = useState<
@@ -457,7 +460,7 @@ export function EventDetailPriceBlock({
   const closeSubmitPriceModal = useCallback(() => {
     setSubmitPriceOpen(false);
     setPreselectedTier(null);
-    setSubmitPriceEditMode(false);
+    setSubmitPriceEditId(null);
   }, []);
 
   const pendingSoldOutReport = findPendingReport(reports, 'sold-out');
@@ -684,7 +687,7 @@ export function EventDetailPriceBlock({
         signedOut={priceGateSignedOut}
         onClick={() => {
           setPreselectedTier(null);
-          setSubmitPriceEditMode(false);
+          setSubmitPriceEditId(null);
           setSubmitPriceOpen(true);
         }}
       />
@@ -785,7 +788,7 @@ export function EventDetailPriceBlock({
         // exist on every branch or that instruction is a dead end.
         onEdit: () => {
           setPreselectedTier(block.tier);
-          setSubmitPriceEditMode(true);
+          setSubmitPriceEditId(firstPending.id);
           setSubmitPriceOpen(true);
         },
       });
@@ -872,7 +875,7 @@ export function EventDetailPriceBlock({
             onEdit={() => {
               setActiveCorroborationId(null);
               setPreselectedTier(activeAtt.tier);
-              setSubmitPriceEditMode(true);
+              setSubmitPriceEditId(activeAtt.pending.id);
               setSubmitPriceOpen(true);
             }}
             onWithdraw={() => {
@@ -1274,7 +1277,8 @@ export function EventDetailPriceBlock({
             closeSubmitPriceModal();
             setSubmitSuccessPayload(null);
           }}
-          openInEditMode={submitPriceEditMode}
+          openInEditMode={submitPriceEditId !== null}
+          editSubmissionId={submitPriceEditId}
           preselectedTier={preselectedTier}
           eventId={event.id}
           artist={event.artist}
@@ -1378,7 +1382,8 @@ export function EventDetailPriceBlock({
               closeSubmitPriceModal();
               setSubmitSuccessPayload(null);
             }}
-            openInEditMode={submitPriceEditMode}
+            openInEditMode={submitPriceEditId !== null}
+            editSubmissionId={submitPriceEditId}
             preselectedTier={preselectedTier}
             eventId={event.id}
             artist={event.artist}
@@ -1412,7 +1417,8 @@ export function EventDetailPriceBlock({
             closeSubmitPriceModal();
             setSubmitSuccessPayload(null);
           }}
-          openInEditMode={submitPriceEditMode}
+          openInEditMode={submitPriceEditId !== null}
+          editSubmissionId={submitPriceEditId}
           preselectedTier={preselectedTier}
           eventId={event.id}
           artist={event.artist}
@@ -1548,7 +1554,8 @@ export function EventDetailPriceBlock({
                 closeSubmitPriceModal();
                 setSubmitSuccessPayload(null);
               }}
-              openInEditMode={submitPriceEditMode}
+              openInEditMode={submitPriceEditId !== null}
+              editSubmissionId={submitPriceEditId}
               preselectedTier={preselectedTier}
               eventId={event.id}
               artist={event.artist}
@@ -1590,7 +1597,8 @@ export function EventDetailPriceBlock({
               closeSubmitPriceModal();
               setSubmitSuccessPayload(null);
             }}
-            openInEditMode={submitPriceEditMode}
+            openInEditMode={submitPriceEditId !== null}
+            editSubmissionId={submitPriceEditId}
             preselectedTier={preselectedTier}
             eventId={event.id}
             artist={event.artist}
@@ -1945,7 +1953,7 @@ export function EventDetailPriceBlock({
           })();
         },
         onEdit: () => {
-          setSubmitPriceEditMode(true);
+          setSubmitPriceEditId(sub.id);
           setSubmitPriceOpen(true);
         },
       };
@@ -2037,7 +2045,7 @@ export function EventDetailPriceBlock({
                   ? activeCorroboration.tier
                   : null,
               );
-              setSubmitPriceEditMode(true);
+              setSubmitPriceEditId(activeCorroboration.id);
               setSubmitPriceOpen(true);
             }}
             onWithdraw={() => {
@@ -2078,7 +2086,7 @@ export function EventDetailPriceBlock({
             <SubmitPriceCardButton
               signedOut={priceGateSignedOut}
               onClick={() => {
-                setSubmitPriceEditMode(false);
+                setSubmitPriceEditId(null);
                 setSubmitPriceOpen(true);
               }}
             />
@@ -2091,7 +2099,8 @@ export function EventDetailPriceBlock({
             closeSubmitPriceModal();
             setSubmitSuccessPayload(null);
           }}
-          openInEditMode={submitPriceEditMode}
+          openInEditMode={submitPriceEditId !== null}
+          editSubmissionId={submitPriceEditId}
           preselectedTier={preselectedTier}
           eventId={event.id}
           artist={event.artist}
@@ -2168,7 +2177,8 @@ export function EventDetailPriceBlock({
             closeSubmitPriceModal();
             setSubmitSuccessPayload(null);
           }}
-          openInEditMode={submitPriceEditMode}
+          openInEditMode={submitPriceEditId !== null}
+          editSubmissionId={submitPriceEditId}
           preselectedTier={preselectedTier}
           eventId={event.id}
           artist={event.artist}

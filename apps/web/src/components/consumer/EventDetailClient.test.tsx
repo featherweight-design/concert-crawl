@@ -78,10 +78,19 @@ vi.mock('@/components/consumer/CorroborationSheet', () => ({
 vi.mock('@/components/consumer/submit-price/SubmitPriceModal', () => ({
   SubmitPriceModal: (props: {
     open: boolean;
+    openInEditMode?: boolean;
+    editSubmissionId?: string | null;
     onSuccess?: (results: ModalSuccessRow[]) => void;
   }) => {
     latestModalOnSuccess = props.onSuccess ?? null;
-    return props.open ? <div data-testid="submit-price-modal-open" /> : null;
+    return props.open ? (
+      <div
+        data-testid="submit-price-modal-open"
+        data-editing={
+          props.openInEditMode ? (props.editSubmissionId ?? 'unknown') : 'no'
+        }
+      />
+    ) : null;
   },
 }));
 
@@ -1224,6 +1233,42 @@ describe('EventDetailPriceBlock — new decision-tree branches', () => {
     expect((calledInit as RequestInit | undefined)?.method).toBe('DELETE');
     expect(mockRouterRefresh).toHaveBeenCalledTimes(1);
     fetchMock.mockRestore();
+  });
+
+  it("Edit opens the form on that tier's own waiting price", () => {
+    const mine = (tier: 'GA' | 'VIP', id: string) =>
+      makeTierBlock({
+        tier,
+        headline: null,
+        pending: [
+          {
+            id,
+            priceMin: '40',
+            priceMax: null,
+            vendor: 'AXS',
+            howFound: 'saw_listing',
+            sourceCategory: 'standard',
+            note: null,
+            submitterHandle: 'me',
+            submittedAt: '2026-06-22T00:00:00Z',
+            confirmsCount: 0,
+            confirmsNeeded: 2,
+            isSubmitter: true,
+          },
+        ],
+      });
+    const event = buildBaseEvent({
+      priceByTier: [mine('GA', 'p-ga'), mine('VIP', 'p-vip')],
+    });
+    render(
+      <EventDetailPriceBlock event={event} reports={[]} currentUserId={null} />,
+    );
+    const editButtons = screen.getAllByText('Edit');
+    expect(editButtons).toHaveLength(2);
+    fireEvent.click(editButtons[0]!);
+    expect(
+      screen.getByTestId('submit-price-modal-open').dataset['editing'],
+    ).toBe('p-ga');
   });
 
   // Regression — issue #831. The submitter counts as observation #1 in the
