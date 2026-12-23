@@ -69,6 +69,28 @@ describe('GET /v1/venues — integration', () => {
     expect(body.data).toHaveLength(2);
   });
 
+  it('returns the venue’s own icon and backdrop, on the list and the page', async () => {
+    const glyphSvg = '<svg viewBox="0 0 24 24"><path d="M4 12h16"/></svg>';
+    await seedVenue({
+      name: 'Own Icon Venue',
+      slug: 'own-icon-venue',
+      active: true,
+      glyphSvg,
+      heroSetting: 'club',
+    });
+
+    const list = await app.request('/v1/venues');
+    expect(await list.json()).toMatchObject({
+      data: [{ slug: 'own-icon-venue', glyphSvg, heroSetting: 'club' }],
+    });
+    const detail = await app.request('/v1/venues/own-icon-venue');
+    expect(await detail.json()).toMatchObject({
+      data: {
+        venue: { slug: 'own-icon-venue', glyphSvg, heroSetting: 'club' },
+      },
+    });
+  });
+
   it('upcomingCount excludes first_missing_at rows so dupes do not inflate the venue chips', async () => {
     const venue = await seedVenue({
       name: 'Count Missing Venue',

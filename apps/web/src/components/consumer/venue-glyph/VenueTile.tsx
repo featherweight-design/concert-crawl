@@ -1,7 +1,8 @@
-import { useId } from 'react';
+import { useId, useMemo } from 'react';
+import { GLYPH_STROKE_WIDTH, validateGlyphSvg } from '@concert-crawl/types';
 
 import { venueGlyphKey } from './definitions/venue-glyph-keys';
-import { GlyphGradient, GlyphShapes } from './VenueGlyph';
+import { CustomShape, GlyphGradient, GlyphShapes } from './VenueGlyph';
 
 /**
  * The tile ground the glyphs were drawn on. Fixed rather than the theme's
@@ -10,10 +11,15 @@ import { GlyphGradient, GlyphShapes } from './VenueGlyph';
  */
 const TILE_GROUND = '#11162E'; // fwd-allow-hex: board art colour
 
+/** An own icon's stroke, fixed as the ground is. */
+const OWN_STROKE = '#7AE6FF'; // fwd-allow-hex: board art colour
+
 interface VenueTileProps {
   slug: string;
   /** The venue's display name, for the label and a venue with no glyph. */
   name: string;
+  /** The venue's own icon; it wins over the one drawn for its slug. */
+  glyphSvg?: string | null | undefined;
   size?: number;
   /**
    * Whether the tile names the venue to assistive tech. Off by default, since a
@@ -53,6 +59,7 @@ const WEIGHTED_RADIUS = 21.12;
 export function VenueTile({
   slug,
   name,
+  glyphSvg,
   size = 40,
   labelled = false,
   edgeWeight,
@@ -74,6 +81,49 @@ export function VenueTile({
   const a11y = labelled
     ? { role: 'img', 'aria-label': name }
     : { 'aria-hidden': true };
+
+  // Parsed once per string, not on every render of a long list of tiles.
+  const own = useMemo(
+    () => (glyphSvg ? validateGlyphSvg(glyphSvg) : null),
+    [glyphSvg],
+  );
+  if (own?.ok) {
+    // `04-venue-details/details-d`: one colour, on the same ground and edge.
+    return (
+      <svg
+        width={size}
+        height={size}
+        viewBox="0 0 96 96"
+        focusable="false"
+        data-venue-tile="custom"
+        {...a11y}
+      >
+        <rect
+          x={inset}
+          y={inset}
+          width={side}
+          height={side}
+          rx={radius}
+          fill={TILE_GROUND}
+          stroke={OWN_STROKE}
+          strokeOpacity={0.45}
+          strokeWidth={edge}
+        />
+        <g
+          transform="translate(12.48 12.48) scale(2.96)"
+          fill="none"
+          stroke={OWN_STROKE}
+          strokeWidth={GLYPH_STROKE_WIDTH}
+          strokeLinecap="round"
+          strokeLinejoin="round"
+        >
+          {own.shapes.map((shape, i) => (
+            <CustomShape key={i} shape={shape} />
+          ))}
+        </g>
+      </svg>
+    );
+  }
 
   if (glyphKey === null) {
     // The README's "neutral fallback tile for any future venue": the same

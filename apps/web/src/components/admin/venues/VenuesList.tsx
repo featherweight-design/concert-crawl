@@ -162,7 +162,12 @@ const Robots = ({ allowed }: { allowed: boolean | null }) => {
 /** The venue's glyph tile at a fixed size; a long name never squeezes it. */
 const Tile = ({ venue, size }: { venue: VenueListRow; size: number }) => (
   <span style={{ display: 'flex', flex: 'none' }}>
-    <VenueTile slug={venue.slug} name={venue.name} size={size} />
+    <VenueTile
+      slug={venue.slug}
+      name={venue.name}
+      glyphSvg={venue.glyphSvg}
+      size={size}
+    />
   </span>
 );
 

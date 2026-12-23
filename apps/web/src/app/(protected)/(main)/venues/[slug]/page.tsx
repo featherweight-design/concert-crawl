@@ -83,7 +83,12 @@ export default async function VenueProfilePage({
 
   return (
     <>
-      <VenueHero slug={venue.slug} name={venue.name} />
+      <VenueHero
+        slug={venue.slug}
+        name={venue.name}
+        glyphSvg={venue.glyphSvg}
+        heroSetting={venue.heroSetting}
+      />
 
       {/* Content */}
       <div className="relative -mt-10 flex-1 lg:-mt-[116px] pb-24 lg:pb-10">
@@ -96,10 +101,20 @@ export default async function VenueProfilePage({
           <div className="grid grid-cols-[auto_1fr] items-center gap-x-3.5 lg:gap-x-4">
             <span className="col-start-1 row-start-2 shrink-0">
               <span className="inline-flex lg:hidden">
-                <VenueTile slug={venue.slug} name={venue.name} size={64} />
+                <VenueTile
+                  slug={venue.slug}
+                  name={venue.name}
+                  glyphSvg={venue.glyphSvg}
+                  size={64}
+                />
               </span>
               <span className="hidden lg:inline-flex">
-                <VenueTile slug={venue.slug} name={venue.name} size={72} />
+                <VenueTile
+                  slug={venue.slug}
+                  name={venue.name}
+                  glyphSvg={venue.glyphSvg}
+                  size={72}
+                />
               </span>
             </span>
             {venue.venueType && (

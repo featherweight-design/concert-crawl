@@ -1,5 +1,6 @@
 export { VenueGlyph } from './VenueGlyph';
 export { VenueNeonArt } from './VenueNeonArt';
+export { VenueSign, hasVenueSign } from './VenueSign';
 export { VenueTile } from './VenueTile';
 export {
   VENUE_GLYPHS,

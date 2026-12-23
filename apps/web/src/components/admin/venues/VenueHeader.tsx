@@ -181,6 +181,7 @@ export const VenueHeader = ({
             <VenueTile
               slug={venue.slug}
               name={venue.name}
+              glyphSvg={venue.glyphSvg}
               size={VENUE_HEADER_TILE[form]}
             />
           </span>

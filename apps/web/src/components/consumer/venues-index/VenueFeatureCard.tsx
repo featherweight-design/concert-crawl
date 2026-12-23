@@ -7,7 +7,7 @@ import {
   ia_isDark,
   identityFor,
 } from '../identity-art/IdentityArt';
-import { VenueNeonArt, venueGlyphKey } from '../venue-glyph';
+import { VenueSign, hasVenueSign } from '../venue-glyph';
 import { VenueName } from '../venue-name/VenueName';
 import {
   fmtNum,
@@ -41,7 +41,7 @@ export function VenueFeatureCard({ venue }: VenueFeatureCardProps) {
   const identity = identityFor(venue.name, 'venue');
   const dark = ia_isDark(identity.palette.bg);
   const initials = ia_getInitials(venue.name, 2);
-  const glyphKey = venueGlyphKey(venue.slug);
+  const hasSign = hasVenueSign(venue);
 
   return (
     <Link href={`/venues/${venue.slug}`} className="group block w-full">
@@ -69,18 +69,22 @@ export function VenueFeatureCard({ venue }: VenueFeatureCardProps) {
           className="relative"
           style={{ height: 250, background: identity.palette.bg }}
         >
-          {glyphKey !== null ? (
-            <VenueNeonArt glyphKey={glyphKey} glyphSize={150} />
-          ) : (
-            <IdentityArt
-              name={venue.name}
-              kind="venue"
-              scale="hero"
-              grain={0.1}
-              style={{ width: '100%', height: '100%' }}
-              templateOverride="stripes"
-            />
-          )}
+          <VenueSign
+            slug={venue.slug}
+            glyphSvg={venue.glyphSvg}
+            heroSetting={venue.heroSetting}
+            glyphSize={150}
+            fallback={
+              <IdentityArt
+                name={venue.name}
+                kind="venue"
+                scale="hero"
+                grain={0.1}
+                style={{ width: '100%', height: '100%' }}
+                templateOverride="stripes"
+              />
+            }
+          />
           {/* Flagship eyebrow */}
           <div
             style={{
@@ -106,7 +110,7 @@ export function VenueFeatureCard({ venue }: VenueFeatureCardProps) {
               retired the chip internal to IdentityArt. Venue surfaces keep
               their own overlay — venue imagery is a separate handoff. The
               neon glyph art names the venue itself, so it takes no chip. */}
-          {glyphKey === null && (
+          {!hasSign && (
             <div
               style={{
                 position: 'absolute',
@@ -259,18 +263,23 @@ export function VenueFeatureCard({ venue }: VenueFeatureCardProps) {
           className="relative"
           style={{ height: 180, background: identity.palette.bg }}
         >
-          {glyphKey !== null ? (
-            <VenueNeonArt glyphKey={glyphKey} glyphSize={120} align="end" />
-          ) : (
-            <IdentityArt
-              name={venue.name}
-              kind="venue"
-              scale="hero"
-              grain={0.1}
-              style={{ width: '100%', height: '100%' }}
-              templateOverride="stripes"
-            />
-          )}
+          <VenueSign
+            slug={venue.slug}
+            glyphSvg={venue.glyphSvg}
+            heroSetting={venue.heroSetting}
+            glyphSize={120}
+            align="end"
+            fallback={
+              <IdentityArt
+                name={venue.name}
+                kind="venue"
+                scale="hero"
+                grain={0.1}
+                style={{ width: '100%', height: '100%' }}
+                templateOverride="stripes"
+              />
+            }
+          />
           <div
             style={{
               position: 'absolute',
@@ -291,7 +300,7 @@ export function VenueFeatureCard({ venue }: VenueFeatureCardProps) {
           >
             {VENUES_INDEX_COPY.featureCard.flagship}
           </div>
-          {glyphKey === null && (
+          {!hasSign && (
             <div
               style={{
                 position: 'absolute',

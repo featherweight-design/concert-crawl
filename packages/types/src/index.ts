@@ -4,6 +4,7 @@ export * from './analytics-events.js';
 // #764 venue first-timer guide — chip pool, chip-state / publish-state /
 // viewer-mode / density derivation. One implementation, imported by both apps.
 export * from './venue-guide.js';
+import type { HeroSetting } from './glyph-svg.js';
 export * from './glyph-svg.js';
 // Re-exported above; imported explicitly because `export *` does not bring
 // the name into this module's scope for use in VenuePublic below.
@@ -505,6 +506,9 @@ export interface Venue {
   wentLiveAt?: string | null;
   // Set when the venue's data was removed at its request; cleared on activation.
   removedAt: string | null;
+  // The venue's own icon and hero backdrop; the admin API always sends them.
+  glyphSvg?: string | null;
+  heroSetting?: HeroSetting | null;
   extractionStrategy: ExtractionStrategy | null;
   contactEmail: string | null;
   priceUrl: string | null;
@@ -1503,6 +1507,11 @@ export interface VenuePublic {
   featured: boolean;
   lat: number | null;
   lng: number | null;
+  // The venue's own icon and hero backdrop, when an admin has set them; without
+  // them the site draws the ones built for its slug, if any. The API always
+  // sends both; optional here only so existing fixtures keep compiling.
+  glyphSvg?: string | null;
+  heroSetting?: HeroSetting | null;
   upcomingCount: number;
   // #764 first-timer guide. `null` when the venue has no published guide —
   // drafts never leak to the consumer surface.

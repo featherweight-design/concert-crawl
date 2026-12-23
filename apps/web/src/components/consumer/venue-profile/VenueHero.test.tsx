@@ -49,6 +49,72 @@ describe('VenueHero', () => {
     ).toBeGreaterThan(0);
   });
 
+  const OWN =
+    '<svg viewBox="0 0 24 24"><path d="M4 12h16"/><circle cx="12" cy="12" r="6"/></svg>';
+
+  it('hangs the venue’s own icon in the backdrop picked for it, over any drawn sign', () => {
+    const { container } = render(
+      <VenueHero
+        slug="the-church-nightclub"
+        name="The Church Nightclub"
+        glyphSvg={OWN}
+        heroSetting="gallery"
+      />,
+    );
+    const art = container.querySelector('[data-venue-neon]');
+    expect(art).toHaveAttribute('data-venue-neon', 'custom');
+    expect(art).toHaveAttribute('data-venue-setting', 'gallery');
+    const glyph = container.querySelector<SVGElement>(
+      'svg[data-venue-glyph="custom"]',
+    );
+    expect(glyph?.style.getPropertyValue('--vn-size-sm')).toBe('245px');
+    expect(glyph?.querySelectorAll('path')).toHaveLength(1);
+  });
+
+  it.each([
+    ['new-room-denver', 'street'],
+    ['red-rocks-amphitheatre', 'outdoor'],
+  ])('hangs an icon with no backdrop picked for %s in %s', (slug, setting) => {
+    const { container } = render(
+      <VenueHero slug={slug} name="Room" glyphSvg={OWN} />,
+    );
+    expect(
+      container.querySelector('[data-venue-neon="custom"]'),
+    ).toHaveAttribute('data-venue-setting', setting);
+  });
+
+  it('moves a drawn sign to the backdrop picked for it', () => {
+    const { container } = render(
+      <VenueHero
+        slug="the-church-nightclub"
+        name="Church"
+        heroSetting="club"
+      />,
+    );
+    const art = container.querySelector('[data-venue-neon="church"]');
+    expect(art).toHaveAttribute('data-venue-setting', 'club');
+  });
+
+  it('shows a picked backdrop with no icon, and drops an icon that fails the style check', () => {
+    const { container, rerender } = render(
+      <VenueHero slug="new-room-denver" name="New Room" heroSetting="arena" />,
+    );
+    expect(
+      container.querySelector('[data-venue-setting="arena"]'),
+    ).toBeVisible();
+    expect(container.querySelector('[data-venue-glyph]')).toBeNull();
+    rerender(
+      <VenueHero
+        slug="new-room-denver"
+        name="New Room"
+        glyphSvg="<svg><script>1</script></svg>"
+      />,
+    );
+    expect(
+      container.querySelector('[data-testid="venue-hero-identity"]'),
+    ).not.toBeNull();
+  });
+
   // Addendum 2 item 16: on Light the backdrop goes pale; the glyph is not
   // recoloured. The wash is gated on the Light theme alone.
   it('washes the backdrop pale on the Light theme only', () => {

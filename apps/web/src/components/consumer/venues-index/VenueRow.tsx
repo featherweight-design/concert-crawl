@@ -61,7 +61,12 @@ export function VenueRow({ venue }: VenueRowProps) {
         className="hidden lg:grid items-center rounded-[14px] py-3.5 pl-3.5 pr-5 group-hover:bg-overlay-hover transition-colors"
         style={{ gridTemplateColumns: '64px 1fr 120px 120px 24px', gap: 20 }}
       >
-        <VenueTile slug={venue.slug} name={venue.name} size={64} />
+        <VenueTile
+          slug={venue.slug}
+          name={venue.name}
+          glyphSvg={venue.glyphSvg}
+          size={64}
+        />
 
         <div className="min-w-0">
           <div
@@ -164,7 +169,12 @@ export function VenueRow({ venue }: VenueRowProps) {
 
       {/* Mobile layout */}
       <div className="flex lg:hidden items-center gap-3.5 rounded-[14px] py-3 pl-3 pr-4 group-hover:bg-overlay-hover transition-colors">
-        <VenueTile slug={venue.slug} name={venue.name} size={56} />
+        <VenueTile
+          slug={venue.slug}
+          name={venue.name}
+          glyphSvg={venue.glyphSvg}
+          size={56}
+        />
         <div className="flex-1 min-w-0">
           <div
             className="truncate text-[16px] font-bold text-fg leading-[1.2]"
