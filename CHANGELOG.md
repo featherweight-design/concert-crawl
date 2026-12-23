@@ -1,3 +1,19 @@
+# [1.623.0](https://github.com/featherweight-design/concert-crawl/compare/v1.622.2...v1.623.0) (2026-12-23)
+
+
+### Bug Fixes
+
+* **admin:** address the pre-open review ([8b5f131](https://github.com/featherweight-design/concert-crawl/commit/8b5f1314e4f2a3def6d0ab64a0dd411a92151950))
+* **admin:** read low per venue, and never fold a low venue under all OK ([9d693e8](https://github.com/featherweight-design/concert-crawl/commit/9d693e826c5bbc026eb3d9c7427e2a6d4a591ee2))
+* **admin:** undo a set-aside venue on desktop, and close the gap under the phone save bar ([560e0b4](https://github.com/featherweight-design/concert-crawl/commit/560e0b428c8fc284d0e8fdb51db424485dc5c244))
+* **artists:** stop serving saved Spotify searches past 30 days ([#1048](https://github.com/featherweight-design/concert-crawl/issues/1048)) ([62eb111](https://github.com/featherweight-design/concert-crawl/commit/62eb1111e571025ce035846cea5d86174dd33ae8))
+
+
+### Features
+
+* **admin:** mark crawl runs that found far fewer shows than usual ([13a379c](https://github.com/featherweight-design/concert-crawl/commit/13a379c5afd911cadc95d2f48b5947bb77abb637))
+* **watching:** lead Watching rows with the Series label ([b767272](https://github.com/featherweight-design/concert-crawl/commit/b76727280058c8702e7fd65272eb263eb2163100))
+
 ## [1.622.2](https://github.com/featherweight-design/concert-crawl/compare/v1.622.1...v1.622.2) (2026-12-23)
 
 
