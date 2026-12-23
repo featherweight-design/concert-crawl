@@ -1539,6 +1539,25 @@ export async function crawlVenue(
       ),
     );
 
+    // The stored row of the same show page, title, date and time, whatever act
+    // the extractor credits tonight. Alignment (below) lands such a listing on
+    // that row, so its stored verdict is the one to reuse; without this the
+    // artist-keyed lookup would miss and pay for a new one every night.
+    const sameShowPage = (evt: NormalizedEvent) => {
+      const page = normalizeTicketUrl(evt.eventUrl);
+      if (page === null || isListingPageUrl(page, [evt.sourceUrl])) {
+        return undefined;
+      }
+      const rows = existingRows.filter(
+        (row) =>
+          row.eventUrl === page &&
+          row.date === evt.date &&
+          row.title === evt.title &&
+          showTimeKey(row.showTime) === showTimeKey(evt.showTime),
+      );
+      return rows.length === 1 ? rows[0] : undefined;
+    };
+
     let adjudicationCount = 0;
     let adjudicationReuseCount = 0;
     // Rows re-ruled because their stored bill may predate the flattened-name
@@ -1573,7 +1592,7 @@ export async function crawlVenue(
         evt.date,
         evt.showTime,
       );
-      const prior = existingMap.get(eventKey);
+      const prior = existingMap.get(eventKey) ?? sameShowPage(evt);
       // A stored bill that may predate the flattened-name escalation
       // ("Galdive & rum.gold" stored whole) is re-ruled once, and only when an
       // adjudicator can actually answer: re-deriving without one just lands on
@@ -1786,8 +1805,8 @@ export async function crawlVenue(
       //
       // A listing the extractor credits to a different act than last night
       // still lands on its stored row when it is the same show page
-      // (`samePageTarget`), so a rewording never changes a show's link. The
-      // venue's own calendar is not a show page, whoever links to it.
+      // (`samePageTarget`), so that rewording does not change the show's link.
+      // The venue's own calendar is not a show page, whoever links to it.
       const listingPages = [
         venue.websiteUrl,
         ...new Set(enriched.map((event) => event.sourceUrl)),
