@@ -104,8 +104,11 @@ const ROBOTS_DEBOUNCE_MS = 600;
  * runs (`/api/admin/robots-check`), once the field settles on a valid link.
  */
 export const useRobotsVerdict = (website: string): RobotsState => {
-  const [state, setState] = useState<RobotsState>('idle');
   const url = normalizeWebsite(website);
+  // Checking from the first paint, so nothing waiting on it is briefly open.
+  const [state, setState] = useState<RobotsState>(
+    url === null ? 'idle' : 'checking',
+  );
   useEffect(() => {
     if (url === null) {
       setState('idle');
