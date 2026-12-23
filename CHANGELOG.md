@@ -1,3 +1,13 @@
+## [1.622.2](https://github.com/featherweight-design/concert-crawl/compare/v1.622.1...v1.622.2) (2026-12-23)
+
+
+### Bug Fixes
+
+* **admin:** list the reply email only while it is sent ([1dbed2a](https://github.com/featherweight-design/concert-crawl/commit/1dbed2a4c01f84d97af9bb233f2294fb81c152db))
+* **admin:** send feedback replies in the app only ([4f02523](https://github.com/featherweight-design/concert-crawl/commit/4f02523b71685e801bd4a5c972dec1846982ac20))
+* **prices:** say why a confirm or withdraw failed ([c7ca5dc](https://github.com/featherweight-design/concert-crawl/commit/c7ca5dc57d6ee1a8514ebdbda80be734ad2ffa78))
+* **prices:** tell a fan they already confirmed ([cbb2dea](https://github.com/featherweight-design/concert-crawl/commit/cbb2dea760f15a09c9b1a0355d0940147a4465e2))
+
 ## [1.622.1](https://github.com/featherweight-design/concert-crawl/compare/v1.622.0...v1.622.1) (2026-12-23)
 
 
