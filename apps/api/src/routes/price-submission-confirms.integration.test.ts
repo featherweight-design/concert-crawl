@@ -245,7 +245,7 @@ describe('POST /v1/events/:id/price-submissions/:submissionId/confirm', () => {
   it('bumps updatedAt even when the row stays pending (freshness signal)', async () => {
     // Regression test for Copilot review on PR #705: updatedAt must move on
     // every successful confirm, not just on promotion, so consumers can use
-    // it as a freshness signal and to match /v1/submissions/:id/confirm.
+    // it as a freshness signal.
     const imminentDate = new Date(Date.now() + 2 * 24 * 60 * 60 * 1000)
       .toISOString()
       .slice(0, 10);

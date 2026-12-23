@@ -1,7 +1,7 @@
 import { Hono } from 'hono';
 import { zValidator } from '@hono/zod-validator';
 import { z } from 'zod';
-import { and, eq, getTableColumns, inArray, ne, sql } from 'drizzle-orm';
+import { and, eq, getTableColumns, ne, sql } from 'drizzle-orm';
 import {
   db,
   events,
@@ -22,10 +22,6 @@ import {
 } from '../lib/pg-errors.js';
 import { idSchema } from '../lib/id-schema.js';
 import { acquireSubmissionLock } from '../lib/submission-lock.js';
-import {
-  confirmPromotionColumns,
-  readApprovePricesMyself,
-} from '../lib/price-hold.js';
 import { apiLogger } from '../lib/logger.js';
 import {
   OTHER_UPDATE_PENDING_ERROR,
@@ -34,7 +30,6 @@ import {
   fileCounterUnderLock,
   lockParent,
   reopenPriceWhenCheckEmpty,
-  settleCheckOnCounterPromotion,
 } from '../lib/price-check.js';
 
 export const submissionsRouter = new Hono();
@@ -90,7 +85,7 @@ submissionsRouter.get('/:id', clerkAuth, requireAuth, async (ctx) => {
 });
 
 // A submission whose show is hidden or on an inactive venue is off the site,
-// and a removed venue's prices are gone for good, so confirming, checking or
+// and a removed venue's prices are gone for good, so checking or
 // editing one is refused as if it did not exist. Deleting your own still
 // works, through the plain lookup in DELETE.
 function selectOnPublicShow(id: string) {
@@ -111,120 +106,6 @@ function selectOnPublicShow(id: string) {
     .where(eq(priceSubmissions.id, id))
     .limit(1);
 }
-
-// POST /v1/submissions/:id/confirm
-submissionsRouter.post('/:id/confirm', clerkAuth, requireAuth, async (ctx) => {
-  const parsedId = idSchema.safeParse(ctx.req.param('id'));
-  if (!parsedId.success) {
-    return ctx.json({ success: false, error: 'Invalid submission ID' }, 400);
-  }
-  const submissionId = parsedId.data;
-  const { userId } = getAuthUser(ctx);
-
-  const [submission] = await selectOnPublicShow(submissionId);
-
-  if (!submission) {
-    return ctx.json({ success: false, error: 'Not found' }, 404);
-  }
-  if (submission.userId === userId) {
-    return ctx.json(
-      { success: false, error: 'Cannot confirm your own submission' },
-      403,
-    );
-  }
-
-  // Only a pending or live price takes confirms. Anything else (an archived
-  // or superseded update, a price under check, a stale row) is refused:
-  // the threshold CASE below would otherwise promote it straight back to
-  // 'corroborated'. Lock order (lib/price-check.ts rule 4): the parent of a
-  // counter first, then the row itself, re-checked under that lock.
-  const CONFIRMABLE: ReadonlyArray<'pending' | 'corroborated'> = [
-    'pending',
-    'corroborated',
-  ];
-  const parentId = submission.disputedSubmissionId;
-  type ConfirmOutcome =
-    { kind: 'closed' } | { kind: 'done'; confirms: number; status: string };
-  const outcome = await db.transaction(async (tx): Promise<ConfirmOutcome> => {
-    if (parentId !== null) await lockParent(tx, parentId);
-    const [locked] = await tx
-      .select({
-        status: priceSubmissions.status,
-        corroborationCount: priceSubmissions.corroborationCount,
-      })
-      .from(priceSubmissions)
-      .where(eq(priceSubmissions.id, submissionId))
-      .for('update');
-    if (!locked || !CONFIRMABLE.some((status) => status === locked.status)) {
-      return { kind: 'closed' };
-    }
-
-    const inserted = await tx
-      .insert(submissionConfirms)
-      .values({ submissionId, userId })
-      .onConflictDoNothing()
-      .returning();
-    if (inserted.length === 0) {
-      return {
-        kind: 'done',
-        confirms: locked.corroborationCount,
-        status: locked.status,
-      };
-    }
-
-    // An update on a price under check is never held (lib/price-hold.ts).
-    const hold = parentId === null && (await readApprovePricesMyself(tx));
-    const [row] = await tx
-      .update(priceSubmissions)
-      .set({
-        corroborationCount: sql`${priceSubmissions.corroborationCount} + 1`,
-        ...confirmPromotionColumns(hold, SP_POLICY.confirmsRequired),
-        updatedAt: sql`now()`,
-      })
-      .where(
-        and(
-          eq(priceSubmissions.id, submissionId),
-          inArray(priceSubmissions.status, [...CONFIRMABLE]),
-        ),
-      )
-      .returning({
-        corroborationCount: priceSubmissions.corroborationCount,
-        status: priceSubmissions.status,
-      });
-    if (!row) {
-      // Unreachable under the row lock; throwing rolls the confirm back.
-      throw new Error('Confirmed row left its confirmable status');
-    }
-    // A pending update that reaches the threshold wins its price check:
-    // the parent and every other pending update are archived with it.
-    if (
-      row.status === 'corroborated' &&
-      locked.status === 'pending' &&
-      parentId !== null
-    ) {
-      await settleCheckOnCounterPromotion(tx, {
-        id: submissionId,
-        disputedSubmissionId: parentId,
-      });
-    }
-    return {
-      kind: 'done',
-      confirms: row.corroborationCount,
-      status: row.status,
-    };
-  });
-
-  if (outcome.kind === 'closed') {
-    return ctx.json(
-      { success: false, error: 'This price is no longer open to confirm.' },
-      409,
-    );
-  }
-  return ctx.json({
-    success: true,
-    data: { confirms: outcome.confirms, status: outcome.status },
-  });
-});
 
 const disputeBodySchema = z
   .object({
