@@ -28,6 +28,7 @@ import { PriceCheckPanel } from './panels/PriceCheckPanel';
 import { VenueNoReplyPanel } from './panels/VenueNoReplyPanel';
 import { VenueNoticePanel } from './panels/VenueNoticePanel';
 import { VenuePanel } from './panels/VenuePanel';
+import { VenueQuietPanel } from './panels/VenueQuietPanel';
 import { SnoozeMenu } from './SnoozeMenu';
 
 const COPY = ADMIN_COPY.needsYou;
@@ -58,6 +59,8 @@ const drawnPanel = (kind: QueueRow['kind']) => {
     case 'venue-failing':
     case 'venue-blocked':
       return VenuePanel;
+    case 'venue-quiet':
+      return VenueQuietPanel;
     case 'venue-no-reply':
       return VenueNoReplyPanel;
     case 'venue-notice':

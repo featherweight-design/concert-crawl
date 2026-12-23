@@ -287,6 +287,97 @@ describe('Needs you sources and ranking', () => {
     expect(item.lastRuns.at(-1)).toMatchObject({ status: 'success' });
   });
 
+  describe('fewer shows than usual', () => {
+    const seedRuns = async (venueId: string, counts: number[]) => {
+      for (const [index, eventsFound] of counts.entries()) {
+        await seedCrawlRun(venueId, {
+          status: 'success',
+          eventsFound,
+          createdAt: new Date(
+            now().getTime() - (counts.length - index) * 24 * 60 * 60 * 1000,
+          ),
+        });
+      }
+    };
+
+    it('asks about a venue whose last run found under half its usual', async () => {
+      const venue = await seedVenue({ name: 'Levitt', slug: 'levitt' });
+      const steady = await seedVenue({ name: 'Steady', slug: 'steady' });
+      await seedRuns(venue.id, [28, 28, 30, 27, 3]);
+      await seedRuns(steady.id, [28, 28, 30, 27, 26]);
+
+      const items = await listNeedsYou({ kind: 'venue-quiet', now: now() });
+      expect(items).toHaveLength(1);
+      expect(items[0]).toMatchObject({
+        key: `venue-quiet:${venue.id}`,
+        title: 'Levitt found 3 shows, usually 28',
+        fanDate: null,
+        quiet: { eventsFound: 3, usual: 28 },
+      });
+      expect(items[0]?.answers.map((entry) => entry.slug)).toContain(
+        're_crawl_now',
+      );
+    });
+
+    it('leaves out a venue that is paused, blocked, disallowed or hidden', async () => {
+      const states = [
+        { crawlPausedAt: now() },
+        { blockedAt: now() },
+        { robotsTxtAllowed: false },
+        { active: false },
+      ];
+      for (const [index, state] of states.entries()) {
+        const venue = await seedVenue({
+          name: `Out ${index}`,
+          slug: `out-${index}`,
+          ...state,
+        });
+        await seedRuns(venue.id, [28, 28, 30, 27, 3]);
+      }
+      expect(await listNeedsYou({ kind: 'venue-quiet', now: now() })).toEqual(
+        [],
+      );
+    });
+
+    it('stays snoozed however the count moves', async () => {
+      const venue = await seedVenue({ name: 'Levitt', slug: 'levitt' });
+      await seedRuns(venue.id, [28, 28, 30, 27, 3]);
+      const [before] = await listNeedsYou({ kind: 'venue-quiet', now: now() });
+      await seedCrawlRun(venue.id, {
+        status: 'success',
+        eventsFound: 5,
+        createdAt: new Date(now().getTime() - 60_000),
+      });
+      const [after] = await listNeedsYou({ kind: 'venue-quiet', now: now() });
+      expect(after?.title).toBe('Levitt found 5 shows, usually 28');
+
+      if (!before) throw new Error('expected the first warning');
+      await testDb.insert(adminQueueSnoozes).values({
+        itemKey: before.key,
+        kind: 'venue-quiet',
+        venueId: venue.id,
+        until: new Date(now().getTime() + HOUR_MS),
+        createdBy: 'admin-1',
+      });
+      expect(await listNeedsYou({ kind: 'venue-quiet', now: now() })).toEqual(
+        [],
+      );
+    });
+
+    it('asks when the page is read and lists nothing at all', async () => {
+      const venue = await seedVenue({ name: 'Levitt', slug: 'levitt' });
+      await seedRuns(venue.id, [28, 28, 30, 27]);
+      await seedCrawlRun(venue.id, {
+        status: 'partial',
+        reason: 'no_events_found',
+        eventsFound: 0,
+        createdAt: new Date(now().getTime() - 60_000),
+      });
+      const [item] = await listNeedsYou({ kind: 'venue-quiet', now: now() });
+      expect(item?.title).toBe('Levitt found 0 shows, usually 28');
+    });
+  });
+
   it('sends at most fourteen runs per venue, newest first', async () => {
     const venue = await seedVenue({ name: 'Junkyard', slug: 'junkyard' });
     const hoursAgo = (hours: number): Date =>

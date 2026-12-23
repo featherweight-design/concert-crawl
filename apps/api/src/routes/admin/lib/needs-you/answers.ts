@@ -38,7 +38,7 @@ export const ANSWER_HANDLERS: ReadonlyMap<string, AnswerHandler> = new Map(
     moved,
     moveTo,
     lookAtEach,
-    reCrawl('re_crawl_now', 'venue-failing', 'venue-notice'),
+    reCrawl('re_crawl_now', 'venue-failing', 'venue-notice', 'venue-quiet'),
     reCrawl('re_crawl_once', 'venue-blocked'),
     pauseAnswer('keep_paused', 'venue-failing'),
     pauseAnswer('pause_crawling', 'venue-blocked'),

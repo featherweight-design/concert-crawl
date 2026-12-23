@@ -13,6 +13,7 @@ const KIND_PRESENT: Record<NeedsYouKind, true> = {
   'show-moved': true,
   'venue-failing': true,
   'venue-blocked': true,
+  'venue-quiet': true,
   'venue-no-reply': true,
   'venue-notice': true,
   artist: true,

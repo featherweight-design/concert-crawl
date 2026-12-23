@@ -12,6 +12,8 @@ import type {
   CrawlRunReason,
   NeedsYouCount,
   NeedsYouKind,
+  NeedsYouQuiet,
+  NeedsYouQuietCause,
   CrawlPauseReason,
 } from '@concert-crawl/types';
 import { RUN_REASONS } from '../venues/overview/overview-data';
@@ -190,6 +192,8 @@ export interface QueueRow {
   bugFacts: BugFacts | null;
   /** The email Failing item's facts; null on other kinds. */
   emailFacts: EmailFacts | null;
+  /** Why a venue may be listing fewer shows than usual; null on other kinds. */
+  quiet: NeedsYouQuiet | null;
   /** A venue notice's facts; null on other kinds. */
   noticeFacts: NoticeFacts | null;
   /** A price batch's submissions (empty on other kinds). */
@@ -205,6 +209,7 @@ const KIND_SEEN: Record<NeedsYouKind, true> = {
   'show-moved': true,
   'venue-failing': true,
   'venue-blocked': true,
+  'venue-quiet': true,
   'venue-no-reply': true,
   'venue-notice': true,
   artist: true,
@@ -415,6 +420,37 @@ const noticeFactsFrom = (value: Record<string, unknown>): NoticeFacts => ({
     : [],
 });
 
+const QUIET_CAUSES: readonly NeedsYouQuietCause[] = [
+  'off_season',
+  'page_change',
+  'cap',
+];
+
+/** Null when the item can't say what it found and what is usual. */
+const quietFrom = (value: unknown): NeedsYouQuiet | null => {
+  if (
+    !isRecord(value) ||
+    !isCount(value['eventsFound']) ||
+    !isCount(value['usual'])
+  )
+    return null;
+  const months = value['monthsLastYear'];
+  return {
+    cause: QUIET_CAUSES.find((cause) => cause === value['cause']) ?? null,
+    eventsFound: value['eventsFound'],
+    usual: value['usual'],
+    venueType: textOf(value['venueType']),
+    outdoor: value['outdoor'] === true,
+    monthsLastYear:
+      Array.isArray(months) && months.length === 12 && months.every(isCount)
+        ? months
+        : null,
+    offSeasonUntil: textOf(value['offSeasonUntil']),
+    reader: textOf(value['reader']),
+    usualReader: textOf(value['usualReader']),
+  };
+};
+
 const rowFrom = (value: unknown): QueueRow | null => {
   if (
     !isRecord(value) ||
@@ -472,6 +508,7 @@ const rowFrom = (value: unknown): QueueRow | null => {
     bugFacts: value['kind'] === 'bug' ? bugFactsFrom(value) : null,
     emailFacts:
       value['kind'] === 'email-failing' ? emailFactsFrom(value) : null,
+    quiet: value['kind'] === 'venue-quiet' ? quietFrom(value['quiet']) : null,
     noticeFacts:
       value['kind'] === 'venue-notice' ? noticeFactsFrom(value) : null,
     submissionIds: Array.isArray(value['submissionIds'])
@@ -533,6 +570,7 @@ const countFrom = (value: unknown): NeedsYouCount | null => {
     'show-moved': counts['show-moved'] ?? 0,
     'venue-failing': counts['venue-failing'] ?? 0,
     'venue-blocked': counts['venue-blocked'] ?? 0,
+    'venue-quiet': counts['venue-quiet'] ?? 0,
     'venue-no-reply': counts['venue-no-reply'] ?? 0,
     'venue-notice': counts['venue-notice'] ?? 0,
     artist: counts['artist'] ?? 0,

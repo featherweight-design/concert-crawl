@@ -34,6 +34,7 @@ describe('parseItemKey', () => {
       'venue-failing',
       'venue-no-reply',
       'venue-notice',
+      'venue-quiet',
     ]);
   });
 });

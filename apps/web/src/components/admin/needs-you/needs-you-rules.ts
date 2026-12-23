@@ -6,6 +6,7 @@ import type {
   CrawlStatus,
   NeedsYouCount,
   NeedsYouKind,
+  NeedsYouQuiet,
 } from '@concert-crawl/types';
 import { ADMIN_COPY } from '@/components/admin/definitions/copy';
 import type { Kind } from '@/components/admin/primitives/KindLabel';
@@ -16,6 +17,7 @@ import {
   runOutcomeKey,
 } from '@/components/admin/venues/overview/overview-rules';
 import { adminDollars, adminSubmittedRange } from '@/lib/admin/price-format';
+import { runReader } from '@/components/admin/crawl-runs/runs-rules';
 import type { AnswerParams, QueueRow, RunLine } from './needs-you-api';
 
 const COPY = ADMIN_COPY.needsYou;
@@ -40,6 +42,7 @@ const KIND_FILTER: Record<NeedsYouKind, Exclude<FilterKey, 'all'> | null> = {
   'event-low-confidence': 'shows',
   'venue-failing': 'venues',
   'venue-blocked': 'venues',
+  'venue-quiet': 'venues',
   'venue-no-reply': 'venues',
   'venue-notice': 'venues',
   artist: 'artists',
@@ -56,6 +59,7 @@ const KIND_LABEL: Record<NeedsYouKind, Kind> = {
   'event-low-confidence': 'event',
   'venue-failing': 'venue',
   'venue-blocked': 'venue',
+  'venue-quiet': 'venue',
   'venue-no-reply': 'venue',
   'venue-notice': 'venue',
   artist: 'artist',
@@ -197,17 +201,28 @@ const noticeMetaOf = (row: QueueRow): (string | null)[] => {
   ];
 };
 
+/** "Amphitheater · last 14 runs": the title already names the venue. */
+const quietMetaOf = (row: QueueRow): (string | null)[] => [
+  row.quiet?.venueType ?? null,
+  row.lastRuns.length > 0
+    ? COPY.lastRunsMeta(Math.min(row.lastRuns.length, 14))
+    : null,
+];
+
 export const metaOf = (row: QueueRow): string =>
-  [
-    row.venueName,
-    ...(row.kind === 'venue-notice'
-      ? noticeMetaOf(row)
-      : [
-          row.fanDate ? metaDate(row.fanDate) : null,
-          metaTime(row.showTime),
-          listedMetaOf(row),
-        ]),
-  ]
+  (row.kind === 'venue-quiet'
+    ? quietMetaOf(row)
+    : [
+        row.venueName,
+        ...(row.kind === 'venue-notice'
+          ? noticeMetaOf(row)
+          : [
+              row.fanDate ? metaDate(row.fanDate) : null,
+              metaTime(row.showTime),
+              listedMetaOf(row),
+            ]),
+      ]
+  )
     .filter((part): part is string => part !== null)
     .join(' · ');
 
@@ -240,6 +255,11 @@ export const whenOfRow = (
   // Failing email is happening now, drawn red (addendum 7, item 4).
   if (row.kind === 'email-failing')
     return { word: COPY.when.now, soon: false, danger: true };
+  // The cause is asked, not told: "Off-season?" (`02/needs-you-desktop`).
+  if (row.kind === 'venue-quiet')
+    return row.quiet?.cause
+      ? { word: COPY.quietWhen[row.quiet.cause], soon: false }
+      : null;
   return whenOf(row.fanDate, today);
 };
 
@@ -261,6 +281,97 @@ export const impactOf = (row: QueueRow): string => {
   return COPY.noFanImpact;
 };
 
+/** "April": the month a date falls in. */
+const monthName = (date: string): string =>
+  new Intl.DateTimeFormat('en-US', { timeZone: 'UTC', month: 'long' }).format(
+    new Date(`${date}T00:00:00Z`),
+  );
+
+/** The card's one line for a venue with fewer shows than usual. */
+const quietWhat = (quiet: NeedsYouQuiet): string => {
+  const what = COPY.what.venueQuiet;
+  switch (quiet.cause) {
+    case 'off_season':
+      return quiet.monthsLastYear !== null && quiet.offSeasonUntil !== null
+        ? what.offSeasonLastYear(monthName(quiet.offSeasonUntil))
+        : what.offSeasonOutdoor;
+    case 'page_change':
+      return what.pageChange;
+    case 'cap':
+      return what.cap(quiet.eventsFound);
+    case null:
+      return what.unknown;
+  }
+};
+
+/** LIKELY CAUSE on its panel: the guess and why, then what the page lists. */
+export const quietCauseText = (quiet: NeedsYouQuiet, today: string): string => {
+  const cause = PANEL.venue.quiet;
+  const lists = cause.lists(quiet.eventsFound);
+  switch (quiet.cause) {
+    case 'off_season':
+      return cause.sentences([
+        quiet.monthsLastYear !== null && quiet.offSeasonUntil !== null
+          ? cause.offSeasonLastYear(
+              monthName(today),
+              monthName(quiet.offSeasonUntil),
+            )
+          : cause.offSeasonOutdoor,
+        lists,
+      ]);
+    case 'page_change': {
+      const reader = runReader(quiet.reader);
+      const usual = runReader(quiet.usualReader);
+      return cause.sentences([
+        reader !== null && usual !== null
+          ? cause.pageChange(reader, usual)
+          : cause.pageChangePlain,
+        lists,
+      ]);
+    }
+    case 'cap':
+      return cause.cap(quiet.eventsFound);
+    case null:
+      return cause.sentences([cause.unknown, lists]);
+  }
+};
+
+/** One bar of SHOWS FOUND PER RUN. */
+export interface QuietBar {
+  day: string;
+  /** Null for a run that read nothing (failed, or skipped with no read before). */
+  shows: number | null;
+  low: boolean;
+}
+
+/**
+ * The last fourteen runs, oldest first. A run that found the page unchanged
+ * read no shows itself: the page still listed what the read before it found,
+ * so its bar repeats that one.
+ */
+export const quietBarsOf = (row: Pick<QueueRow, 'lastRuns'>): QuietBar[] => {
+  let last: { shows: number; low: boolean } | null = null;
+  return [...row.lastRuns]
+    .sort((left, right) => Date.parse(right.at) - Date.parse(left.at))
+    .slice(0, 14)
+    .reverse()
+    .map((run) => {
+      const day = mountainDay(run.at) ?? '';
+      if (run.status === 'success' && run.eventsFound !== null) {
+        last = { shows: run.eventsFound, low: run.low === true };
+        return { day, ...last };
+      }
+      // Read fine, and listed nothing: the lowest read there is.
+      if (run.status === 'partial' && run.eventsFound === 0) {
+        last = { shows: 0, low: true };
+        return { day, ...last };
+      }
+      return run.reason === 'page_unchanged' && last !== null
+        ? { day, ...last }
+        : { day, shows: null, low: false };
+    });
+};
+
 /** The card's "what happened" line, built from the item's evidence. */
 export const whatOf = (row: QueueRow): string => {
   const what = COPY.what;
@@ -273,6 +384,8 @@ export const whatOf = (row: QueueRow): string => {
       return what.venueFailing(evidenceValue(row, 'Consecutive failures'));
     case 'venue-blocked':
       return what.venueBlocked(evidenceValue(row, 'HTTP status'));
+    case 'venue-quiet':
+      return row.quiet ? quietWhat(row.quiet) : '';
     case 'venue-no-reply':
       return what.venueNoReply;
     case 'venue-notice':
@@ -326,6 +439,9 @@ export const cardLabelOf = (
     row.submissionIds.length > 0
   )
     return COPY.approveAllCount(row.submissionIds.length);
+  // The card has room for the short word (`02/needs-you-desktop`).
+  if (row.kind === 'venue-quiet' && answer.slug === 're_crawl_now')
+    return COPY.recrawlShort;
   if (row.kind !== 'price-check') return answer.label;
   const price = adminDollars(
     answer.slug === 'use_checked_price'

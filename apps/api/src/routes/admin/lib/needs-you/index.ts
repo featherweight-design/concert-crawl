@@ -77,6 +77,7 @@ export const summarizeNeedsYou = async (
     'show-moved': 0,
     'venue-failing': 0,
     'venue-blocked': 0,
+    'venue-quiet': 0,
     'venue-no-reply': 0,
     'venue-notice': 0,
     artist: 0,

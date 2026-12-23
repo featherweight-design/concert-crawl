@@ -260,16 +260,17 @@ export const QueueItem = ({
             {answer.label}
           </button>
         ))}
-        {row.kind === 'venue-notice' && row.venueId && (
-          // The notice's third action (`venue-notice-d`, `venue-notice-m`).
-          <Link
-            href={venueTabHref(row.venueId, 'source')}
-            data-testid="card-check-source"
-            style={quietLink(isPhone)}
-          >
-            {ADMIN_COPY.needsYou.panel.venue.checkSource}
-          </Link>
-        )}
+        {(row.kind === 'venue-notice' || row.kind === 'venue-quiet') &&
+          row.venueId && (
+            // The third action (`venue-notice-d`, `02/needs-you-desktop`).
+            <Link
+              href={venueTabHref(row.venueId, 'source')}
+              data-testid="card-check-source"
+              style={quietLink(isPhone)}
+            >
+              {ADMIN_COPY.needsYou.panel.venue.checkSource}
+            </Link>
+          )}
         {row.kind === 'price-check' && row.priceFacts?.ticketUrl && (
           // The card's third action: the ticket page, a quiet link beside the
           // two answers (`price-check-m`). A link, not an answer: no API call.

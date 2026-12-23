@@ -1,7 +1,13 @@
 // @vitest-environment jsdom
 import '@testing-library/jest-dom';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { cleanup, fireEvent, render, screen } from '@testing-library/react';
+import {
+  cleanup,
+  fireEvent,
+  render,
+  screen,
+  within,
+} from '@testing-library/react';
 // The artist panel's search reads a token: a stand-in, no Clerk provider here.
 vi.mock('@clerk/nextjs', () => ({
   useAuth: () => ({ getToken: async () => 'token' }),
@@ -65,6 +71,7 @@ const row = (over: Partial<QueueRow>): QueueRow => ({
   bugFacts: null,
   emailFacts: null,
   noticeFacts: null,
+  quiet: null,
   submissionIds: [],
   fanWindow: null,
   ...over,
@@ -840,5 +847,79 @@ describe('VenueNoticePanel', () => {
     expect(screen.getByTestId('check-source').getAttribute('href')).toMatch(
       /v1.*source/,
     );
+  });
+});
+
+describe('VenueQuietPanel', () => {
+  const quietRow = (over: Partial<QueueRow> = {}) =>
+    row({
+      key: 'venue-quiet:v1',
+      kind: 'venue-quiet',
+      title: 'Fiddler’s Green found 3 shows, usually 28',
+      fanDate: null,
+      venueLive: true,
+      quiet: {
+        cause: 'off_season',
+        eventsFound: 3,
+        usual: 28,
+        venueType: 'Amphitheater',
+        outdoor: true,
+        monthsLastYear: [0, 0, 0, 2, 9, 9, 9, 9, 5, 1, 0, 0],
+        offSeasonUntil: '2027-04-01',
+        reader: null,
+        usualReader: null,
+      },
+      lastRuns: [
+        {
+          at: '2026-11-12T10:00:00Z',
+          status: 'success',
+          eventsFound: 3,
+          reason: null,
+          errorMessage: null,
+          low: true,
+        },
+        {
+          at: '2026-11-11T10:00:00Z',
+          status: 'success',
+          eventsFound: 28,
+          reason: null,
+          errorMessage: null,
+        },
+      ],
+      answers: [
+        answer({
+          slug: 'off_season',
+          label: 'Off-season until Apr 1',
+          suggested: true,
+        }),
+        answer({ slug: 're_crawl_now', label: 'Re-crawl now' }),
+      ],
+      ...over,
+    });
+
+  it('shows the runs, last year by month, and both answers', () => {
+    const onAnswer = vi.fn();
+    open(quietRow(), onAnswer);
+    const bars = within(screen.getByTestId('quiet-runs')).getAllByRole('img');
+    expect(bars).toHaveLength(2);
+    expect(bars[1]).toHaveAttribute('data-low', 'true');
+    expect(
+      within(screen.getByTestId('quiet-months')).getAllByRole('img'),
+    ).toHaveLength(12);
+    expect(screen.getByTestId('check-source')).toBeInTheDocument();
+    expect(screen.getByText(/stops this warning until Apr 1/)).toBeVisible();
+    fireEvent.click(
+      screen.getByRole('button', { name: /Off-season until Apr 1/ }),
+    );
+    expect(onAnswer).toHaveBeenCalled();
+  });
+
+  it('leaves the months out when last year is not known', () => {
+    const base = quietRow();
+    open({
+      ...base,
+      quiet: base.quiet && { ...base.quiet, monthsLastYear: null },
+    });
+    expect(screen.queryByTestId('quiet-months')).toBeNull();
   });
 });

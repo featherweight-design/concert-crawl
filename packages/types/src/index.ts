@@ -2625,6 +2625,7 @@ export type NeedsYouKind =
   | 'show-moved'
   | 'venue-failing'
   | 'venue-blocked'
+  | 'venue-quiet'
   | 'venue-no-reply'
   | 'venue-notice'
   | 'artist'
@@ -2684,6 +2685,28 @@ export interface NeedsYouArtistCandidate {
 /** A crawl run's recorded robots.txt result (`crawl_runs.robots_txt_blocked`). */
 export type NeedsYouRobotsResult = 'yes' | 'no' | 'unchecked';
 
+/** Why a venue may be listing fewer shows than usual. A guess, asked as one. */
+export type NeedsYouQuietCause = 'off_season' | 'page_change' | 'cap';
+
+/** What a `venue-quiet` item adds: the count, what is usual, and a likely cause. */
+export interface NeedsYouQuiet {
+  /** Null when the run gives no hint. */
+  cause: NeedsYouQuietCause | null;
+  /** Shows the latest successful run found. */
+  eventsFound: number;
+  /** The median of the 8 successful runs before it. */
+  usual: number;
+  venueType: string | null;
+  outdoor: boolean;
+  /** Shows by month of last year, January first; null unless we have them all. */
+  monthsLastYear: number[] | null;
+  /** When the season should open (YYYY-MM-DD); null unless it looks off-season. */
+  offSeasonUntil: string | null;
+  /** page_change only: how the run read its shows, and how most before it did. */
+  reader: string | null;
+  usualReader: string | null;
+}
+
 export type NeedsYouItem =
   | (NeedsYouItemBase & {
       kind: 'show-dropped';
@@ -2719,7 +2742,7 @@ export type NeedsYouItem =
       evidence: NeedsYouEvidenceLine[];
     })
   | (NeedsYouItemBase & {
-      kind: 'venue-failing' | 'venue-blocked';
+      kind: 'venue-failing' | 'venue-blocked' | 'venue-quiet';
       cause: string | null;
       lastRuns: {
         at: string;
@@ -2763,6 +2786,8 @@ export type NeedsYouItem =
        * (`yes` blocked, `no`, `unchecked`), or null.
        */
       robots?: NeedsYouRobotsResult | null;
+      /** venue-quiet only. */
+      quiet?: NeedsYouQuiet;
       evidence: NeedsYouEvidenceLine[];
     })
   | (NeedsYouItemBase & {
