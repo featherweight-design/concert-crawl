@@ -84,6 +84,8 @@ const RUN: RunRow = {
   llmCostUsd: 0.14,
   errorMessage: null,
   trial: false,
+  low: false,
+  usual: null,
   createdAt: '2026-11-09T10:02:00.000Z',
 };
 

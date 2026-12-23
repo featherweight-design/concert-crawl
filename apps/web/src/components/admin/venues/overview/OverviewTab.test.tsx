@@ -275,6 +275,7 @@ describe('OverviewTab — Last 14 runs', () => {
       status: 'skipped',
       reason: 'page_unchanged',
       trial: false,
+      low: false,
       createdAt: '2026-11-11T10:02:00.000Z',
     },
     {
@@ -282,6 +283,7 @@ describe('OverviewTab — Last 14 runs', () => {
       status: 'failed',
       reason: 'timeout',
       trial: false,
+      low: false,
       createdAt: '2026-11-10T10:02:00.000Z',
     },
     {
@@ -289,6 +291,7 @@ describe('OverviewTab — Last 14 runs', () => {
       status: 'success',
       reason: null,
       trial: false,
+      low: false,
       createdAt: '2026-11-09T10:02:00.000Z',
     },
   ];

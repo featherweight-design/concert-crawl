@@ -13,6 +13,8 @@ const REQUEST_TIMEOUT_MS = 15_000;
 
 const countsSchema = z.object({
   ok: z.number(),
+  // Part of `ok`. An older API sends none.
+  low: z.number().default(0),
   notOk: z.number(),
   unchanged: z.number(),
   skipped: z.number(),

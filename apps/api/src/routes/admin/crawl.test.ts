@@ -28,6 +28,13 @@ vi.mock('./lib/crawl-trigger-progress.js', () => ({
   readTriggerProgress: async () => MOCK_PROGRESS,
 }));
 
+// Low runs are read from the database (crawl-batches.integration.test.ts
+// covers them); here none are.
+vi.mock('./lib/low-runs.js', () => ({
+  lowReadingsOf: async () => new Map(),
+  readingOf: () => ({ low: false, usual: null }),
+}));
+
 // Spread the real module so a new drizzle-orm import elsewhere in the app
 // doesn't break this suite; only the operators it inspects are mocked.
 vi.mock('drizzle-orm', async (importOriginal) => ({

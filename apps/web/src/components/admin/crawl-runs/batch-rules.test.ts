@@ -18,6 +18,7 @@ import {
 
 const COUNTS = {
   ok: 0,
+  low: 0,
   notOk: 0,
   unchanged: 0,
   skipped: 0,
@@ -186,6 +187,14 @@ describe('batchSummary (SUMMARY)', () => {
     expect(batchSummary(nightly())).toBe(
       '21 venues · 14 OK · 4 unchanged · 1 failed · 2 not OK',
     );
+  });
+
+  // `07/crawl-runs-desktop`: "21 venues · 13 OK · 1 low · …".
+  it('names low runs apart from the OK ones', () => {
+    const low = nightly({
+      counts: { ...COUNTS, ok: 14, low: 1, unchanged: 7, total: 21 },
+    });
+    expect(batchSummary(low)).toBe('21 venues · 13 OK · 1 low · 7 unchanged');
   });
 
   it('leaves skipped venues out of the venue count (row 5)', () => {

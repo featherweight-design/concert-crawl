@@ -45,6 +45,8 @@ export interface BatchRunInput {
   errorMessage: string | null;
   /** A test re-crawl of a paused venue: one run that moves no pause or streak. */
   trial: boolean;
+  /** It found far fewer shows than the venue usually lists (lib/low-runs.ts). */
+  low: boolean;
   createdAt: Date;
 }
 
@@ -170,10 +172,12 @@ const toRun = (run: BatchRunInput): CrawlBatchRun => ({
   durationMs: run.durationMs,
   errorMessage: run.errorMessage,
   createdAt: run.createdAt.toISOString(),
+  low: run.low,
 });
 
 const EMPTY_COUNTS: CrawlBatchCounts = {
   ok: 0,
+  low: 0,
   notOk: 0,
   unchanged: 0,
   skipped: 0,
@@ -193,8 +197,10 @@ const NOT_FAILED_REASONS = new Set<string>([
 const countRuns = (runs: readonly BatchRunInput[]): CrawlBatchCounts => {
   const counts: CrawlBatchCounts = { ...EMPTY_COUNTS, total: runs.length };
   for (const run of runs) {
-    if (run.status === 'success') counts.ok += 1;
-    else if (run.status === 'skipped' && run.reason === 'page_unchanged') {
+    if (run.status === 'success') {
+      counts.ok += 1;
+      if (run.low) counts.low += 1;
+    } else if (run.status === 'skipped' && run.reason === 'page_unchanged') {
       counts.unchanged += 1;
     } else if (run.status === 'skipped' && run.reason === 'crawl_paused') {
       counts.skipped += 1;

@@ -25,6 +25,7 @@ import {
 import { venueRemovedBody } from './lib/venue-hide.js';
 import { crawlAllSkipReason } from './lib/crawl-all.js';
 import { readTriggerProgress } from './lib/crawl-trigger-progress.js';
+import { lowReadingsOf, readingOf } from './lib/low-runs.js';
 
 const logger = createLogger('admin:crawl');
 
@@ -413,7 +414,11 @@ crawlAdminRouter.get(
       return ctx.json({ success: false, error: 'Crawl run not found' }, 404);
     }
 
-    return ctx.json({ success: true, data: crawlRun });
+    const readings = await lowReadingsOf([crawlRun]);
+    return ctx.json({
+      success: true,
+      data: { ...crawlRun, ...readingOf(readings, crawlRun.id) },
+    });
   },
 );
 
@@ -615,8 +620,10 @@ crawlAdminRouter.get(
       .orderBy(desc(crawlRuns.createdAt))
       .limit(limit);
 
+    const readings = await lowReadingsOf(dbRuns);
     const data = dbRuns.map((run) => ({
       ...run,
+      ...readingOf(readings, run.id),
       activeAlert: alertsByRunId.get(run.id) ?? null,
     }));
 

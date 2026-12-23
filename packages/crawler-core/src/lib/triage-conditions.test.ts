@@ -4,6 +4,7 @@
 
 import { describe, expect, it } from 'vitest';
 import {
+  evaluateLowRun,
   COVERAGE_GAP_RATIO,
   COVERAGE_MIN_CATALOGUE,
   HORIZON_SHRINK_DAYS,
@@ -111,6 +112,36 @@ describe('classifyDrop', () => {
     const boundary = baselineCount * SOFT_DROP_RATIO;
     expect(classifyDrop(boundary, baselineCount)).toBeNull();
     expect(classifyDrop(boundary - 1, baselineCount)).toBe('dropped_sharply');
+  });
+});
+
+describe('evaluateLowRun', () => {
+  it('is low under half the median of the last 8 successful runs', () => {
+    const previous = [20, 22, 18, 20, 24, 20, 16, 20];
+    expect(evaluateLowRun(9, previous)).toEqual({ low: true, usual: 20 });
+    // Exactly half is not under half.
+    expect(evaluateLowRun(10, previous)).toEqual({ low: false, usual: 20 });
+  });
+
+  it('reads only the last 8, so an older season does not count', () => {
+    const previous = [10, 10, 10, 10, 10, 10, 10, 10, 90, 90, 90, 90, 90, 90];
+    expect(evaluateLowRun(6, previous)).toEqual({ low: false, usual: 10 });
+  });
+
+  it('never calls a venue with a median under 4 low', () => {
+    expect(evaluateLowRun(0, [3, 3, 4, 3, 3])).toEqual({
+      low: false,
+      usual: 3,
+    });
+    expect(evaluateLowRun(1, [4, 4, 4])).toEqual({ low: true, usual: 4 });
+  });
+
+  it('averages the middle two readings of an even window', () => {
+    expect(evaluateLowRun(4, [6, 12, 6, 12])).toEqual({ low: true, usual: 9 });
+  });
+
+  it('has no usual in the cold start', () => {
+    expect(evaluateLowRun(0, [40, 40])).toEqual({ low: false, usual: null });
   });
 });
 

@@ -36,6 +36,7 @@ import { CrawlRunsClient } from './CrawlRunsClient';
 
 const COUNTS = {
   ok: 1,
+  low: 0,
   notOk: 0,
   unchanged: 0,
   skipped: 0,

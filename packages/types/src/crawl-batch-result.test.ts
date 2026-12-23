@@ -8,6 +8,7 @@ import {
 
 const COUNTS = {
   ok: 0,
+  low: 0,
   notOk: 0,
   unchanged: 0,
   skipped: 0,
@@ -39,6 +40,13 @@ describe('crawlBatchResult', () => {
       counts: { ...COUNTS, ok: 20, notOk: 1, blocked: 1, total: 21 },
     });
     expect(crawlBatchResult(blocked)).toEqual({ key: 'done', tone: 'warning' });
+  });
+
+  // `07/crawl-runs-desktop`: the "1 low" night is one of the two Not OK.
+  it('reads a low run as an amber Done, which is Not OK', () => {
+    const low = batch({ counts: { ...COUNTS, ok: 21, low: 1, total: 21 } });
+    expect(crawlBatchResult(low)).toEqual({ key: 'done', tone: 'warning' });
+    expect(isNotOkBatch(low)).toBe(true);
   });
 
   it('reads Failed when no run read its page', () => {

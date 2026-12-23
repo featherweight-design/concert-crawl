@@ -26,6 +26,7 @@ const run = (
   llmCostUsd: null,
   errorMessage: null,
   trial: false,
+  low: false,
   createdAt: new Date(at),
   ...over,
 });
@@ -118,6 +119,7 @@ describe('groupCrawlBatches: nightly', () => {
     });
     expect(batch?.counts).toEqual({
       ok: 1,
+      low: 0,
       unchanged: 1,
       skipped: 1,
       notOk: 1,
