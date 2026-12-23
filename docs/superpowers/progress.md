@@ -40,6 +40,7 @@ The full phase log up to 2026-10-31 is kept in the private archive. New rows go 
 | Admin | Needs you venue notice: one run that drops 5 shows, or a quarter of a venue's listings, is one card; Look at each splits it, with Undo (addendum 3)   | ✅     |
 | Admin | Venue Details: Change, Draw one and Pick one open the icon step and the hero setting picker, each saved on its own                                    | ✅     |
 | UI    | Admin More: the Health row counts venues failing, blocked or crawler-paused as plain text, with Email failing named beside it (addendum 10)           | ✅     |
+| UI    | Watching rows carry the Series label (the shared weekday, else Series), ahead of the price source; on a phone it is the one that stays                | ✅     |
 | Data  | A show the crawl folds as a renamed duplicate leaves a redirect, so its old link opens the live listing; crawler integration tests run in CI          | ✅     |
 | Data  | Hi-Dive full listing: the crawler pages through the venue's own Plot listing instead of the 24 shows on page 1; venue host sets the reader            | ✅     |
 | Admin | A tier's second box-office price is refused with a reason: on approve, in the Needs you batch (the rest still go through), on confirm and on resolve  | ✅     |

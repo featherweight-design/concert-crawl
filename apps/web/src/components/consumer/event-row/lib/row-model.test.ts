@@ -241,6 +241,14 @@ describe('fromWatchingShow', () => {
     expect((row.price?.amount ?? 0) - (row.saved?.price ?? 0)).toBe(0);
   });
 
+  it('carries the series a watched night belongs to, and none otherwise', () => {
+    const series = { name: 'Swing Nights', weekday: 3 };
+    expect(fromWatchingShow({ ...baseWatchingShow, series }).series).toEqual(
+      series,
+    );
+    expect(fromWatchingShow(baseWatchingShow).series).toBeNull();
+  });
+
   it('carries no price at all when the show has none', () => {
     expect(
       fromWatchingShow({ ...baseWatchingShow, currentPrice: null }).price,

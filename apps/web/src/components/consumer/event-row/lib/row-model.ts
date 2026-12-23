@@ -72,8 +72,7 @@ export interface EventRowShow {
   genres: string[];
   /**
    * The recurring night this show belongs to (a human verdict on the headliner),
-   * or null. Only the event payloads carry it, so only `fromEventWithVenue`
-   * sets it; a past-night surface never reads it, because its `chipPriority`
+   * or null. Only the event and Watching payloads carry it; a past-night surface never reads it, because its `chipPriority`
    * omits the `series` kind.
    */
   series: EventSeries | null;
@@ -137,7 +136,7 @@ export function fromWatchingShow(show: WatchingShow): EventRowShow {
     // API alone) sends none. A missing list would throw in the chip builder
     // and take the whole Watching list down with it.
     genres: show.genres ?? [],
-    series: null,
+    series: show.series ?? null,
     crewGoing: null,
     // Every row on this list is watched by definition, so the tick would be on
     // all of them and tell the reader nothing.

@@ -1941,6 +1941,12 @@ export interface WatchingShow {
    * to report until the server's row replaces it, so it carries `[]`.
    */
   genres: string[];
+  /**
+   * Set on a recurring series' night, as on the event payloads, so the row
+   * leads with the same label. An optimistic row carries none until the
+   * server's row replaces it.
+   */
+  series?: EventSeries | null;
   // ISO when the user said "I'm going!", independent of watching (#70). The
   // 7-day nudge reads it to decide whether it has already been answered.
   attendingAt: string | null;
