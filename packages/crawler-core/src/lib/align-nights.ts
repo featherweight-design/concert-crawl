@@ -28,6 +28,8 @@ export interface BillNames {
 /** A night with the show's own page URL, when the listing carries one. */
 export interface UrlNightRow extends NightRow, BillNames {
   eventUrl?: string | null | undefined;
+  /** The listing's title as the crawl canonicalizes it. */
+  canonicalTitle?: string | null | undefined;
 }
 
 export interface ExistingNight extends UrlNightRow {
@@ -160,10 +162,85 @@ const misreadOnSamePage = (
   );
 };
 
+/**
+ * The stored row a listing is a rewording of, or null.
+ *
+ * The extractor can pick a different act off the same listing from one night
+ * to the next ("Swing Nights", then "Swing Nights Lindy Jam"). The artist key
+ * then changes, so the crawl used to insert a second row and delete the first
+ * as a drift duplicate, which gave the show a new link every time. The show's
+ * own page URL is steadier evidence, but only when nothing else could explain
+ * it, so ALL of these must hold:
+ *   - the URL is a show's own page, and this crawl lists it exactly once (a
+ *     run of nights or an early and a late show can share a page);
+ *   - exactly one crawled row holds it on that date, and no listing of this
+ *     crawl is already that row's night by artist, or two listings would land
+ *     on one row and one of them would be lost;
+ *   - the show times do not disagree;
+ *   - the listing still names the stored act, in its title or on its bill. The
+ *     upsert never rewrites `artist`, so a page reused for a different act has
+ *     to become a new row or it would keep the old name.
+ */
+function samePageTarget(
+  daySlots: readonly Slot[],
+  listing: UrlNightRow,
+  datedListings: readonly UrlNightRow[],
+  pageOf: (row: UrlNightRow) => string | null,
+  timesListed: ReadonlyMap<string, number>,
+): Slot | null {
+  const page = pageOf(listing);
+  if (page === null || timesListed.get(page) !== 1) return null;
+  const onPage = daySlots.filter(
+    (slot) => slot.id !== null && pageOf(slot) === page,
+  );
+  const [only] = onPage;
+  if (onPage.length !== 1 || only === undefined || only.manual === true) {
+    return null;
+  }
+  const slotTime = showTimeKey(only.showTime);
+  const listingTime = showTimeKey(listing.showTime);
+  if (slotTime !== '' && listingTime !== '' && slotTime !== listingTime) {
+    return null;
+  }
+  if (datedListings.some((row) => sameNight(only, row))) return null;
+  const act = nightArtistKey(only.canonicalArtist);
+  if (act === '') return null;
+  if (
+    !(listing.canonicalTitle ?? '').includes(act) &&
+    !billNames(listing).has(act)
+  ) {
+    return null;
+  }
+  // Dating an untimed row must not land it on another row's key.
+  const collides =
+    slotTime === '' &&
+    listingTime !== '' &&
+    daySlots.some(
+      (slot) =>
+        slot !== only &&
+        nightArtistKey(slot.canonicalArtist) === act &&
+        showTimeKey(slot.showTime) === listingTime,
+    );
+  return collides ? null : only;
+}
+
+/**
+ * `showPageUrl` returns a row's URL when it is one show's own page, and null
+ * when it is not (missing, or the venue's calendar). By default any URL counts.
+ */
 export function alignToNights<T extends UrlNightRow>(
   incoming: readonly T[],
   existing: readonly ExistingNight[],
+  showPageUrl: (url: string | null | undefined) => string | null = (url) =>
+    url?.trim() || null,
 ): { aligned: T[]; promotions: NightPromotion[] } {
+  const pageOf = (row: UrlNightRow): string | null => showPageUrl(row.eventUrl);
+  const timesListed = new Map<string, number>();
+  for (const row of incoming) {
+    const page = pageOf(row);
+    if (page !== null) timesListed.set(page, (timesListed.get(page) ?? 0) + 1);
+  }
+
   // Timed listings claim their night first, so an untimed copy folds into the
   // timed one whatever order the page listed them in.
   const order = incoming
@@ -216,13 +293,16 @@ export function alignToNights<T extends UrlNightRow>(
     const timedTimes = new Set(
       matches.filter(isTimed).map((slot) => showTimeKey(slot.showTime)),
     );
+    const datedListings = listingsByDate.get(listing.date) ?? [];
     const landing =
       matches.length === 0
-        ? manualLandingTarget(
+        ? (samePageTarget(
             daySlots,
             listing,
-            listingsByDate.get(listing.date) ?? [],
-          )
+            datedListings,
+            pageOf,
+            timesListed,
+          ) ?? manualLandingTarget(daySlots, listing, datedListings))
         : null;
     if (landing) matches.push(landing);
     if (matches.length === 0 || (!isTimed(listing) && timedTimes.size > 1)) {

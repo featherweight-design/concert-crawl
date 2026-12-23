@@ -1783,7 +1783,23 @@ export async function crawlVenue(
       // updates that row under the protections a manual row already has
       // (`listingOwned`, `billOwned`), `manual` stays true, and its lineup is
       // rebuilt like any upserted row's.
-      const { aligned, promotions } = alignToNights(enriched, existingRows);
+      //
+      // A listing the extractor credits to a different act than last night
+      // still lands on its stored row when it is the same show page
+      // (`samePageTarget`), so a rewording never changes a show's link. The
+      // venue's own calendar is not a show page, whoever links to it.
+      const listingPages = [
+        venue.websiteUrl,
+        ...new Set(enriched.map((event) => event.sourceUrl)),
+      ];
+      const { aligned, promotions } = alignToNights(
+        enriched,
+        existingRows,
+        (url) => {
+          const page = normalizeTicketUrl(url);
+          return isListingPageUrl(page, listingPages) ? null : page;
+        },
+      );
       for (const promotion of promotions) {
         // Admin 4a: this also applies to a manual row. It only joins a
         // listing to the same night (an empty time, or a morning misread of

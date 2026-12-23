@@ -456,3 +456,98 @@ describe('manualLandingTarget', () => {
     ).toBe(row);
   });
 });
+
+describe('alignToNights: one show page credited to a different act', () => {
+  const page =
+    'https://cervantesmasterpiece.com/event/swing-nights-lindy-jam-tuesday-1-5/';
+  const onPage = <T extends object>(row: T, more: object = {}) => ({
+    ...row,
+    eventUrl: page,
+    canonicalTitle: 'swing nights lindy jam - tuesday 1/5',
+    ...more,
+  });
+  const reworded = onPage(listing('swing nights lindy jam', '18:00:00'));
+  const held = onPage(stored('a', 'swing nights', '18:00:00'));
+
+  it('keeps the stored row, so the show keeps its link', () => {
+    const { aligned, promotions } = alignToNights([reworded], [held]);
+    expect(aligned[0]?.canonicalArtist).toBe('swing nights');
+    expect(promotions).toEqual([]);
+  });
+
+  it('accepts the stored act from the bill when the title does not name it', () => {
+    const { aligned } = alignToNights(
+      [
+        onPage(listing('kokoroko', '18:00:00'), {
+          canonicalTitle: 'jazz series',
+          supportingArtists: ['Swing Nights'],
+        }),
+      ],
+      [held],
+    );
+    expect(aligned[0]?.canonicalArtist).toBe('swing nights');
+  });
+
+  it('dates a stored untimed row', () => {
+    const { aligned, promotions } = alignToNights(
+      [reworded],
+      [onPage(stored('a', 'swing nights', null))],
+    );
+    expect(promotions).toEqual([{ id: 'a', showTime: '18:00:00' }]);
+    expect(aligned[0]).toMatchObject({
+      canonicalArtist: 'swing nights',
+      showTime: '18:00:00',
+    });
+  });
+
+  const staysNew = (incoming: object[], existing: object[]) => {
+    const { aligned } = alignToNights(
+      incoming as Parameters<typeof alignToNights>[0],
+      existing as Parameters<typeof alignToNights>[1],
+    );
+    return aligned.map((row) => row.canonicalArtist);
+  };
+
+  it('starts a new row when the page now lists a different act', () => {
+    const replaced = onPage(listing('kokoroko', '18:00:00'), {
+      canonicalTitle: 'kokoroko',
+    });
+    expect(staysNew([replaced], [held])).toEqual(['kokoroko']);
+  });
+
+  it('starts a new row when the times disagree', () => {
+    const late = onPage(listing('swing nights lindy jam', '22:00:00'));
+    expect(staysNew([late], [held])).toEqual(['swing nights lindy jam']);
+  });
+
+  it('does not guess when the crawl lists the page twice', () => {
+    const other = onPage(listing('swing nights late', '18:00:00'));
+    expect(staysNew([reworded, other], [held])).toEqual([
+      'swing nights lindy jam',
+      'swing nights late',
+    ]);
+  });
+
+  it('does not guess when two stored rows hold the page', () => {
+    const twin = onPage(stored('b', 'swing', '18:00:00'));
+    expect(staysNew([reworded], [held, twin])).toEqual([
+      'swing nights lindy jam',
+    ]);
+  });
+
+  it('never takes a row another listing already is', () => {
+    const itself = {
+      ...listing('swing nights', '18:00:00'),
+      eventUrl: 'https://cervantesmasterpiece.com/event/other/',
+    };
+    expect(staysNew([reworded, itself], [held])).toEqual([
+      'swing nights lindy jam',
+      'swing nights',
+    ]);
+  });
+
+  it('ignores a URL the caller says is not a show page', () => {
+    const { aligned } = alignToNights([reworded], [held], () => null);
+    expect(aligned[0]?.canonicalArtist).toBe('swing nights lindy jam');
+  });
+});

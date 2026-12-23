@@ -741,6 +741,49 @@ describe('crawlVenue — canonical-artist + show_time upsert key (#1053)', () =>
     expect(rows[0]!.showTime).toBe('19:30:00');
   });
 
+  it('keeps the row, and so the link, when the same show page is credited to another act', async () => {
+    const venue = await seedTestVenue();
+    const showDate = futureDate(14);
+    const crawl = async (artist: string, html: string) => {
+      mockFetchPage.mockResolvedValue({
+        html,
+        httpStatus: 200,
+        finalUrl: venue.url,
+      });
+      mockExtractWithLlm.mockResolvedValue({
+        events: [
+          {
+            title: 'Denver Comes Alive ft. Eric Krasno',
+            rawTitle: 'Denver Comes Alive ft. Eric Krasno',
+            artist,
+            observedPerformers: ['Eric Krasno'],
+            observedSupportingArtists: [],
+            date: showDate,
+            showTime: '20:00',
+            eventUrl: 'https://example.com/event/denver-comes-alive/',
+            confidence: 0.9,
+            sourceUrl: venue.url,
+          },
+        ],
+        usage: { inputTokens: 100, outputTokens: 50 },
+      });
+      expect((await crawlVenue(venue.id, mockBrowser)).status).toBe('success');
+      return db.select().from(events).where(eq(events.venueId, venue.id));
+    };
+
+    const [first] = await crawl('Denver Comes Alive', HTML_BASE);
+    const rows = await crawl('Eric Krasno', HTML_BASE_V2);
+
+    expect(rows).toHaveLength(1);
+    expect(rows[0]!.id).toBe(first!.id);
+    expect(rows[0]!.firstMissingAt).toBeNull();
+    const merges = await db
+      .select()
+      .from(auditLog)
+      .where(eq(auditLog.action, 'event.drift_duplicates_merged'));
+    expect(merges).toHaveLength(0);
+  });
+
   it('keeps "Rossi" and "Rossi." on one night as one row', async () => {
     const venue = await seedTestVenue();
     const showDate = futureDate(14);
