@@ -53,6 +53,13 @@ const keyParamSchema = z.object({
     .refine((key) => parseItemKey(key) !== null, 'Unknown item kind'),
 });
 
+/** The venue a `venue-notice:<venueId>:<run>` key names; null for other keys. */
+const noticeVenueId = (key: string): string | null => {
+  const [kind, id] = key.split(':');
+  const venueId = idSchema.safeParse(id);
+  return kind === 'venue-notice' && venueId.success ? venueId.data : null;
+};
+
 const MAX_SNOOZE_MS = 366 * 24 * 60 * 60 * 1000;
 
 const snoozeBodySchema = z.union([
@@ -309,14 +316,17 @@ needsYouAdminRouter.delete(
     // current one, its kind-and-venue mute goes too.
     const items = await loadNeedsYouItems({ now: new Date() }, parsedKey.kind);
     const item = items.find((candidate) => candidate.key === key);
+    // A venue notice is not loaded while its kind is off for the venue (its
+    // shows come instead), so its key names the venue.
+    const venueId = item ? item.venueId : noticeVenueId(key);
     let clearedNotUseful = 0;
-    if (item && item.venueId !== null) {
+    if (venueId !== null) {
       const cleared = await db
         .delete(adminQueueSnoozes)
         .where(
           and(
-            eq(adminQueueSnoozes.kind, item.kind),
-            eq(adminQueueSnoozes.venueId, item.venueId),
+            eq(adminQueueSnoozes.kind, parsedKey.kind),
+            eq(adminQueueSnoozes.venueId, venueId),
             eq(adminQueueSnoozes.notUseful, true),
           ),
         )

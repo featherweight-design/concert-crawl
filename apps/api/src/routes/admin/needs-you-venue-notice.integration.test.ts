@@ -9,7 +9,7 @@ vi.mock('@hono/clerk-auth', () => ({
   }),
 }));
 
-import { eq } from 'drizzle-orm';
+import { eq, isNull } from 'drizzle-orm';
 import { createApp } from '../../app.js';
 import {
   clearTables,
@@ -20,7 +20,7 @@ import {
   seedVenue,
 } from '../../test/helpers/seed.js';
 import { testDb } from '../../test/helpers/db.js';
-import { crawlTriggers, venues } from '@concert-crawl/db';
+import { crawlTriggers, events, venues } from '@concert-crawl/db';
 import type { NeedsYouCount, NeedsYouItem } from '@concert-crawl/types';
 import { addDays, denverDate } from './lib/needs-you/keys.js';
 
@@ -204,5 +204,44 @@ describe('admin needs-you venue notice', () => {
     const { data } = await queue();
     expect(data).toHaveLength(5);
     expect(new Set(kindsOf(data))).toEqual(new Set(['show-dropped']));
+  });
+
+  it('keeps a snoozed notice whole when it later falls under the bar', async () => {
+    const { gone } = await seedDrop(5, 20);
+    const { key } = noticeOf((await queue()).data);
+    const until = new Date(Date.now() + DAY_MS).toISOString();
+    await post(`/items/${encodeURIComponent(key)}/snooze`, { until });
+    await testDb
+      .update(events)
+      .set({ date: inDays(-1) })
+      .where(eq(events.id, gone[0]?.id ?? ''));
+    expect((await queue()).data).toEqual([]);
+  });
+
+  it('never pulls a show snoozed on its own into a notice', async () => {
+    const { gone } = await seedDrop(4, 20);
+    const until = new Date(Date.now() + DAY_MS).toISOString();
+    const shows = (await queue()).data;
+    for (const show of shows)
+      await post(`/items/${encodeURIComponent(show.key)}/snooze`, { until });
+    // The listings shrink, so four would now clear the bar.
+    await testDb
+      .update(events)
+      .set({ hiddenFromConsumer: true })
+      .where(isNull(events.firstMissingAt));
+    expect(gone).toHaveLength(4);
+    expect((await queue()).data).toEqual([]);
+  });
+
+  it('turns notices back on from the notice key', async () => {
+    await seedDrop(5, 20);
+    const { key } = noticeOf((await queue()).data);
+    const path = `/items/${encodeURIComponent(key)}/snooze`;
+    await post(path, { notUseful: true });
+    const res = await app.request(`/v1/admin/needs-you${path}`, {
+      method: 'DELETE',
+    });
+    expect(await res.json()).toMatchObject({ data: { clearedNotUseful: 1 } });
+    expect(kindsOf((await queue()).data)).toEqual(['venue-notice']);
   });
 });
