@@ -1826,6 +1826,42 @@ describe('EventDetailPriceBlock price check', () => {
     viewerCounterId: null,
   });
 
+  // The page has its own Get Tickets button, so a second one under the price
+  // card opened the same ticket page.
+  it.each([
+    ['a live price', null],
+    ['a price under a check', counterOn('parent-1')],
+  ])('draws no ticket link under %s', (_state, counter) => {
+    render(
+      <EventDetailPriceBlock
+        event={buildBaseEvent({
+          ticketLinks: [
+            {
+              kind: 'primary',
+              vendor: 'Ticketmaster',
+              url: 'https://tm.example/event',
+            },
+          ],
+          priceByTier: [
+            makeTierBlock({
+              tier: 'GA',
+              headline: headline('parent-1'),
+              counterSubmission: counter,
+            }),
+          ],
+        })}
+        reports={[]}
+        currentUserId={null}
+      />,
+    );
+    expect(screen.getAllByText(/\$44/).length).toBeGreaterThan(0);
+    expect(
+      screen
+        .queryAllByRole('link')
+        .filter((link) => link.getAttribute('href')?.includes('tm.example')),
+    ).toEqual([]);
+  });
+
   it('draws the check card for a single-tier event with a headline under a check', () => {
     const counter = counterOn('parent-1');
     const event = buildBaseEvent({
@@ -2033,18 +2069,29 @@ describe('EventDetailPriceBlock on a past show', () => {
       ],
     });
 
-  it('links out to buy on a show still to come', () => {
+  // Sold out and resale-only shows are the ones that still link out from here.
+  const soldOutEvent = (url: string) =>
+    buildBaseEvent({
+      date: '2099-07-15',
+      priceStatus: 'soldout',
+      soldOutReport: null,
+      ticketLinks: [{ kind: 'resale', vendor: 'SeatGeek', url }],
+    });
+
+  it('links out to resale on a sold-out show still to come', () => {
     render(
       <EventDetailPriceBlock
-        event={tierEvent('2099-07-15')}
+        event={soldOutEvent('https://seatgeek.example/event')}
         reports={[]}
         currentUserId={null}
       />,
     );
-    expect(screen.getByRole('link', { name: /etix/i })).toBeDefined();
+    expect(
+      screen.getByRole('link', { name: /buy resale on seatgeek/i }),
+    ).toBeDefined();
   });
 
-  it('keeps the price but drops the link once the show is past', () => {
+  it('keeps the price, with no link, once the show is past', () => {
     render(
       <EventDetailPriceBlock
         event={tierEvent(PAST)}
@@ -2092,21 +2139,17 @@ describe('EventDetailPriceBlock on a past show', () => {
   });
 
   it('mounts no outbound link for an unsafe seller URL', () => {
-    const event = tierEvent('2099-07-15');
     render(
       <EventDetailPriceBlock
-        event={{
-          ...event,
-          ticketLinks: [
-            { kind: 'primary', vendor: 'Etix', url: 'javascript:alert(1)' },
-          ],
-        }}
+        event={soldOutEvent('javascript:alert(1)')}
         reports={[]}
         currentUserId={null}
       />,
     );
-    expect(screen.getAllByText(/\$110/).length).toBeGreaterThan(0);
-    expect(screen.queryByRole('link', { name: /etix/i })).toBeNull();
+    expect(screen.getByText('Sold out')).toBeDefined();
+    expect(
+      screen.queryByRole('link', { name: /buy resale on seatgeek/i }),
+    ).toBeNull();
   });
 
   it('drops the resale link on a past sold-out show, keeping Sold out', () => {
