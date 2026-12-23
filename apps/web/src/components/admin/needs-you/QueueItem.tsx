@@ -38,7 +38,6 @@ const MONO: CSSProperties = { fontFamily: "'JetBrains Mono', monospace" };
 
 /** A card's third action when it is a link, not an answer. */
 const quietLink = (isPhone: boolean): CSSProperties => ({
-  ...MONO,
   gridColumn: isPhone ? '1 / -1' : undefined,
   display: 'inline-flex',
   alignItems: 'center',
