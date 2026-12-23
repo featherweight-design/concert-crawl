@@ -10,7 +10,11 @@ import {
 import { testDb } from '../test/helpers/db.js';
 import { setSubmissionStatus } from './admin/lib/price-submission-status.js';
 import { fanoutPriceDrop } from '../lib/price-drop.js';
-import { observeBlocking, withLockHolder } from '../test/helpers/locks.js';
+import {
+  observeBlocking,
+  waitForLockWaiter,
+  withLockHolder,
+} from '../test/helpers/locks.js';
 
 const { authState } = vi.hoisted(() => ({
   authState: {
@@ -110,6 +114,34 @@ describe('POST /v1/events/:id/price-submissions/:submissionId/confirm', () => {
       },
     );
     expect(res.status).toBe(400);
+  });
+
+  it('refuses a confirm when the price was edited while it waited', async () => {
+    setAuth(CONFIRMER);
+    let pending: Promise<Response> | undefined;
+    await testDb.transaction(async (tx) => {
+      await tx
+        .update(priceSubmissions)
+        .set({ priceMin: '90' })
+        .where(eq(priceSubmissions.id, submissionId));
+      pending = Promise.resolve(
+        app.request(confirmUrl(), {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json',
+            Authorization: 'Bearer test-token',
+          },
+          body: JSON.stringify(confirmBody),
+        }),
+      );
+      expect(await waitForLockWaiter(pending)).toBe(true);
+    });
+    expect((await pending)?.status).toBe(409);
+    const [row] = await testDb
+      .select()
+      .from(priceSubmissions)
+      .where(eq(priceSubmissions.id, submissionId));
+    expect(row).toMatchObject({ status: 'pending', corroborationCount: 1 });
   });
 
   it('does not publish a second box-office price while the first is under check', async () => {
