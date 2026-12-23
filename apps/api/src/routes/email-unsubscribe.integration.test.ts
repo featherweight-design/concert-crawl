@@ -17,6 +17,7 @@ import {
 } from '@concert-crawl/db';
 import { createApp } from '../app.js';
 import { testDb } from '../test/helpers/db.js';
+import { setFeatureFlag } from '../test/helpers/feature-flags.js';
 import { clearTables } from '../test/helpers/seed.js';
 import { buildUnsubscribeToken } from '../lib/email-unsubscribe.js';
 import { UNSUBSCRIBE_COPY } from '../emails/unsubscribe-page.js';
@@ -63,6 +64,24 @@ describe('GET /v1/email/unsubscribe — integration', () => {
     // The URL carries the signed token: no Referer may leave the page.
     expect(html).toContain('<meta name="referrer" content="no-referrer">');
     expect(await getDigestEnabled('user_unsub_1')).toBe(false);
+  });
+
+  it('offers the digest again only while its flag is on', async () => {
+    const page = async (family: 'digest' | 'product'): Promise<string> => {
+      const token = buildUnsubscribeToken('user_unsub_back', family);
+      const res = await app.request(
+        `/v1/email/unsubscribe?uid=user_unsub_back&family=${family}&token=${token}`,
+      );
+      return res.text();
+    };
+
+    const held = await page('digest');
+    expect(held).toContain(UNSUBSCRIBE_COPY.off.digest.title);
+    expect(held).not.toContain(UNSUBSCRIBE_COPY.off.digest.back);
+    expect(await page('product')).toContain(UNSUBSCRIBE_COPY.off.product.back);
+
+    await setFeatureFlag('weekly-digest', true);
+    expect(await page('digest')).toContain(UNSUBSCRIBE_COPY.off.digest.back);
   });
 
   it('is idempotent — second click still succeeds', async () => {

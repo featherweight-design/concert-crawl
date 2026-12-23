@@ -20,6 +20,7 @@ import {
   userNotificationPreferences,
   userSpotifyConnections,
 } from '@concert-crawl/db';
+import { isFeatureEnabled } from '../lib/feature-flags.js';
 import { apiLogger } from '../lib/logger.js';
 import {
   UNSUBSCRIBE_FAMILIES,
@@ -133,7 +134,14 @@ emailUnsubscribeRouter.get(
     const outcome = await applyUnsubscribe(uid, family, token);
     const page =
       outcome === 'off'
-        ? renderUnsubscribePage({ kind: 'off', family })
+        ? renderUnsubscribePage({
+            kind: 'off',
+            family,
+            // The page is signed out, so it offers the digest again only when
+            // the flag puts its Settings switch in front of everyone.
+            canTurnBackOn:
+              family !== 'digest' || (await isFeatureEnabled('weekly-digest')),
+          })
         : renderUnsubscribePage({ kind: outcome === 'bad' ? 'bad' : 'down' });
     return ctx.html(page, OUTCOME_STATUS[outcome]);
   },
