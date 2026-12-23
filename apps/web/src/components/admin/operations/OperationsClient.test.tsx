@@ -40,6 +40,7 @@ const item = (id: string, status: FeedbackItem['status']): FeedbackItem => ({
   createdAt: new Date().toISOString(),
   resolvedBy: null,
   resolvedAt: null,
+  reply: null,
 });
 
 const json = (body: unknown) =>

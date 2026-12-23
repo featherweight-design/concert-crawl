@@ -2130,6 +2130,36 @@ export interface AdminMissingShow {
   listedByCrawlAt: string | null;
 }
 
+/** Longest reply an admin can send. */
+export const MAX_FEEDBACK_REPLY_LENGTH = 2000;
+
+export interface AdminFeedbackReply {
+  body: string;
+  sentAt: string;
+  /** Handle of the admin who sent it; null when they have no profile. */
+  sentBy: string | null;
+  /** True once the email left; the in-app notice always arrives with the reply. */
+  emailed: boolean;
+}
+
+/** Why POST /v1/admin/feedback/:id/reply refused. Nothing was sent. */
+export const FEEDBACK_REPLY_REFUSALS = [
+  'already_replied',
+  'reporter_left',
+  'no_email',
+] as const;
+export type FeedbackReplyRefusal = (typeof FEEDBACK_REPLY_REFUSALS)[number];
+
+/** `notifications.metadata` of a `feedback.reply` notice: what the reply sheet draws. */
+export interface FeedbackReplyNoticeMetadata {
+  feedbackId: string;
+  /** The sender's first name, or null for a reply signed by Concert Crawl. */
+  senderName: string | null;
+  /** What the fan wrote, and when. */
+  message: string;
+  messageSentAt: string;
+}
+
 /** GET /v1/admin/feedback item. */
 export interface AdminFeedbackItem {
   id: string;
@@ -2148,6 +2178,8 @@ export interface AdminFeedbackItem {
   /** Handle of the admin who moved it into Done; null when not recorded or reopened. */
   resolvedBy: string | null;
   resolvedAt: string | null;
+  /** The one reply an admin sent; null until then. It survives a reopen. */
+  reply: AdminFeedbackReply | null;
   /** Set only on a `missing_show` report whose payload still reads. */
   missingShow?: AdminMissingShow | null | undefined;
 }
@@ -2421,6 +2453,7 @@ export const AUDIT_ACTION_KEYS = [
   'event.venue.move',
   'event.verify',
   'feature_flag.toggle',
+  'feedback.reply',
   'feedback.update',
   'invite_code.create',
   'invite_code.edit',

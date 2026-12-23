@@ -5,13 +5,14 @@ import { z } from 'zod';
 import { httpUrl } from '../../lib/url-schema.js';
 import { and, eq, desc, ilike, inArray, sql, type SQL } from 'drizzle-orm';
 import { alias } from 'drizzle-orm/pg-core';
-import { db, feedback, userProfiles } from '@concert-crawl/db';
+import { db, emailSendLog, feedback, userProfiles } from '@concert-crawl/db';
 import {
   ADMIN_FEEDBACK_KIND_CATEGORIES,
   ADMIN_FEEDBACK_KINDS,
   ADMIN_FEEDBACK_STATUSES,
   ADMIN_FEEDBACK_VIEW_STATUSES,
   FEEDBACK_CATEGORIES,
+  MAX_FEEDBACK_REPLY_LENGTH,
   feedbackScreenshotOf,
   type AdminFeedbackCounts,
   type AdminFeedbackItem,
@@ -23,6 +24,8 @@ import { getAuthUser } from '../../middleware/auth.js';
 import type { AdminVariables } from './index.js';
 import { idSchema } from '../../lib/id-schema.js';
 import { isRecord } from '../../lib/is-record.js';
+import { apiLogger } from '../../lib/logger.js';
+import { sendFeedbackReply } from '../../lib/feedback-reply.js';
 import { missingShowContext } from '../../lib/missing-show-context.js';
 
 const feedbackIdSchema = z.object({ id: idSchema });
@@ -66,6 +69,17 @@ const patchBodySchema = z.object({
   issueUrl: z.union([httpUrl(), z.null()]).optional(),
 });
 
+const replyBodySchema = z.object({
+  body: z
+    .string()
+    // Postgres text can't hold NUL; refuse it here as a 422, not a 500.
+    .refine((value) => !value.includes('\u0000'), 'body has a NUL')
+    .trim()
+    .min(1)
+    .max(MAX_FEEDBACK_REPLY_LENGTH),
+  markDone: z.boolean(),
+});
+
 const DONE_STATUSES: readonly AdminFeedbackStatus[] =
   ADMIN_FEEDBACK_VIEW_STATUSES.done;
 
@@ -103,6 +117,8 @@ const itemColumns = () => ({
   issueUrl: feedback.issueUrl,
   createdAt: feedback.createdAt,
   resolvedAt: feedback.resolvedAt,
+  replyBody: feedback.replyBody,
+  repliedAt: feedback.repliedAt,
 });
 
 type ItemRow = Pick<
@@ -138,21 +154,36 @@ const sanitisedMetadata = (
 };
 
 const toItem = (
-  { metadata, ...row }: ItemRow,
-  handles: { submittedBy: string | null; resolvedBy: string | null },
+  { metadata, replyBody, repliedAt, ...row }: ItemRow,
+  joined: {
+    submittedBy: string | null;
+    resolvedBy: string | null;
+    repliedBy: string | null;
+    emailed: boolean;
+  },
 ): AdminFeedbackItem => ({
   ...row,
   metadata: isRecord(metadata) ? sanitisedMetadata(metadata) : null,
   createdAt: row.createdAt.toISOString(),
-  submittedBy: handles.submittedBy,
-  resolvedBy: handles.resolvedBy,
+  submittedBy: joined.submittedBy,
+  resolvedBy: joined.resolvedBy,
   resolvedAt: row.resolvedAt ? row.resolvedAt.toISOString() : null,
+  reply:
+    replyBody !== null && repliedAt !== null
+      ? {
+          body: replyBody,
+          sentAt: repliedAt.toISOString(),
+          sentBy: joined.repliedBy,
+          emailed: joined.emailed,
+        }
+      : null,
 });
 
 /**
- * Items with both handles: the submitter's and the resolver's, each read from
- * user_profiles and null when there is no profile (or no user). Never the
- * Clerk id (admin redesign rule 7).
+ * Items with their handles: the submitter's, the resolver's and the replier's,
+ * each read from user_profiles and null when there is no profile (or no user).
+ * Never the Clerk id (admin redesign rule 7). Whether the reply's email left
+ * is read from the send log, the one record of it.
  */
 const selectItems = async (
   where: SQL | undefined,
@@ -161,34 +192,59 @@ const selectItems = async (
 ): Promise<AdminFeedbackItem[]> => {
   const submitter = alias(userProfiles, 'submitter');
   const resolver = alias(userProfiles, 'resolver');
+  const replier = alias(userProfiles, 'replier');
   const rows = await executor
     .select({
       ...itemColumns(),
       submittedByHandle: submitter.handle,
       resolvedByHandle: resolver.handle,
+      repliedByHandle: replier.handle,
+      replyEmailStatus: emailSendLog.status,
     })
     .from(feedback)
     .leftJoin(submitter, eq(submitter.userId, feedback.userId))
     .leftJoin(resolver, eq(resolver.userId, feedback.resolvedBy))
+    .leftJoin(replier, eq(replier.userId, feedback.repliedBy))
+    .leftJoin(
+      emailSendLog,
+      and(
+        eq(emailSendLog.templateKey, 'feedback_reply'),
+        // feedbackReplyDedupeKey, built in SQL; one row at most (unique key).
+        eq(
+          emailSendLog.dedupeKey,
+          sql`'feedback:' || ${feedback.id}::text || ':reply'`,
+        ),
+      ),
+    )
     .where(where)
     .orderBy(desc(feedback.createdAt), desc(feedback.id))
     .limit(limit);
 
   return Promise.all(
-    rows.map(async ({ submittedByHandle, resolvedByHandle, ...row }) => {
-      const item = toItem(row, {
-        submittedBy: submittedByHandle ?? null,
-        resolvedBy: resolvedByHandle ?? null,
-      });
-      // A missing show's panel reads the venue, the crawl and the other
-      // reports; every other kind carries none of it.
-      return row.category === 'missing_show'
-        ? {
-            ...item,
-            missingShow: await missingShowContext(row.id, row.metadata),
-          }
-        : item;
-    }),
+    rows.map(
+      async ({
+        submittedByHandle,
+        resolvedByHandle,
+        repliedByHandle,
+        replyEmailStatus,
+        ...row
+      }) => {
+        const item = toItem(row, {
+          submittedBy: submittedByHandle ?? null,
+          resolvedBy: resolvedByHandle ?? null,
+          repliedBy: repliedByHandle ?? null,
+          emailed: replyEmailStatus === 'sent',
+        });
+        // A missing show's panel reads the venue, the crawl and the other
+        // reports; every other kind carries none of it.
+        return row.category === 'missing_show'
+          ? {
+              ...item,
+              missingShow: await missingShowContext(row.id, row.metadata),
+            }
+          : item;
+      },
+    ),
   );
 };
 
@@ -368,5 +424,64 @@ feedbackAdminRouter.patch(
     }
 
     return ctx.json({ success: true, data: outcome.item });
+  },
+);
+
+// POST /v1/admin/feedback/:id/reply: the one reply an item can have, sent as an
+// in-app notice and one email (lib/feedback-reply.ts). A refusal is a 409 whose
+// `reason` says which; any failure before the write is a 502 with nothing sent.
+// Answers with the item as GET returns it.
+feedbackAdminRouter.post(
+  '/:id/reply',
+  zValidator('param', feedbackIdSchema, validationHook),
+  zValidator('json', replyBodySchema, validationHook),
+  async (ctx) => {
+    const { id } = ctx.req.valid('param');
+    const { body, markDone } = ctx.req.valid('json');
+    const actor = getAuthUser(ctx);
+
+    let outcome: Awaited<ReturnType<typeof sendFeedbackReply>>;
+    try {
+      outcome = await sendFeedbackReply({
+        feedbackId: id,
+        body,
+        markDone,
+        actorId: actor.userId,
+        isDone,
+      });
+    } catch (err) {
+      apiLogger.error({ err, feedbackId: id }, 'feedback reply: not sent');
+      return ctx.json({ success: false, error: 'Could not send' }, 502);
+    }
+    if (outcome.kind === 'not_found') {
+      return ctx.json({ success: false, error: 'Feedback not found' }, 404);
+    }
+    if (outcome.kind === 'refused') {
+      return ctx.json(
+        {
+          success: false,
+          error: 'This item cannot be replied to',
+          reason: outcome.reason,
+        },
+        409,
+      );
+    }
+
+    // Set before the re-read, so a sent reply is audited whatever follows. The
+    // reply's words stay on the item, out of the log.
+    ctx.set('auditAction', 'feedback.reply');
+    ctx.set('auditTargetId', id);
+    ctx.set('auditActorId', actor.userId);
+    ctx.set('auditMeta', {
+      email: outcome.email,
+      ...(outcome.resolvedFrom !== null && {
+        status: { from: outcome.resolvedFrom, to: 'resolved' },
+        resolved: 'resolved',
+      }),
+    });
+
+    const [item] = await selectItems(eq(feedback.id, id), 1);
+    if (!item) throw new Error(`feedback ${id} vanished after its reply`);
+    return ctx.json({ success: true, data: item });
   },
 );

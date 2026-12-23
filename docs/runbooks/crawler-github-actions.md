@@ -78,15 +78,19 @@ reads that GitHub environment. The values were copied from Render (the
 "Concert Crawl Production" / "Concert Crawl Staging" env groups and each
 crawler's own `SENTRY_DSN`).
 
-| GitHub name                                                                         | Kind            | Passed to the crawler as                          |
-| ----------------------------------------------------------------------------------- | --------------- | ------------------------------------------------- |
-| `CRAWLER_DATABASE_URL`                                                              | env secret      | `DATABASE_URL` (pooled Neon URL)                  |
-| `CRAWLER_SENTRY_DSN`                                                                | env secret      | `SENTRY_DSN` (the crawler's Sentry project)       |
-| `CRAWLER_RESEND_API_KEY`                                                            | env secret      | `RESEND_API_KEY`                                  |
-| `ANTHROPIC_API_KEY`, `CLERK_SECRET_KEY`, `VAPID_PRIVATE_KEY`, `REVALIDATE_SECRET`   | env secrets     | same name                                         |
-| `ADMIN_URL`, `VAPID_PUBLIC_KEY`, `VAPID_SUBJECT`, `SENTRY_ENVIRONMENT`, `LOG_LEVEL` | env vars        | same name                                         |
-| `ADMIN_EMAIL`                                                                       | repo var        | same name                                         |
-| `VERCEL_TOKEN`, `VERCEL_ORG_ID`, `VERCEL_PROJECT_ID_API`, `PROD_API_URL`            | production only | used to read the API's live commit, not passed in |
+| GitHub name                                                                         | Kind                 | Passed to the crawler as                                                                                                                      |
+| ----------------------------------------------------------------------------------- | -------------------- | --------------------------------------------------------------------------------------------------------------------------------------------- |
+| `CRAWLER_DATABASE_URL`                                                              | env secret           | `DATABASE_URL` (pooled Neon URL)                                                                                                              |
+| `CRAWLER_SENTRY_DSN`                                                                | env secret           | `SENTRY_DSN` (the crawler's Sentry project)                                                                                                   |
+| `CRAWLER_RESEND_API_KEY`                                                            | env secret           | `RESEND_API_KEY`                                                                                                                              |
+| `ANTHROPIC_API_KEY`, `CLERK_SECRET_KEY`, `VAPID_PRIVATE_KEY`, `REVALIDATE_SECRET`   | env secrets          | same name                                                                                                                                     |
+| `TICKETMASTER_API_KEY`                                                              | env secret, optional | same name; the Consumer Key of the app on developer.ticketmaster.com. Unset, Marquis, Fillmore, Summit and The Junkyard keep their old reader |
+| `ADMIN_URL`, `VAPID_PUBLIC_KEY`, `VAPID_SUBJECT`, `SENTRY_ENVIRONMENT`, `LOG_LEVEL` | env vars             | same name                                                                                                                                     |
+| `ADMIN_EMAIL`                                                                       | repo var             | same name                                                                                                                                     |
+| `VERCEL_TOKEN`, `VERCEL_ORG_ID`, `VERCEL_PROJECT_ID_API`, `PROD_API_URL`            | production only      | used to read the API's live commit, not passed in                                                                                             |
+
+The API does not get `TICKETMASTER_API_KEY`, so the admin Reader probe can't test
+that reader; use a test crawl instead.
 
 The three `CRAWLER_` names exist because the environments already held a
 `DATABASE_URL`, `SENTRY_DSN` and `RESEND_API_KEY` that other workflows use;

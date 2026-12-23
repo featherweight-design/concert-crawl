@@ -45,6 +45,14 @@ const OUTPUT_DIR = join(
 const sampleVars: {
   [K in RegisteredEmailTemplateKey]: EmailTemplateVars[K];
 } = {
+  feedback_reply: {
+    senderName: 'Hugh',
+    reply:
+      'Thanks Mira, found it. Directions opened the wrong maps link on iPhone. Fixed in tonight’s update, so it should work tomorrow.',
+    message:
+      'Tapped Directions on the Vince Staples page and nothing happened. Tried twice.',
+    messageSentAt: new Date('2026-11-09T04:14:00Z'),
+  },
   invite_code: {
     code: 'BETA-7KQ2-M9XD',
     email: 'sam@example.com',

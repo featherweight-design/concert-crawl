@@ -1132,6 +1132,7 @@ export const ADMIN_COPY = {
       'platform:livenation': 'Live Nation',
       'platform:detail-page': 'detail pages',
       'platform:plot': 'Plot',
+      'platform:ticketmaster': 'Ticketmaster',
     },
     unchangedSince: (date: string) => `Page unchanged since ${date}`,
     // A test re-crawl of a paused venue leads its line:
@@ -3555,6 +3556,7 @@ export const ADMIN_COPY = {
       // sends. An email the API lists that this map lacks shows its own label.
       names: {
         spotify_digest: 'Spotify digest',
+        feedback_reply: 'Reply to feedback',
         admin_alert: 'Admin: test alert',
         invite_code: 'Invite code',
         crawl_failure: 'Admin: crawl paused',
@@ -3695,6 +3697,7 @@ export const ADMIN_COPY = {
           args.on === null
             ? (['Changed the ', ' setting'] as const)
             : (['Turned ', args.on ? ' on' : ' off'] as const),
+        'feedback.reply': ['Replied to a feedback item', ''],
         'feedback.update': ['Updated a feedback item', ''],
         'invite_code.create': ['Made invite code ', ''],
         'invite_code.edit': ['Edited invite code ', ''],

@@ -18,7 +18,14 @@ const SOURCES = Object.keys(PROBE_REQUESTS).filter(isPlatformSource);
 describe('probeBudgetMs', () => {
   it('covers every platform source', () => {
     expect([...SOURCES].sort()).toEqual(
-      ['aeg', 'detail-page', 'livenation', 'plot', 'venuepilot'].sort(),
+      [
+        'aeg',
+        'detail-page',
+        'livenation',
+        'plot',
+        'ticketmaster',
+        'venuepilot',
+      ].sort(),
     );
   });
 

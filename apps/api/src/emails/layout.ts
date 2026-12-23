@@ -62,6 +62,8 @@ export const SHELL_COPY = {
   digestOff: 'Turn off the weekly digest',
   accountNote:
     'This is an account email, so it can’t be turned off. We only send one when you ask for it.',
+  replyNote:
+    'Replies to this email aren’t read. To say more, use Send feedback in the app’s menu.',
   inviteFooter: (email: string): string =>
     `Someone on the Concert Crawl team invited ${email}. Not expecting it? Ignore this email and nothing happens.`,
 } as const;
@@ -78,6 +80,8 @@ export type ShellFooter =
       unsubscribeUrl?: string;
     }
   | { kind: 'account' }
+  // An admin's answer to feedback: one email, no thread to reply into.
+  | { kind: 'reply' }
   | { kind: 'invite'; email: string };
 
 // ── theme rules ──────────────────────────────────────────────
@@ -270,6 +274,8 @@ export const renderTextShell = ({
       return [body, '', TEXT_RULE, SHELL_COPY.accountNote, LEGAL_LINE].join(
         '\n',
       );
+    case 'reply':
+      return [body, '', TEXT_RULE, SHELL_COPY.replyNote, LEGAL_LINE].join('\n');
     case 'invite':
       return [
         body,

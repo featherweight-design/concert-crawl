@@ -13,8 +13,8 @@
 // pages, which `sitemap.xml` advertises (12 rolling months). Those pages
 // emit no JSON-LD, but the React Server Component flight payload embedded
 // in the HTML carries complete event records. Everything here is read from
-// the venue's own public pages — no ticketing-vendor API is involved, by
-// standing product decision. Verified
+// the venue's own public pages. When TICKETMASTER_API_KEY is set,
+// ticketmaster.ts reads these venues instead. Verified
 // 2026-07-25: the union of the 12 months is a strict superset of the 36
 // JSON-LD entries on both venues (49 vs 36 for Fillmore, 67 vs 36 for
 // Marquis) with zero titles present in JSON-LD but absent from the
@@ -25,8 +25,8 @@
 // cascade. Its calendar months carry no SWRFallback in the flight payload at
 // all — unlike the sibling venues, that route is client-fetched, and the
 // browser reads its records from an authenticated Live Nation content API
-// that 403s without the key the page ships. Calling that is out by the
-// standing no-ticketing-vendor-API decision, and nothing else the site
+// that 403s without the key the page ships. That key is not
+// ours to call with, and nothing else the site
 // serves exposes the hidden shows: the per-room pages are each capped at 36
 // in turn, and the sitemap advertises no per-event URLs. Investigated in
 // full under #1196. The #1185 capped-catalogue guard is the accepted

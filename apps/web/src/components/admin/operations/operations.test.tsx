@@ -801,6 +801,7 @@ const WRITTEN_ACTIONS = [
   'event.venue.move',
   'event.verify',
   'feature_flag.toggle',
+  'feedback.reply',
   'feedback.update',
   'invite_code.create',
   'invite_code.edit',

@@ -40,7 +40,7 @@ const isProbedSource = (source: string | undefined): source is PlatformSource =>
  * runs under the same cap and is usually a cache hit.
  *
  * Worst case at the 3 s floor (wait = 4 s, so 19 s per request), every
- * request redirecting the full 3 times: AEG and VenuePilot 1 × 19 = 19 s,
+ * request redirecting the full 3 times: AEG, VenuePilot and Ticketmaster 1 × 19 = 19 s,
  * Plot 1 × 4 × 19 = 76 s, Live Nation 2 × 4 × 19 = 152 s, detail-page 3 × 4 × 19 = 228 s. A longer
  * Crawl-delay scales the waits with it.
  *

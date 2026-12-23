@@ -31,6 +31,9 @@ export const UserNotificationCategorySchema = z.enum([
   'crew.going',
   'crew.joined',
   'crew.left',
+  // An admin's one reply to the user's own feedback. Bell-only; the email
+  // carries it outside the app.
+  'feedback.reply',
 ]);
 
 export type UserNotificationCategory = z.infer<

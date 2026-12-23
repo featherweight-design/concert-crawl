@@ -3,6 +3,7 @@ import { aegFetcher } from './aeg.js';
 import { detailPageFetcher } from './detail-page.js';
 import { liveNationFetcher } from './livenation.js';
 import { plotFetcher } from './plot.js';
+import { ticketmasterFetcher } from './ticketmaster.js';
 import { venuePilotFetcher } from './venuepilot.js';
 import type { PlatformFetcher } from './index.js';
 
@@ -17,10 +18,13 @@ import type { PlatformFetcher } from './index.js';
 // since venue.platform holds a single value. The same goes for
 // 'detail-page', which keys off venue.platform and needs no platformVenueId
 // (its listing URL is venue.websiteUrl). Plot keys off the site's own host and
-// claims a venue only when none of those columns is set.
+// claims a venue only when none of those columns is set. Ticketmaster also
+// keys off the host, and sits ahead of Live Nation because it takes over two
+// of its venues whenever TICKETMASTER_API_KEY is set.
 const FETCHERS: readonly PlatformFetcher[] = [
   venuePilotFetcher,
   aegFetcher,
+  ticketmasterFetcher,
   liveNationFetcher,
   detailPageFetcher,
   plotFetcher,
@@ -31,7 +35,8 @@ const FETCHERS: readonly PlatformFetcher[] = [
  * fall through to the HTML → JSON-LD → LLM cascade. Each fetcher's
  * canHandle() inspects the columns it cares about (AEG: platform +
  * platformVenueId; Live Nation: platform + platformVenueId; VenuePilot:
- * apiProvider + apiAccountId; Plot: the host of websiteUrl).
+ * apiProvider + apiAccountId; Plot and Ticketmaster: the host of
+ * websiteUrl).
  */
 export function dispatch(venue: Venue): PlatformFetcher | null {
   return FETCHERS.find((fetcher) => fetcher.canHandle(venue)) ?? null;

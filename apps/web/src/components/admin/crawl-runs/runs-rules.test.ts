@@ -242,6 +242,7 @@ describe('runLine', () => {
       ['platform:livenation', 'Live Nation'],
       ['platform:detail-page', 'detail pages'],
       ['platform:plot', 'Plot'],
+      ['platform:ticketmaster', 'Ticketmaster'],
     ];
     for (const [strategy, reader] of named) {
       expect(runLine(row({ extractionStrategyUsed: strategy }), null)).toBe(

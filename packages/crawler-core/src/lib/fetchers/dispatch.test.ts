@@ -1,4 +1,4 @@
-import { describe, it, expect } from 'vitest';
+import { describe, it, expect, vi } from 'vitest';
 import { dispatch } from './dispatch.js';
 import type { Venue } from '@concert-crawl/db';
 
@@ -120,6 +120,19 @@ describe('dispatch', () => {
     expect(
       dispatch(makeVenue({ websiteUrl: 'https://not-hi-dive.com/events/' })),
     ).toBeNull();
+  });
+
+  it('moves a Ticketmaster venue off its Live Nation reader once a key is set', () => {
+    const venue = makeVenue({
+      platform: 'livenation',
+      platformVenueId: 'KovZpZAE6eJA',
+      websiteUrl: 'https://www.fillmoredenver.com/shows',
+    });
+    vi.stubEnv('TICKETMASTER_API_KEY', '');
+    expect(dispatch(venue)?.source).toBe('livenation');
+    vi.stubEnv('TICKETMASTER_API_KEY', 'test-key');
+    expect(dispatch(venue)?.source).toBe('ticketmaster');
+    vi.unstubAllEnvs();
   });
 
   it('routes a livenation venue to the Live Nation fetcher', () => {
