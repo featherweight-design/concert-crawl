@@ -90,7 +90,12 @@ describe('ShowFan', () => {
     // side cards instead of shrinking them.
     expect(root.className).toContain('[--fan-card-w:165px]');
     expect(root.className).not.toContain('38vw');
-    expect(root.style.overflowX).toBe('clip');
+    expect(root.className).toContain('max-lg:overflow-x-clip');
+    // inv-desk draws the side cards whole, so nothing clips them there.
+    expect(root.style.overflowX).toBe('');
+    expect(root.className).toContain(
+      'lg:[--fan-card-w:clamp(200px,19.5vw,250px)]',
+    );
     expect(root.className).toContain('[--fan-dx:0.65]');
     const cards = [
       ...container.querySelectorAll<HTMLElement>('[style*="rotate("]'),
