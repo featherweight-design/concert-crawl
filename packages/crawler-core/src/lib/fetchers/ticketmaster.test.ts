@@ -215,7 +215,7 @@ describe('ticketmasterFetcher', () => {
   });
 
   it('walks every page, pacing each, and keeps a repeated show once', async () => {
-    const counts = { totalElements: 3, totalPages: 2 };
+    const counts = { totalElements: 2, totalPages: 2 };
     fetchMock
       .mockResolvedValueOnce(page([show('a'), show('b')], counts))
       .mockResolvedValueOnce(page([show('b')], counts));
@@ -261,6 +261,14 @@ describe('ticketmasterFetcher', () => {
     ])('on %s', async (_label, respond, message) => {
       fetchMock.mockResolvedValueOnce(respond());
       await expect(read()).rejects.toThrow(message);
+    });
+
+    it('on a repeat that hides a show between two pages', async () => {
+      const counts = { totalElements: 3, totalPages: 2 };
+      fetchMock
+        .mockResolvedValueOnce(page([show('a'), show('b')], counts))
+        .mockResolvedValueOnce(page([show('b')], counts));
+      await expect(read()).rejects.toThrow(/listed 3 events but returned 2/);
     });
 
     it('on a calendar past the page cap', async () => {

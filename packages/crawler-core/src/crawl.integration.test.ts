@@ -2537,6 +2537,54 @@ describe('crawlVenue — run reasons and fetched pages (admin 1a)', () => {
     }
   });
 
+  it("keeps the venue's robots.txt verdict when Ticketmaster's own disallows", async () => {
+    vi.stubEnv('TICKETMASTER_API_KEY', 'test-key');
+    const venue = await seedTestVenue();
+    await db
+      .update(venues)
+      .set({ websiteUrl: 'https://www.thejunkyard.com/' })
+      .where(eq(venues.id, venue.id));
+    vi.mocked(checkRobots).mockResolvedValueOnce({ status: 'disallowed' });
+
+    try {
+      const run = await crawlVenue(venue.id, mockBrowser);
+
+      expect(run.reason).toBe('robots_disallowed');
+      const [row] = await db
+        .select({ allowed: venues.robotsTxtAllowed })
+        .from(venues)
+        .where(eq(venues.id, venue.id));
+      expect(row?.allowed).not.toBe(false);
+    } finally {
+      vi.unstubAllEnvs();
+    }
+  });
+
+  it('names Ticketmaster in the notice when its API refuses', async () => {
+    vi.stubEnv('TICKETMASTER_API_KEY', 'test-key');
+    const fetchSpy = vi
+      .spyOn(globalThis, 'fetch')
+      .mockResolvedValue(new Response(null, { status: 429 }));
+    const venue = await seedTestVenue();
+    await db
+      .update(venues)
+      .set({ websiteUrl: 'https://www.thejunkyard.com/' })
+      .where(eq(venues.id, venue.id));
+
+    try {
+      await crawlVenue(venue.id, mockBrowser).catch(() => undefined);
+
+      const { notifications } = await import('@concert-crawl/db');
+      const [notice] = await db
+        .select({ body: notifications.body })
+        .from(notifications);
+      expect(notice?.body).toMatch(/^Ticketmaster answered with HTTP 429 for /);
+    } finally {
+      fetchSpy.mockRestore();
+      vi.unstubAllEnvs();
+    }
+  });
+
   it('writes crawl_paused for a paused venue', async () => {
     const venue = await seedTestVenue();
     await db

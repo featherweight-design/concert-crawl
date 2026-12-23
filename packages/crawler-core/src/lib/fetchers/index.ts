@@ -167,8 +167,8 @@ export interface PlatformFetcher {
    * Set by an adapter whose data comes from a licensed API and that never
    * requests the venue's own site: the endpoint it calls instead. The crawl
    * then checks robots.txt and Crawl-delay there, since a rule on a site we do
-   * not request says nothing about this one, and sends none of its text to an
-   * AI model.
+   * not request says nothing about this one, and leaves the adapter's acts as
+   * given instead of asking the model to settle them.
    */
   readonly requestsOnly?: string;
   /** Returns false if this fetcher can't handle the venue
