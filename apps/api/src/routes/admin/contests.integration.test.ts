@@ -1571,6 +1571,38 @@ describe('POST /v1/admin/contests/prices/:contestId/resolve', () => {
     expect([401, 403]).toContain(nonAdminRes.status);
   });
 
+  // Rows from before approvals checked for an open check: a second box-office
+  // price is live in the tier, so neither side can take the place back.
+  it.each(['parent_wins', 'challenger_wins'] as const)(
+    'answers %s with a conflict when another box-office price holds the tier',
+    async (resolution) => {
+      setAdminAuth();
+      const boxOffice = {
+        vendor: 'VenueBoxOffice',
+        sourceCategory: 'boxoffice',
+      } as const;
+      const { event, parent, counter } = await seedContest({
+        parentOverrides: boxOffice,
+        counterOverrides: boxOffice,
+      });
+      await seedPriceSubmission(event.id, 'user_taker', {
+        ...boxOffice,
+        status: 'corroborated',
+      });
+      const res = await app.request(
+        `/v1/admin/contests/prices/${parent.id}/resolve`,
+        {
+          method: 'POST',
+          headers: ADMIN_HEADERS,
+          body: JSON.stringify({ resolution, reason: 'Checked the listing.' }),
+        },
+      );
+      expect(res.status).toBe(409);
+      expect((await fetchSubmission(parent.id)).status).toBe('disputed');
+      expect((await fetchSubmission(counter.id)).status).toBe('pending');
+    },
+  );
+
   it('records each side as decided and who it told, and the resolved list reads them back (23a)', async () => {
     setAdminAuth();
     await seedUserProfile('admin_contest_test', {

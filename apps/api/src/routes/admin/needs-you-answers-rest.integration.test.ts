@@ -177,4 +177,47 @@ describe('admin needs-you answers', () => {
       404,
     );
   });
+
+  it('approve_all skips a second box-office price in a tier and approves the rest', async () => {
+    setAuth('admin');
+    const venue = await seedVenue({ name: 'Levitt', slug: 'levitt' });
+    const event = await seedEvent(venue.id, {
+      artist: 'Box Office Act',
+      date: inDays(10),
+    });
+    const boxOffice = {
+      vendor: 'VenueBoxOffice',
+      sourceCategory: 'boxoffice',
+    } as const;
+    await seedPriceSubmission(event.id, 'user-0', {
+      ...boxOffice,
+      status: 'corroborated',
+    });
+    const second = await seedPriceSubmission(event.id, 'user-1', {
+      ...boxOffice,
+      corroborationCount: 2,
+      priceMin: '30',
+    });
+    const otherEvent = await seedEvent(venue.id, {
+      artist: 'Free Tier Act',
+      date: inDays(11),
+    });
+    const free = await seedPriceSubmission(otherEvent.id, 'user-2', {
+      corroborationCount: 2,
+      priceMin: '45',
+    });
+    const [item] = await itemsOf('price-batch');
+
+    const res = await answer(item?.key ?? '', { answer: 'approve_all' });
+    expect(res.status).toBe(200);
+    const statusOf = async (id: string) =>
+      (
+        await testDb
+          .select()
+          .from(priceSubmissions)
+          .where(eq(priceSubmissions.id, id))
+      )[0]?.status;
+    expect(await statusOf(second.id)).toBe('pending');
+    expect(await statusOf(free.id)).toBe('corroborated');
+  });
 });

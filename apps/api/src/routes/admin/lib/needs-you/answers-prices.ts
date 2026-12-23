@@ -77,7 +77,9 @@ export const approveAll = define({
               ? 'in a contest'
               : outcome.ok === 'not_waiting'
                 ? 'no longer waiting'
-                : 'missing',
+                : outcome.ok === 'box_office_taken'
+                  ? 'the tier already has a box-office price'
+                  : 'missing',
         });
     }
     if (approved.length === 0) {

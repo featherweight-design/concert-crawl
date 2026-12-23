@@ -58,6 +58,14 @@ export function pendingCounterViolation(err: unknown): 'own' | 'any' | null {
   return null;
 }
 
+// One live box-office price per (event, tier) (migration 0040).
+const BOX_OFFICE_SLOT_INDEX = 'price_submissions_event_tier_boxoffice_uniq';
+
+/** Whether a write was refused because its box-office slot has a live price. */
+export function isBoxOfficeSlotTaken(err: unknown): boolean {
+  return isUniqueViolationOn(err, BOX_OFFICE_SLOT_INDEX);
+}
+
 function causeOf(err: unknown): unknown {
   const withCause = causeSchema.safeParse(err);
   return withCause.success ? withCause.data.cause : undefined;

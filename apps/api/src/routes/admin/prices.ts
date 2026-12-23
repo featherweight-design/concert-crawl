@@ -44,7 +44,10 @@ import { runBackgroundTask } from '../../lib/background-tasks.js';
 import type { AdminVariables } from './index.js';
 import { idSchema } from '../../lib/id-schema.js';
 import { handleQuerySchema } from '../../lib/validator.js';
-import { setSubmissionStatus } from './lib/price-submission-status.js';
+import {
+  BOX_OFFICE_TAKEN_ERROR,
+  setSubmissionStatus,
+} from './lib/price-submission-status.js';
 import { containsPattern } from '../../lib/escape-like.js';
 import { editSubmissionPrice } from './lib/price-edit.js';
 import { replaceListedPrice } from './lib/price-replace.js';
@@ -778,6 +781,17 @@ pricesAdminRouter.patch(
       );
     }
 
+    if (result.ok === 'box_office_taken') {
+      return ctx.json(
+        {
+          success: false,
+          error: BOX_OFFICE_TAKEN_ERROR,
+          code: 'box_office_taken',
+        },
+        409,
+      );
+    }
+
     // The PATCH doesn't ask for a waiting row, so this can't come back; it
     // is answered rather than read as a success all the same.
     if (result.ok === 'not_waiting') {
@@ -833,6 +847,16 @@ pricesAdminRouter.post(
           error:
             'This price is part of a Price check. Resolve it from the Price checks tab.',
           code: 'price_check',
+        },
+        409,
+      );
+    }
+    if (result.ok === 'box_office_taken') {
+      return ctx.json(
+        {
+          success: false,
+          error: BOX_OFFICE_TAKEN_ERROR,
+          code: 'box_office_taken',
         },
         409,
       );
