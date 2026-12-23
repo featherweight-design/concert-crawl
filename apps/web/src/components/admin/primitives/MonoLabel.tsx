@@ -1,10 +1,7 @@
 interface MonoLabelProps {
   children: React.ReactNode;
   color?: string;
-  /**
-   * Overrides the 10px default. The triage panel's desktop persistence
-   * column uses 9 to sit under the value it labels without competing.
-   */
+  /** Overrides the 10px default. */
   size?: number;
 }
 
