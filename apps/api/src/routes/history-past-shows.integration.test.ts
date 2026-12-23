@@ -291,6 +291,14 @@ describe('GET /v1/history/past-shows', () => {
     expect(new Set(ids).size).toBe(31);
   });
 
+  // Vercel's rewrite to /api adds `path` to the query of every deployed request.
+  it('accepts the path parameter the Vercel rewrite adds', async () => {
+    const res = await app.request(
+      '/v1/history/past-shows?scope=all&path=v1%2Fhistory%2Fpast-shows',
+    );
+    expect(res.status).toBe(200);
+  });
+
   it('rejects a bad scope or cursor', async () => {
     expect(
       (await app.request('/v1/history/past-shows?scope=nope')).status,
