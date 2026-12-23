@@ -428,7 +428,7 @@ feedbackAdminRouter.patch(
 );
 
 // POST /v1/admin/feedback/:id/reply: the one reply an item can have, sent as an
-// in-app notice and one email (lib/feedback-reply.ts). A refusal is a 409 whose
+// in-app notice, and an email when those are on (lib/feedback-reply.ts). A refusal is a 409 whose
 // `reason` says which; any failure before the write is a 502 with nothing sent.
 // Answers with the item as GET returns it.
 feedbackAdminRouter.post(
@@ -473,7 +473,7 @@ feedbackAdminRouter.post(
     ctx.set('auditTargetId', id);
     ctx.set('auditActorId', actor.userId);
     ctx.set('auditMeta', {
-      email: outcome.email,
+      ...(outcome.email !== null && { email: outcome.email }),
       ...(outcome.resolvedFrom !== null && {
         status: { from: outcome.resolvedFrom, to: 'resolved' },
         resolved: 'resolved',

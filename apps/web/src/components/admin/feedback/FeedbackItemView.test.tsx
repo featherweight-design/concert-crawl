@@ -565,7 +565,7 @@ describe('Reply', () => {
     body: 'Fixed tonight.',
     sentAt: new Date().toISOString(),
     sentBy: 'hugh',
-    emailed: true,
+    emailed: false,
   };
   /** Answers the reply POST, and the item's own GET, with these. */
   const answering = (reply: () => Response | Promise<Response>) => {
@@ -625,7 +625,7 @@ describe('Reply', () => {
     await openFirst();
     fireEvent.click(button(COPY.replyPhone));
     const sheet = screen.getByTestId('admin-sheet');
-    expect(within(sheet).getByText(FORM.notePhone)).toBeInTheDocument();
+    expect(within(sheet).getByText(FORM.notePhone(false))).toBeInTheDocument();
     expect(screen.getByTestId('phone-item-page')).toBeInTheDocument();
   });
 
@@ -643,7 +643,7 @@ describe('Reply', () => {
     expect(posts()).toEqual([{ body: 'Fixed tonight.', markDone: true }]);
     const reply = screen.getByTestId('feedback-reply');
     expect(within(reply).getByText('Fixed tonight.')).toBeVisible();
-    expect(within(reply).getByText(COPY.deliveredBoth)).toBeVisible();
+    expect(within(reply).getByText(COPY.deliveredApp)).toBeVisible();
     expect(screen.getByTestId('feedback-item-done-line')).toHaveTextContent(
       COPY.repliedJustNow,
     );
@@ -719,8 +719,8 @@ describe('Reply', () => {
     ).toBeNull();
   });
 
-  it('stays off once replied, reopened or not, and says when only the app has it', async () => {
-    rows = [item({ reply: { ...REPLIED, emailed: false } })];
+  it('stays off once replied, reopened or not', async () => {
+    rows = [item({ reply: REPLIED })];
     await openFirst();
     expect(screen.queryByRole('button', { name: COPY.reply })).toBeNull();
     expect(screen.getByText(COPY.deliveredApp)).toBeVisible();

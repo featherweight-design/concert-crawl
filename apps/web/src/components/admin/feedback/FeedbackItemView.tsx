@@ -13,7 +13,10 @@ import {
 import { createPortal } from 'react-dom';
 import Link from 'next/link';
 import { Check, ExternalLink, Plus, Reply, RotateCw } from 'lucide-react';
-import type { AdminFeedbackItem } from '@concert-crawl/types';
+import {
+  FEEDBACK_REPLY_EMAILS,
+  type AdminFeedbackItem,
+} from '@concert-crawl/types';
 import {
   AdminButton,
   KindLabel,
@@ -560,7 +563,11 @@ export const FeedbackItemView = ({
             {item.reply.body}
           </p>
           <span style={{ fontSize: 12.5, color: 'var(--fg-subtle)' }}>
-            {item.reply.emailed ? COPY.deliveredBoth : COPY.deliveredApp}
+            {item.reply.emailed
+              ? COPY.deliveredBoth
+              : FEEDBACK_REPLY_EMAILS
+                ? COPY.deliveredNoEmail
+                : COPY.deliveredApp}
           </span>
         </div>
       )}
