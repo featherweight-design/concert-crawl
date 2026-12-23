@@ -13,7 +13,10 @@
 
 import { getTemplateRenderer } from './registry.js';
 import { renderInviteCode } from './templates/invite-code.js';
-import type { AdminTestEmailOption } from '@concert-crawl/types';
+import {
+  FEEDBACK_REPLY_EMAILS,
+  type AdminTestEmailOption,
+} from '@concert-crawl/types';
 import type { EmailTemplateVars, LiveEmailTemplateKey } from './types.js';
 
 // Operational (non-transactional) sends the app makes outside the template
@@ -60,7 +63,16 @@ export const TEST_EMAIL_OPTIONS: readonly TestEmailOption[] = [
     label: 'Spotify weekly digest',
     group: 'Customer',
   },
-  { key: 'feedback_reply', label: 'Reply to feedback', group: 'Customer' },
+  // Listed only while it is sent: the page says "Only emails we still send."
+  ...(FEEDBACK_REPLY_EMAILS
+    ? [
+        {
+          key: 'feedback_reply',
+          label: 'Reply to feedback',
+          group: 'Customer',
+        } as const,
+      ]
+    : []),
   { key: 'admin_alert', label: 'Admin alert (generic)', group: 'Operational' },
   { key: 'invite_code', label: 'Invite code', group: 'Operational' },
   { key: 'crawl_failure', label: 'Crawl failure alert', group: 'Operational' },

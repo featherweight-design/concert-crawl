@@ -1,8 +1,9 @@
 // apps/api/src/emails/registry.ts
 //
 // Typed template registry (eng infra spec Part 2 §4.2). Only templates with a
-// live sender are registered (the digest, the feedback reply, and the invite,
-// which sends outside the per-user log); the billing and lifecycle set was retired
+// sender in the code are registered (the digest, the feedback reply, which
+// `FEEDBACK_REPLY_EMAILS` holds off, and the invite, which sends outside the
+// per-user log); the billing and lifecycle set was retired
 // 2026-11-10 with the go-free ruling. The send pipeline treats an unregistered
 // key as log-and-skip WITHOUT consuming the dedupe key.
 

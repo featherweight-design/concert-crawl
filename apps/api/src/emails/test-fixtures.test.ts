@@ -1,5 +1,6 @@
 import { describe, it, expect } from 'vitest';
 import { EMAIL_TEMPLATE_KEYS } from '@concert-crawl/db';
+import { FEEDBACK_REPLY_EMAILS } from '@concert-crawl/types';
 import {
   TEST_EMAIL_KEYS,
   TEST_EMAIL_OPTIONS,
@@ -13,7 +14,10 @@ const LIVE_KEY_SET: Record<LiveEmailTemplateKey, true> = {
   spotify_digest: true,
   feedback_reply: true,
 };
-const LIVE_TEMPLATE_KEYS = Object.keys(LIVE_KEY_SET);
+// The feedback reply's email is listed only while it is sent.
+const LIVE_TEMPLATE_KEYS = Object.keys(LIVE_KEY_SET).filter(
+  (key) => key !== 'feedback_reply' || FEEDBACK_REPLY_EMAILS,
+);
 
 describe('test-fixtures', () => {
   it('lists every live transactional template key in the picker', () => {
