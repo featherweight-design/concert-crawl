@@ -6,8 +6,8 @@ const __dirname = path.dirname(fileURLToPath(import.meta.url));
 
 // Integration test config — exercises crawlVenue against a real Postgres
 // (the apps/api test DB at port 5433). Kept in a separate config from the
-// default mocked Vitest run so CI doesn't accidentally pull in the test DB
-// when running unit tests. Run via `pnpm --filter @concert-crawl/crawler-core
+// default mocked Vitest run so unit tests never need a database; CI runs it in
+// the Integration Tests job. Run via `pnpm --filter @concert-crawl/crawler-core
 // test:integration`.
 export default defineConfig({
   resolve: {
@@ -15,6 +15,14 @@ export default defineConfig({
       // Listed before the bare-specifier alias so the subpath wins — Vite
       // matches string aliases by prefix, and '@concert-crawl/db' would
       // otherwise rewrite this to <index.ts>/upcoming-events.
+      '@concert-crawl/db/union-bill': path.resolve(
+        __dirname,
+        '../../packages/db/src/union-bill.ts',
+      ),
+      '@concert-crawl/db/event-merge-fill': path.resolve(
+        __dirname,
+        '../../packages/db/src/event-merge-fill.ts',
+      ),
       '@concert-crawl/db/upcoming-events': path.resolve(
         __dirname,
         '../../packages/db/src/lib/upcoming-events.ts',

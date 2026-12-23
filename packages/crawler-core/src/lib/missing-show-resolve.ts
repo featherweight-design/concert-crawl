@@ -45,6 +45,7 @@ export interface MissingShowResolveResult {
 
 /** The inserted, listed event at that date that best matches the reported artist. */
 const matchInserted = async (
+  venueId: string,
   insertedEventIds: string[],
   artist: string,
   eventDate: string,
@@ -58,6 +59,7 @@ const matchInserted = async (
     .where(
       and(
         inArray(events.id, insertedEventIds),
+        eq(events.venueId, venueId),
         eq(events.date, eventDate),
         eq(events.hiddenFromConsumer, false),
         listedOrDelisted(),
@@ -80,6 +82,7 @@ const resolveOne = async (
   crawledAt: Date,
 ): Promise<boolean> => {
   const eventId = await matchInserted(
+    show.venueId,
     insertedEventIds,
     show.artist,
     show.eventDate,
