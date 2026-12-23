@@ -36,3 +36,4 @@ The full phase log up to 2026-10-31 is kept in the private archive. New rows go 
 | Data  | A show the crawl folds as a renamed duplicate leaves a redirect, so its old link opens the live listing; crawler integration tests run in CI          | ✅     |
 | Data  | Hi-Dive full listing: the crawler pages through the venue's own Plot listing instead of the 24 shows on page 1; venue host sets the reader            | ✅     |
 | Data  | Same-page identity: a listing on a stored show's page, date and time keeps that show's row when the extractor credits another act on the bill         | ✅     |
+| Notif | Weekly digest held behind the `weekly-digest` flag (off by default): no send and no Settings switch; never sends without MAILING_ADDRESS              | ✅     |

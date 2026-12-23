@@ -33,7 +33,10 @@ const stored = (
 const DEFAULTS = {
   crews: false,
   'release-notes': true,
+  'weekly-digest': false,
 };
+
+const DEFAULT_KEYS = Object.keys(DEFAULTS).sort();
 
 describe('loadFeatureFlags', () => {
   beforeEach(() => {
@@ -65,7 +68,7 @@ describe('loadFeatureFlags', () => {
   it('ignores a stored row whose key left the registry', async () => {
     flagRows.mockResolvedValue([stored('spotify-sync', 'everyone')]);
     const flags = await loadFeatureFlags();
-    expect(Object.keys(flags).sort()).toEqual(['crews', 'release-notes']);
+    expect(Object.keys(flags).sort()).toEqual(DEFAULT_KEYS);
   });
 
   // The launch animation's flag was removed 2026-11-12 but its row stays in

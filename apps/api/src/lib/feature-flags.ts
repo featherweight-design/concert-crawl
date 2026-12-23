@@ -8,6 +8,7 @@ import {
 
 import {
   flagAppliesTo,
+  type FlagStage,
   type FlagState,
   type FlagViewer,
 } from './flag-ladder.js';
@@ -124,6 +125,19 @@ export const loadFeatureFlags = async (
     flags[key] = flagAppliesTo(state, viewer);
   }
   return flags;
+};
+
+/**
+ * The rung a flag is on, for work with no viewer (a cron job): Off and
+ * Everyone settle it without asking who each person is.
+ */
+export const loadFeatureStage = async (
+  key: FeatureFlagKey,
+): Promise<FlagStage> => {
+  const states = await loadFlagStates();
+  return (
+    states.get(key)?.stage ?? (featureFlagDefaults()[key] ? 'everyone' : 'off')
+  );
 };
 
 export const isFeatureEnabled = async (

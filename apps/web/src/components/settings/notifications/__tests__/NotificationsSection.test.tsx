@@ -40,6 +40,16 @@ vi.mock('@/lib/queries/use-notification-preferences', () => ({
   ],
 }));
 
+// The weekly digest sits behind a release flag; each test says which side.
+const flagState = vi.hoisted(() => ({ weeklyDigest: true }));
+vi.mock('@/lib/queries/use-feature-flags', () => ({
+  useFeatureFlag: (key: string) => ({
+    isLoading: false,
+    loaded: true,
+    enabled: key === 'weekly-digest' && flagState.weeklyDigest,
+  }),
+}));
+
 // Push-client mocks — device state + subscribe / unsubscribe.
 const getPushDeviceStateMock = vi.fn();
 const subscribeToPushMock = vi.fn();
@@ -69,6 +79,7 @@ afterEach(() => {
 });
 
 beforeEach(() => {
+  flagState.weeklyDigest = true;
   useNotificationPreferencesMock.mockReset();
   patchMutateAsyncMock.mockClear();
   patchMutateMock.mockClear();
@@ -482,6 +493,31 @@ describe('NotificationsSection — Artists you follow', () => {
     expect(
       screen.queryByRole('switch', { name: ARTISTS.autoWatch.label }),
     ).toBeNull();
+  });
+
+  it('hides the digest row while the flag is off, and keeps the push rows', async () => {
+    flagState.weeklyDigest = false;
+    masterOn();
+    render(withClient(<NotificationsSection />));
+    await waitFor(() => {
+      expect(
+        screen.getByRole('switch', { name: ARTISTS.alerts.label }),
+      ).not.toBeNull();
+    });
+    expect(
+      screen.queryByRole('switch', { name: ARTISTS.digest.label }),
+    ).toBeNull();
+  });
+
+  it('drops the whole group when the flag and push are both off', async () => {
+    flagState.weeklyDigest = false;
+    render(withClient(<NotificationsSection />));
+    await waitFor(() => {
+      expect(
+        screen.getByText(NOTIFICATIONS_COPY.productEmail.heading),
+      ).not.toBeNull();
+    });
+    expect(screen.queryByText(ARTISTS.heading)).toBeNull();
   });
 
   // Going free (2026-10-29): everyone signed in can follow, so the group is

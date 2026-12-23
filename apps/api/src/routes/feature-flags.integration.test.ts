@@ -116,6 +116,7 @@ describe('GET /v1/flags', () => {
     expect(body.data).toEqual({
       crews: false,
       'release-notes': true,
+      'weekly-digest': false,
     });
   });
 
@@ -155,7 +156,7 @@ describe('admin feature flags', () => {
     });
     expect(res.status).toBe(200);
     const body = await res.json();
-    expect(body.data).toHaveLength(2);
+    expect(body.data).toHaveLength(Object.keys(FEATURE_FLAGS).length);
     const crews = body.data.find((row: { key: string }) => row.key === 'crews');
     expect(crews).toMatchObject({
       key: 'crews',

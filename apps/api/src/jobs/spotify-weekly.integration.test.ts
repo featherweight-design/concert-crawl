@@ -8,10 +8,13 @@
 // follows are seeded directly, the way connect and Refresh write them.
 import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
 
-const { clerkState, resendState } = vi.hoisted(() => ({
+const { clerkState, resendState, shellState } = vi.hoisted(() => ({
+  shellState: { mailingAddress: null as string | null },
   clerkState: {
     // userId → primary email address (absent = no recipient).
     emails: new Map<string, string>(),
+    // userId → public metadata role, for the flag's Beta rung.
+    roles: new Map<string, string>(),
   },
   resendState: {
     sends: [] as Array<{ to: string; subject: string; html: string }>,
@@ -33,6 +36,12 @@ vi.mock('@clerk/backend', () => ({
           : [],
         externalAccounts: [],
       }),
+      getUserList: async ({ userId }: { userId: string[] }) => ({
+        data: userId.map((id) => ({
+          id,
+          publicMetadata: { role: clerkState.roles.get(id) },
+        })),
+      }),
     },
   }),
 }));
@@ -48,10 +57,21 @@ vi.mock('resend', () => ({
   },
 }));
 
+// The real address is a constant that is null until one is picked; the job
+// must be testable on both sides of it.
+vi.mock('../emails/layout.js', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('../emails/layout.js')>()),
+  get MAILING_ADDRESS() {
+    return shellState.mailingAddress;
+  },
+}));
+
 import { and, eq, inArray } from 'drizzle-orm';
 import {
   costTracking,
   emailSendLog,
+  featureFlags,
+  featureFlagUsers,
   userArtistFollows,
   userNotificationPreferences,
   userEvents,
@@ -60,6 +80,8 @@ import {
 import { canonicalizeArtist } from '@concert-crawl/crawler-core/canonical';
 import { clearTables, seedVenue, seedEvent } from '../test/helpers/seed.js';
 import { testDb } from '../test/helpers/db.js';
+import { setFeatureFlag } from '../test/helpers/feature-flags.js';
+import { clearFeatureFlagCache } from '../lib/feature-flags.js';
 import { runSpotifyWeekly } from './spotify-weekly.js';
 
 // The job makes no outbound calls at all. Any fetch is a regression, so the
@@ -157,8 +179,12 @@ beforeEach(async () => {
   userSeq += 1;
   USER = `user-weekly-${userSeq}`;
   clerkState.emails.clear();
+  clerkState.roles.clear();
+  shellState.mailingAddress = 'PO Box 123, Denver, CO 80202';
   resendState.sends = [];
   await clearTables();
+  // Off by default; every suite but the holds one is about a digest that runs.
+  await setFeatureFlag('weekly-digest', true);
   // Not covered by clearTables' truncate list — clean up per test.
   await testDb.delete(emailSendLog);
   // The drain-background setup installs a reject-all fetch guard in a
@@ -718,5 +744,124 @@ describe('runSpotifyWeekly — dry run + observability (§8.1 phase 2)', () => {
     expect(summaries).toHaveLength(1);
     expect(Number(summaries[0]?.costUsd)).toBe(0);
     expect(summaries[0]?.metadata).toContain(`"isoWeek":"${ISO_WEEK}"`);
+  });
+});
+
+describe('runSpotifyWeekly — holds', () => {
+  const seedReadyFollower = async (userId: string): Promise<void> => {
+    clerkState.emails.set(userId, `${userId}@example.com`);
+    await seedDigestOptIn(userId);
+    await seedSpotifyFollow(userId, [{ id: 'sp1', name: 'Sleep Token' }]);
+  };
+
+  const seedMatch = async (): Promise<void> => {
+    const venue = await seedVenue({ slug: `venue-${USER}` });
+    await seedEvent(venue.id, {
+      artist: 'Sleep Token',
+      canonicalArtist: 'sleep token',
+      date: '2026-07-22',
+    });
+  };
+
+  const setStage = async (stage: 'me' | 'beta'): Promise<void> => {
+    // Me needs an owner; one who follows nobody, so only the names decide.
+    await testDb
+      .update(featureFlags)
+      .set({ stage, stageOwnerUserId: stage === 'me' ? 'admin-owner' : null });
+    clearFeatureFlagCache();
+  };
+
+  const summaryOfRun = async () => {
+    const [row] = await testDb
+      .select()
+      .from(costTracking)
+      .where(eq(costTracking.service, 'spotify'));
+    return JSON.parse(row?.metadata ?? '{}');
+  };
+
+  const expectOptInKept = async (): Promise<void> => {
+    const [prefs] = await testDb
+      .select()
+      .from(userNotificationPreferences)
+      .where(eq(userNotificationPreferences.userId, USER));
+    expect(prefs?.weeklyDigestEnabled).toBe(true);
+  };
+
+  it('sends nothing when the flag has no stored row, and keeps the opt-in', async () => {
+    await testDb.delete(featureFlags);
+    clearFeatureFlagCache();
+    await seedReadyFollower(USER);
+    await seedMatch();
+
+    await runSpotifyWeekly(NOW);
+
+    expect(resendState.sends).toHaveLength(0);
+    expect(await getDigestLogRows(USER)).toHaveLength(0);
+    expect(await summaryOfRun()).toMatchObject({
+      digestHeld: 'flag-off',
+      digestSent: 0,
+    });
+    await expectOptInKept();
+  });
+
+  it('sends nothing with the flag on but no mailing address', async () => {
+    shellState.mailingAddress = null;
+    await seedReadyFollower(USER);
+    await seedMatch();
+
+    await runSpotifyWeekly(NOW);
+
+    expect(resendState.sends).toHaveLength(0);
+    expect(await summaryOfRun()).toMatchObject({
+      digestHeld: 'no-mailing-address',
+      digestSent: 0,
+    });
+    await expectOptInKept();
+  });
+
+  it('prints the mailing address in the digest it sends', async () => {
+    await seedReadyFollower(USER);
+    await seedMatch();
+
+    await runSpotifyWeekly(NOW);
+
+    expect(resendState.sends).toHaveLength(1);
+    expect(resendState.sends[0]?.html).toContain(
+      'PO Box 123, Denver, CO 80202',
+    );
+    expect(await summaryOfRun()).toMatchObject({ digestHeld: null });
+  });
+
+  it('at Me, mails only the named people', async () => {
+    const other = `${USER}-other`;
+    await seedReadyFollower(USER);
+    await seedReadyFollower(other);
+    await seedMatch();
+    await setStage('me');
+    await testDb
+      .insert(featureFlagUsers)
+      .values({ flagKey: 'weekly-digest', userId: USER, addedBy: 'test' });
+    clearFeatureFlagCache();
+
+    await runSpotifyWeekly(NOW);
+
+    expect(resendState.sends.map((send) => send.to)).toEqual([
+      `${USER}@example.com`,
+    ]);
+  });
+
+  it('at Beta, mails the Beta role and nobody else', async () => {
+    const other = `${USER}-other`;
+    await seedReadyFollower(USER);
+    await seedReadyFollower(other);
+    await seedMatch();
+    clerkState.roles.set(USER, 'beta');
+    await setStage('beta');
+
+    await runSpotifyWeekly(NOW);
+
+    expect(resendState.sends.map((send) => send.to)).toEqual([
+      `${USER}@example.com`,
+    ]);
   });
 });

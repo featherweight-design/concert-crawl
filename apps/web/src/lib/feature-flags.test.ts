@@ -42,10 +42,12 @@ describe('server-side getFeatureFlags', () => {
     get.mockResolvedValue({
       crews: false,
       'release-notes': true,
+      'weekly-digest': false,
     });
     authedGet.mockResolvedValue({
       crews: true,
       'release-notes': true,
+      'weekly-digest': false,
     });
 
     expect(await isFeatureEnabled('crews')).toBe(true);
@@ -61,6 +63,7 @@ describe('server-side getFeatureFlags', () => {
     get.mockResolvedValue({
       crews: false,
       'release-notes': true,
+      'weekly-digest': false,
     });
     expect(await isFeatureEnabled('release-notes')).toBe(true);
     expect(authedGet).not.toHaveBeenCalled();
@@ -71,6 +74,7 @@ describe('server-side getFeatureFlags', () => {
     authedGet.mockResolvedValue({
       crews: true,
       'release-notes': true,
+      'weekly-digest': false,
     });
     expect((await getFeatureFlags()).crews).toBe(true);
     expect(authedGet).toHaveBeenCalledWith('/v1/flags', 'tok_beta', {
@@ -82,6 +86,7 @@ describe('server-side getFeatureFlags', () => {
     get.mockResolvedValue({
       crews: false,
       'release-notes': true,
+      'weekly-digest': false,
     });
     expect(await isFeatureEnabled('crews')).toBe(false);
     expect(get).toHaveBeenCalledWith('/v1/flags', {
@@ -109,6 +114,7 @@ describe('server-side getFeatureFlags', () => {
       return {
         crews: true,
         'release-notes': true,
+        'weekly-digest': false,
       };
     });
 
@@ -132,6 +138,7 @@ describe('server-side getFeatureFlags', () => {
     get.mockResolvedValue({
       crews: true,
       'release-notes': true,
+      'weekly-digest': false,
     });
     await expect(isFeatureEnabled('crews')).resolves.toBe(true);
   });
@@ -141,6 +148,7 @@ describe('server-side getFeatureFlags', () => {
     await expect(getFeatureFlags()).resolves.toEqual({
       crews: false,
       'release-notes': true,
+      'weekly-digest': false,
     });
   });
 

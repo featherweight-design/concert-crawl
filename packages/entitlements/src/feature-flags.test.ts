@@ -39,10 +39,11 @@ describe('feature flag registry', () => {
     }
   });
 
-  it('defaults crews off, release-notes on', () => {
+  it('defaults crews and weekly-digest off, release-notes on', () => {
     expect(featureFlagDefaults()).toEqual({
       crews: false,
       'release-notes': true,
+      'weekly-digest': false,
     });
   });
 

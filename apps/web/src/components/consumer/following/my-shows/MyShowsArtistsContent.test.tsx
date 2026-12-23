@@ -24,6 +24,15 @@ vi.mock('next/navigation', () => ({
   useSearchParams: () => new URLSearchParams(),
 }));
 
+const flagState = vi.hoisted(() => ({ weeklyDigest: true }));
+vi.mock('@/lib/queries/use-feature-flags', () => ({
+  useFeatureFlag: (key: string) => ({
+    isLoading: false,
+    loaded: true,
+    enabled: key === 'weekly-digest' && flagState.weeklyDigest,
+  }),
+}));
+
 vi.mock('@/lib/queries/use-notification-preferences', () => ({
   useNotificationPreferences: () => ({
     data: {
@@ -78,6 +87,21 @@ const artist = (
 const COPY = MY_SHOWS_ARTISTS_COPY;
 
 describe('MyShowsArtistsContent', () => {
+  it('names the weekly digest in the alerts line only while its flag is on', () => {
+    const artists = [artist('Wax Harbour', '2026-09-12')];
+    render(<MyShowsArtistsContent artists={artists} />);
+    expect(screen.getAllByText('Push on · weekly digest on')).not.toHaveLength(
+      0,
+    );
+    cleanup();
+
+    flagState.weeklyDigest = false;
+    render(<MyShowsArtistsContent artists={artists} />);
+    expect(screen.getAllByText('Push on')).not.toHaveLength(0);
+    expect(screen.queryByText(/weekly digest/)).toBeNull();
+    flagState.weeklyDigest = true;
+  });
+
   it('renders both group headings as second-level headings', () => {
     render(
       <MyShowsArtistsContent

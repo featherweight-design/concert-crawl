@@ -36,8 +36,11 @@ export const MY_SHOWS_ARTISTS_COPY = {
   alerts: {
     title: 'Alerts for these artists',
     /** Reads the live notification preferences, never a guess. */
-    state: (push: boolean, digest: boolean) =>
-      `Push ${push ? 'on' : 'off'} · weekly digest ${digest ? 'on' : 'off'}`,
+    state: (push: boolean, digest: boolean | null) =>
+      [
+        `Push ${push ? 'on' : 'off'}`,
+        ...(digest === null ? [] : [`weekly digest ${digest ? 'on' : 'off'}`]),
+      ].join(' · '),
   },
 
   empty: {

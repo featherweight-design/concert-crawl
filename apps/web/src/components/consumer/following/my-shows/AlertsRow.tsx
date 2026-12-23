@@ -13,6 +13,7 @@
 
 import Link from 'next/link';
 import { useNotificationPreferences } from '@/lib/queries/use-notification-preferences';
+import { useFeatureFlag } from '@/lib/queries/use-feature-flags';
 import { MY_SHOWS_ARTISTS_COPY } from './definitions/copy';
 import { ALERTS_HREF } from './definitions/constants';
 import { GlyphBell, GlyphChevron } from './Glyphs';
@@ -21,6 +22,7 @@ const COPY = MY_SHOWS_ARTISTS_COPY.alerts;
 
 export const AlertsRow = () => {
   const { data: prefs } = useNotificationPreferences();
+  const { enabled: digestAvailable } = useFeatureFlag('weekly-digest');
 
   // Push alerts for artists need BOTH the master switch and the artist flag —
   // either one off means nothing arrives, so "on" would be a lie.
@@ -29,7 +31,9 @@ export const AlertsRow = () => {
       ? null
       : COPY.state(
           prefs.masterEnabled && prefs.artistAlertsEnabled,
-          prefs.weeklyDigestEnabled,
+          // Null while the digest is held: Settings has no switch for it, so
+          // the line does not name it.
+          digestAvailable ? prefs.weeklyDigestEnabled : null,
         );
 
   return (
