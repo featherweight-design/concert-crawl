@@ -106,8 +106,16 @@ export const useIconDrafts = (capacityType: string) => {
       setPhase('drafting');
       setError(null);
       setHidden(null);
-      const outcome = await draftVenueGlyphs(venueId, references, steer);
-      asking.current = false;
+      let outcome: Awaited<ReturnType<typeof draftVenueGlyphs>>;
+      try {
+        outcome = await draftVenueGlyphs(venueId, references, steer);
+      } catch (err) {
+        // The call itself can reject: offline, or a deploy mid-visit.
+        console.error('useIconDrafts: draft failed', { venueId, err });
+        outcome = { ok: false };
+      } finally {
+        asking.current = false;
+      }
       if (!outcome.ok) {
         setPhase('idle');
         setError(outcome.error ?? COPY.drafts.requestFailed);
