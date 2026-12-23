@@ -8,7 +8,11 @@ import {
   PAGE_MAX_WIDTH,
 } from '@/components/admin/shell/content-pane';
 import { useContentPaneSlot } from '@/components/admin/shell/content-pane-slot';
-import { TAB_BAR_HEIGHT } from '@/components/admin/shell/tab-bar-height';
+import {
+  PHONE_GUTTER_X,
+  PHONE_PAGE_END_GAP,
+  TAB_BAR_HEIGHT,
+} from '@/components/admin/shell/tab-bar-height';
 import { AdminButton } from './AdminButton';
 import { SaveFailedToast } from './SaveFailedToast';
 
@@ -183,7 +187,7 @@ export const PinnedSaveBar = ({
       data-testid={testId}
       style={{
         position: 'sticky',
-        bottom: 0,
+        bottom: phone ? -PHONE_PAGE_END_GAP : 0,
         ...(pane === undefined
           ? {}
           : { height: pane.height, boxSizing: 'border-box' }),
@@ -205,6 +209,14 @@ export const PinnedSaveBar = ({
         background: 'var(--bg-elevated)',
         border: '1px solid var(--border)',
         borderRadius: phone ? 0 : 12,
+        // The phone's runs edge to edge and meets the tab bar, a top rule only
+        // (`details-m`, `G4/source-feed-edited`).
+        ...(phone
+          ? {
+              margin: `0 -${PHONE_GUTTER_X}px -${PHONE_PAGE_END_GAP}px`,
+              borderWidth: '1px 0 0',
+            }
+          : {}),
         ...look.barStyle,
       }}
     >
@@ -217,7 +229,10 @@ export const PinnedSaveBar = ({
             // Across the pane, the toast keeps to the page's column
             // (`07/save-failed`), not the bar's width.
             ...(paneSlot === null
-              ? { left: 0, right: 0 }
+              ? {
+                  left: phone ? PHONE_GUTTER_X : 0,
+                  right: phone ? PHONE_GUTTER_X : 0,
+                }
               : {
                   left: CONTENT_GUTTER_X,
                   width: `min(${PAGE_MAX_WIDTH}px, calc(100% - ${CONTENT_GUTTER_X * 2}px))`,
