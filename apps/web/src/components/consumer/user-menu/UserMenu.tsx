@@ -641,6 +641,7 @@ export function UserMenu() {
     toggleFrom,
   } = useAccountMenu();
   const bodyProps = useContext(AccountMenuBodyContext);
+  const { isLoaded } = useAuth();
   const [isMobile, setIsMobile] = useState(false);
   const triggerRef = useRef<HTMLButtonElement>(null);
 
@@ -693,7 +694,7 @@ export function UserMenu() {
             loading={!avatarLoaded}
           />
         ) : (
-          <AnonDisc size={36} />
+          <AnonDisc size={36} settled={isLoaded} />
         )}
         {piped && (
           <NotifPip

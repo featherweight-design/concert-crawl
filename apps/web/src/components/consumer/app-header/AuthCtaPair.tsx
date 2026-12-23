@@ -3,6 +3,7 @@
 import Link from 'next/link';
 import { useAuth } from '@clerk/nextjs';
 import { CONSUMER_COPY } from '@/components/consumer/definitions/copy';
+import { authPendingProps } from '@/lib/signed-in-hint';
 
 const copy = CONSUMER_COPY.appHeader.auth;
 
@@ -13,11 +14,14 @@ const copy = CONSUMER_COPY.appHeader.auth;
  * read, so first paint never flashes the wrong arrangement.
  */
 export function AuthCtaPair() {
-  const { isSignedIn } = useAuth();
+  const { isLoaded, isSignedIn } = useAuth();
   if (isSignedIn) return null;
 
   return (
-    <div className="flex shrink-0 items-center gap-2">
+    <div
+      {...authPendingProps(isLoaded)}
+      className="flex shrink-0 items-center gap-2"
+    >
       <Link
         href={copy.signInHref}
         className="hidden h-9 items-center rounded-lg px-2.5 text-[13px] font-medium text-fg-muted transition-colors hover:text-fg lg:inline-flex"

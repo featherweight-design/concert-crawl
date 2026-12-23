@@ -96,7 +96,7 @@ function MeAvatarPlaceholder() {
 
 export function BottomNav() {
   const pathname = usePathname();
-  const { getToken, isSignedIn, userId } = useAuth();
+  const { getToken, isLoaded, isSignedIn, userId } = useAuth();
   const queryClient = useQueryClient();
   const [avatarHandle, setAvatarHandle] = useState<string | null>(null);
   const [avatarColor, setAvatarColor] = useState<AvatarColor | null>(null);
@@ -252,7 +252,7 @@ export function BottomNav() {
             signal that says something happened. */}
         <span style={{ position: 'relative', display: 'inline-flex' }}>
           {!isSignedIn ? (
-            <AnonDisc size={26} />
+            <AnonDisc size={26} settled={isLoaded} />
           ) : !profileLoaded ? (
             <MeAvatarSkeleton />
           ) : avatarHandle !== null ? (

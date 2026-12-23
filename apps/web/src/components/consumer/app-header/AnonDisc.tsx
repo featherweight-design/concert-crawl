@@ -1,9 +1,12 @@
 import { CONSUMER_COPY } from '@/components/consumer/definitions/copy';
+import { authPendingProps } from '@/lib/signed-in-hint';
 
 const copy = CONSUMER_COPY.appHeader.anonDisc;
 
 interface AnonDiscProps {
   size?: number;
+  /** Clerk has loaded, so "no account" is known. Until then a visitor with a session cookie sees an empty disc. */
+  settled?: boolean;
 }
 
 /**
@@ -14,7 +17,7 @@ interface AnonDiscProps {
  * The 44px floor lives on the outer box so a caller can ask for a 26px disc
  * (bottom nav) without dropping under the touch minimum.
  */
-export function AnonDisc({ size = 36 }: AnonDiscProps) {
+export function AnonDisc({ size = 36, settled = true }: AnonDiscProps) {
   return (
     <span
       data-testid={copy.testId}
@@ -41,6 +44,7 @@ export function AnonDisc({ size = 36 }: AnonDiscProps) {
         }}
       >
         <svg
+          {...authPendingProps(settled, 'glyph')}
           width={Math.round(size * 0.5)}
           height={Math.round(size * 0.5)}
           viewBox="0 0 18 18"
