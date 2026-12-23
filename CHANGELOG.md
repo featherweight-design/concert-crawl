@@ -1,3 +1,10 @@
+## [1.621.1](https://github.com/featherweight-design/concert-crawl/compare/v1.621.0...v1.621.1) (2026-12-23)
+
+
+### Bug Fixes
+
+* **crawler:** skip Ticketmaster add-ons and listings filed elsewhere ([a138dbc](https://github.com/featherweight-design/concert-crawl/commit/a138dbc8b47cde4fa4cc659e069f4889f642cdcb))
+
 # [1.621.0](https://github.com/featherweight-design/concert-crawl/compare/v1.620.0...v1.621.0) (2026-12-23)
 
 
