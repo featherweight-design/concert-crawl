@@ -610,6 +610,7 @@ describe('Reply', () => {
     expect(
       screen.getByText(FORM.about('Map button does nothing on iPhone')),
     ).toBeInTheDocument();
+    expect(screen.getByText(FORM.note(false))).toBeInTheDocument();
     expect(button(FORM.send)).toBeDisabled();
     const box = () =>
       screen.getByRole('textbox', { name: FORM.title('mira.k') });
