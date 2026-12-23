@@ -1,7 +1,8 @@
 // GET /v1/admin/crawl/batches and /batches/:key — the admin Crawl runs list
 // (redesign 1d) — and /estimate, the Crawl all confirm's numbers. Batches are derived from crawl_runs and crawl_triggers by
-// lib/crawl-batches.ts and never stored. Reading only: Crawl all is still
-// POST /v1/admin/crawl.
+// lib/crawl-batches.ts and never stored. Crawl all is still
+// POST /v1/admin/crawl; /running and /batches/:key/stop are its banner and
+// Stop button.
 
 import { Hono } from 'hono';
 import { zValidator } from '@hono/zod-validator';
@@ -28,6 +29,8 @@ import {
 } from './lib/crawl-batches.js';
 import { hasRowsBefore, readWindow } from './lib/crawl-window.js';
 import { crawlAllSkipReason } from './lib/crawl-all.js';
+import { readRunningCrawlAll, stopCrawlAll } from './lib/crawl-all-running.js';
+import { getAuthUser } from '../../middleware/auth.js';
 import { addDays, denverDate } from './lib/needs-you/keys.js';
 
 const DAY_MS = 24 * 60 * 60 * 1000;
@@ -205,6 +208,40 @@ crawlBatchesAdminRouter.get('/estimate', async (ctx) => {
   };
   return ctx.json({ success: true, data: estimate });
 });
+
+// The Crawl all under way (`07/crawl-all-running`), or null. The page polls it.
+crawlBatchesAdminRouter.get('/running', async (ctx) =>
+  ctx.json({ success: true, data: await readRunningCrawlAll(new Date()) }),
+);
+
+// Stop: the run ends after the venue it is on (Hugh, 2026-11-24).
+crawlBatchesAdminRouter.post(
+  '/batches/:key/stop',
+  zValidator('param', keyParamSchema, validationHook),
+  async (ctx) => {
+    const parsed = parseBatchKey(ctx.req.valid('param').key);
+    const tag = parsed?.kind === 'by_hand' ? (parsed.tag ?? null) : null;
+    if (parsed?.kind !== 'by_hand' || tag === null) {
+      return ctx.json({ success: false, error: 'Not a Crawl all key' }, 400);
+    }
+    const result = await stopCrawlAll(parsed.epoch, tag);
+    if (!result.ok) {
+      return result.reason === 'not_found'
+        ? ctx.json({ success: false, error: 'Crawl all not found' }, 404)
+        : ctx.json(
+            {
+              success: false,
+              error: 'No venues are waiting in this crawl',
+              code: 'nothing_waiting',
+            },
+            409,
+          );
+    }
+    ctx.set('auditAction', 'crawl.stop_all');
+    ctx.set('auditActorId', getAuthUser(ctx).userId);
+    return ctx.json({ success: true, data: { skipped: result.skipped } });
+  },
+);
 
 // One batch with its runs, by its key or its linkKey (`run:<epoch>:<tag>`
 // names a by-hand batch without the Clerk id; a bare `run:<epoch>` still

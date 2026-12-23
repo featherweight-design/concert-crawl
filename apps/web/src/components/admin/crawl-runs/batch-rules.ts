@@ -11,7 +11,12 @@ import {
   shortDate,
   shortTime,
 } from '@/components/admin/venues/overview/overview-rules';
-import { BATCH_FILTERS, type BatchFilter, type BatchRow } from './batch-data';
+import {
+  BATCH_FILTERS,
+  type BatchFilter,
+  type BatchRow,
+  type RunningCrawl,
+} from './batch-data';
 import { runCost } from './runs-rules';
 
 const COPY = ADMIN_COPY.crawlRuns;
@@ -133,25 +138,28 @@ const countParts = (counts: BatchRow['counts']): string[] => {
  * SUMMARY. Didn't start says nothing more (row 1: the cause is unknown).
  * Running counts what's done so far ("8 of 19 so far · 7 OK"). One venue that
  * read its page names the shows ("1 venue · 106 shows"). Otherwise the venues,
- * skipped ones left out (row 5), and the outcome counts. A retried night ends
+ * skipped ones left out (row 5), and the outcome counts. A stopped Crawl all
+ * ends with the venues it never reached: "8 venues · 8 OK · 11 skipped". A retried night ends
  * "retried at 4:10 AM" (ruling 18).
  */
 export const batchSummary = (batch: BatchRow): string => {
   if (batch.didntStart) return '';
   const counts = finalBatchCounts(batch);
+  const taken = batch.venueCount - batch.stopped;
   const parts =
     batch.pending > 0
-      ? [COPY.soFar(counts.total, batch.venueCount), ...countParts(counts)]
-      : batch.venueCount === 1 && counts.ok > 0
+      ? [COPY.soFar(counts.total, taken), ...countParts(counts)]
+      : taken === 1 && counts.ok > 0
         ? [
             COPY.venues(1),
             COPY.shows(batch.eventsFound),
             ...(counts.low > 0 ? [COPY.low(counts.low)] : []),
           ]
         : [
-            COPY.venues(Math.max(0, batch.venueCount - counts.skipped)),
+            COPY.venues(Math.max(0, taken - counts.skipped)),
             ...countParts(counts),
           ];
+  if (batch.stopped > 0) parts.push(COPY.skipped(batch.stopped));
   if (batch.retry !== null)
     parts.push(COPY.retriedAt(shortTime(batch.retry.at)));
   return COPY.parts(parts);
@@ -195,6 +203,17 @@ export const batchTime = (
   const ms = Date.parse(batch.endedAt) - Date.parse(batch.startedAt);
   if (!Number.isFinite(ms) || ms < 0) return COPY.noTime;
   return COPY.minutes(Math.max(1, Math.round(ms / 60_000)));
+};
+
+/** "about 11 min left": the usual night's time, for the venues still to go. */
+export const minutesLeft = (
+  crawl: Pick<RunningCrawl, 'total' | 'done' | 'skipped'>,
+  usualMs: number | null,
+): number | null => {
+  const left = crawl.total - crawl.done - crawl.skipped;
+  return usualMs === null || crawl.total === 0 || left <= 0
+    ? null
+    : Math.max(1, Math.round((usualMs * left) / crawl.total / 60_000));
 };
 
 /** COST: "$0.71", "$0" for nothing spent, "<$0.01" under a cent. */

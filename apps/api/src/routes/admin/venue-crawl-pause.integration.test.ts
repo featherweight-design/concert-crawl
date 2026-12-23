@@ -124,6 +124,22 @@ describe('admin venue crawl pause', () => {
     });
   });
 
+  it('takes Off-season with the date the season opens', async () => {
+    setAuth('admin');
+    const venue = await seedVenue({ name: 'Levitt', slug: 'levitt' });
+    const res = await pause(venue.id, {
+      reason: 'off_season',
+      resume: { mode: 'in_days', days: 90 },
+    });
+    expect(res.status).toBe(200);
+    const [row] = await testDb
+      .select({ reason: venues.crawlPauseReason, active: venues.active })
+      .from(venues)
+      .where(eq(venues.id, venue.id));
+    // Paused, never hidden (Hugh, 2026-11-24).
+    expect(row).toEqual({ reason: 'off_season', active: true });
+  });
+
   it('refuses Other without a note, and a resume date that is not in the future', async () => {
     setAuth('admin');
     const venue = await seedVenue({ name: 'Levitt', slug: 'levitt' });

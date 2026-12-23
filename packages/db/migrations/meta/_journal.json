@@ -967,6 +967,13 @@
       "when": 1797800000000,
       "tag": "0139_drop_one_update_per_price_index",
       "breakpoints": true
+    },
+    {
+      "idx": 140,
+      "version": "7",
+      "when": 1797900000000,
+      "tag": "0140_off_season_and_stop",
+      "breakpoints": true
     }
   ]
 }

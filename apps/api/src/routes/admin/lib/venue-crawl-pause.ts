@@ -4,10 +4,11 @@ import { db, venues } from '@concert-crawl/db';
 import { addDays, denverDate } from './needs-you/keys.js';
 
 // Why an admin paused a venue (the drawn Pause panel's WHY list). Off-season is
-// deliberately not here: Hugh has not ruled whether it is a pause reason or a
-// snooze, and nothing stores a season.
+// one of them (Hugh, 2026-11-24); its season's end is the pause's resume date.
+// The check `venues_crawl_pause_reason_check` mirrors this list.
 export const PAUSE_REASONS = [
   'waiting_on_permission',
+  'off_season',
   'site_broken_or_moved',
   'other',
 ] as const;

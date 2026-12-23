@@ -23,9 +23,10 @@ export const TWO_WEEKS = 14;
 /** The API's limit on a resume date (`MAX_RESUME_DAYS`). */
 export const MAX_RESUME_DAYS = 366;
 
-/** The drawn WHY radios. Off-season is HOLD (Hugh top 1; no API reason). */
+/** The drawn WHY radios (`A3/03/pause-panel-d`), in their order. */
 export const PAUSE_REASONS: readonly CrawlPauseReason[] = [
   'waiting_on_permission',
+  'off_season',
   'site_broken_or_moved',
   'other',
 ];

@@ -29,7 +29,8 @@ vi.mock('./batch-data', async (importOriginal) => ({
   ...(await importOriginal<typeof BatchData>()),
   fetchBatchPage: (getTokenFn: unknown, path: string) =>
     fetchBatchPage(getTokenFn, path),
-  fetchNextCrawlAt: async () => null,
+  fetchCrawlSchedule: async () => ({ nextCrawlAt: null, usualMs: null }),
+  fetchRunningCrawl: async () => null,
 }));
 
 import { CrawlRunsClient } from './CrawlRunsClient';
@@ -55,6 +56,7 @@ const recrawl: BatchRow = {
   counts: COUNTS,
   eventsFound: 106,
   pending: 0,
+  stopped: 0,
   didntStart: false,
   costUsd: 0.15,
   linkKey: 'run:1762809240:abcd1234',

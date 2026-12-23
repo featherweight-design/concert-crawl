@@ -78,8 +78,13 @@ const NOWRAP: CSSProperties = {
  */
 export const CrawlRunsHeader = ({
   nextCrawlAt = null,
+  running = false,
+  onStarted,
 }: {
   nextCrawlAt?: string | null;
+  /** A Crawl all is under way: its banner stands in for the button. */
+  running?: boolean;
+  onStarted?: () => void;
 }) => (
   <header className="flex items-end gap-3 max-[720px]:flex-col max-[720px]:items-stretch">
     <div style={{ flex: 1, minWidth: 0 }}>
@@ -111,7 +116,7 @@ export const CrawlRunsHeader = ({
         </p>
       )}
     </div>
-    <CrawlAllButton />
+    <CrawlAllButton hidden={running} {...(onStarted && { onStarted })} />
   </header>
 );
 
