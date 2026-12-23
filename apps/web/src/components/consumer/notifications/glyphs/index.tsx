@@ -16,6 +16,7 @@ export type GlyphName =
   | 'newshow'
   | 'crew'
   | 'tag'
+  | 'reply'
   | 'bell';
 
 export const GLYPH: Record<GlyphName, JSX.Element> = {
@@ -119,6 +120,16 @@ export const GLYPH: Record<GlyphName, JSX.Element> = {
       />
       <circle cx="5" cy="5" r="1.1" fill="currentColor" />
     </>
+  ),
+  // The reply arrow of `07/fan-what-you-missed`.
+  reply: (
+    <path
+      d="M6.4 3.6L2.8 7.2l3.6 3.6M2.8 7.2h6.6a3.8 3.8 0 013.8 3.8v1.4"
+      stroke="currentColor"
+      strokeWidth="1.5"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+    />
   ),
   bell: (
     <>

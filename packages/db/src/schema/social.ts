@@ -159,6 +159,11 @@ export const feedback = pgTable('feedback', {
   // or `archived` (admin redesign decision 3).
   resolvedBy: text('resolved_by'),
   resolvedAt: timestamp('resolved_at', { withTimezone: true }),
+  // 0138: the single reply an admin sent, when, and who (a Clerk id). All
+  // three are set together, once, and a reopen keeps them.
+  replyBody: text('reply_body'),
+  repliedAt: timestamp('replied_at', { withTimezone: true }),
+  repliedBy: text('replied_by'),
   createdAt: timestamp('created_at', { withTimezone: true })
     .notNull()
     .defaultNow(),

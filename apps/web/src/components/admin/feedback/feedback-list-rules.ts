@@ -65,6 +65,16 @@ const itemSchema = z.object({
   createdAt: z.string(),
   resolvedBy: z.string().nullable(),
   resolvedAt: z.string().nullable(),
+  // Defaults to null so an API deployed before Reply still reads.
+  reply: z
+    .object({
+      body: z.string(),
+      sentAt: z.string(),
+      sentBy: z.string().nullable(),
+      emailed: z.boolean(),
+    })
+    .nullable()
+    .default(null),
   missingShow: missingShowSchema.nullable().optional(),
 }) satisfies z.ZodType<AdminFeedbackItem>;
 

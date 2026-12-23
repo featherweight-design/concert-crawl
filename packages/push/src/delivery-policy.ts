@@ -98,6 +98,7 @@ const POLICIES: Record<UserNotificationCategory, DeliveryPolicy> = {
   'crew.going': NOT_PUSHED,
   'crew.joined': NOT_PUSHED,
   'crew.left': NOT_PUSHED,
+  'feedback.reply': NOT_PUSHED,
 };
 
 /**

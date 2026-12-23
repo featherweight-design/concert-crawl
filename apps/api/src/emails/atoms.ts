@@ -198,6 +198,8 @@ const footerBody = (
       return `<p style="${FOOTER_TEXT}${inline(THEME.muted)}margin-bottom:12px" class="${THEME.muted.cls}">${escapeHtml(footer.note)}</p><p style="margin:0 0 14px 0;font-family:${FONT};font-size:13px;line-height:1.9;${inline(THEME.muted)}" class="${THEME.muted.cls}"><a href="${escapeHtml(footer.unsubscribeUrl ?? notificationsUrl())}" style="${inline(THEME.fg)}font-weight:600;text-decoration:underline;text-underline-offset:2px" class="${THEME.fg.cls}">${escapeHtml(SHELL_COPY.digestOff)}</a><span style="${inline(THEME.subtle)}" class="${THEME.subtle.cls}">&nbsp;&nbsp;·&nbsp;&nbsp;</span><a href="${escapeHtml(notificationsUrl())}" style="${inline(THEME.muted)}font-weight:600;text-decoration:underline;text-underline-offset:2px" class="${THEME.muted.cls}">${escapeHtml(SHELL_COPY.settings)}</a></p>${legalBlock(mailingAddress)}`;
     case 'account':
       return `<p style="${FOOTER_TEXT}${inline(THEME.muted)}margin-bottom:12px" class="${THEME.muted.cls}">${escapeHtml(SHELL_COPY.accountNote)}</p>${legalBlock(null)}`;
+    case 'reply':
+      return `<p style="${FOOTER_TEXT}${inline(THEME.muted)}margin-bottom:12px" class="${THEME.muted.cls}">${escapeHtml(SHELL_COPY.replyNote)}</p>${legalBlock(null)}`;
     case 'invite':
       return `<p style="${FOOTER_TEXT}${inline(THEME.muted)}margin-bottom:12px" class="${THEME.muted.cls}">${inviteFooterHtml(footer.email)}</p>${legalBlock(null)}`;
   }

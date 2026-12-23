@@ -85,6 +85,7 @@ const item = (over: Partial<AdminFeedbackItem> = {}): AdminFeedbackItem => ({
   createdAt: '2026-11-08T18:00:00Z',
   resolvedBy: null,
   resolvedAt: null,
+  reply: null,
   ...over,
 });
 
