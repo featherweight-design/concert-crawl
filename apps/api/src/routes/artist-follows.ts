@@ -486,11 +486,12 @@ meArtistFollowsRouter.get('/artist-follows', async (ctx) => {
   const canonicalNames = [...followByCanonical.keys()];
 
   // Two supporting reads, both keyed on the canonical name: the projection row
-  // (for the page link and the photo) and the next date.
+  // (for the name, the page link and the photo) and the next date.
   const [projectionRows, nextShows] = await Promise.all([
     db
       .select({
         canonicalName: artists.canonicalName,
+        name: artists.name,
         slug: artists.slug,
         photoUrl: servableArtistPhotoUrl(),
       })
@@ -513,7 +514,9 @@ meArtistFollowsRouter.get('/artist-follows', async (ctx) => {
   const data: FollowedArtist[] = uniqueFollowRows.map((row) => {
     const projection = projectionByCanonical.get(row.canonicalName);
     return {
-      name: row.artistName,
+      // The artist page's own name, so a rename in the admin reaches people
+      // who already follow; the name saved at follow time when it has no page.
+      name: projection?.name ?? row.artistName,
       slug: projection?.slug ?? null,
       canonicalName: row.canonicalName,
       photoUrl: projection?.photoUrl ?? null,

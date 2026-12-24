@@ -1886,6 +1886,29 @@ describe('admin artists routes', () => {
       expect(row?.spotifyArtistId).toBe('sp_mgmt');
     });
 
+    it('refuses a save from a page that shows an older name', async () => {
+      setAdminAuth();
+      const id = await seedArtist({ canonicalName: 'mvtant', name: 'MVTANT' });
+
+      const stale = await rename(id, {
+        name: 'Mvtant',
+        expectedName: 'Mvtant',
+      });
+      expect(stale.status).toBe(409);
+      const [kept] = await testDb
+        .select()
+        .from(artists)
+        .where(eq(artists.id, id));
+      expect(kept?.name).toBe('MVTANT');
+      expect(kept?.nameLockedAt).toBeNull();
+
+      const fresh = await rename(id, {
+        name: 'MVTANT',
+        expectedName: 'MVTANT',
+      });
+      expect(fresh.status).toBe(200);
+    });
+
     it('releases the lock without changing the name', async () => {
       setAdminAuth();
       const id = await seedArtist({

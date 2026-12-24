@@ -3950,10 +3950,32 @@ export const ADMIN_COPY = {
       label: (name: string) => `More for ${name}`,
       changeMatch: 'Change match…',
       changeMatchLine: 'Pick another Spotify artist.',
+      changeName: 'Change name…',
+      changeNameLine: 'How fans see it. Saving locks it.',
       notAnArtist: 'Not an artist…',
       notAnArtistLine: 'A tour name, promoter or sports.',
       series: 'Series…',
       seriesLine: 'A recurring night. Replaces the match.',
+    },
+    // Changing and locking a display name (admin addendum 12).
+    changeName: {
+      button: 'Change name',
+      locked: 'Name locked',
+      title: (name: string) => `Change the name of ${name}`,
+      body: 'Fans see it on the artist’s page, in search and in Following. Show titles, the page link and the photo don’t change.',
+      field: 'Name',
+      savingLocks: 'Saving locks it, so the name repair leaves it alone.',
+      lockedSince: (day: string | null) =>
+        day === null
+          ? 'Locked. The name repair leaves it alone.'
+          : `Locked since ${day}. The name repair leaves it alone.`,
+      cancel: 'Cancel',
+      save: 'Save',
+      lock: 'Lock name',
+      saveAndLock: 'Save and lock',
+      unlock: 'Unlock',
+      saveFailed: 'Couldn’t save the name. Try again.',
+      unlockFailed: 'Couldn’t unlock the name. Try again.',
     },
     // Recurring nights (series plan PR 4): a human-set verdict, suggested by
     // the crawl at read time and never written until an admin taps Series.

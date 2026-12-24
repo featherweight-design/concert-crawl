@@ -1,11 +1,12 @@
 'use client';
 
-import { Repeat, Search, X } from 'lucide-react';
+import { Pencil, Repeat, Search, X } from 'lucide-react';
 import { ADMIN_COPY } from '@/components/admin/definitions/copy';
 import { AdminButton, RowMenu } from '@/components/admin/primitives';
 import type { AdminArtistRow } from './artists-api';
 import { seriesLine, showLine } from './artist-rules';
 import { ArtistPhoto } from './ArtistPhoto';
+import { NameLockedMark } from './ChangeNameDialog';
 import {
   ELLIPSIS,
   PHONE_BUTTON,
@@ -34,8 +35,8 @@ const PHONE_ROW = {
 
 /**
  * The Matched row's ⋯ (`11/artist-row-menu`) on the shared row menu. No photo
- * is held, so it draws Change match… (opens the artist search) and Not an
- * artist….
+ * is held, so it draws Change match… (opens the artist search), Change name…,
+ * Series… and Not an artist….
  */
 const ArtistRowMenu = ({
   row,
@@ -43,12 +44,14 @@ const ArtistRowMenu = ({
   onNotAnArtist,
   onSeries,
   onChangeMatch,
+  onChangeName,
 }: {
   row: AdminArtistRow;
   busy: boolean;
   onNotAnArtist: () => void;
   onSeries: () => void;
   onChangeMatch: () => void;
+  onChangeName: () => void;
 }) => (
   <RowMenu
     label={COPY.menu.label(row.name)}
@@ -61,6 +64,14 @@ const ArtistRowMenu = ({
         hint: COPY.menu.changeMatchLine,
         disabled: busy,
         onSelect: onChangeMatch,
+      },
+      {
+        key: 'name',
+        icon: Pencil,
+        label: COPY.menu.changeName,
+        hint: COPY.menu.changeNameLine,
+        disabled: busy,
+        onSelect: onChangeName,
       },
       {
         key: 'series',
@@ -93,6 +104,7 @@ export const MatchedRow = ({
   onNotAnArtist,
   onSeries,
   onChangeMatch,
+  onChangeName,
 }: {
   row: AdminArtistRow;
   isPhone: boolean;
@@ -101,16 +113,33 @@ export const MatchedRow = ({
   onSeries: () => void;
   /** Opens the artist search for this row. */
   onChangeMatch: () => void;
+  /** Opens the name dialog for this row. */
+  onChangeName: () => void;
 }) => {
   // The wire field is `watchingCount`, but it counts the artist's followers.
   const followerCount = row.watchingCount;
   const meta = COPY.matchedMeta(row.upcomingCount, followerCount);
+  const locked = row.nameLockedAt !== null;
   if (isPhone) {
     return (
       <li style={PHONE_ROW}>
-        <span style={{ fontSize: 15, fontWeight: 700 }}>{row.name}</span>
+        <span style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
+          <span
+            style={{
+              fontSize: 15,
+              fontWeight: 700,
+              minWidth: 0,
+              overflowWrap: 'anywhere',
+            }}
+          >
+            {row.name}
+          </span>
+          {locked && <NameLockedMark />}
+        </span>
         <span style={{ fontSize: 12.5, color: 'var(--fg-muted)' }}>{meta}</span>
-        <span style={{ display: 'flex', flexWrap: 'wrap', gap: 8 }}>
+        <span
+          style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 8 }}
+        >
           <AdminButton
             type="button"
             disabled={busy}
@@ -119,6 +148,15 @@ export const MatchedRow = ({
             style={{ ...TINT_BUTTON, ...PHONE_BUTTON }}
           >
             {COPY.changeMatch}
+          </AdminButton>
+          <AdminButton
+            type="button"
+            disabled={busy}
+            onClick={onChangeName}
+            aria-label={COPY.actionFor(COPY.changeName.button, row.name)}
+            style={{ ...SECONDARY_BUTTON, ...PHONE_BUTTON }}
+          >
+            {COPY.changeName.button}
           </AdminButton>
           <AdminButton
             type="button"
@@ -156,6 +194,7 @@ export const MatchedRow = ({
         >
           {row.name}
         </span>
+        {locked && <NameLockedMark />}
       </span>
       <span style={{ fontSize: 12.5, color: 'var(--fg-muted)', width: 170 }}>
         {meta}
@@ -166,6 +205,7 @@ export const MatchedRow = ({
         onNotAnArtist={onNotAnArtist}
         onSeries={onSeries}
         onChangeMatch={onChangeMatch}
+        onChangeName={onChangeName}
       />
     </li>
   );

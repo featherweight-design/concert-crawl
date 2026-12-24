@@ -26,6 +26,7 @@ The full phase log up to 2026-10-31 is kept in the private archive. New rows go 
 | Admin | Add a venue 3e-2a: Source step with the live test crawl, and the draft resumes on it                                                                  | ✅     |
 | Admin | Add a venue 3e-2a: Ask the venue sheet and dialog, recording the ask on Open in email or Copy                                                         | ✅     |
 | Admin | Venue Source: the ticketing feed's seller and venue ID are editable on desktop too, with the platform probe (was phone only)                          | ✅     |
+| Admin | Change and lock an artist's name from the Matched list (addendum 12)                                                                                  | ✅     |
 | Admin | Add a venue 3e-2b: Review and Go live, Gone live, and the Venues + link replaces the old modal                                                        | ✅     |
 | Admin | Add a venue 3e-5: Go live also publishes the guide when its gate passes, and says so when it stays a draft                                            | ✅     |
 | Admin | Add a venue 3e-4: First-timer guide step drafted from the venue pages, editable sections, Skip for now                                                | ✅     |
