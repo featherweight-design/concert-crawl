@@ -29,7 +29,8 @@
  * still decides WHICH name the row should have (that is what proves a
  * shorten), and Spotify decides how it is spelled: its casing, accents and
  * spacing. A row with no Spotify name, or a billing that names the act
- * differently from Spotify, falls back to the billing-case rules below.
+ * differently from Spotify, falls back to the billing-case rules below. A
+ * matched row whose saved search has been cleared is shortened, never re-cased.
  *
  * A name an admin set by hand (`name_locked_at`, set by the admin rename
  * route) is never rewritten, Spotify's spelling included: the admin has
@@ -180,9 +181,11 @@ const CORROBORATED = sql`
 /**
  * Spotify's own spelling of a matched artist: the snapshot candidate whose id
  * is the row's `spotify_artist_id`. The match job writes that snapshot on every
- * search, so a matched row nearly always carries it. No row for an artist that
+ * search, so a recently matched row carries it. No row for an artist that
  * is not `matched` (an ambiguous or no-match row's candidates are not this
- * act), nor for the few matched rows matched before snapshots existed.
+ * act), nor for a matched row whose snapshot is gone: the match job clears
+ * snapshots past 30 days, and the oldest matches never had one. Those rows are
+ * held by SPELLING_UNKNOWN below.
  *
  * One row per artist, folded once here rather than once per event and billing
  * in the main query.
@@ -224,6 +227,15 @@ const SPOTIFY_RESPELLS_NAME = sql`
 `;
 
 /**
+ * A matched row with no snapshot: Spotify has a spelling for this act, but we
+ * no longer hold it. Its lowercase name may be that spelling (`bbno$`) rather
+ * than the canonical fallback, so a billing may shorten it but not re-case it.
+ */
+const SPELLING_UNKNOWN = sql`
+  artists.match_status = 'matched' AND artists.spotify_candidates IS NULL
+`;
+
+/**
  * Which billings a row may take.
  *
  * On the Spotify path, the stored name must be Spotify's name respelled, or
@@ -232,7 +244,8 @@ const SPOTIFY_RESPELLS_NAME = sql`
  * lowercase, a mixed-case `Book Of Love` becomes Spotify's `Book of Love`, and
  * `Sigur Ros` gets Spotify's accent.
  *
- * Otherwise today's billing rules decide, refusals included.
+ * Otherwise the billing rules decide, refusals included, and a row whose
+ * Spotify spelling has been cleared is never re-cased.
  */
 const ELIGIBLE = sql`
   -- A name an admin set by hand is their answer, Spotify's spelling included.
@@ -240,7 +253,7 @@ const ELIGIBLE = sql`
   AND CASE
     WHEN ${USES_SPOTIFY} THEN
       ${SPOTIFY_RESPELLS_NAME} OR ${NAME_EXTENDS_BILLING}
-    ELSE ${CORROBORATED}
+    ELSE ${CORROBORATED} AND NOT (${SPELLING_UNKNOWN} AND ${IS_RECASE})
   END
 `;
 

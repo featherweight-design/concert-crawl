@@ -367,6 +367,23 @@ describe('repair-artist-names integration', () => {
       expect((await listArtists())[0]?.name).toBe('bbno$');
     });
 
+    it('shortens but never re-cases a matched act whose saved search was cleared', async () => {
+      // The match job clears snapshots past 30 days, so `bbno$` can no longer
+      // be told apart from an unstyled fallback name.
+      await seedSingleActBill('BBNO$', 'bbno$');
+      await seedMatchedArtist('bbno$', 'bbno$', 'bbno$');
+      await seedSingleActBill('Dogstar', 'dogstar');
+      await seedMatchedArtist('Dogstar: ALL IN NOW TOUR', 'dogstar', 'Dogstar');
+      await testDb.update(artists).set({ spotifyCandidates: null });
+
+      await repairArtistNames(testDb, { dryRun: false });
+
+      expect((await listArtists()).map((row) => row.name)).toEqual([
+        'bbno$',
+        'Dogstar',
+      ]);
+    });
+
     it('re-cases a mixed-case name to Spotify, which billing alone may not', async () => {
       await seedSingleActBill('Book Of Love', 'book of love');
       await seedMatchedArtist('Book Of Love', 'book of love', 'Book of Love');

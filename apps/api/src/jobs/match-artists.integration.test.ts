@@ -6,6 +6,7 @@ import { asc, eq } from 'drizzle-orm';
 import {
   artists,
   auditLog,
+  db,
   mbArtistPhotos,
   mbArtists,
 } from '@concert-crawl/db';
@@ -287,6 +288,57 @@ describe('runMatchArtists', () => {
     expect(summary.skipped).toBe('unconfigured');
     expect(summary.considered).toBe(0);
     expect((await readArtist(id))?.matchStatus).toBe('unmatched');
+  });
+
+  it('clears only saved searches past 30 days, and keeps the match', async () => {
+    const saved = [
+      {
+        id: 'sp-1',
+        name: 'Old Search',
+        imageUrl: null,
+        genres: null,
+        spotifyUrl: null,
+      },
+    ];
+    const seedSaved = (canonicalName: string, days: number) =>
+      seedArtist({
+        canonicalName,
+        matchStatus: 'matched',
+        spotifyArtistId: 'sp-1',
+        spotifyCandidates: saved,
+        spotifyCandidatesFetchedAt: new Date(
+          NOW.getTime() - days * 24 * 60 * 60 * 1000,
+        ),
+      });
+    const oldId = await seedSaved('old search', 31);
+    const freshId = await seedSaved('fresh search', 29);
+
+    // No client: the clearing must not depend on Spotify being configured.
+    const summary = await runMatchArtists({ client: null, now: () => NOW });
+
+    expect(summary.candidatesCleared).toBe(1);
+    const old = await readArtist(oldId);
+    expect(old?.spotifyCandidates).toBeNull();
+    expect(old?.spotifyCandidatesFetchedAt).toBeNull();
+    expect(old?.matchStatus).toBe('matched');
+    expect(old?.spotifyArtistId).toBe('sp-1');
+    expect((await readArtist(freshId))?.spotifyCandidates).toEqual(saved);
+  });
+
+  it('still matches artists when clearing old searches fails', async () => {
+    await seedArtist({ canonicalName: 'nobody known' });
+    const update = vi.spyOn(db, 'update').mockImplementationOnce(() => {
+      throw new Error('statement timeout');
+    });
+
+    const summary = await runMatchArtists({
+      client: stubClient(async () => []),
+      now: () => NOW,
+    });
+    update.mockRestore();
+
+    expect(summary.candidatesCleared).toBe(0);
+    expect(summary.noMatch).toBe(1);
   });
 
   // The whole point of the tombstone: a human ruled there is no act here, so
