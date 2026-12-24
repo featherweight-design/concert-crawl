@@ -234,6 +234,23 @@ describe('ticketmasterFetcher', () => {
     },
   );
 
+  it('lists a concert before a non-concert of the same act and night', async () => {
+    const classed = (name: string) => ({
+      // No `primary` flag: the first class stands.
+      classifications: [{ segment: { name } }],
+    });
+    fetchMock.mockResolvedValueOnce(
+      page([
+        show('suite', classed('Miscellaneous')),
+        show('b', classed('Music')),
+      ]),
+    );
+
+    const { events } = await read();
+
+    expect(events.map((event) => event.isConcert)).toEqual([true, false]);
+  });
+
   it.each([
     ['none', undefined],
     ['Undefined', [{ segment: { name: 'Undefined' } }]],

@@ -1440,6 +1440,58 @@ describe('crawlVenue — non-concert auto-classification (#696)', () => {
     expect(row?.title).toBe('ORIGINALLY  Misclassified Show');
   });
 
+  it.each([
+    ['keeps', 'an unsure', true, ['Hans Zimmer']],
+    ['clears', 'a sure', undefined, []],
+  ])(
+    '%s the lineup of a visible show on %s isConcert=false',
+    async (_does, _how, reviewNeeded, headliners) => {
+      const venue = await seedTestVenue();
+      const date = futureDate(7);
+      const usage = {
+        inputTokens: 100,
+        outputTokens: 50,
+        cacheReadTokens: 0,
+        cacheWriteTokens: 0,
+      };
+      const listing = {
+        title: 'Hans Zimmer Live - The Next Level',
+        artist: 'Hans Zimmer',
+        observedPerformers: ['Hans Zimmer'],
+        date,
+        confidence: 1,
+        sourceUrl: venue.url,
+      };
+      mockFetchPage.mockResolvedValue({
+        html: HTML_BASE,
+        finalUrl: venue.url,
+        httpStatus: 200,
+      });
+      mockExtractWithLlm.mockResolvedValueOnce({ events: [listing], usage });
+      await crawlVenue(venue.id, mockBrowser);
+
+      mockFetchPage.mockResolvedValue({
+        html: HTML_BASE_V2,
+        finalUrl: venue.url,
+        httpStatus: 200,
+      });
+      mockExtractWithLlm.mockResolvedValueOnce({
+        events: [{ ...listing, isConcert: false, reviewNeeded }],
+        usage,
+      });
+      await crawlVenue(venue.id, mockBrowser);
+
+      const rows = await db
+        .select({
+          headliners: events.headliners,
+          hiddenFromConsumer: events.hiddenFromConsumer,
+        })
+        .from(events)
+        .where(eq(events.venueId, venue.id));
+      expect(rows).toEqual([{ headliners, hiddenFromConsumer: false }]);
+    },
+  );
+
   it('INSERT path sets is_concert_review_needed=true when LLM returns reviewNeeded=true', async () => {
     const venue = await seedTestVenue();
     const dateA = futureDate(7);

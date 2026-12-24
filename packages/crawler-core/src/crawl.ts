@@ -1541,6 +1541,7 @@ export async function crawlVenue(
         manual: events.manual,
         lineupEditedAt: events.lineupEditedAt,
         billMergedNames: events.billMergedNames,
+        hiddenFromConsumer: events.hiddenFromConsumer,
       })
       .from(events)
       .where(and(eq(events.venueId, venueId), eq(events.status, 'upcoming')));
@@ -1599,13 +1600,24 @@ export async function crawlVenue(
         ? adjudicationCost.adjudicate
         : null;
 
-    for (const evt of survivingEvents) {
+    for (const listed of survivingEvents) {
       const eventKey = dedupKey(
-        canonicalizeArtist(evt.artist),
-        evt.date,
-        evt.showTime,
+        canonicalizeArtist(listed.artist),
+        listed.date,
+        listed.showTime,
       );
-      const prior = existingMap.get(eventKey) ?? sameShowPage(evt);
+      const prior = existingMap.get(eventKey) ?? sameShowPage(listed);
+      // An unsure "not a concert" hides a new show and flags it for an admin,
+      // but a stored show is neither hidden nor flagged by a re-crawl. On one
+      // that fans can see, the verdict would only empty its lineup, so it is
+      // left out and the bill is derived as usual.
+      const { isConcert: _unsure, ...unruled } = listed;
+      const evt: NormalizedEvent =
+        listed.isConcert === false &&
+        listed.reviewNeeded === true &&
+        prior?.hiddenFromConsumer === false
+          ? unruled
+          : listed;
       // A stored bill that may predate the flattened-name escalation
       // ("Galdive & rum.gold" stored whole) is re-ruled once, and only when an
       // adjudicator can actually answer: re-deriving without one just lands on
