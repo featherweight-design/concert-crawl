@@ -134,10 +134,17 @@ describe('SubmissionItem closed rows', () => {
   });
 
   it('a live row keeps its price at full strength and its fan count', () => {
-    render(<SubmissionItem submission={row({})} />);
+    render(<SubmissionItem submission={row({ corroborationCount: 2 })} />);
 
     expect(screen.getByText('$22').className).not.toContain('text-fg-muted');
-    expect(screen.getByText(/fan confirmed/)).toBeTruthy();
+    // The count includes the person who sent it; the line is about the others.
+    expect(screen.getByText(/1 other fan confirmed/)).toBeTruthy();
+  });
+
+  it('claims no other fan on a price nobody else has confirmed', () => {
+    render(<SubmissionItem submission={row({ corroborationCount: 1 })} />);
+
+    expect(screen.queryByText(/fan confirmed|fans confirmed/)).toBeNull();
     expect(screen.queryByText(reasons.stale)).toBeNull();
   });
 

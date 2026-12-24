@@ -215,6 +215,12 @@ describe('crawlVenue — artists projection write-through (#1115)', () => {
       'opener one',
       'opener two',
     ]);
+    // Named as billed, not by the lowercase key.
+    expect(rows.map((row) => row.name).sort()).toEqual([
+      'Headline Act',
+      'Opener One',
+      'Opener Two',
+    ]);
   });
 
   it('skips a listing the classifier ruled not a concert', async () => {

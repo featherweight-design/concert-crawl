@@ -241,6 +241,7 @@ export const DetailsTab = ({ venue }: { venue: DetailsVenue }) => {
           the redirect line waits on slug redirects: both held. */}
       <Field id={idOf('slug')} label={FIELDS.link.label} error={errors.slug}>
         <div
+          className="focus-within:ring-2 focus-within:ring-[var(--focus)]"
           style={{
             ...inputStyle(errors.slug !== undefined),
             display: 'flex',

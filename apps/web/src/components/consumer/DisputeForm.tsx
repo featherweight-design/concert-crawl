@@ -5,6 +5,7 @@ import { useRouter } from 'next/navigation';
 import { useAuth } from '@clerk/nextjs';
 import { SPNumberField } from './SPNumberField';
 import { apiErrorMessage } from '@/components/consumer/lib/api-error-message';
+import { ApiError } from '@/lib/api';
 import type { PriceSubmission } from '@concert-crawl/types';
 import { SP_POLICY } from '@concert-crawl/types';
 import { CONSUMER_COPY } from '@/components/consumer/definitions/copy';
@@ -89,7 +90,8 @@ export function DisputeForm({ submission, eventId }: DisputeFormProps) {
         },
       );
       if (!res.ok) {
-        throw new Error(
+        throw new ApiError(
+          res.status,
           apiErrorMessage(await res.json().catch(() => null)) ??
             copy.disputeForm.genericError,
         );
@@ -98,7 +100,13 @@ export function DisputeForm({ submission, eventId }: DisputeFormProps) {
     } catch (err) {
       console.error('DisputeForm: price update failed', err);
       setErrorMsg(
-        err instanceof Error ? err.message : copy.disputeForm.genericError,
+        // A 4xx says what to change; anything else is ours, not theirs.
+        err instanceof ApiError &&
+          err.status >= 400 &&
+          err.status < 500 &&
+          err.status !== 401
+          ? err.message
+          : copy.disputeForm.genericError,
       );
     } finally {
       setSubmitting(false);

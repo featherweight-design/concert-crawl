@@ -137,7 +137,13 @@ export const GuideEditPanel = ({
             : next),
       );
       onClose();
-    })();
+    })().catch((err: unknown) => {
+      // The action never answered (a dropped connection, a 500): without this
+      // the button read Saving… until the page was reloaded.
+      console.error('venue guide action failed', err);
+      setBusy(null);
+      setFailed(action);
+    });
   };
 
   // ⌘↵ runs the drawn primary: Save draft before the first publish, so the

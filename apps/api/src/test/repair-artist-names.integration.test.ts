@@ -71,6 +71,45 @@ describe('repair-artist-names integration', () => {
       ],
     });
 
+  it('gives a support act the spelling it was billed with, not the headliner', async () => {
+    const venue = await seedVenue({ slug: `repair-support-${Date.now()}` });
+    await seedEvent(venue.id, {
+      artist: 'Exodus',
+      canonicalArtist: 'exodus',
+      headliners: ['Exodus'],
+      canonicalHeadliners: ['exodus'],
+      supportingArtists: ['Anthrax', 'Biohazard'],
+      canonicalSupporting: ['anthrax', 'biohazard'],
+    });
+    await seedArtist('anthrax', 'anthrax');
+    await seedArtist('Biohazard', 'biohazard');
+
+    const result = await repairArtistNames(testDb, { dryRun: false });
+
+    expect(result.repaired).toBe(1);
+    expect((await listArtists()).map((row) => row.name)).toEqual([
+      'Anthrax',
+      'Biohazard',
+    ]);
+  });
+
+  it('reads a headliner whose supporting list is missing', async () => {
+    const venue = await seedVenue({ slug: `repair-null-${Date.now()}` });
+    await seedEvent(venue.id, {
+      artist: 'Clipse & J.I.D',
+      canonicalArtist: 'clipse',
+      headliners: ['Clipse', 'J.I.D'],
+      canonicalHeadliners: ['clipse', 'j.i.d'],
+      supportingArtists: null,
+      canonicalSupporting: null,
+    });
+    await seedArtist('j.i.d', 'j.i.d');
+
+    await repairArtistNames(testDb, { dryRun: false });
+
+    expect((await listArtists())[0]?.name).toBe('J.I.D');
+  });
+
   it('strips a tour suffix the billing does not carry', async () => {
     await seedSingleActBill('Dogstar', 'dogstar');
     await seedArtist('Dogstar: ALL IN NOW TOUR', 'dogstar');

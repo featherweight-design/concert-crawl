@@ -99,17 +99,19 @@ const SAMPLE_SIZE = 25;
  * `headliners` is not deduped: `['Kokoroko', 'Kokoroko']` is still one act). On any bill, a raw headliner that folds to exactly the
  * canonical name by case, accents and whitespace alone is that act's spelling, which is
  * what reaches each act on a co-headline bill. The fold has no separator split,
- * so it never pairs a name with a different act's billing.
+ * so it never pairs a name with a different act's billing. A support act is
+ * reached the same way, from `supporting_artists`: until it headlined, its
+ * lowercase canonical fallback was the only name it ever had.
  */
 const BILLINGS = sql`
   SELECT min(btrim(raw.value)) AS billed_name
   FROM unnest(events.headliners) AS raw(value)
-  WHERE cardinality(events.canonical_headliners) = 1
+  WHERE events.canonical_headliners = ARRAY[artists.canonical_name]
     AND btrim(raw.value) <> ''
   HAVING count(DISTINCT btrim(raw.value)) = 1
   UNION
   SELECT btrim(raw.value)
-  FROM unnest(events.headliners) AS raw(value)
+  FROM unnest(events.headliners || events.supporting_artists) AS raw(value)
   WHERE ${foldedArtistName('raw.value')} = artists.canonical_name
 `;
 
@@ -292,7 +294,9 @@ const CANDIDATES = sql`
     JOIN events
       -- Containment rather than = ANY(...): only @> can use the GIN index
       -- events_canonical_headliners_idx (migration 0074).
-      ON events.canonical_headliners @> ARRAY[artists.canonical_name]
+      -- The same holds for events_canonical_supporting_idx on the second arm.
+      ON (events.canonical_headliners @> ARRAY[artists.canonical_name]
+        OR events.canonical_supporting @> ARRAY[artists.canonical_name])
       AND events.hidden_from_consumer = false
     CROSS JOIN LATERAL (${BILLINGS}) AS billing
     LEFT JOIN spotify_names AS spotify ON spotify.artist_id = artists.id

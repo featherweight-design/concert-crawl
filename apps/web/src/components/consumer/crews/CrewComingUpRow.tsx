@@ -1,5 +1,6 @@
 'use client';
 
+import { toast } from 'sonner';
 import { useId, useTransition } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
@@ -75,7 +76,10 @@ export const CrewComingUpRow = ({ show, viewerId }: CrewComingUpRowProps) => {
   const imIn = () => {
     toggle.mutate(
       { eventId: show.eventId, going: true },
-      { onSuccess: () => startRefresh(() => router.refresh()) },
+      {
+        onSuccess: () => startRefresh(() => router.refresh()),
+        onError: () => toast.error(CONSUMER_COPY.toggleFailures.goingFailed),
+      },
     );
   };
   const busy = toggle.isPending || refreshing;

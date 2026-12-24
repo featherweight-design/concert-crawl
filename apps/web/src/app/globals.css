@@ -474,6 +474,16 @@
   outline-offset: 2px;
 }
 
+/* Every control styled with an inline `all: unset` loses its focus ring, and an
+   inline reset beats any class rule, so the ring needs !important. Both
+   spellings: the server writes `all:unset`, the browser `all: unset`. Text
+   boxes are left out: their ring is the wrapper's, and a click shows it too. */
+[style*='all:unset']:focus-visible:not(input, textarea),
+[style*='all: unset']:focus-visible:not(input, textarea) {
+  outline: 2px solid var(--focus) !important;
+  outline-offset: 2px !important;
+}
+
 /* Artist preview (addendum 15): the back row, Open their page and the Close.
    all:unset on the back row strips its ring, so each restores :focus-visible.
    The colour and border are set inline, so the hover rules need !important. */

@@ -524,7 +524,9 @@ venuesAdminRouter.get('/', async (ctx) => {
     .from(events)
     .where(
       and(
-        eq(events.status, 'upcoming'),
+        // What fans see, as the venue page's Shows card counts it: a hidden
+        // show is not on the site, a postponed or cancelled one still is.
+        eq(events.hiddenFromConsumer, false),
         gte(events.date, today),
         isNotNull(events.venueId),
       ),

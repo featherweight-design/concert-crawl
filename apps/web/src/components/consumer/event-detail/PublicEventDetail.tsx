@@ -43,6 +43,7 @@ import {
 } from '@/components/consumer/definitions/lib';
 import { CONSUMER_COPY } from '@/components/consumer/definitions/copy';
 import { resolveEventLinks } from '@/lib/event-link';
+import { statedAges } from '@/lib/stated-ages';
 import { ShareButton } from './ShareButton';
 import { EventAbout } from './EventAbout';
 import { PublicEventView } from './PublicEventView';
@@ -93,6 +94,7 @@ export const PublicEventDetail = ({
   const showTime = formatShowTime(event.showTime);
   const doorsTime = formatShowTime(event.doorsTime);
   const dateLabel = formatEventDate(event.date, event.venue.timezone);
+  const ages = statedAges(event.title, event.description);
   const doorsShow =
     doorsTime && showTime
       ? `${doorsTime} / ${showTime}`
@@ -318,11 +320,13 @@ export const PublicEventDetail = ({
               label={copy.doorsShowLabel}
               value={doorsShow}
             />
-            <InfoRow
-              icon={<IconUsers />}
-              label={copy.agesLabel}
-              value={copy.allAges}
-            />
+            {ages !== null && (
+              <InfoRow
+                icon={<IconUsers />}
+                label={copy.agesLabel}
+                value={ages}
+              />
+            )}
           </div>
 
           <EventAbout description={event.description} status={event.status} />

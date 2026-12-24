@@ -9,6 +9,7 @@ import { GoingNudge } from '@/components/consumer/going/GoingNudge';
 import { isInNudgeWindow } from '@/lib/going/nudge-window';
 import { markNudge, readNudgeState } from '@/lib/going/nudge-dismissal';
 import type { NudgeOutcome } from '@/lib/going/nudge-dismissal';
+import { toast } from 'sonner';
 import { useAttendingToggle } from '@/lib/queries/use-attending-toggle';
 import { isOptimisticWatchRow } from '@/lib/queries/optimistic-watch-row';
 import { isDelisted } from '@/components/consumer/event-row/lib/row-status';
@@ -157,7 +158,10 @@ export const WatchingRow = ({
                   { eventId: show.eventId, going: true },
                   {
                     onSuccess: () => markNudge(show.userEventId, 'going'),
-                    onError: () => setAnswered(null),
+                    onError: () => {
+                      setAnswered(null);
+                      toast.error(CONSUMER_COPY.toggleFailures.goingFailed);
+                    },
                   },
                 );
               }}

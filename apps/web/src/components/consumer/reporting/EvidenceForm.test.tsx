@@ -231,10 +231,12 @@ describe('EvidenceForm second report', () => {
     expect(onSuccess).toHaveBeenCalled();
   });
 
-  it('still shows other errors as text', async () => {
-    vi.mocked(fileEventReport).mockRejectedValueOnce(
-      new Error('Note rejected.'),
-    );
+  it.each([
+    ['a 400', new ApiError(400, 'Note rejected.'), 'Note rejected.'],
+    ['a 500', new ApiError(500, 'Internal server error'), copy.genericError],
+    ['a dropped connection', new Error('Failed to fetch'), copy.genericError],
+  ])('says what %s means, beside the button', async (_case, err, shown) => {
+    vi.mocked(fileEventReport).mockRejectedValueOnce(err);
     render(
       <EvidenceForm
         open
@@ -249,7 +251,7 @@ describe('EvidenceForm second report', () => {
     await act(async () => {
       fireEvent.click(screen.getByText(copy.submitButton));
     });
-    expect(screen.getByText('Note rejected.')).toBeTruthy();
+    expect(screen.getByRole('alert').textContent).toBe(shown);
     expect(screen.queryByText(alreadyCopy.heading)).toBeNull();
   });
 });

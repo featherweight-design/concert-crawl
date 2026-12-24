@@ -241,12 +241,15 @@ export default function LandingClientShell({
 
         {/* Poster stack + the see-all rail — right column on desktop */}
         <div className="flex flex-col items-center gap-1 lg:col-start-2 lg:row-start-1 lg:row-span-2 lg:items-end">
-          <LandingPosterAnimation
-            mode="stack"
-            shows={shows}
-            width={290}
-            intervalMs={5500}
-          />
+          {/* The tilted stack is 372px wide; at 320 it pushed the page sideways. */}
+          <div className="max-[371px]:[zoom:0.86]">
+            <LandingPosterAnimation
+              mode="stack"
+              shows={shows}
+              width={290}
+              intervalMs={5500}
+            />
+          </div>
           {seeAll}
         </div>
 

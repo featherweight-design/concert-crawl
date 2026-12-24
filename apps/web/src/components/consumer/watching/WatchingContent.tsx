@@ -183,15 +183,18 @@ export function WatchingContent({ initialShows }: WatchingContentProps) {
       const show = shows.find((sv) => sv.userEventId === userEventId);
       if (!show || pendingRemoveIds.has(show.eventId)) return;
       setPendingRemoveIds((prev) => new Set([...prev, show.eventId]));
-      toggle.mutate(show.eventId, {
-        onSettled: () => {
-          setPendingRemoveIds((prev) => {
-            const next = new Set(prev);
-            next.delete(show.eventId);
-            return next;
-          });
+      toggle.mutate(
+        { eventId: show.eventId, watching: false },
+        {
+          onSettled: () => {
+            setPendingRemoveIds((prev) => {
+              const next = new Set(prev);
+              next.delete(show.eventId);
+              return next;
+            });
+          },
         },
-      });
+      );
     },
     [shows, toggle, pendingRemoveIds],
   );

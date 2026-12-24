@@ -5,6 +5,7 @@ import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { useAuth } from '@clerk/nextjs';
 import { useQueryClient } from '@tanstack/react-query';
+import { ApiError } from '@/lib/api';
 import { meQueryKey } from '@/lib/queries/use-me';
 import { patchMe, checkHandleAvailability } from '@/lib/users';
 import { analyticsHandleQueryKey } from '@/lib/analytics/PostHogProvider';
@@ -149,7 +150,11 @@ export function EditProfileForm({ profile, onClose }: EditProfileFormProps) {
     } catch (err) {
       console.error('Failed to save profile', err);
       setSaveError(
-        err instanceof Error
+        // A 4xx says what to change; anything else is ours, not theirs.
+        err instanceof ApiError &&
+          err.status >= 400 &&
+          err.status < 500 &&
+          err.status !== 401
           ? err.message
           : SETTINGS_COPY.editSaveErrorFallback,
       );

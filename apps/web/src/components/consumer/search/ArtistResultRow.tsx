@@ -140,7 +140,12 @@ export const ArtistResultRow = ({
   query,
   onFollowed,
 }: ArtistResultRowProps) => {
-  const follow = useArtistFollow(artist.slug, artist.following, artist.mbid);
+  const follow = useArtistFollow(
+    artist.slug,
+    artist.following,
+    artist.mbid,
+    true,
+  );
   const { mbid } = artist;
   const { slug: followSlug, following: isFollowing } = follow;
   useEffect(() => {

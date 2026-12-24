@@ -45,6 +45,35 @@ describe('GET /v1/admin/venues — integration', () => {
     await clearTables();
   });
 
+  it('counts the shows fans can see: not a hidden one, but a postponed one', async () => {
+    setAuth('admin');
+    const venue = await seedVenue({ slug: 'count-venue' });
+    await seedEvent(venue.id, { artist: 'On Sale', date: '2099-01-01' });
+    await seedEvent(venue.id, {
+      artist: 'Moved',
+      date: '2099-01-02',
+      status: 'postponed',
+    });
+    await seedEvent(venue.id, {
+      artist: 'Hidden',
+      date: '2099-01-03',
+      hiddenFromConsumer: true,
+    });
+    await seedEvent(venue.id, {
+      artist: 'Also Hidden',
+      date: '2099-01-04',
+      hiddenFromConsumer: true,
+    });
+
+    const res = await app.request('/v1/admin/venues');
+    const body = (await res.json()) as {
+      data: { slug: string; eventCount: number }[];
+    };
+    expect(
+      body.data.find((row) => row.slug === 'count-venue')?.eventCount,
+    ).toBe(2);
+  });
+
   it('returns 401 when unauthenticated', async () => {
     const res = await app.request('/v1/admin/venues');
     expect(res.status).toBe(401);

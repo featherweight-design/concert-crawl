@@ -15,6 +15,7 @@ import { apiClient } from '@/lib/api';
 import { publicCatalogGet } from '@/lib/catalog-cache';
 import { seedFollowedArtists } from '@/lib/following';
 import { resolveEventLinks } from '@/lib/event-link';
+import { statedAges } from '@/lib/stated-ages';
 import {
   eventCanonicalPath,
   eventShareMetadata,
@@ -222,6 +223,7 @@ async function EventDetailPageInner({ params }: EventDetailPageProps) {
   const showTime = formatShowTime(event.showTime);
   const doorsTime = formatShowTime(event.doorsTime);
   const dateLabel = formatEventDate(event.date, event.venue.timezone);
+  const ages = statedAges(event.title, event.description);
   const doorsShow =
     doorsTime && showTime
       ? `${doorsTime} / ${showTime}`
@@ -482,11 +484,13 @@ async function EventDetailPageInner({ params }: EventDetailPageProps) {
               label={copy.doorsShowLabel}
               value={doorsShow}
             />
-            <InfoRow
-              icon={<IconUsers />}
-              label={copy.agesLabel}
-              value={copy.allAges}
-            />
+            {ages !== null && (
+              <InfoRow
+                icon={<IconUsers />}
+                label={copy.agesLabel}
+                value={ages}
+              />
+            )}
             {/* Phone (bp-m-event_m_end): under Ages, in the value column. */}
             <div className="pb-2 pl-7 lg:hidden">
               <EventFirstTimerChip

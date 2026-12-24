@@ -797,6 +797,9 @@ describe('cta variant (postponed show)', () => {
   it('toggles the watch like every other variant', () => {
     renderCta();
     fireEvent.click(screen.getByRole('button'));
-    expect(toggleMutate).toHaveBeenCalledWith('evt_1', expect.anything());
+    expect(toggleMutate).toHaveBeenCalledWith(
+      { eventId: 'evt_1', watching: true },
+      expect.anything(),
+    );
   });
 });

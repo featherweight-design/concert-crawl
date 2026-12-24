@@ -173,56 +173,59 @@ export function WatchShowButton({
     if (wasWatching && cancelPendingAsk()) {
       askedThisSessionRef.current = false;
     }
-    toggle.mutate(eventId, {
-      onSuccess: () => {
-        // Only fire the sheet on watch (not unwatch), and only when a variant
-        // is warranted. 500ms delay per the design brief so the button state
-        // transition finishes first — hitting the user with a sheet in the
-        // same frame as the click reads as jarring.
-        if (wasWatching) return;
-        const variant = shouldPromptAfterWatch();
-        if (!variant) return;
-        // Mark asked here so a rapid double-tap in the delay window can't
-        // schedule two timers. The fire-time gate below still gets to bail
-        // without opening the sheet — if it bails, we DON'T unwind
-        // askedThisSessionRef because the query may just be racing us and
-        // the user shouldn't get spammed on the next Watch either.
-        askedThisSessionRef.current = true;
-        scheduledTimerRef.current = setTimeout(() => {
-          scheduledTimerRef.current = null;
-          // Re-check master enable at fire time. A fast tap before the
-          // useNotificationPreferences GET resolves would have seen
-          // masterEnabled=undefined at scheduling; the ref update above
-          // gives us the latest value 500ms later, which is usually
-          // enough for the query to have resolved. Bail only on strict
-          // true — per the #1062 spec, both `undefined` (unknown) and
-          // `false` are qualifying states. If it turns out the fresh
-          // device did have master=true globally, subscribeToPush is
-          // idempotent on the server side and a click "Turn on" would
-          // just re-attach this device to their existing subscription.
-          if (masterEnabledRef.current === true) return;
-          // The same watch may have raised the follow nudge. Never open on
-          // top of it: wait for it to close, then ask.
-          let waited = false;
-          cancelNudgeWaitRef.current = whenFollowNudgeClosed(() => {
-            cancelNudgeWaitRef.current = null;
+    toggle.mutate(
+      { eventId, watching: !isWatching },
+      {
+        onSuccess: () => {
+          // Only fire the sheet on watch (not unwatch), and only when a variant
+          // is warranted. 500ms delay per the design brief so the button state
+          // transition finishes first — hitting the user with a sheet in the
+          // same frame as the click reads as jarring.
+          if (wasWatching) return;
+          const variant = shouldPromptAfterWatch();
+          if (!variant) return;
+          // Mark asked here so a rapid double-tap in the delay window can't
+          // schedule two timers. The fire-time gate below still gets to bail
+          // without opening the sheet — if it bails, we DON'T unwind
+          // askedThisSessionRef because the query may just be racing us and
+          // the user shouldn't get spammed on the next Watch either.
+          askedThisSessionRef.current = true;
+          scheduledTimerRef.current = setTimeout(() => {
+            scheduledTimerRef.current = null;
+            // Re-check master enable at fire time. A fast tap before the
+            // useNotificationPreferences GET resolves would have seen
+            // masterEnabled=undefined at scheduling; the ref update above
+            // gives us the latest value 500ms later, which is usually
+            // enough for the query to have resolved. Bail only on strict
+            // true — per the #1062 spec, both `undefined` (unknown) and
+            // `false` are qualifying states. If it turns out the fresh
+            // device did have master=true globally, subscribeToPush is
+            // idempotent on the server side and a click "Turn on" would
+            // just re-attach this device to their existing subscription.
             if (masterEnabledRef.current === true) return;
-            // A long wait can outlast a decline made elsewhere on this device.
-            if (waited && hasDismissedPostWatchAsk()) return;
-            // A wait can outlast the watch: unwatched from another control or
-            // tab while the nudge was up means there is nothing to ask for.
-            if (waited && !watchingRef.current) {
-              // Same as an unwatch from this button: the ask never showed, so
-              // a re-watch still qualifies.
-              askedThisSessionRef.current = false;
-              return;
-            }
-            setPromptVariant(variant);
-          });
-          waited = cancelNudgeWaitRef.current !== null;
-        }, 500);
+            // The same watch may have raised the follow nudge. Never open on
+            // top of it: wait for it to close, then ask.
+            let waited = false;
+            cancelNudgeWaitRef.current = whenFollowNudgeClosed(() => {
+              cancelNudgeWaitRef.current = null;
+              if (masterEnabledRef.current === true) return;
+              // A long wait can outlast a decline made elsewhere on this device.
+              if (waited && hasDismissedPostWatchAsk()) return;
+              // A wait can outlast the watch: unwatched from another control or
+              // tab while the nudge was up means there is nothing to ask for.
+              if (waited && !watchingRef.current) {
+                // Same as an unwatch from this button: the ask never showed, so
+                // a re-watch still qualifies.
+                askedThisSessionRef.current = false;
+                return;
+              }
+              setPromptVariant(variant);
+            });
+            waited = cancelNudgeWaitRef.current !== null;
+          }, 500);
+        },
       },
-    });
+    );
   };
 
   useEffect(() => () => void cancelPendingAsk(), []);

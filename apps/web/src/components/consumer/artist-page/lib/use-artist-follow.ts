@@ -3,16 +3,22 @@
 import { useCallback, useRef, useState } from 'react';
 import { useAuth } from '@clerk/nextjs';
 
+import { toast } from 'sonner';
+import { CONSUMER_COPY } from '@/components/consumer/definitions/copy';
 import { ApiError, apiClient } from '@/lib/api';
 import { FALLBACK_RETRY_AFTER_SECONDS } from '@/lib/retry-after';
 import { useInvalidateFollowedArtistNames } from '@/lib/queries/use-followed-artist-names';
+
+const TOGGLE_COPY = CONSUMER_COPY.toggleFailures;
+/** Shared by every follow control, so failures replace rather than stack. */
+export const FOLLOW_TOAST_ID = 'artist-follow';
 
 /**
  * The four refusals a follow can come back with that the viewer can act on
  * (addendum 13 section 2). `not_found` and `name_held` are final, so the
  * control greys out; the other two leave it live for a retry. Anything else
- * (a network error, a 5xx that is not 503) rolls back with no message, as it
- * always has.
+ * (a network error, a 5xx that is not 503) rolls back with a toast, and so do
+ * these where the caller does not draw them.
  */
 export type FollowError =
   | { kind: 'not_found' }
@@ -82,6 +88,8 @@ export const useArtistFollow = (
   slug: string | null,
   initialFollowing: boolean,
   mbid: string | null = null,
+  /** True where the caller draws `error` beside the control. */
+  drawsRefusal = false,
 ) => {
   const { getToken } = useAuth();
   const invalidateFollowedNames = useInvalidateFollowedArtistNames();
@@ -149,7 +157,16 @@ export const useArtistFollow = (
         invalidateFollowedNames();
       } catch (err) {
         setFollowing(previous);
-        setError(followErrorFor(err));
+        const refusal = followErrorFor(err);
+        setError(refusal);
+        // Unless the caller draws this refusal, the button would otherwise
+        // just flip back unsaid.
+        if (refusal === null || !drawsRefusal) {
+          toast.error(
+            next ? TOGGLE_COPY.followFailed : TOGGLE_COPY.unfollowFailed,
+            { id: FOLLOW_TOAST_ID },
+          );
+        }
         // Following is free on every signed-in plan, so a 403 is an ordinary
         // failure: it rolls back like any other, with no upgrade path.
         console.warn('artist follow toggle failed; rolling back', err);
@@ -158,7 +175,7 @@ export const useArtistFollow = (
         setPending(false);
       }
     })();
-  }, [following, getToken, slug, mbid, invalidateFollowedNames]);
+  }, [following, getToken, slug, mbid, invalidateFollowedNames, drawsRefusal]);
 
   const result: ArtistFollowResult = {
     following,

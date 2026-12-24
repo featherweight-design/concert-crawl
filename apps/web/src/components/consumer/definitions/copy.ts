@@ -1147,7 +1147,9 @@ export const CONSUMER_COPY = {
     dateLabel: 'Date',
     doorsShowLabel: 'Doors / Show',
     agesLabel: 'Ages',
+    // Drawn only when the venue's own listing states a limit (`statedAges`).
     allAges: 'All Ages',
+    minimumAge: (years: number) => `${years}+`,
     // Read-only price row on the public mirror (#72). The authed page renders
     // the full price block instead, so this label has exactly one caller.
     priceRowLabel: 'Tickets',
@@ -1344,6 +1346,17 @@ export const CONSUMER_COPY = {
     confirmRefused: "That price can't take your confirm anymore.",
     withdrawFailed: "Your price didn't come down. Try again.",
     withdrawRefused: "That price can't be withdrawn anymore.",
+  },
+
+  // Toasts for a one-tap control whose write failed: the control has already
+  // gone back to how it was, so the line says so and what to do.
+  toggleFailures: {
+    watchFailed: "Your watch didn't save. Try again.",
+    unwatchFailed: "Still on your list. That didn't go through. Try again.",
+    followFailed: "Your follow didn't save. Try again.",
+    unfollowFailed: "Still following. That didn't go through. Try again.",
+    goingFailed: "Didn't save that you're going. Try again.",
+    themeFailed: "Your theme didn't save. Try again.",
   },
 
   // ── PendingCardB ────────────────────────────────────────────────
@@ -1603,6 +1616,7 @@ export const CONSUMER_COPY = {
     // ── SubmissionItem ────────────────────────────────────────────
     // The submitter never counts themself, so "other" is the accurate count
     // (addendum-9 item 4). Same line on the phone and the desktop row.
+    // Other fans only: the submitter's own price is not a confirm.
     submissionConfirms: (confirms: number) =>
       `${confirms} other ${confirms === 1 ? 'fan' : 'fans'} confirmed.`,
     // The cred a confirmed row earned, drawn in caps by the row's style.
@@ -1639,7 +1653,8 @@ export const CONSUMER_COPY = {
     editSavingButton: 'Saving…',
     editCheckingButton: 'Checking…',
     editSaveButton: 'Save',
-    editSaveErrorFallback: 'Something went wrong. Try again.',
+    editSaveErrorFallback:
+      "That didn't save. Your changes are still here. Try again.",
     avatarColorLabel: 'Avatar color',
     avatarColorSwatchAriaLabel: (color: string) => `Avatar color: ${color}`,
     // The two picker eyebrows (B+ more-s-e_mix, COPY.md: kept as deliberate

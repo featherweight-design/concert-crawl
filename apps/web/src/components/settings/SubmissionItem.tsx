@@ -25,7 +25,8 @@ export function SubmissionItem({
   isLast = false,
 }: SubmissionItemProps) {
   const ago = formatAgo(submission.submittedAt);
-  const confirms = submission.corroborationCount;
+  // corroborationCount counts the submitter too, so other fans are one fewer.
+  const confirms = submission.corroborationCount - 1;
   // A closed row (stale, archived or not used) is no longer a price that stands: its
   // price goes muted and the line beside the pill says why (addendum-4 §6).
   const closed = submission.status === 'closed';

@@ -68,7 +68,8 @@ export const REPORTING_COPY = {
   evidenceForm: {
     ariaLabel: 'Add evidence for your report',
     signedOutError: 'You must be signed in to file a report.',
-    genericError: 'Something went wrong. Try again.',
+    genericError:
+      "That didn't go through. Your answers are still here. Try again.",
     // Radiogroup wrapping the evidence options
     methodGroupAriaLabel: 'Evidence method',
     // Footnote explaining what happens after the report is filed
@@ -141,7 +142,7 @@ export const REPORTING_COPY = {
       confirmsNeeded: number,
       usualConfirms: number,
     ) =>
-      `This show is in ${daysUntil} days, so reports need ${confirmsNeeded} confirms instead of ${usualConfirms}.`,
+      `This show is ${daysUntil === 0 ? 'today' : daysUntil === 1 ? 'tomorrow' : `in ${daysUntil} days`}, so reports need ${confirmsNeeded} confirms instead of ${usualConfirms}.`,
 
     submitButton: 'File report',
   },
