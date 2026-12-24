@@ -18,6 +18,9 @@ export const EVENT_FK_TABLES = [
   'price_retrieval_log',
   'price_submissions',
   'spotify_alert_log',
+  // Not reassigned: an admin's last look at the ticket page, and they can look
+  // again on the sibling.
+  'ticket_page_checks',
   // Not reassigned: it hides a "No longer listed" row, and the sibling is listed.
   'user_event_dismissals',
   'user_events',
