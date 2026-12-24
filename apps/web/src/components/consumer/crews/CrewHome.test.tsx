@@ -52,7 +52,8 @@ const mintInvite = vi.fn(async () => ({
   expiresAt: new Date(Date.now() + 7 * 86_400_000).toISOString(),
   createdAt: new Date().toISOString(),
 }));
-vi.mock('@/lib/crews', () => ({
+vi.mock('@/lib/crews', async (importOriginal) => ({
+  ...(await importOriginal<object>()),
   leaveCrew: () => leaveCrew(),
   rerollPatch: () => rerollPatch(),
   renameCrew: (token: string, id: string, name: string) =>

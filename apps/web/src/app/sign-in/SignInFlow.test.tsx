@@ -642,6 +642,24 @@ describe('SignInFlow, Google', () => {
     expect(screen.getByRole('dialog')).toBeInTheDocument();
   });
 
+  it('offers sign-up, not a code or the waitlist, once sign-up is open', () => {
+    vi.stubEnv('NEXT_PUBLIC_PUBLIC_BROWSE', 'true');
+    render(<SignInFlow returnTo="/events" google="refused" />);
+    expect(screen.getByText(COPY.google.refusedBodyLaunch)).toBeInTheDocument();
+    expect(
+      screen.queryByRole('button', { name: COPY.google.waitlist }),
+    ).toBeNull();
+    fireEvent.click(
+      screen.getByRole('button', { name: COPY.google.refusedButtonLaunch }),
+    );
+    expect(mocks.push).toHaveBeenCalledWith('/sign-up?redirect_url=%2Fevents');
+    expect(
+      screen.getByRole('link', { name: COPY.start.footLaunchLink }),
+    ).toHaveAttribute('href', '/sign-up?redirect_url=%2Fevents');
+    expect(document.body.textContent).not.toMatch(/invite/i);
+    vi.unstubAllEnvs();
+  });
+
   it('never names an address on the refused card', () => {
     render(<SignInFlow returnTo="/events" google="refused" />);
     expect(document.body.textContent).not.toMatch(/@/);

@@ -34,6 +34,7 @@ import {
 import { held, RESET_FLOOR_MS } from '@/lib/auth/timing-pad';
 import { formatClock, useCountdown } from '@/lib/auth/use-countdown';
 import { useOnline } from '@/lib/auth/use-online';
+import { isPublicBrowseEnabled } from '@/lib/launch-mode';
 import { AuthLoadingState } from './AuthLoadingState';
 import { SIGN_IN_COPY } from './definitions/copy';
 
@@ -110,9 +111,12 @@ export function SignInFlow({
   // the loading state is also the blocked state after 10 seconds.
   if (!clerk.loaded) return <AuthLoadingState />;
 
+  const launched = isPublicBrowseEnabled();
   const returnQuery = new URLSearchParams({
     redirect_url: returnTo,
   }).toString();
+  // Where a new person goes: the code screen in the beta, sign-up once open.
+  const joinHref = `${launched ? '/sign-up' : '/auth/code'}?${returnQuery}`;
   // The return path travels; the email does not (it would land in history and
   // logs), so the reset screen asks for it again.
   const forgotHref = `/sign-in/forgot?${returnQuery}`;
@@ -529,17 +533,21 @@ export function SignInFlow({
             {COPY.google.refusedTitle}
           </h2>
           <p className="m-0 text-sm leading-normal text-fg-muted">
-            {COPY.google.refusedBody}
+            {launched ? COPY.google.refusedBodyLaunch : COPY.google.refusedBody}
           </p>
-          <PrimaryButton
-            type="button"
-            onClick={() => router.push(`/auth/code?${returnQuery}`)}
-          >
-            {COPY.google.refusedButton}
+          <PrimaryButton type="button" onClick={() => router.push(joinHref)}>
+            {launched
+              ? COPY.google.refusedButtonLaunch
+              : COPY.google.refusedButton}
           </PrimaryButton>
-          <SecondaryButton type="button" onClick={() => setWaitlistOpen(true)}>
-            {COPY.google.waitlist}
-          </SecondaryButton>
+          {launched ? null : (
+            <SecondaryButton
+              type="button"
+              onClick={() => setWaitlistOpen(true)}
+            >
+              {COPY.google.waitlist}
+            </SecondaryButton>
+          )}
         </section>
       ) : (
         <div className="flex flex-col gap-3">
@@ -571,12 +579,9 @@ export function SignInFlow({
         <PrimaryButton>{COPY.start.continue}</PrimaryButton>
       </form>
       <p className="m-0 text-center text-sm text-fg-muted">
-        {COPY.start.footBeta}{' '}
-        <Link
-          href={`/auth/code?${returnQuery}`}
-          className="font-bold text-signal"
-        >
-          {COPY.start.footBetaLink}
+        {launched ? COPY.start.footLaunch : COPY.start.footBeta}{' '}
+        <Link href={joinHref} className="font-bold text-signal">
+          {launched ? COPY.start.footLaunchLink : COPY.start.footBetaLink}
         </Link>
       </p>
       <WaitlistModal

@@ -138,7 +138,9 @@ export const BOT_COPY = {
         label: 'concertcrawl.app/venues/your-venue',
         href: '/venues',
       },
-      note: 'Venue pages are invite-only during our private beta and open to everyone at launch.',
+      // Drops out once sign-up is open to everyone (lib/launch-mode.ts).
+      betaNote:
+        'Venue pages are invite-only during our private beta and open to everyone at launch.',
     },
   },
 
@@ -168,8 +170,9 @@ export const BOT_COPY = {
     links: [
       { label: 'Terms', href: '/legal/terms' },
       { label: 'Privacy', href: '/legal/privacy' },
-      { label: 'Beta terms', href: '/legal/beta' },
     ],
+    // Joins the links while the beta runs.
+    betaLink: { label: 'Beta terms', href: '/legal/beta' },
   },
 
   contactEmail: 'venues@concertcrawl.app',

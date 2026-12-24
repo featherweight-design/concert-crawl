@@ -35,6 +35,7 @@ import type {
   EventCrewGoing,
 } from '@concert-crawl/types';
 import { apiLogger } from '../lib/logger.js';
+import { isNameAllowed } from '../lib/moderate-name.js';
 import { requireFlag } from '../middleware/feature-flag.js';
 import {
   loadCrewGoingForEvent,
@@ -60,6 +61,12 @@ import { idSchema } from '../lib/id-schema.js';
 import { avatarColumns, avatarOf } from '../lib/avatar.js';
 
 const nameSchema = z.string().trim().min(1).max(40);
+/** Members and anyone holding an invite read a crew's name (moderate-name.ts). */
+const nameNotAllowed = {
+  success: false,
+  error: 'Pick a different name',
+  code: 'name_not_allowed',
+} as const;
 
 const createBodySchema = z.object({
   // Client-suppliable so the create sheet's patch preview is truthful: the
@@ -192,6 +199,7 @@ crewsRouter.post('/', async (ctx) => {
   if (!parsed.success) {
     return ctx.json({ success: false, error: 'Invalid crew' }, 400);
   }
+  if (!isNameAllowed(parsed.data.name)) return ctx.json(nameNotAllowed, 422);
 
   try {
     // The crew and the creator's membership land together: a crew with no
@@ -480,6 +488,8 @@ crewsRouter.patch('/:crewId', async (ctx) => {
   const bodyParsed = renameBodySchema.safeParse(raw);
   if (!bodyParsed.success)
     return ctx.json({ success: false, error: 'Invalid name' }, 400);
+  if (!isNameAllowed(bodyParsed.data.name))
+    return ctx.json(nameNotAllowed, 422);
 
   const gate = await requireKeeper(idParsed.data, authInfo.userId);
   if (!gate.ok) return ctx.json(keeperDenied(gate.status), gate.status);

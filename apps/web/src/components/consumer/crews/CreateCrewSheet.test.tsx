@@ -15,10 +15,12 @@ vi.mock('@clerk/nextjs', () => ({
 }));
 
 const createCrew = vi.fn();
-vi.mock('@/lib/crews', () => ({
+vi.mock('@/lib/crews', async (importOriginal) => ({
+  ...(await importOriginal<object>()),
   createCrew: (...args: unknown[]) => createCrew(...args),
 }));
 
+import { ApiError } from '@/lib/api';
 import { CreateCrewSheet } from './CreateCrewSheet';
 import { CREWS_COPY } from './definitions/copy';
 
@@ -113,6 +115,20 @@ describe('CreateCrewSheet (#1226)', () => {
     });
     expect(inFlight).toBeDisabled();
     expect(document.querySelector('[role="progressbar"]')).toBeNull();
+  });
+
+  it('says to pick a different name when the API refuses the words in it', async () => {
+    createCrew.mockRejectedValue(
+      new ApiError(422, 'Pick a different name', 'name_not_allowed'),
+    );
+    open();
+    fireEvent.change(screen.getByLabelText(COPY.nameLabel), {
+      target: { value: 'The Shits' },
+    });
+    fireEvent.click(screen.getByRole('button', { name: COPY.submit }));
+    expect(await screen.findByRole('alert')).toHaveTextContent(
+      COPY.nameNotAllowed,
+    );
   });
 
   it('surfaces a failure without losing the previewed id', async () => {

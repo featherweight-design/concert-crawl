@@ -7,7 +7,7 @@ import type {
   CrewSummary,
   PublicCrewInvite,
 } from '@concert-crawl/types';
-import { apiClient } from './api';
+import { ApiError, apiClient } from './api';
 import { buildEventsApiParams, type BrowseParams } from './events-api-params';
 
 /**
@@ -16,6 +16,10 @@ import { buildEventsApiParams, type BrowseParams } from './events-api-params';
  * spelling the API sends.
  */
 export { CREW_FULL_CODE } from '@concert-crawl/types';
+
+/** True when the API refused a crew name over the words in it. */
+export const isNameRefusal = (err: unknown): boolean =>
+  err instanceof ApiError && err.code === 'name_not_allowed';
 
 /** The three dead-link outcomes the invite endpoints answer 404 with. */
 export type CrewInviteDeadReason = 'unknown' | 'expired' | 'revoked';

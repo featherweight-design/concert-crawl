@@ -18,6 +18,7 @@ import { alias } from 'drizzle-orm/pg-core';
 import { z } from 'zod';
 import { zValidator } from '@hono/zod-validator';
 import { validationHook } from '../lib/validator.js';
+import { isNameAllowed } from '../lib/moderate-name.js';
 import {
   db,
   userProfiles,
@@ -265,6 +266,16 @@ usersRouter.patch(
           422,
         );
       }
+      if (!isNameAllowed(body.handle)) {
+        return ctx.json(
+          {
+            success: false,
+            error: 'Pick a different handle.',
+            code: 'not_allowed',
+          },
+          422,
+        );
+      }
       const [existingHandle] = await db
         .select({ id: userProfiles.id })
         .from(userProfiles)
@@ -485,6 +496,16 @@ usersRouter.get('/handle-availability', async (ctx) => {
       data: {
         available: false,
         reason: 'reserved',
+      } satisfies HandleAvailabilityResponse,
+    });
+  }
+
+  if (!isNameAllowed(handle)) {
+    return ctx.json({
+      success: true,
+      data: {
+        available: false,
+        reason: 'not_allowed',
       } satisfies HandleAvailabilityResponse,
     });
   }

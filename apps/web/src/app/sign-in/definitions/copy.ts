@@ -22,6 +22,8 @@ export const SIGN_IN_COPY = {
     continue: 'Continue',
     footBeta: 'New here? Concert Crawl is invite-only for now.',
     footBetaLink: 'Use an invite code',
+    footLaunch: 'New here?',
+    footLaunchLink: 'Make an account',
     emailInvalid: 'Enter an email like you@example.com.',
   },
   password: {
@@ -106,6 +108,9 @@ export const SIGN_IN_COPY = {
     refusedBody:
       'Concert Crawl is invite-only for now. If you have an invite code, enter it to make your account, then use Google from there.',
     refusedButton: 'Use an invite code',
+    // Once sign-up is open to everyone (lib/launch-mode.ts).
+    refusedBodyLaunch: 'Make one first. It’s free.',
+    refusedButtonLaunch: 'Make an account',
     waitlist: 'Join the waitlist',
   },
   googleConsent: {

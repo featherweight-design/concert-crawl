@@ -765,6 +765,20 @@ describe('/v1/crews', () => {
       expect(list.data.crews).toHaveLength(1);
     });
 
+    it('refuses a name with a slur or hard swearing, and makes no crew', async () => {
+      setAuth();
+      await seedSupporter();
+      const res = await app.request('/v1/crews', {
+        method: 'POST',
+        headers: { 'content-type': 'application/json' },
+        body: JSON.stringify({ name: 'The Shits' }),
+      });
+      expect(res.status).toBe(422);
+      expect(await res.json()).toMatchObject({ code: 'name_not_allowed' });
+      const list = (await (await app.request('/v1/crews')).json()) as ListBody;
+      expect(list.data.crews).toHaveLength(0);
+    });
+
     it('returns the creator preview the list would, not an anonymous one', async () => {
       setAuth();
       await seedSupporter();
@@ -851,6 +865,18 @@ describe('/v1/crews', () => {
       expect(body.data.crew.name).toBe('Still Us');
       // Renaming rerolling the artwork is exactly the bug the design forbids.
       expect(body.data.crew.patchSalt).toBe(3);
+    });
+
+    it('refuses a rename to a name with a slur or hard swearing', async () => {
+      const crewId = await seedCrew([KEEPER]);
+      setAuth();
+      const res = await app.request(`/v1/crews/${crewId}`, {
+        method: 'PATCH',
+        headers: { 'content-type': 'application/json' },
+        body: JSON.stringify({ name: 'The Shits' }),
+      });
+      expect(res.status).toBe(422);
+      expect(await res.json()).toMatchObject({ code: 'name_not_allowed' });
     });
 
     it('increments the patch salt by exactly one on reroll', async () => {

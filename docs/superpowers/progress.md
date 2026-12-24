@@ -12,6 +12,7 @@ The full phase log up to 2026-10-31 is kept in the private archive. New rows go 
 | Admin | Reply to feedback, part 2: the reply form in Operations (panel, phone sheet), and the reply sheet a fan opens from What you missed                    | ✅     |
 | Admin | Feedback replies are in the app only: the email is off behind one constant, and the admin wording follows it                                          | ✅     |
 | Price | Several fans can each file an update on the same price (migration 0139 drops the one-per-price index)                                                 | ✅     |
+| Ramp  | Open sign-up: sign-in and /bot wording follow the public switch; handles and crew names with slurs or hard swearing are refused                       | ✅     |
 | Notif | Weekly digest is opt-in: every follower eligible, nobody mailed until they turn it on (migration 0124)                                                | ✅     |
 | Notif | Weekly digest held behind the `weekly-digest` flag (off by default): no send and no Settings switch; never sends without MAILING_ADDRESS              | ✅     |
 | Admin | Add a venue lists the venues people asked for: robots.txt line, Set it up, Ask the venue, Not for us with Undo on the phone                           | ✅     |

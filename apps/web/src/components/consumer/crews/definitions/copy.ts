@@ -290,6 +290,8 @@ export const CREWS_COPY = {
     rerollHelp:
       "Don't like it? Pull another. Renaming won't change it; only this will.",
     failed: "Couldn't start that crew. Try again.",
+    // Create and rename both: the name holds a word we don't show people.
+    nameNotAllowed: 'Pick a different name.',
     close: 'Close',
   },
 

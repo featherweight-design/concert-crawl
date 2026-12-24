@@ -9,7 +9,7 @@ import { useEffect, useId, useState } from 'react';
 import { useAuth } from '@clerk/nextjs';
 
 import { ModalShell } from '@/components/consumer/modal-shell';
-import { renameCrew } from '@/lib/crews';
+import { renameCrew, isNameRefusal } from '@/lib/crews';
 import { CREWS_COPY } from './definitions/copy';
 
 const COPY = CREWS_COPY;
@@ -38,7 +38,7 @@ export const RenameSheet = ({
   // stale one still sitting in the field.
   const [opened, setOpened] = useState(crewName);
   const [saving, setSaving] = useState(false);
-  const [failed, setFailed] = useState(false);
+  const [failed, setFailed] = useState<string | null>(null);
 
   // Reseeded on open rather than on `crewName` changing: a rename that is
   // still in flight would otherwise have the field yanked out from under the
@@ -50,7 +50,7 @@ export const RenameSheet = ({
     setName(crewName);
     setOpened(crewName);
     setSaving(false);
-    setFailed(false);
+    setFailed(null);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [open]);
 
@@ -61,7 +61,7 @@ export const RenameSheet = ({
     ev.preventDefault();
     if (!canSubmit) return;
     setSaving(true);
-    setFailed(false);
+    setFailed(null);
     try {
       const token = await getToken();
       if (token === null) throw new Error('Not signed in');
@@ -70,7 +70,9 @@ export const RenameSheet = ({
       onClose();
     } catch (err) {
       console.error('RenameSheet: could not rename crew', err);
-      setFailed(true);
+      setFailed(
+        isNameRefusal(err) ? COPY.create.nameNotAllowed : COPY.rename.failed,
+      );
       setSaving(false);
     }
   };
@@ -157,7 +159,7 @@ export const RenameSheet = ({
               color: 'var(--warning)',
             }}
           >
-            {COPY.rename.failed}
+            {failed}
           </p>
         )}
 

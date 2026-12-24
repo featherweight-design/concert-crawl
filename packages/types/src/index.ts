@@ -1932,7 +1932,7 @@ export interface UserSubmissionItem {
 // Handle availability check response
 export interface HandleAvailabilityResponse {
   available: boolean;
-  reason?: 'taken' | 'reserved';
+  reason?: 'taken' | 'reserved' | 'not_allowed';
 }
 
 // WatchingShow — a single upcoming show saved by the user, with price delta context
