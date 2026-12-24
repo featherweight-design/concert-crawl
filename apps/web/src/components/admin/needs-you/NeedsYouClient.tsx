@@ -283,11 +283,15 @@ export const NeedsYouClient = ({ item }: { item: string | null }) => {
         {
           line: split
             ? COPY.splitLine(row.noticeFacts?.shows.length ?? 0)
-            : COPY.answered(
-                answeredName(row.title),
-                answer.label,
-                result.watchersNotified,
-              ),
+            : answer.slug === 'turn_down_report'
+              ? COPY.reportTurnedDown(answeredName(row.title))
+              : COPY.answered(
+                  answeredName(row.title),
+                  // A report's button reads "Mark postponed"; the line already
+                  // says marked.
+                  answer.label.replace(/^Mark /, ''),
+                  result.watchersNotified,
+                ),
           auditId: result.undoable ? result.auditId : null,
         },
         !split,

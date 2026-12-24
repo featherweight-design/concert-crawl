@@ -421,6 +421,46 @@ describe('NeedsYouClient', () => {
     );
   });
 
+  it.each([
+    ['Turn it down', 'Report on Mdou Moctar turned down.'],
+    ['Mark sold out', 'Mdou Moctar marked sold out.'],
+  ])('says what %s did to a show report', async (button, line) => {
+    const base = vi.mocked(fetch).getMockImplementation();
+    const report = item({
+      key: 'show-report:r1',
+      kind: 'show-report',
+      title: 'Mdou Moctar',
+      venueId: null,
+      answers: [
+        answer({ slug: 'approve_report', label: 'Mark sold out' }),
+        answer({ slug: 'turn_down_report', label: 'Turn it down' }),
+      ],
+      evidence: [],
+      reportFacts: {
+        status: 'sold-out',
+        confirms: 2,
+        evidenceMethod: 'venue_site',
+        evidenceUrl: null,
+        note: null,
+        handle: null,
+        reportedAt: '2026-11-11T10:00:00.000Z',
+      },
+    });
+    vi.mocked(fetch).mockImplementation(async (url, init) =>
+      !/\/(count|answer)$/.test(String(url))
+        ? json([report])
+        : base
+          ? base(url, init)
+          : json({}),
+    );
+    render(<NeedsYouClient item={null} />);
+    const [card] = await screen.findAllByTestId('needs-you-item');
+    fireEvent.click(within(card!).getByRole('button', { name: button }));
+    expect(await screen.findByTestId('needs-you-answered')).toHaveTextContent(
+      line,
+    );
+  });
+
   it('asks Postponed for a new date or none, and sends only what was chosen', async () => {
     render(<NeedsYouClient item={null} />);
     await screen.findAllByTestId('needs-you-item');

@@ -2877,6 +2877,8 @@ export const ADMIN_COPY = {
     // told, only when the API reports a number above zero.
     answered: (name: string, label: string, told: number | null = null) =>
       `${name} marked ${label}.${told ? ` ${told} ${told === 1 ? 'Watcher was' : 'Watchers were'} told.` : ''}`,
+    // A fan's report turned down: the show itself is unchanged.
+    reportTurnedDown: (name: string) => `Report on ${name} turned down.`,
     // A venue notice after Look at each: its show cards are in the queue now.
     splitLine: (count: number) =>
       `Split into ${count} show ${count === 1 ? 'card' : 'cards'}.`,
