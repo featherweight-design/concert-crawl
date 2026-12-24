@@ -57,6 +57,7 @@ import {
   isNotExhaustedExpr,
 } from '../../../../lib/artist-exhaustion.js';
 import { isLeadingCounter } from '../../../../lib/price-check.js';
+import { ticketPageChecksFor } from '../../../../lib/ticket-page/check.js';
 import {
   missingEventsSelect,
   missingEventsWhere,
@@ -1088,6 +1089,10 @@ const priceCheckItems: Adapter = async ({ now }) => {
   const checkers = await checkerCounts(
     rows.flatMap((row) => row.checkerId ?? []),
   );
+  const ticketChecks = await ticketPageChecksFor(
+    rows.map((row) => row.eventId),
+    now,
+  );
 
   return rows.map((row): NeedsYouItem => ({
     key: `price-check:${row.contestId}:${row.counterId}`,
@@ -1107,7 +1112,9 @@ const priceCheckItems: Adapter = async ({ now }) => {
     listedAt: row.listedAt.toISOString(),
     checkedAt: row.checkedAt.toISOString(),
     checkedFans: row.checkedFans,
+    eventId: row.eventId,
     ticketUrl: row.ticketUrl,
+    ticketCheck: ticketChecks.get(row.eventId) ?? null,
     checkerSubmissions: checkers.get(row.checkerId ?? '')?.all ?? 0,
     checkerApproved: checkers.get(row.checkerId ?? '')?.approved ?? 0,
     evidence: [

@@ -2338,6 +2338,31 @@ export const ADMIN_COPY = {
       },
     },
   },
+  // "Check now" on a price check's ticket page (admin addendum 12), in Needs
+  // you and on Prices, Price checks.
+  ticketPageCheck: {
+    label: 'Ticket page',
+    check: 'Check now',
+    checkAgain: 'Check again',
+    notChecked: 'Not checked',
+    checking: 'Checking…',
+    checkingSub: 'You can leave this page.',
+    labelFrom: (label: string, price: string) => `${label} from ${price}`,
+    from: (price: string) => `From ${price}`,
+    fees: { extra: 'fees extra', included: 'fees included' },
+    noPrice: 'No price on the page',
+    notAllowed: 'The seller doesn’t allow checks',
+    notAllowedSub: 'Its robots.txt says no. Open the page yourself.',
+    refused: 'The seller turned us away',
+    refusedSub: (status: number) =>
+      `It answered ${status}. Try again tomorrow, or open the page yourself.`,
+    failed: 'Couldn’t open the page',
+    // Undrawn: our own server didn't take the press.
+    startFailed: 'Couldn’t start the check',
+    today: 'today,',
+    read: (when: string) => `Read ${when}`,
+    tried: (when: string) => `Tried ${when}`,
+  },
   needsYou: {
     title: 'Needs you',
     summary: (decisions: number, handledToday: number) =>
@@ -3619,6 +3644,7 @@ export const ADMIN_COPY = {
         'notification.test_email': ['Sent a test email', ''],
         'price.promoted': ['Published a price for ', ' a second fan confirmed'],
         'price.pipeline.run': ['Ran the price pipeline for ', ''],
+        'price.ticket_page.check': ['Checked the ticket page for ', ''],
         'price.submission.admin_add': ['Added a price for ', ''],
         'price.submission.replace_listed': [
           'Replaced the listed price for ',

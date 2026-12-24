@@ -28,6 +28,7 @@ import {
   PHONE_PAGE,
   ResolvedChecksPhone,
 } from './ResolvedChecksPhone';
+import { TicketCheckLine } from './TicketPageCheck';
 import { adminDollars, adminSubmittedRange } from '@/lib/admin/price-format';
 
 const COPY = ADMIN_COPY.pricesChecks;
@@ -454,6 +455,13 @@ export const PriceChecksTab = () => {
                           phone={isPhone}
                           words={words}
                         />
+                        {check.ticketCheck && (
+                          <TicketCheckLine
+                            eventId={check.eventId}
+                            initial={check.ticketCheck}
+                            phone={isPhone}
+                          />
+                        )}
                       </div>
                       {/* Desktop stacks the three answers (`06/prices-price-
                         checks`, 32px); the phone gives the ticket page its own

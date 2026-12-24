@@ -24,6 +24,7 @@ import { featureFlagsAdminRouter } from './feature-flags.js';
 import { settingsAdminRouter } from './settings.js';
 import { auditLogAdminRouter } from './audit-log.js';
 import { needsYouAdminRouter } from './needs-you.js';
+import { ticketChecksAdminRouter } from './ticket-checks.js';
 
 export type AdminVariables = {
   Variables: {
@@ -174,3 +175,4 @@ adminRouter.route('/feature-flags', featureFlagsAdminRouter);
 adminRouter.route('/settings', settingsAdminRouter);
 adminRouter.route('/audit-log', auditLogAdminRouter);
 adminRouter.route('/needs-you', needsYouAdminRouter);
+adminRouter.route('/ticket-checks', ticketChecksAdminRouter);

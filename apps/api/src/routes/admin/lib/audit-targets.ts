@@ -53,11 +53,12 @@ const LOOKUP_BY_ACTION: Readonly<Record<string, Lookup | null>> = {
   'venue.suggestion.undo': null,
   'crawl.trigger_test': 'venue',
   'crawl.trigger_trial': 'venue',
-  // Adding a price, replacing the listed one and running the pipeline are
-  // keyed by the show.
+  // Adding a price, replacing the listed one, running the pipeline and
+  // checking the ticket page are keyed by the show.
   'price.submission.admin_add': 'price-event',
   'price.submission.replace_listed': 'price-event',
   'price.pipeline.run': 'price-event',
+  'price.ticket_page.check': 'price-event',
 };
 
 const LOOKUP_BY_PREFIX: Readonly<Record<string, Lookup>> = {
