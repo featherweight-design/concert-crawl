@@ -9,6 +9,7 @@ The full phase log up to 2026-10-31 is kept in the private archive. New rows go 
 | Ramp  | Invite-code posters: multi-use codes (#76), poster page and pre-filled invite link (#79)                                                              | ✅     |
 | Ramp  | Posters for open sign-up: no code or seats on the sheet, a scan opens the shows, and the admin counts scans (migration 0142)                          | ✅     |
 | Ramp  | Approve every show report myself: a confirmed fan report waits in Needs you (migration 0143)                                                          | ✅     |
+| Fix   | Full test pass: ages only when a listing states them, Watch sets a state, billed spelling for support acts, failed taps say so                        | ✅     |
 | Edit  | Edit your Concerts: add a show you went to, from the Concerts rail (#127, PR4)                                                                        | ✅     |
 | Admin | Reply to feedback, part 1: one stored reply per item, sent as a What you missed notice and one email, audited                                         | ✅     |
 | Admin | Reply to feedback, part 2: the reply form in Operations (panel, phone sheet), and the reply sheet a fan opens from What you missed                    | ✅     |

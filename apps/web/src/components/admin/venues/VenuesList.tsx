@@ -482,6 +482,7 @@ export const VenuesList = ({
 
   const search = (
     <label
+      className="focus-within:ring-2 focus-within:ring-[var(--focus)]"
       style={{
         display: 'flex',
         alignItems: 'center',

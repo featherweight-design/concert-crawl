@@ -1,5 +1,6 @@
 'use client';
 
+import { toast } from 'sonner';
 import {
   useState,
   useRef,
@@ -844,6 +845,7 @@ function ThemeMenuRow() {
     } catch (err) {
       console.warn('UserMenu: could not persist theme', err);
       setTheme(previous);
+      toast.error(CONSUMER_COPY.toggleFailures.themeFailed);
     } finally {
       setIsSaving(false);
     }

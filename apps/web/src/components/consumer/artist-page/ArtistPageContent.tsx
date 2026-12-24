@@ -107,6 +107,8 @@ export const ArtistPageContent = ({
   const { following, toggle, error } = useArtistFollow(
     artist.slug,
     data.following ?? false,
+    null,
+    true,
   );
 
   const isDesktop = useIsDesktop();

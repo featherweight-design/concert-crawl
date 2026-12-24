@@ -262,6 +262,17 @@ describe('GuideTab edit panel', () => {
     expect(onGuideChange).not.toHaveBeenCalled();
   });
 
+  it('lets the editor try again when the save never answers', async () => {
+    vi.spyOn(console, 'error').mockImplementation(() => undefined);
+    mockSave.mockRejectedValue(new Error('Failed to fetch'));
+    renderTab();
+    open('parking');
+    fireEvent.click(screen.getByRole('button', { name: COPY.saveDraft }));
+    await waitFor(() => expect(screen.getByTestId('save-failed')).toBeTruthy());
+    expect(screen.getByTestId('side-panel')).toBeTruthy();
+    expect(onGuideChange).not.toHaveBeenCalled();
+  });
+
   it('offers Unpublish in the ⋯ only on a published guide', async () => {
     const published = { ...draftGuide, publishedAt: '2026-11-01' };
     mockUnpublish.mockResolvedValue({

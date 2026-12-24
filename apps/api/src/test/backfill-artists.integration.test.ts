@@ -240,7 +240,7 @@ describe('backfill-artists integration', () => {
       ).toEqual({
         clipse: 'Clipse',
         'j.i.d': 'J.I.D',
-        'samara cyn': 'samara cyn',
+        'samara cyn': 'Samara Cyn',
       });
     });
 

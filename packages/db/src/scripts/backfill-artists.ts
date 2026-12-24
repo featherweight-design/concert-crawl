@@ -67,13 +67,11 @@ export async function backfillArtists(
   //
   // One pass over `events`: headliners UNION ALL the unnested supporting
   // arrays, grouped to pick the most-frequent raw spelling per canonical
-  // name. Supporting artists have no per-name raw spelling stored alongside
-  // `canonical_supporting` (the raw `supporting_artists` array is positionally
-  // independent of the canonicalized one, which is deduped and sorted), so a
-  // support-only artist falls back to its canonical string as the display
-  // name. A later crawl that bills them as a headliner does not overwrite it —
-  // the insert is conflict-do-nothing by design, and PR-C's admin surface is
-  // where a human corrects a name.
+  // name. A supporting artist is paired with its raw spelling by VALUE, as a
+  // co-headliner is: `canonical_supporting` is deduped and sorted, so it is not
+  // positionally aligned with `supporting_artists`. One that pairs with nothing
+  // falls back to its canonical string. Rows already stored keep their name
+  // (the insert is conflict-do-nothing); `repair-artist-names` corrects those.
   //
   // `hidden_from_consumer` rows are skipped on both branches (#1343). An admin
   // hides an event because it is not a concert — a bingo night, a yoga class, a
@@ -106,8 +104,7 @@ export async function backfillArtists(
         --    is this name: a row whose raw array is missing. Never on a
         --    co-headline bill, where artist is the whole billing string.
         --
-        -- Anything else takes its canonical string, exactly as a
-        -- support-only artist does.
+        -- Anything else takes its canonical string.
         CASE
           WHEN paired.raw IS NOT NULL THEN paired.raw
           WHEN cardinality(canonical_headliners) = 1
@@ -162,9 +159,19 @@ export async function backfillArtists(
         AND canonical_artist IS NOT NULL AND canonical_artist <> ''
         AND hidden_from_consumer = false
       UNION ALL
-      SELECT supporting.value AS canonical_name, supporting.value AS display_name
+      SELECT supporting.value AS canonical_name,
+        COALESCE(billed.raw, supporting.value) AS display_name
       FROM events
       CROSS JOIN LATERAL unnest(COALESCE(canonical_supporting, ARRAY[]::text[])) AS supporting(value)
+      LEFT JOIN LATERAL (
+        SELECT btrim(raw.value) AS raw
+        FROM unnest(supporting_artists) AS raw(value)
+        WHERE ${foldedArtistName('raw.value')} = supporting.value
+        ORDER BY (btrim(raw.value) = upper(btrim(raw.value))
+                  OR btrim(raw.value) = lower(btrim(raw.value))) ASC,
+                 btrim(raw.value) COLLATE "C" ASC
+        LIMIT 1
+      ) AS billed ON true
       WHERE supporting.value IS NOT NULL AND supporting.value <> ''
         AND hidden_from_consumer = false
     ),

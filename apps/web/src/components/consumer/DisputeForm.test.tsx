@@ -126,4 +126,26 @@ describe('DisputeForm error handling', () => {
       await screen.findByText(CONSUMER_COPY.disputeForm.genericError),
     ).toBeInTheDocument();
   });
+
+  it('never shows the browser words for a dropped connection', async () => {
+    vi.spyOn(console, 'error').mockImplementation(() => {});
+    vi.stubGlobal(
+      'fetch',
+      vi.fn().mockRejectedValue(new TypeError('Failed to fetch')),
+    );
+    renderForm();
+
+    fireEvent.change(screen.getByLabelText(/floor/i), {
+      target: { value: '55' },
+    });
+    fireEvent.click(
+      screen.getByRole('button', {
+        name: CONSUMER_COPY.disputeForm.submitButton,
+      }),
+    );
+
+    expect(
+      await screen.findByText(CONSUMER_COPY.disputeForm.genericError),
+    ).toBeInTheDocument();
+  });
 });

@@ -82,7 +82,10 @@ describe('ReturnSeamReplay: replaying a watch (#794)', () => {
     mutate.mockImplementation((_id, opts) => opts.onSuccess());
     render(<ReturnSeamReplay />);
     expect(mutate).toHaveBeenCalledTimes(1);
-    expect(mutate.mock.calls[0]![0]).toBe(EVENT_ID);
+    expect(mutate.mock.calls[0]![0]).toEqual({
+      eventId: EVENT_ID,
+      watching: true,
+    });
     expect(screen.getAllByTestId('return-seam-strip')).toHaveLength(1);
     expect(screen.getByTestId('return-seam-strip').textContent).toContain(
       'Now watching Geese.',

@@ -47,7 +47,7 @@ export const ReturnSeamReplay = () => {
   const pathname = usePathname();
   const router = useRouter();
   const { data: watchedShows } = useWatching();
-  const { mutate } = useWatchToggle();
+  const { mutate } = useWatchToggle({ silent: true });
   const { getToken, isLoaded, isSignedIn } = useAuth();
   const invalidateFollowedNames = useInvalidateFollowedArtistNames();
 
@@ -70,8 +70,8 @@ export const ReturnSeamReplay = () => {
   // waits on it (identity art stands in until it lands, or for good).
   const [shownSlug, setShownSlug] = useState<string | null>(null);
   const [followPhoto, setFollowPhoto] = useState<string | null>(null);
-  // The effect must fire exactly once per intent: `useWatchToggle` is a toggle,
-  // so a second run would quietly un-watch the show it just watched.
+  // The effect must fire exactly once per intent, or the strip and the request
+  // repeat.
   const handled = useRef<string | null>(null);
 
   // The follow endpoint only ever follows (POST follows, DELETE unfollows), so
@@ -171,22 +171,24 @@ export const ReturnSeamReplay = () => {
       return;
     }
 
-    // Watching is idempotent from the visitor's point of view but the endpoint
-    // is a toggle, so an already-watched show is left alone.
+    // Already watched: nothing to ask for, so say so straight away.
     if (watchedShows?.some((show) => show.eventId === intent.eventId)) {
       setReplayed(true);
       return;
     }
 
-    mutate(intent.eventId, {
-      onSuccess: () => setReplayed(true),
-      onError: (err) => {
-        // Sold out, unlinked, or deleted mid-flow. The visitor stays on the
-        // destination with no strip and no error — never a bounce to `/`.
-        console.warn('return-seam: replay failed', err);
-        setFailed(true);
+    mutate(
+      { eventId: intent.eventId, watching: true },
+      {
+        onSuccess: () => setReplayed(true),
+        onError: (err) => {
+          // Sold out, unlinked, or deleted mid-flow. The visitor stays on the
+          // destination with no strip and no error — never a bounce to `/`.
+          console.warn('return-seam: replay failed', err);
+          setFailed(true);
+        },
       },
-    });
+    );
   }, [
     rawIntent,
     rawLabel,

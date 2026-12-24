@@ -277,7 +277,13 @@ export const EvidenceForm = ({
         setAlreadyReported(true);
         return;
       }
-      setErrorMsg(err instanceof Error ? err.message : copy.genericError);
+      setErrorMsg(
+        // Only the refusals written for the person reading them. "Invalid
+        // input" (422) and "Event not found" (404) are the API's own words.
+        err instanceof ApiError && [400, 403, 409, 429].includes(err.status)
+          ? err.message
+          : copy.genericError,
+      );
     } finally {
       setSubmitting(false);
     }
@@ -389,6 +395,20 @@ export const EvidenceForm = ({
       }
       footer={
         <div style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
+          {errorMsg && (
+            <p
+              role="alert"
+              style={{
+                fontFamily: 'Inter, sans-serif',
+                fontSize: 12,
+                color: 'var(--danger)',
+                textAlign: 'center' as const,
+                margin: 0,
+              }}
+            >
+              {errorMsg}
+            </p>
+          )}
           <button
             onClick={() => {
               void handleSubmit();
@@ -603,19 +623,6 @@ export const EvidenceForm = ({
             }}
           />
         </div>
-
-        {errorMsg && (
-          <p
-            style={{
-              fontFamily: 'Inter, sans-serif',
-              fontSize: 12,
-              color: 'var(--danger)',
-              margin: 0,
-            }}
-          >
-            {errorMsg}
-          </p>
-        )}
       </div>
     </ModalShell>
   );

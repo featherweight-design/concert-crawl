@@ -2,6 +2,8 @@
 
 import { useState } from 'react';
 import { useAuth } from '@clerk/nextjs';
+import { toast } from 'sonner';
+import { CONSUMER_COPY } from '@/components/consumer/definitions/copy';
 import { useTheme } from '@/theme/ThemeProvider';
 import { THEMES, type ThemeName } from '@/theme/themes';
 import { patchMe } from '@/lib/users';
@@ -28,6 +30,7 @@ export function ThemePickerInline() {
       }
     } catch {
       setTheme(previous);
+      toast.error(CONSUMER_COPY.toggleFailures.themeFailed);
     } finally {
       setIsSaving(false);
     }

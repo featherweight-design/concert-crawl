@@ -3,11 +3,15 @@
 import { act, renderHook, waitFor } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
+import { CONSUMER_COPY } from '@/components/consumer/definitions/copy';
 import { ApiError } from '@/lib/api';
 import { ENTITLEMENT_REQUIRED_CODE } from '@/lib/history';
 import { useInvalidateFollowedArtistNames } from '@/lib/queries/use-followed-artist-names';
 
 import { useArtistFollow } from './use-artist-follow';
+
+const toastError = vi.hoisted(() => vi.fn());
+vi.mock('sonner', () => ({ toast: { error: toastError } }));
 
 const getToken = vi.fn(async () => 'token');
 vi.mock('@clerk/nextjs', () => ({
@@ -95,6 +99,11 @@ describe('useArtistFollow', () => {
     expect(result.current.following).toBe(true);
 
     await waitFor(() => expect(result.current.following).toBe(false));
+    // Nothing else on screen says why the button went back.
+    expect(toastError).toHaveBeenCalledWith(
+      CONSUMER_COPY.toggleFailures.followFailed,
+      expect.anything(),
+    );
   });
 
   it('rolls back when a 2xx body has an unreadable shape', async () => {
@@ -252,6 +261,22 @@ describe('useArtistFollow', () => {
       await waitFor(() => expect(hook.result.current.pending).toBe(false));
       return hook;
     };
+
+    it('says so in a toast only where the caller draws nothing', async () => {
+      await refuse(new ApiError(503, 'x'));
+      expect(toastError).toHaveBeenCalledTimes(1);
+
+      toastError.mockClear();
+      post.mockRejectedValueOnce(new ApiError(503, 'x'));
+      const { result } = renderHook(() =>
+        useArtistFollow('wax-harbour', false, null, true),
+      );
+      act(() => {
+        result.current.toggle();
+      });
+      await waitFor(() => expect(result.current.error).not.toBeNull());
+      expect(toastError).not.toHaveBeenCalled();
+    });
 
     it.each([
       [404, 'not_found'],

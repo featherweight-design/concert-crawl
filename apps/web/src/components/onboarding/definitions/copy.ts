@@ -83,10 +83,6 @@ export const ONBOARDING_COPY = {
         body: 'The crawl is regional for now. Others onboard later.',
       },
       {
-        title: 'One feed for your artists.',
-        body: 'You can follow a band today, but their shows still live on their own page.',
-      },
-      {
         title: 'Price alerts.',
         body: "We catch some drops, not all of them. Don't count on us to tell you yet.",
       },

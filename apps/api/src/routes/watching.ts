@@ -1,4 +1,5 @@
 // apps/api/src/routes/watching.ts
+import { z } from 'zod';
 import { Hono } from 'hono';
 import { listedOrDelisted } from '@concert-crawl/db/upcoming-events';
 import { getAuth } from '@hono/clerk-auth';
@@ -252,7 +253,13 @@ watchingRouter.delete('/:eventId/dismiss', async (ctx) => {
   return ctx.json({ success: true, data: { dismissed: false } });
 });
 
-// PUT /v1/watching/:eventId — toggle watch on/off
+// The state the viewer asked for. Optional, so a page loaded before this shipped
+// still toggles; a body that is not this shape is ignored the same way.
+const watchIntentSchema = z.object({ watching: z.boolean() });
+
+// PUT /v1/watching/:eventId: set the watch to `watching`, or toggle it when no
+// body says which. A toggle alone lets a stale tab's "Watch" remove a watch made
+// on another device.
 watchingRouter.put('/:eventId', async (ctx) => {
   const authInfo = getAuth(ctx);
   if (!authInfo?.userId)
@@ -278,7 +285,24 @@ watchingRouter.put('/:eventId', async (ctx) => {
     )
     .limit(1);
 
-  if (existing?.status === 'watching') {
+  const intent = watchIntentSchema.safeParse(
+    await ctx.req.json().catch(() => null),
+  );
+  const isWatching = existing?.status === 'watching';
+  const wantsWatching = intent.success ? intent.data.watching : !isWatching;
+
+  if (!wantsWatching && !isWatching) {
+    const response: WatchToggleResponse = {
+      watching: false,
+      savedPrice: null,
+      userEventId: null,
+      artist: null,
+      artistSlug: null,
+    };
+    return ctx.json({ success: true, data: response });
+  }
+
+  if (!wantsWatching) {
     // Already watching — release it. Not a bare DELETE: the row may also carry
     // attendance, which must survive un-watching (#70).
     await releaseWatch(authInfo.userId, eventId);
@@ -342,7 +366,11 @@ watchingRouter.put('/:eventId', async (ctx) => {
       })
       .onConflictDoUpdate({
         target: [userEvents.userId, userEvents.eventId],
-        set: { status: 'watching', savedPrice: savedPriceStr },
+        // Watching again from a stale page keeps the price first saved, which
+        // is what the drop is measured from.
+        set: isWatching
+          ? { status: 'watching' }
+          : { status: 'watching', savedPrice: savedPriceStr },
       })
       .returning({ id: userEvents.id });
     if (!written) throw new Error('watch upsert returned no rows');

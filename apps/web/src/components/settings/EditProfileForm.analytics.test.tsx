@@ -27,6 +27,7 @@ vi.mock('@/lib/users', () => ({
   checkHandleAvailability: vi.fn(),
 }));
 
+import { ApiError } from '@/lib/api';
 import { EditProfileForm } from './EditProfileForm';
 import { analyticsHandleQueryKey } from '@/lib/analytics/PostHogProvider';
 import { CONSUMER_COPY } from '@/components/consumer/definitions/copy';
@@ -120,5 +121,37 @@ describe('EditProfileForm and the analytics name', () => {
     answerLateRead('adal');
     await new Promise((resolve) => setTimeout(resolve, 0));
     expect(client.getQueryData(key)).toBeNull();
+  });
+});
+
+describe('EditProfileForm when a save fails', () => {
+  afterEach(cleanup);
+
+  it.each([
+    ['a dropped connection', new Error('Failed to fetch'), null],
+    ['a 500', new ApiError(500, 'Internal server error'), null],
+    ['an expired sign-in', new ApiError(401, 'Unauthorized'), null],
+    ['a taken handle', new ApiError(409, 'Handle taken.'), 'Handle taken.'],
+  ])('says it in our words after %s', async (_case, err, shown) => {
+    vi.spyOn(console, 'error').mockImplementation(() => undefined);
+    mockPatchMe.mockRejectedValue(err);
+    render(
+      <QueryClientProvider client={new QueryClient()}>
+        <EditProfileForm profile={PROFILE} onClose={vi.fn()} />
+      </QueryClientProvider>,
+    );
+    fireEvent.change(screen.getByLabelText(CONSUMER_COPY.settings.cityLabel), {
+      target: { value: 'Golden' },
+    });
+    fireEvent.click(
+      screen.getByRole('button', {
+        name: CONSUMER_COPY.settings.editSaveButton,
+      }),
+    );
+    expect(
+      await screen.findByText(
+        shown ?? CONSUMER_COPY.settings.editSaveErrorFallback,
+      ),
+    ).toBeInTheDocument();
   });
 });

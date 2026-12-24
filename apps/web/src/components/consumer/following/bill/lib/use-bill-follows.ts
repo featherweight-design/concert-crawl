@@ -16,10 +16,15 @@
 import { useCallback, useRef, useState } from 'react';
 import { useAuth } from '@clerk/nextjs';
 
+import { toast } from 'sonner';
+import { FOLLOW_TOAST_ID } from '@/components/consumer/artist-page/lib/use-artist-follow';
+import { CONSUMER_COPY } from '@/components/consumer/definitions/copy';
 import { apiClient } from '@/lib/api';
 import { followArtistsBulk } from '@/lib/following';
 import { useInvalidateFollowedArtistNames } from '@/lib/queries/use-followed-artist-names';
 import type { BillArtist } from './bill-artists';
+
+const TOGGLE_COPY = CONSUMER_COPY.toggleFailures;
 
 export interface BillFollowsResult {
   following: ReadonlySet<string>;
@@ -93,6 +98,12 @@ export const useBillFollows = (artists: BillArtist[]): BillFollowsResult => {
             else next.delete(slug);
             return next;
           });
+          toast.error(
+            wasFollowing
+              ? TOGGLE_COPY.unfollowFailed
+              : TOGGLE_COPY.followFailed,
+            { id: FOLLOW_TOAST_ID },
+          );
           console.warn('bill follow toggle failed; rolling back', err);
         } finally {
           rowsInFlight.current.delete(slug);
@@ -150,6 +161,7 @@ export const useBillFollows = (artists: BillArtist[]): BillFollowsResult => {
           for (const slug of slugs) next.delete(slug);
           return next;
         });
+        toast.error(TOGGLE_COPY.followFailed, { id: FOLLOW_TOAST_ID });
         console.warn('bulk bill follow failed; rolling back', err);
       } finally {
         for (const slug of slugs) rowsInFlight.current.delete(slug);

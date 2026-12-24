@@ -647,6 +647,54 @@ describe('PUT /v1/watching/:eventId', () => {
     expect(body.data.savedPrice).toBe(75);
   });
 
+  describe('with the state the page asked for', () => {
+    const put = (eventId: string, watching: boolean) =>
+      app.request(`/v1/watching/${eventId}`, {
+        method: 'PUT',
+        headers: { 'content-type': 'application/json' },
+        body: JSON.stringify({ watching }),
+      });
+
+    it('keeps a watch made on another device when a stale page presses Watch', async () => {
+      setAuth('user_stale');
+      const venue = await seedVenue({ slug: 'stale-watch' });
+      const event = await seedEvent(venue.id, {
+        date: '2099-08-01',
+        ticketPriceMin: '75.00',
+      });
+      await seedUserEvent('user_stale', event.id, {
+        status: 'watching',
+        savedPrice: '90.00',
+      });
+
+      const res = await put(event.id, true);
+
+      expect(res.status).toBe(200);
+      const [row] = await testDb
+        .select()
+        .from(userEvents)
+        .where(eq(userEvents.eventId, event.id));
+      expect(row?.status).toBe('watching');
+      // The drop is measured from the price first saved.
+      expect(row?.savedPrice).toBe('90.00');
+    });
+
+    it('leaves an already removed watch removed', async () => {
+      setAuth('user_stale_off');
+      const venue = await seedVenue({ slug: 'stale-unwatch' });
+      const event = await seedEvent(venue.id, { date: '2099-08-01' });
+
+      const res = await put(event.id, false);
+
+      expect(res.status).toBe(200);
+      const rows = await testDb
+        .select()
+        .from(userEvents)
+        .where(eq(userEvents.eventId, event.id));
+      expect(rows).toHaveLength(0);
+    });
+  });
+
   it('404s a new watch on a show at a venue that is not active', async () => {
     setAuth('user_toggle_gone');
     const venue = await seedVenue({

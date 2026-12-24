@@ -34,7 +34,7 @@ export const PalettePreview = ({
   onFollowed,
   onOpenPage,
 }: PalettePreviewProps) => {
-  const follow = useArtistFollow(null, artist.following, artist.mbid);
+  const follow = useArtistFollow(null, artist.following, artist.mbid, true);
   // The preview body only: the back row above it also holds a button.
   const bodyRef = useRef<HTMLDivElement | null>(null);
   const resolving = isSignedIn === undefined;

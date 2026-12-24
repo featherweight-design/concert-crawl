@@ -1922,7 +1922,7 @@ export interface UserSubmissionItem {
   priceMin: number; // cents (integer)
   priceMax: number | null;
   tier: Tier;
-  corroborationCount: number; // fans who confirmed this price
+  corroborationCount: number; // fans behind this price, the submitter included
   submittedAt: string; // ISO timestamp
   status: SubmissionDisplayStatus;
   /** Why a `closed` row closed (addendum-4 §6). Absent on every other status. */

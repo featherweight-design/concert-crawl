@@ -2392,14 +2392,15 @@ export async function crawlVenue(
                 canonicalName: canonicalizeArtist(name),
               }))
               .filter((row) => row.canonicalName !== ''),
+            // canonical_supporting is deduped and sorted, so a support act is
+            // paired with its billed spelling by value, never by position.
+            // Seeding the canonical string instead is what printed "anthrax".
+            // The canonical list still decides who is projected.
             ...(evt.canonicalSupporting ?? []).map((canonicalName) => ({
-              // No raw spelling is recoverable per supporting artist:
-              // canonical_supporting is deduped and sorted, so it is not
-              // positionally aligned with supporting_artists. The canonical
-              // string seeds the display name; the backfill's
-              // most-frequent-spelling pass corrects it when the artist later
-              // headlines.
-              name: canonicalName,
+              name:
+                (evt.supportingArtists ?? [])
+                  .find((name) => canonicalizeArtist(name) === canonicalName)
+                  ?.trim() ?? canonicalName,
               canonicalName,
             })),
           ]),
