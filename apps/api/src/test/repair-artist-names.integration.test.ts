@@ -423,6 +423,37 @@ describe('repair-artist-names integration', () => {
       ]);
     });
 
+    it('re-cases a cleared act from a cased billing only when told to', async () => {
+      await seedSingleActBill('Anthrax', 'anthrax');
+      await seedMatchedArtist('anthrax', 'anthrax', 'Anthrax');
+      // Shouted: the venue's capitals say nothing about the act's own.
+      await seedSingleActBill('BBNO$', 'bbno$');
+      await seedMatchedArtist('bbno$', 'bbno$', 'bbno$');
+      await testDb.update(artists).set({ spotifyCandidates: null });
+
+      const held = await repairArtistNames(testDb, { dryRun: true });
+      expect(held.candidates).toBe(0);
+
+      await repairArtistNames(testDb, { dryRun: false, trustBilledCase: true });
+      expect((await listArtists()).map((row) => row.name)).toEqual([
+        'Anthrax',
+        'bbno$',
+      ]);
+    });
+
+    it('shortens nothing when asked to re-case only', async () => {
+      await seedSingleActBill('Milk', 'milk');
+      await seedArtist('Milk & Bone', 'milk');
+
+      const result = await repairArtistNames(testDb, {
+        dryRun: false,
+        recaseOnly: true,
+      });
+
+      expect(result.candidates).toBe(0);
+      expect((await listArtists())[0]?.name).toBe('Milk & Bone');
+    });
+
     it('re-cases a mixed-case name to Spotify, which billing alone may not', async () => {
       await seedSingleActBill('Book Of Love', 'book of love');
       await seedMatchedArtist('Book Of Love', 'book of love', 'Book of Love');
