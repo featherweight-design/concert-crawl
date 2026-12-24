@@ -7,7 +7,12 @@ import type { TicketPageCheck } from '@concert-crawl/types';
 import { denverDate } from '../../routes/admin/lib/needs-you/keys.js';
 import { runBackgroundTask } from '../background-tasks.js';
 import { apiLogger } from '../logger.js';
-import { HeldError, readTicketPage, type TicketPageOutcome } from './read.js';
+import {
+  HeldError,
+  isRefusal,
+  readTicketPage,
+  type TicketPageOutcome,
+} from './read.js';
 
 /**
  * How long a check may say Checking. Longer than the longest budget a check
@@ -58,7 +63,7 @@ const isStoppedVenueSite = (target: CheckTarget, host: string): boolean => {
   );
 };
 
-/** Today's 403 or 429 from this seller, on any show, or null. */
+/** Today's 401, 403 or 429 from this seller, on any show, or null. */
 const refusalToday = async (
   host: string,
   now: Date,
@@ -97,7 +102,7 @@ const mayAsk =
     if (refusal) {
       throw new HeldError({
         state: 'refused',
-        httpStatus: refusal.httpStatus === 429 ? 429 : 403,
+        httpStatus: isRefusal(refusal.httpStatus) ? refusal.httpStatus : 403,
         url,
       });
     }

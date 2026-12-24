@@ -23,6 +23,15 @@ const MAX_REDIRECTS = 3;
 /** A seller's page is mostly script; the price data sits well inside this. */
 const MAX_BYTES = 2 * 1024 * 1024;
 
+/**
+ * A site telling us no. A 401 is one here: a public ticket page has nothing
+ * to sign in to, so it is how some sellers answer a crawler.
+ */
+const REFUSALS = [401, 403, 429] as const;
+type RefusalStatus = (typeof REFUSALS)[number];
+export const isRefusal = (status: number | null): status is RefusalStatus =>
+  REFUSALS.some((refusal) => refusal === status);
+
 export type TicketPageOutcome =
   | {
       state: 'price';
@@ -34,8 +43,8 @@ export type TicketPageOutcome =
   | { state: 'no_price' }
   /** The seller's robots.txt says no, to the page or to our pace. */
   | { state: 'not_allowed' }
-  /** A 403 or 429 from `url`: we stop, and don't ask that site again today. */
-  | { state: 'refused'; httpStatus: 403 | 429; url: string }
+  /** A 401, 403 or 429 from `url`: we stop, and don't ask that site again today. */
+  | { state: 'refused'; httpStatus: RefusalStatus; url: string }
   | { state: 'failed'; httpStatus: number | null };
 
 /** Thrown by `mayAsk`: a site we may not ask now, and what to say instead. */
@@ -137,14 +146,15 @@ export const readTicketPage = async (
         const { status } = response;
         if (!response.ok) {
           await response.body?.cancel().catch(() => undefined);
-          return status === 403 || status === 429
+          return isRefusal(status)
             ? { state: 'refused', httpStatus: status, url: finalUrl }
             : { state: 'failed', httpStatus: status };
         }
-        const price = readTicketPagePrice(
-          await readCapped(response),
-          eventDate,
-        );
+        const html = await readCapped(response);
+        // A bot challenge can come as an empty "202 Accepted" (Etix does):
+        // we never saw the page, so we can't say what is on it.
+        if (html.trim() === '') return { state: 'failed', httpStatus: status };
+        const price = readTicketPagePrice(html, eventDate);
         return price ? { state: 'price', ...price } : { state: 'no_price' };
       },
     );
