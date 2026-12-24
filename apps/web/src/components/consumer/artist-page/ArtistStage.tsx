@@ -197,7 +197,7 @@ export type ArtistStageProps = {
   back?: ReactNode;
   actions?: ReactNode;
   aside?: ReactNode;
-  /** The Commons credit; absent for a Spotify photo and the plate. */
+  /** The Commons or Spotify credit; absent for the plate. */
   credit?: ReactNode;
 };
 

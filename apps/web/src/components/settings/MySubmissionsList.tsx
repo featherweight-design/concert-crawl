@@ -13,6 +13,7 @@ import {
 } from './submission-format';
 import { CONSUMER_COPY } from '@/components/consumer/definitions/copy';
 import type { UserSubmissionItem } from '@concert-crawl/types';
+import { SpotifyListCredit } from '@/components/consumer/spotify-credit';
 
 const SETTINGS_COPY = CONSUMER_COPY.settings;
 
@@ -145,6 +146,11 @@ export function MySubmissionsList({ submissions }: MySubmissionsListProps) {
           </div>
         </section>
       ))}
+
+      <SpotifyListCredit
+        items={months.flatMap((month) => month.items)}
+        className=""
+      />
 
       {remaining > 0 && (
         <button

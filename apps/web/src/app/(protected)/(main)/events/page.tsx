@@ -37,6 +37,7 @@ import { crewLensFilterQuery, fetchCrews, fetchCrewShows } from '@/lib/crews';
 import { isFeatureEnabled } from '@/lib/feature-flags';
 import { CREWS_COPY, CrewLensList } from '@/components/consumer/crews';
 import { FollowShelf } from '@/components/consumer/following';
+import { SpotifyListCredit } from '@/components/consumer/spotify-credit';
 import { FOLLOWING_COPY } from '@/components/consumer/following/definitions/copy';
 import { SHELF_SUGGESTION_POOL } from '@/components/consumer/following/definitions/constants';
 import type { ShelfMode } from '@/components/consumer/following/definitions/types';
@@ -613,10 +614,13 @@ async function BrowsePageInner({ searchParams }: BrowsePageProps) {
             total={total}
             limit={limit}
             initialWatchedIds={Array.from(watchedIds)}
+            creditAlso={[...(heroEvent ? [heroEvent] : []), ...shelfArtists]}
             {...(missingShowVenueId ? { missingShowVenueId } : {})}
           />
         </Suspense>
       )}
+      {/* With no list to carry the credit, the shelf's photos still need it. */}
+      {events.length === 0 && <SpotifyListCredit items={shelfArtists} />}
     </main>
   );
 }

@@ -58,6 +58,7 @@ import { EventTicketCta } from './EventTicketCta';
 import { EventStatusCard } from './EventStatusCard';
 import { PublicPriceCard } from './PublicPriceCard';
 import { buildPublicPrice } from './public-price';
+import { SpotifyPageCredit } from '@/components/consumer/spotify-credit';
 
 const copy = CONSUMER_COPY.eventDetail;
 const publicCopy = CONSUMER_COPY.publicEvent;
@@ -353,6 +354,11 @@ export const PublicEventDetail = ({
               ))}
             </div>
           )}
+          <SpotifyPageCredit
+            page={event}
+            artistId={event.artistSpotifyId ?? null}
+            items={[...nights, ...related]}
+          />
         </div>
       </div>
     </div>

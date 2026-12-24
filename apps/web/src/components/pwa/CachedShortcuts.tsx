@@ -11,6 +11,7 @@ import { genreRing } from '@/components/consumer/event-row/lib/genre-ring';
 import { genreColor, NEUTRAL_GENRE_COLOR } from '@/lib/genre-color';
 import type { CachedEvent, CachedVenue } from '@/lib/pwa/cached-content';
 import { OFFLINE_COPY } from './definitions/copy';
+import { SpotifyListCredit } from '@/components/consumer/spotify-credit';
 
 interface CachedShortcutsProps {
   events: CachedEvent[];
@@ -135,6 +136,7 @@ export const CachedShortcuts = ({ events, venues }: CachedShortcutsProps) => {
           ))}
         </ul>
       )}
+      <SpotifyListCredit items={eventItems} className="" />
       {venueItems.length > 0 && (
         <>
           {eventItems.length > 0 && (

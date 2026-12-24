@@ -3,6 +3,7 @@
 import { useEffect, useRef } from 'react';
 import type { EventWithVenue } from '@concert-crawl/types';
 import { EventRow, fromEventWithVenue } from '../event-row';
+import { SpotifyListCredit } from '@/components/consumer/spotify-credit';
 
 interface VenueEventListProps {
   events: EventWithVenue[];
@@ -57,6 +58,7 @@ export function VenueEventList({
           />
         </div>
       ))}
+      <SpotifyListCredit items={events} className="mt-2" />
     </div>
   );
 }

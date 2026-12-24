@@ -71,6 +71,7 @@ import {
   EventTicketCta,
   showsPrimaryCta,
 } from '@/components/consumer/event-detail';
+import { SpotifyPageCredit } from '@/components/consumer/spotify-credit';
 
 const copy = CONSUMER_COPY.eventDetail;
 
@@ -570,6 +571,11 @@ async function EventDetailPageInner({ params }: EventDetailPageProps) {
 
           {/* Phase 8.5 — report footer link + sheet */}
           <EventDetailFooter event={event} reports={reports} />
+          <SpotifyPageCredit
+            page={event}
+            artistId={event.artistSpotifyId ?? null}
+            items={[...nights, ...related]}
+          />
         </div>
       </div>
     </div>

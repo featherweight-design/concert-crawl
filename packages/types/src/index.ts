@@ -1177,6 +1177,9 @@ export interface EventWithVenue extends Event {
   // Never populated from a supporting artist: a wrong face beside the right
   // name is worse than no face.
   artistPhotoUrl?: string | null;
+  // The Spotify artist behind `artistPhotoUrl`, for the photo credit's link.
+  // Only the detail endpoint sends it: lists credit Spotify once, unlinked.
+  artistSpotifyId?: string | null;
   // The recurring night this event belongs to, when its headliner's artist row
   // carries the `series` verdict. `weekday` is the ISO day (Monday 1 to Sunday
   // 7) of the Denver calendar date, shared only when every upcoming night at

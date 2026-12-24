@@ -24,6 +24,7 @@ import {
 import { useAvailability } from '@/lib/queries/use-availability';
 import { CONSUMER_COPY } from '@/components/consumer/definitions/copy';
 import { dayGenreColors } from './day-genres';
+import { SpotifyListCredit } from '@/components/consumer/spotify-credit';
 
 const copy = CONSUMER_COPY;
 
@@ -187,6 +188,10 @@ export function CalendarView({
           })}
         </div>
       )}
+
+      {/* The whole week, not the picked day: the credit then holds its place
+          between days. */}
+      <SpotifyListCredit items={events} />
     </>
   );
 }

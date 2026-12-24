@@ -3049,7 +3049,9 @@ describe('GET /v1/events — artistPhotoUrl join', () => {
   const listShape = z.object({
     data: z.object({ data: z.array(photoFields) }),
   });
-  const detailShape = z.object({ data: photoFields });
+  const detailShape = z.object({
+    data: photoFields.extend({ artistSpotifyId: z.string().nullable() }),
+  });
   const relatedShape = z.object({
     data: z.object({ data: z.array(photoFields) }),
   });
@@ -3123,7 +3125,11 @@ describe('GET /v1/events — artistPhotoUrl join', () => {
 
   it('serializes the portrait on the detail and related shapes too', async () => {
     const venue = await seedVenue({ slug: 'photo-detail' });
-    await seedArtist({ name: 'Khruangbin', photoUrl: PORTRAIT });
+    await seedArtist({
+      name: 'Khruangbin',
+      photoUrl: PORTRAIT,
+      spotifyArtistId: 'sp-khruangbin',
+    });
     const source = await seedEvent(venue.id, {
       artist: 'Khruangbin',
       date: '2027-06-01',
@@ -3134,6 +3140,7 @@ describe('GET /v1/events — artistPhotoUrl join', () => {
     expect(detail.status).toBe(200);
     const detailBody = detailShape.parse(await detail.json());
     expect(detailBody.data.artistPhotoUrl).toBe(PORTRAIT);
+    expect(detailBody.data.artistSpotifyId).toBe('sp-khruangbin');
 
     const related = await app.request(`/v1/events/${source.id}/related`);
     expect(related.status).toBe(200);

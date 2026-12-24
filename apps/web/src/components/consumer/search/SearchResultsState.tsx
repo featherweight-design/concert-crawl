@@ -32,6 +32,7 @@ import {
   SEARCH_FOLLOW_ICON_ONLY_QUERY,
   SEARCH_RAIL_WIDTH,
 } from './definitions/constants';
+import { SpotifyListCredit } from '@/components/consumer/spotify-credit';
 
 const copy = CONSUMER_COPY.search;
 
@@ -464,6 +465,7 @@ export function SearchResultsState({
           />
         </>
       )}
+      <SpotifyListCredit items={[...artistList, ...artistResults]} />
       {explain && !isDesktop && <ExplainerFootnote />}
     </div>
   );

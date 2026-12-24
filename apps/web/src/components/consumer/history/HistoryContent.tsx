@@ -43,6 +43,10 @@ import { PassportTeaser } from './PassportTeaser';
 import { groupHistoryByMonth } from './lib/buckets';
 import { HISTORY_DENSITY } from './definitions/constants';
 import { HISTORY_COPY } from './definitions/copy';
+import {
+  SpotifyListCredit,
+  artistPhotoOnly,
+} from '@/components/consumer/spotify-credit';
 
 const SECTION_COPY = HISTORY_COPY.sections;
 
@@ -303,6 +307,10 @@ export const HistoryContent = ({ initialData }: HistoryContentProps) => {
             stamp="solid"
             restoredId={restoredId}
             actionsFor={actionsFor('past')}
+          />
+          <SpotifyListCredit
+            items={[...history.upcoming, ...history.past].map(artistPhotoOnly)}
+            className=""
           />
         </div>
       </div>

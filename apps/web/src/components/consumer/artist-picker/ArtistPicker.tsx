@@ -34,6 +34,7 @@ import {
 } from './definitions/constants';
 import type { PickArtist } from './definitions/types';
 import type { ArtistSearchState } from './lib/use-artist-search';
+import { SpotifyListCredit } from '@/components/consumer/spotify-credit';
 
 const SkeletonRow = () => (
   <div
@@ -395,6 +396,7 @@ export const ArtistPicker = ({
           {/* The count comes from the SELECTION, the faces from what this
               tree can resolve. They differ after a remount, and the rail is
               the thing they both have to agree with. */}
+          <SpotifyListCredit items={[...results, ...pickedArtists]} />
           <PickedStrip count={selected.size} picked={pickedArtists} />
         </>
       ) : (
@@ -449,6 +451,7 @@ export const ArtistPicker = ({
                   />
                 ))}
               </PickGrid>
+              <SpotifyListCredit items={gridArtists} />
             </div>
           )}
         </div>

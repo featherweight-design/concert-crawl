@@ -230,6 +230,8 @@ export const KNOWN_TOP_LEVEL_SEGMENTS = new Set([
   'artists',
   'auth',
   'bot',
+  // public/brand/: other companies' official logo files (the Spotify photo credit).
+  'brand',
   'crew',
   'crews',
   'e',

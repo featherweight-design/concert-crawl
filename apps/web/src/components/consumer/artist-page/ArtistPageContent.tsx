@@ -40,6 +40,7 @@ import { PastShows } from './PastShows';
 import { PhotoCredit } from './PhotoCredit';
 import { StickyBar } from './StickyBar';
 import { UpcomingShows } from './UpcomingShows';
+import { SpotifyCredit } from '@/components/consumer/spotify-credit';
 
 /**
  * ONE responsive component, not two trees (B+ B10, `09-artist`). Built like the
@@ -252,6 +253,9 @@ export const ArtistPageContent = ({
 
           <div id="artist-report" className="ap-block-report">
             {reportCard}
+            {!commons && artist.photoUrl ? (
+              <SpotifyCredit artistId={artist.spotifyArtistId} />
+            ) : null}
           </div>
         </div>
       </div>

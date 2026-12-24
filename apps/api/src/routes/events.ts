@@ -570,6 +570,7 @@ eventsRouter.get('/:id', clerkAuth, publicReadLimit('detail'), async (ctx) => {
       // response below in favour of the boolean.
       venueGuidePublishedAt: venues.guidePublishedAt,
       artistPhotoUrl: servableArtistPhotoUrl(),
+      artistSpotifyId: artists.spotifyArtistId,
       ...seriesSelect(),
       venue: {
         id: venues.id,

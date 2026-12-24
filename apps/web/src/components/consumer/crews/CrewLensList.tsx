@@ -7,6 +7,7 @@ import { EmptyState } from '@/components/consumer/empty-state';
 import { groupInOrder } from './lib/format';
 import { pillPrimary } from './lib/styles';
 import { CREWS_COPY } from './definitions/copy';
+import { SpotifyListCredit } from '@/components/consumer/spotify-credit';
 
 const COPY = CREWS_COPY;
 
@@ -149,6 +150,7 @@ export const CrewLensList = ({
           </div>
         </section>
       ))}
+      <SpotifyListCredit items={shows} className="" />
     </div>
   );
 };
