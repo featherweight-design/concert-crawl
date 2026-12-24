@@ -3288,6 +3288,23 @@ export const ADMIN_COPY = {
       // From the mobile board: the one-card picker's count of the rest.
       moreCodes: (more: number, full: number) =>
         `${more} more poster code${more === 1 ? '' : 's'}${full > 0 ? `, ${full} full` : ''}`,
+      // Once sign-up is open to everyone: a link per poster, no seats.
+      open: {
+        subtitle:
+          'One link per poster, so you can see which ones get scanned. Pick the poster, pick the look, print at Letter.',
+        step: 'Poster',
+        newCode: 'New poster',
+        noCodes: 'No posters yet. Add one to print it.',
+        scans: (count: number) => `${count} ${count === 1 ? 'scan' : 'scans'}`,
+        more: (more: number) => `${more} more poster${more === 1 ? '' : 's'}`,
+        note: 'Every poster opens the same list of shows. Its own link is how we count the scans.',
+        notPrintable:
+          "That poster can't be printed: its link was revoked or it's a personal code. Pick another.",
+        tearTabsHint:
+          'Nine tabs with the web address along the bottom. The QR shrinks to 3.5 in, so it scans from about 6 ft instead of 8.',
+        submit: 'Add and preview',
+        pending: 'Adding…',
+      },
       form: {
         label: "Where it's going",
         labelHint: 'Only admins see this. It helps you tell posters apart.',

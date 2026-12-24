@@ -64,6 +64,8 @@ export const inviteCodes = pgTable(
      */
     maxUses: integer('max_uses').notNull().default(1),
     useCount: integer('use_count').notNull().default(0),
+    /** Times this poster's link was opened (POST /v1/auth/scan-code). */
+    scanCount: integer('scan_count').notNull().default(0),
     /** Where a multi-use code was put, e.g. "Hi-Dive bathroom, Nov". */
     label: text('label'),
     /**

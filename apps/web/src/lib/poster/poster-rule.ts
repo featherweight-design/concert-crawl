@@ -31,6 +31,10 @@ export const posterJoinUrl = (origin: string, code: string): string =>
 export const posterTypedUrl = (origin: string): string =>
   `${origin.replace(/^https?:\/\//, '')}/i`;
 
+/** What an open poster prints for typing: the site itself, no code to enter. */
+export const posterOpenTypedUrl = (origin: string): string =>
+  origin.replace(/^https?:\/\//, '');
+
 /** The QR as an SVG path at error correction Q, drawn locally (no network). */
 export const qrPath = (text: string): QrPath => {
   const { data, size } = encode(text, { ecc: 'Q', border: QR_QUIET_ZONE });

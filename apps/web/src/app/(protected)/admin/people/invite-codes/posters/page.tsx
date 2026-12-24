@@ -2,11 +2,13 @@ import { notFound } from 'next/navigation';
 import type { InviteCode } from '@concert-crawl/types';
 import { auth, requireAdminUser } from '@/lib/auth';
 import { apiClient } from '@/lib/api';
+import { isPublicBrowseEnabled } from '@/lib/launch-mode';
 import { siteOrigin } from '@/lib/share/site-origin';
 import {
   inviteStatus,
   isPosterCode,
   posterJoinUrl,
+  posterOpenTypedUrl,
   posterTypedUrl,
   qrPath,
   seatsTaken,
@@ -42,10 +44,15 @@ export default async function InviteCodePostersPage({
   );
   const now = new Date();
   const origin = siteOrigin();
+  const open = isPublicBrowseEnabled();
   const cards: PosterCodeCard[] = codes
     .filter(isPosterCode)
     .map((code) => ({ code, status: inviteStatus(code, now) }))
-    .filter(({ status }) => status === 'active' || status === 'full')
+    // Open to everyone, a link has no seats to run out of and no expiry: only
+    // one an admin revoked drops off.
+    .filter(({ status }) =>
+      open ? status !== 'revoked' : status === 'active' || status === 'full',
+    )
     .sort((left, right) =>
       right.code.createdAt.localeCompare(left.code.createdAt),
     )
@@ -58,16 +65,18 @@ export default async function InviteCodePostersPage({
         taken: seatsTaken(code),
         max: code.maxUses,
         expiresAt: code.expiresAt,
-        full: status === 'full',
+        scans: code.scanCount ?? 0,
+        full: !open && status === 'full',
         url,
-        qr: status === 'active' ? qrPath(url) : null,
+        qr: open || status === 'active' ? qrPath(url) : null,
       };
     });
 
   return (
     <PostersTab
       cards={cards}
-      typedUrl={posterTypedUrl(origin)}
+      open={open}
+      typedUrl={open ? posterOpenTypedUrl(origin) : posterTypedUrl(origin)}
       venues={await loadPosterVenues(token)}
       initial={readSelection((await searchParams) ?? {})}
       codeCount={codes.length}

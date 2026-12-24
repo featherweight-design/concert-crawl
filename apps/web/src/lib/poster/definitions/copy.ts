@@ -29,6 +29,24 @@ export const POSTER_COPY = {
   typed: 'No camera? Go to',
   codeLabel: 'and enter',
   fine: 'Not affiliated with the venues listed.',
+  // Once sign-up is open to everyone (lib/launch-mode.ts) the poster needs no
+  // code, no seats and no testers: a scan opens the list itself.
+  open: {
+    chip: 'Free to use',
+    kicker: 'Denver concert calendar',
+    sub: (venueCount: number) =>
+      `We check ${
+        venueCount === 0
+          ? 'venue calendars'
+          : venueCount === 1
+            ? '1 venue calendar'
+            : `${venueCount} venue calendars`
+      } every night and put every show in one place. Watch shows and follow artists.`,
+    scan: 'Scan for shows',
+    note: 'Opens in your browser. Nothing to install.',
+    tab: 'Every Denver show',
+    qrLabel: 'QR code for Concert Crawl',
+  },
   // The QR's accessible name, for the screen preview.
   qrLabel: (code: string) => `QR code for invite ${code}`,
 } as const;

@@ -38,6 +38,7 @@ const card = (id: string): PosterCodeCard => {
     label: `Wall ${id}`,
     taken: 12,
     max: 50,
+    scans: 0,
     expiresAt: null,
     full: false,
     url,
