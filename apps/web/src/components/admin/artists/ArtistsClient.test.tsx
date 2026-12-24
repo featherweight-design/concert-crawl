@@ -27,6 +27,7 @@ const row = (over: Partial<AdminArtistRow> = {}): AdminArtistRow => ({
   matchStatus: 'matched',
   photoUrl: null,
   autoMatchedAt: '2026-11-01T00:00:00Z',
+  nameLockedAt: null,
   openReportCount: 0,
   wrongPhotoReportCount: 0,
   upcomingCount: 1,
@@ -659,5 +660,166 @@ describe('ArtistsClient tabs on AdminTabs', () => {
         .getByRole('tab', { name: /Matched/ })
         .getAttribute('aria-selected'),
     ).toBe('true');
+  });
+});
+
+describe('ArtistsClient change name', () => {
+  const NAME = ADMIN_COPY.artists.changeName;
+  /** What each name PATCH carried, and what the next one answers. */
+  let sent: { url: string; body: unknown }[] = [];
+  let answer: () => Response;
+
+  beforeEach(() => {
+    sent = [];
+    answer = () => json(500, { success: false, error: 'nope' });
+    const base = globalThis.fetch;
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async (input: string, init?: RequestInit) => {
+        if (init?.method === 'PATCH' && String(input).endsWith('/name')) {
+          sent.push({
+            url: String(input),
+            body: JSON.parse(String(init.body)),
+          });
+          return answer();
+        }
+        return base(input, init);
+      }),
+    );
+  });
+
+  const openDialog = async (over: Partial<AdminArtistRow> = {}) => {
+    listFor = () => ({ data: [row({ name: 'Mvtant', ...over })], total: 1 });
+    render(<ArtistsClient />);
+    fireEvent.click(await screen.findByRole('tab', { name: /Matched/ }));
+    fireEvent.click(
+      await screen.findByRole('button', { name: 'More for Mvtant' }),
+    );
+    fireEvent.click(
+      await screen.findByRole('menuitem', { name: /Change name/ }),
+    );
+    return screen.findByRole('dialog', { name: NAME.title('Mvtant') });
+  };
+
+  it('saves a new name, trimmed, and marks the row locked', async () => {
+    answer = () =>
+      json(200, {
+        success: true,
+        data: { name: 'MVTANT', nameLockedAt: '2026-12-24T01:00:00Z' },
+      });
+    await openDialog();
+    fireEvent.change(screen.getByLabelText(NAME.field), {
+      target: { value: ' MVTANT ' },
+    });
+    fireEvent.click(screen.getByRole('button', { name: NAME.saveAndLock }));
+    await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
+    expect(sent).toHaveLength(1);
+    expect(sent[0]?.url).toContain('/a1/name');
+    expect(sent[0]?.body).toEqual({
+      name: 'MVTANT',
+      expectedName: 'Mvtant',
+    });
+    expect(screen.getByText('MVTANT')).toBeTruthy();
+    expect(screen.getByText(NAME.locked)).toBeTruthy();
+  });
+
+  it('locks a name as it stands', async () => {
+    answer = () =>
+      json(200, {
+        success: true,
+        data: { name: 'Mvtant', nameLockedAt: '2026-12-24T01:00:00Z' },
+      });
+    await openDialog();
+    fireEvent.click(screen.getByRole('button', { name: NAME.lock }));
+    expect(await screen.findByText(NAME.locked)).toBeTruthy();
+    expect(sent[0]?.body).toEqual({
+      name: 'Mvtant',
+      expectedName: 'Mvtant',
+    });
+  });
+
+  it('says since when a name is locked, and unlocks it in place', async () => {
+    answer = () =>
+      json(200, {
+        success: true,
+        data: { name: 'Mvtant', nameLockedAt: null },
+      });
+    // 02:00 UTC on the 13th is still the 12th in Denver.
+    await openDialog({ nameLockedAt: '2026-11-13T02:00:00Z' });
+    expect(screen.getByText(NAME.lockedSince('Nov 12'))).toBeTruthy();
+    // Already locked under this name: nothing to save.
+    expect(
+      screen.getByRole<HTMLButtonElement>('button', { name: NAME.save })
+        .disabled,
+    ).toBe(true);
+    fireEvent.click(screen.getByRole('button', { name: NAME.unlock }));
+    expect(await screen.findByText(NAME.savingLocks)).toBeTruthy();
+    expect(sent[0]?.body).toEqual({ nameLocked: false });
+    expect(screen.queryByText(NAME.locked)).toBeNull();
+    expect(screen.getByRole('button', { name: NAME.lock })).toBeTruthy();
+  });
+
+  it('keeps the dialog and what was typed when the save fails', async () => {
+    await openDialog();
+    const field = screen.getByLabelText<HTMLInputElement>(NAME.field);
+    fireEvent.change(field, { target: { value: 'MVTANT' } });
+    fireEvent.click(screen.getByRole('button', { name: NAME.saveAndLock }));
+    expect((await screen.findByRole('alert')).textContent).toBe(
+      NAME.saveFailed,
+    );
+    expect(field.value).toBe('MVTANT');
+    expect(document.activeElement).toBe(field);
+    expect(screen.queryByText(NAME.locked)).toBeNull();
+  });
+
+  it('says so when an unlock fails, and stays locked', async () => {
+    await openDialog({ nameLockedAt: '2026-11-13T02:00:00Z' });
+    fireEvent.click(screen.getByRole('button', { name: NAME.unlock }));
+    expect((await screen.findByRole('alert')).textContent).toBe(
+      NAME.unlockFailed,
+    );
+    expect(screen.getByRole('button', { name: NAME.unlock })).toBeTruthy();
+    expect(document.activeElement).toBe(screen.getByLabelText(NAME.field));
+  });
+
+  it('reloads the list when the name changed under the page', async () => {
+    answer = () =>
+      json(409, {
+        success: false,
+        error: 'The name has changed since it was loaded',
+      });
+    await openDialog();
+    const before = listCalls;
+    fireEvent.click(screen.getByRole('button', { name: NAME.lock }));
+    await waitFor(() => expect(listCalls).toBe(before + 1));
+    expect(screen.queryByRole('dialog')).toBeNull();
+  });
+
+  it('opens from the phone row’s own button', async () => {
+    window.matchMedia = vi.fn().mockReturnValue({
+      matches: true,
+      addEventListener: () => undefined,
+      removeEventListener: () => undefined,
+    });
+    listFor = () => ({ data: [row({ name: 'Mvtant' })], total: 1 });
+    render(<ArtistsClient />);
+    fireEvent.click(await screen.findByRole('tab', { name: /Matched/ }));
+    fireEvent.click(
+      await screen.findByRole('button', { name: 'Change name: Mvtant' }),
+    );
+    expect(
+      await screen.findByRole('dialog', { name: NAME.title('Mvtant') }),
+    ).toBeTruthy();
+  });
+
+  it('never saves an empty name', async () => {
+    await openDialog();
+    fireEvent.change(screen.getByLabelText(NAME.field), {
+      target: { value: '   ' },
+    });
+    expect(
+      screen.getByRole<HTMLButtonElement>('button', { name: NAME.saveAndLock })
+        .disabled,
+    ).toBe(true);
   });
 });

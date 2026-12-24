@@ -57,6 +57,8 @@ export interface AdminArtistRow {
   matchStatus: MatchStatus;
   photoUrl: string | null;
   autoMatchedAt: string | null;
+  /** When a person set the name, so the name repair leaves it; else null. */
+  nameLockedAt: string | null;
   openReportCount: number;
   /**
    * The open reports among `openReportCount` that say the photo is wrong.
@@ -162,6 +164,8 @@ export const parseArtistRow = (value: unknown): AdminArtistRow | null => {
     matchStatus: value['matchStatus'],
     photoUrl: value['photoUrl'],
     autoMatchedAt: value['autoMatchedAt'],
+    // Absent is allowed: web can deploy before the API that adds it.
+    nameLockedAt: isText(value['nameLockedAt']) ? value['nameLockedAt'] : null,
     openReportCount: value['openReportCount'],
     wrongPhotoReportCount: isNonNegativeInteger(value['wrongPhotoReportCount'])
       ? value['wrongPhotoReportCount']
@@ -173,6 +177,21 @@ export const parseArtistRow = (value: unknown): AdminArtistRow | null => {
     series: isSeries(value['series']) ? value['series'] : null,
     candidates: isCandidateList(candidates) ? candidates : null,
   };
+};
+
+/** The display name and its lock, as the server holds them after a save. */
+export type SavedName = Pick<AdminArtistRow, 'name' | 'nameLockedAt'>;
+
+const savedName = (body: Record<string, unknown>): SavedName => {
+  const data = body['data'];
+  if (
+    !isRecord(data) ||
+    !isText(data['name']) ||
+    !isTextOrNull(data['nameLockedAt'])
+  ) {
+    throw new ShapeError('name');
+  }
+  return { name: data['name'], nameLockedAt: data['nameLockedAt'] };
 };
 
 /** Why a fan reported the match (the report form's four answers). */
@@ -228,20 +247,21 @@ export class StaleRowError extends Error {
     /**
      * Which guard refused the write: the row's status moved off the one the
      * page loaded (`expectedStatus`), or the automatic pick moved
-     * (`confirmAutoMatch`). Both reload; the reason is for the log.
+     * (`confirmAutoMatch`), or the name did (`expectedName`). All reload; the reason is for the log.
      */
-    readonly reason: 'status' | 'auto_match' | 'unknown',
+    readonly reason: 'status' | 'auto_match' | 'name' | 'unknown',
   ) {
     super(`stale row (${reason})`);
   }
 }
 
-/** The PATCH route's two 409 messages (`artist-match-update.ts`). */
+/** The PATCH routes' 409 messages (`artist-match-update.ts`, `/:id/name`). */
 // A Map, not an object literal: an error string such as "toString" must not
 // find an inherited property.
 const STALE_REASONS = new Map<string, StaleRowError['reason']>([
   ['The artist has changed since it was loaded', 'status'],
   ['The auto-match has changed since it was loaded', 'auto_match'],
+  ['The name has changed since it was loaded', 'name'],
 ]);
 
 /** Which guard a 409 body names; anything else is `unknown`. */
@@ -429,6 +449,29 @@ export const artistsApi = (getToken: GetToken) => ({
       body: { ...writeBody(write), expectedStatus },
     });
   },
+  /**
+   * Set the display name. The server locks it in the same write, and answers
+   * 409 if the name is no longer `expectedName`, the one the page showed.
+   */
+  saveName: async (
+    id: string,
+    name: string,
+    expectedName: string,
+  ): Promise<SavedName> =>
+    savedName(
+      await request(getToken, `${BASE}/${encodeURIComponent(id)}/name`, {
+        method: 'PATCH',
+        body: { name, expectedName },
+      }),
+    ),
+  /** Release the lock; the name stays until a repair run rewrites it. */
+  unlockName: async (id: string): Promise<SavedName> =>
+    savedName(
+      await request(getToken, `${BASE}/${encodeURIComponent(id)}/name`, {
+        method: 'PATCH',
+        body: { nameLocked: false },
+      }),
+    ),
 });
 
 export type ArtistsApi = ReturnType<typeof artistsApi>;

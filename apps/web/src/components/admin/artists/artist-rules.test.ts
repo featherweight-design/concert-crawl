@@ -26,6 +26,7 @@ const row = (over: Partial<AdminArtistRow> = {}): AdminArtistRow => ({
   matchStatus: 'ambiguous',
   photoUrl: null,
   autoMatchedAt: null,
+  nameLockedAt: null,
   openReportCount: 0,
   wrongPhotoReportCount: 0,
   upcomingCount: 1,

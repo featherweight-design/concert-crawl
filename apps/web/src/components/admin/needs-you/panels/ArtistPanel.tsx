@@ -146,6 +146,7 @@ export const ArtistPanel = ({ row, today, busy, onAnswer }: PanelProps) => {
     matchStatus: 'unmatched',
     photoUrl: facts?.photoUrl ?? null,
     autoMatchedAt: null,
+    nameLockedAt: null,
     openReportCount: row.reportCount ?? 0,
     wrongPhotoReportCount: photoReports ? (row.reportCount ?? 0) : 0,
     upcomingCount: 0,

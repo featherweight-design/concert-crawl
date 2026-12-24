@@ -156,6 +156,19 @@ describe('GET /v1/me/artist-follows', () => {
   // The partial unique index is (user_id, canonical_name) WHERE source='manual',
   // so a manual row and a Spotify one coexist for the same artist by design.
   // The list is a read, and reads are source-agnostic: one entry, manual wins.
+  it('shows the name the artist page shows, not the one saved at follow time', async () => {
+    const artist = await seedArtist({ name: 'Mvtant' });
+    await seedFollow('Mvtant');
+    await testDb
+      .update(artists)
+      .set({ name: 'MVTANT' })
+      .where(eq(artists.id, artist.id));
+    signIn();
+
+    const { body } = await fetchList();
+    expect(body.data[0]?.name).toBe('MVTANT');
+  });
+
   it('lists an artist once when both a manual and a Spotify row exist', async () => {
     await seedArtist({ name: 'Phoebe Bridgers' });
     await seedFollow('Phoebe Bridgers', 'spotify_followed');

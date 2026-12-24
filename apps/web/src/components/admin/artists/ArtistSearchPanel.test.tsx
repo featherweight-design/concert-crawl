@@ -18,6 +18,7 @@ const row: AdminArtistRow = {
   matchStatus: 'matched',
   photoUrl: null,
   autoMatchedAt: null,
+  nameLockedAt: null,
   openReportCount: 2,
   wrongPhotoReportCount: 0,
   upcomingCount: 1,

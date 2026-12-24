@@ -926,8 +926,17 @@ artistsAdminRouter.patch(
 //
 // `canonical_name` and `slug` are never touched: they are the join key and the
 // public URL, and a display-name edit must not move either.
+//
+// `expectedName` is the name the page was showing: the write lands only if the
+// row still has it, else 409, so an old page never undoes a newer rename.
+const NAME_CHANGED = 'The name has changed since it was loaded';
 const nameBodySchema = z.union([
-  z.object({ name: z.string().trim().min(1).max(200) }).strict(),
+  z
+    .object({
+      name: z.string().trim().min(1).max(200),
+      expectedName: z.string().optional(),
+    })
+    .strict(),
   z.object({ nameLocked: z.literal(false) }).strict(),
 ]);
 
@@ -950,6 +959,13 @@ artistsAdminRouter.patch(
         .where(eq(artists.id, id))
         .for('update');
       if (!previous) return null;
+      if (
+        'name' in body &&
+        body.expectedName !== undefined &&
+        body.expectedName !== previous.name
+      ) {
+        return 'stale';
+      }
 
       // Releasing a lock that is not there changes nothing, so it is neither
       // written nor audited.
@@ -972,6 +988,9 @@ artistsAdminRouter.patch(
 
     if (!outcome) {
       return ctx.json({ success: false, error: 'Artist not found' }, 404);
+    }
+    if (outcome === 'stale') {
+      return ctx.json({ success: false, error: NAME_CHANGED }, 409);
     }
     const { previous, updated, changed } = outcome;
 

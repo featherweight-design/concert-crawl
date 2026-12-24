@@ -26,6 +26,7 @@ import {
   type ShowWindow,
 } from './artists-api';
 import { belongsTo, primaryWrite } from './artist-rules';
+import { ChangeNameDialog } from './ChangeNameDialog';
 import { ArtistSearchPanel } from './ArtistSearchPanel';
 import { SECONDARY_BUTTON, gradientBorder } from './artist-styles';
 import { MatchedRow, NotArtistRow, SeriesRow } from './MatchedRows';
@@ -66,7 +67,7 @@ const TAB_LABEL: Record<ArtistTab, string> = {
 /** The loaded row's height per tab, so the skeleton doesn't jump. */
 const ROW_HEIGHT: Record<ArtistTab, { phone: number; desktop: number }> = {
   to_check: { phone: 138, desktop: 94 },
-  matched: { phone: 112, desktop: 68 },
+  matched: { phone: 160, desktop: 68 },
   series: { phone: 112, desktop: 64 },
   not_an_artist: { phone: 112, desktop: 64 },
 };
@@ -281,6 +282,8 @@ export function ArtistsClient() {
     useState<AdminArtistRow | null>(null);
   // The row the artist search is open for.
   const [searching, setSearching] = useState<AdminArtistRow | null>(null);
+  // The row the name dialog is open for.
+  const [naming, setNaming] = useState<AdminArtistRow | null>(null);
   // Bumped on every load, so a stale response never lands over a newer one.
   const generation = useRef(0);
   // Rows saved out of To check, keyed to the load that was current then: a
@@ -598,6 +601,7 @@ export function ArtistsClient() {
               onNotAnArtist={() => setConfirming(row)}
               onSeries={() => setConfirmingSeries(row)}
               onChangeMatch={() => setSearching(row)}
+              onChangeName={() => setNaming(row)}
             />
           ) : tab === 'series' ? (
             <SeriesRow
@@ -705,6 +709,34 @@ export function ArtistsClient() {
     />
   );
 
+  // A name moves the row nowhere, so the list keeps it and takes the answer.
+  const nameDialog = naming && (
+    <ChangeNameDialog
+      row={naming}
+      api={api}
+      onSaved={(saved) => {
+        setNaming((prev) => (prev ? { ...prev, ...saved } : prev));
+        // A load in flight may have read the old name: read it again.
+        if (list == null) void loadRef.current();
+        setList((prev) =>
+          prev
+            ? {
+                ...prev,
+                rows: prev.rows.map((each) =>
+                  each.id === naming.id ? { ...each, ...saved } : each,
+                ),
+              }
+            : prev,
+        );
+      }}
+      onStale={() => {
+        setNaming(null);
+        void loadRef.current();
+      }}
+      onClose={() => setNaming(null)}
+    />
+  );
+
   const confirm = confirming && (
     <ConfirmDialog
       title={COPY.notAnArtistConfirm.title(confirming.name)}
@@ -763,6 +795,7 @@ export function ArtistsClient() {
           </>,
         )}
         {searchPanel}
+        {nameDialog}
         {confirm}
         {confirmSeries}
       </div>
@@ -868,6 +901,7 @@ export function ArtistsClient() {
         </>,
       )}
       {searchPanel}
+      {nameDialog}
       {confirm}
       {confirmSeries}
     </div>
