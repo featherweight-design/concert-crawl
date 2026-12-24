@@ -18,6 +18,8 @@ interface PosterSheetProps {
   typedUrl: string;
   code: string;
   qr: QrPath;
+  /** Sign-up is open to everyone: no code, seats or testers on the sheet. */
+  open?: boolean;
   /** Seats the code still lets in. */
   seats: number;
   /** Active venues, for the sub. */
@@ -98,7 +100,7 @@ function PosterMark({ size, paper }: { size: number; paper: boolean }) {
 /**
  * The printed invite poster: US Letter (816 x 1056 CSS px). Night is the dark
  * Electric panel inside a designed-in 0.3 in paper frame; Paper is one black
- * ink for any printer. Every class it styles lives in `poster.css` beside the
+ * ink for any printer. With `open` it drops everything an invite needs. Every class it styles lives in `poster.css` beside the
  * page, and nothing here reads the app's theme. No launch date anywhere.
  */
 export function PosterSheet({
@@ -106,6 +108,7 @@ export function PosterSheet({
   typedUrl,
   code,
   qr,
+  open = false,
   seats,
   venueCount,
   venueNames,
@@ -133,11 +136,15 @@ export function PosterSheet({
               {BRAND_COPY.wordmark.accent}
             </span>
           </span>
-          <span className="ps-chip">{POSTER_COPY.chip}</span>
+          <span className="ps-chip">
+            {open ? POSTER_COPY.open.chip : POSTER_COPY.chip}
+          </span>
         </div>
         <div className="ps-hero">
           <div className="ps-copy">
-            <p className="ps-kicker">{POSTER_COPY.kicker}</p>
+            <p className="ps-kicker">
+              {open ? POSTER_COPY.open.kicker : POSTER_COPY.kicker}
+            </p>
             <h2 className="ps-head">
               {POSTER_COPY.headlineLead} <em>{POSTER_COPY.headlineEm}</em>
             </h2>
@@ -149,7 +156,11 @@ export function PosterSheet({
             />
           </div>
         </div>
-        <p className="ps-sub">{POSTER_COPY.sub(venueCount)}</p>
+        <p className="ps-sub">
+          {open
+            ? POSTER_COPY.open.sub(venueCount)
+            : POSTER_COPY.sub(venueCount)}
+        </p>
         {lineItems.length > 0 ? (
           <p className="ps-venues" data-testid="poster-venues">
             {lineItems.map((name, i) => (
@@ -175,7 +186,9 @@ export function PosterSheet({
               width={qrPx}
               height={qrPx}
               role="img"
-              aria-label={POSTER_COPY.qrLabel(code)}
+              aria-label={
+                open ? POSTER_COPY.open.qrLabel : POSTER_COPY.qrLabel(code)
+              }
               viewBox={`0 0 ${qr.size} ${qr.size}`}
               shapeRendering="crispEdges"
             >
@@ -184,7 +197,9 @@ export function PosterSheet({
             </svg>
           </div>
           <div className="ps-side">
-            <p className="ps-scan">{POSTER_COPY.scan}</p>
+            <p className="ps-scan">
+              {open ? POSTER_COPY.open.scan : POSTER_COPY.scan}
+            </p>
             <svg className="ps-arrow" viewBox="0 0 60 24" aria-hidden>
               <path
                 d="M58 12H6M14 4L4 12l10 8"
@@ -196,19 +211,29 @@ export function PosterSheet({
               />
             </svg>
             <p className="ps-seats">
-              {POSTER_COPY.seatsLead}
-              <b>{POSTER_COPY.seatsCount(seats)}</b>
-              {POSTER_COPY.seatsTail}
+              {open ? (
+                POSTER_COPY.open.note
+              ) : (
+                <>
+                  {POSTER_COPY.seatsLead}
+                  <b>{POSTER_COPY.seatsCount(seats)}</b>
+                  {POSTER_COPY.seatsTail}
+                </>
+              )}
             </p>
             <div className="ps-typed">
               <small>{POSTER_COPY.typed}</small>
               <b className="ps-url" data-testid="poster-typed-url">
                 {typedUrl}
               </b>
-              <small>{POSTER_COPY.codeLabel}</small>
-              <b className="ps-code" data-testid="poster-code">
-                {code}
-              </b>
+              {open ? null : (
+                <>
+                  <small>{POSTER_COPY.codeLabel}</small>
+                  <b className="ps-code" data-testid="poster-code">
+                    {code}
+                  </b>
+                </>
+              )}
             </div>
           </div>
         </div>
@@ -218,8 +243,8 @@ export function PosterSheet({
         <div className="ps-tabs" data-testid="poster-tabs">
           {Array.from({ length: TAB_COUNT }, (_, i) => (
             <div className="ps-tab" key={i}>
-              <span>{typedUrl}</span>
-              <b>{code}</b>
+              <span>{open ? POSTER_COPY.open.tab : typedUrl}</span>
+              <b>{open ? typedUrl : code}</b>
             </div>
           ))}
         </div>

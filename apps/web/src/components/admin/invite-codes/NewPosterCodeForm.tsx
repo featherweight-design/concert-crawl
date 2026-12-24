@@ -3,9 +3,14 @@
 import { useEffect, useState, useTransition, type FormEvent } from 'react';
 import { ADMIN_COPY } from '@/components/admin/definitions/copy';
 import { mintInviteCodeWithOptions } from '@/app/(protected)/admin/people/invite-codes/actions';
-import { POSTER_MIN_SEATS, parseSeats } from '@/lib/poster/poster-rule';
+import {
+  MAX_SEATS,
+  POSTER_MIN_SEATS,
+  parseSeats,
+} from '@/lib/poster/poster-rule';
 
-const copy = ADMIN_COPY.inviteCodes.poster.form;
+const posterCopy = ADMIN_COPY.inviteCodes.poster;
+const copy = posterCopy.form;
 const PRESETS = ['25', '50', '100'] as const;
 const EXPIRIES = [
   { key: 'never', label: copy.never },
@@ -21,11 +26,14 @@ type Expiry = (typeof EXPIRIES)[number]['key'];
  * mint the form stays shut: a second press would mint a second code.
  */
 export function NewPosterCodeForm({
+  open = false,
   onCancel,
   onMinted,
   onBusyChange,
   notice,
 }: {
+  /** Sign-up is open to everyone: only where it's going is asked. */
+  open?: boolean;
   onCancel: () => void;
   onMinted: (id: string) => void;
   /** Told when a mint starts and when it (and its revalidation) settles. */
@@ -42,10 +50,11 @@ export function NewPosterCodeForm({
   const [error, setError] = useState<string | null>(null);
   const [isPending, startTransition] = useTransition();
 
-  const seats = parseSeats(
-    preset === 'other' ? other : preset,
-    POSTER_MIN_SEATS,
-  );
+  // An open poster's link lets nobody in, so its row takes the most seats and
+  // no expiry: it must still read as a poster and work if sign-up ever closes.
+  const seats = open
+    ? MAX_SEATS
+    : parseSeats(preset === 'other' ? other : preset, POSTER_MIN_SEATS);
   const showInvalid = seats === null && (otherTouched || other !== '');
 
   useEffect(() => onBusyChange(isPending), [isPending, onBusyChange]);
@@ -70,7 +79,9 @@ export function NewPosterCodeForm({
 
   return (
     <form className="pt-form" onSubmit={submit} data-testid="new-poster-code">
-      <p className="pt-form-h">{ADMIN_COPY.inviteCodes.poster.newCode}</p>
+      <p className="pt-form-h">
+        {open ? posterCopy.open.newCode : posterCopy.newCode}
+      </p>
       <label className="pt-field">
         <span>{copy.label}</span>
         <input
@@ -80,49 +91,53 @@ export function NewPosterCodeForm({
         />
         <small>{copy.labelHint}</small>
       </label>
-      <fieldset className="pt-field">
-        <legend>{copy.seats}</legend>
-        <div className="pt-seg">
-          {[...PRESETS, 'other'].map((key) => (
-            <label key={key}>
+      {open ? null : (
+        <>
+          <fieldset className="pt-field">
+            <legend>{copy.seats}</legend>
+            <div className="pt-seg">
+              {[...PRESETS, 'other'].map((key) => (
+                <label key={key}>
+                  <input
+                    type="radio"
+                    name="poster-seats"
+                    checked={preset === key}
+                    onChange={() => setPreset(key)}
+                  />
+                  {key === 'other' ? copy.seatsOther : key}
+                </label>
+              ))}
+            </div>
+            {preset === 'other' ? (
               <input
-                type="radio"
-                name="poster-seats"
-                checked={preset === key}
-                onChange={() => setPreset(key)}
+                inputMode="numeric"
+                aria-label={copy.seats}
+                aria-invalid={showInvalid}
+                value={other}
+                onBlur={() => setOtherTouched(true)}
+                onChange={(evt) => setOther(evt.target.value)}
               />
-              {key === 'other' ? copy.seatsOther : key}
-            </label>
-          ))}
-        </div>
-        {preset === 'other' ? (
-          <input
-            inputMode="numeric"
-            aria-label={copy.seats}
-            aria-invalid={showInvalid}
-            value={other}
-            onBlur={() => setOtherTouched(true)}
-            onChange={(evt) => setOther(evt.target.value)}
-          />
-        ) : null}
-        <small data-invalid={showInvalid}>{copy.seatsHint}</small>
-      </fieldset>
-      <fieldset className="pt-field">
-        <legend>{copy.expires}</legend>
-        <div className="pt-seg">
-          {EXPIRIES.map((option) => (
-            <label key={option.key}>
-              <input
-                type="radio"
-                name="poster-expiry"
-                checked={expiresIn === option.key}
-                onChange={() => setExpiresIn(option.key)}
-              />
-              {option.label}
-            </label>
-          ))}
-        </div>
-      </fieldset>
+            ) : null}
+            <small data-invalid={showInvalid}>{copy.seatsHint}</small>
+          </fieldset>
+          <fieldset className="pt-field">
+            <legend>{copy.expires}</legend>
+            <div className="pt-seg">
+              {EXPIRIES.map((option) => (
+                <label key={option.key}>
+                  <input
+                    type="radio"
+                    name="poster-expiry"
+                    checked={expiresIn === option.key}
+                    onChange={() => setExpiresIn(option.key)}
+                  />
+                  {option.label}
+                </label>
+              ))}
+            </div>
+          </fieldset>
+        </>
+      )}
       {error || notice ? (
         <p role="alert" className="pt-error">
           {error ?? notice}
@@ -142,7 +157,13 @@ export function NewPosterCodeForm({
           className="pt-solid"
           disabled={seats === null || isPending || minted}
         >
-          {isPending ? copy.pending : copy.submit}
+          {isPending
+            ? open
+              ? posterCopy.open.pending
+              : copy.pending
+            : open
+              ? posterCopy.open.submit
+              : copy.submit}
         </button>
       </div>
     </form>

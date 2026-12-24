@@ -7,6 +7,7 @@ The full phase log up to 2026-10-31 is kept in the private archive. New rows go 
 | Ops   | Daily crawl started by a Vercel Cron Job, GitHub schedule as backup                                                                                   | ✅     |
 | Ops   | Crawl alert when a venue's robots.txt can't be read three crawls running, then weekly: inbox, email and Sentry (was a silent skip)                    | ✅     |
 | Ramp  | Invite-code posters: multi-use codes (#76), poster page and pre-filled invite link (#79)                                                              | ✅     |
+| Ramp  | Posters for open sign-up: no code or seats on the sheet, a scan opens the shows, and the admin counts scans (migration 0142)                          | ✅     |
 | Edit  | Edit your Concerts: add a show you went to, from the Concerts rail (#127, PR4)                                                                        | ✅     |
 | Admin | Reply to feedback, part 1: one stored reply per item, sent as a What you missed notice and one email, audited                                         | ✅     |
 | Admin | Reply to feedback, part 2: the reply form in Operations (panel, phone sheet), and the reply sheet a fan opens from What you missed                    | ✅     |

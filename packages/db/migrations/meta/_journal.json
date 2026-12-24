@@ -981,6 +981,13 @@
       "when": 1798000000000,
       "tag": "0141_ticket_page_checks",
       "breakpoints": true
+    },
+    {
+      "idx": 142,
+      "version": "7",
+      "when": 1798100000000,
+      "tag": "0142_invite_code_scan_count",
+      "breakpoints": true
     }
   ]
 }

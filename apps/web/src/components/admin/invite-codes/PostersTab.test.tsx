@@ -31,6 +31,7 @@ const card = (id: string, overrides: Partial<PosterCodeCard> = {}) => {
     label: `Wall ${id}`,
     taken: 12,
     max: 50,
+    scans: 0,
     expiresAt: null,
     full: false,
     url,
@@ -72,6 +73,28 @@ describe('PostersTab', () => {
     cleanup();
     mint.mockClear();
     vi.restoreAllMocks();
+  });
+
+  it('drops seats, codes and expiry once sign-up is open, and shows scans', () => {
+    render(
+      <PostersTab
+        open
+        cards={[card('one', { scans: 7 })]}
+        typedUrl="concertcrawl.app"
+        venues={{ venueCount: 21, venueNames: ['Hi-Dive'], moreVenues: true }}
+        initial={{ code: null, look: 'night', tabs: true }}
+        codeCount={1}
+      />,
+    );
+    expect(screen.getByText('7 scans')).toBeInTheDocument();
+    expect(sheet()).toHaveAttribute(
+      'data-url',
+      'HTTPS://CONCERTCRAWL.APP/I/BETA-ONE',
+    );
+    expect(sheet().textContent).not.toMatch(/test|BETA|launch|seat|enter/i);
+    fireEvent.click(screen.getByRole('button', { name: 'New poster' }));
+    expect(screen.queryByText('Seats')).toBeNull();
+    expect(screen.queryByText('Expires')).toBeNull();
   });
 
   it('selects the first printable code and shows seats and expiry', () => {

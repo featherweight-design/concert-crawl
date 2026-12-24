@@ -1,6 +1,7 @@
 import { readdirSync } from 'node:fs';
 import { join } from 'node:path';
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
+import { NextFetchEvent } from 'next/dist/server/web/spec-extension/fetch-event';
 import { NextRequest, type NextResponse } from 'next/server';
 import { unstable_doesMiddlewareMatch } from 'next/experimental/testing/server';
 import { SENTRY_TUNNEL_ROUTE } from '@/lib/sentry-tunnel';
@@ -1252,6 +1253,44 @@ describe('proxy — the invite-code screen after launch', () => {
 });
 
 describe('proxy — invite short link', () => {
+  it('opens the shows, with nothing to redeem, once sign-up is open', async () => {
+    const { inviteShortLinkRedirect } = await import('./proxy');
+    for (const path of ['/I/BETA-AB12-CD34', '/i']) {
+      expect(redirectLocation(inviteShortLinkRedirect(makeReq(path)))).toBe(
+        'http://localhost/events',
+      );
+    }
+  });
+
+  it('counts a scan of a code, and not a typed /i', async () => {
+    const fetchSpy = vi.fn(async () => new Response('{}'));
+    vi.stubGlobal('fetch', fetchSpy);
+    const { default: proxy } = await import('./proxy');
+    const waitUntil = vi.fn();
+    const event = new NextFetchEvent({
+      request: makeReq('/i'),
+      page: '/',
+      context: { waitUntil },
+    });
+    proxy(makeReq('/i'), event);
+    expect(fetchSpy).not.toHaveBeenCalled();
+    proxy(makeReq('/I/BETA-AB12-CD34'), event);
+    expect(waitUntil).toHaveBeenCalledOnce();
+    expect(fetchSpy).toHaveBeenCalledWith(
+      expect.stringMatching(/\/v1\/auth\/scan-code$/),
+      expect.objectContaining({
+        body: JSON.stringify({ code: 'BETA-AB12-CD34' }),
+      }),
+    );
+    vi.unstubAllGlobals();
+  });
+});
+
+describe('proxy — invite short link, invite-only', () => {
+  beforeEach(() => {
+    vi.stubEnv('NEXT_PUBLIC_PUBLIC_BROWSE', 'false');
+  });
+
   const location = async (path: string) => {
     const { inviteShortLinkRedirect } = await import('./proxy');
     return redirectLocation(inviteShortLinkRedirect(makeReq(path)));

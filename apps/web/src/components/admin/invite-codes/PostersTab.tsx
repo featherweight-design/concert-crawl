@@ -38,6 +38,8 @@ export interface PosterCodeCard {
   label: string | null;
   taken: number;
   max: number;
+  /** Times the poster's link was opened. */
+  scans: number;
   expiresAt: string | null;
   /** Every seat taken: listed, faded, never picked. */
   full: boolean;
@@ -49,6 +51,8 @@ export interface PosterCodeCard {
 
 interface PostersTabProps {
   cards: PosterCodeCard[];
+  /** Sign-up is open to everyone: posters carry a link, not an invite. */
+  open?: boolean;
   typedUrl: string;
   venues: PosterVenueData;
   initial: PosterSelection;
@@ -130,6 +134,7 @@ const downloadQr = (card: PosterCodeCard & { qr: QrPath }) =>
  */
 export function PostersTab({
   cards,
+  open = false,
   typedUrl,
   venues,
   initial,
@@ -244,6 +249,7 @@ export function PostersTab({
         typedUrl={typedUrl}
         code={selected.code}
         qr={selected.qr}
+        open={open}
         seats={selected.max - selected.taken}
         venueCount={venues.venueCount}
         venueNames={venues.venueNames}
@@ -314,7 +320,7 @@ export function PostersTab({
           </Link>
           <SectionHead
             title={copy.title}
-            subtitle={copy.subtitle}
+            subtitle={open ? copy.open.subtitle : copy.subtitle}
             actions={
               <div className="pt-tabs">
                 <InviteCodesTabs active="posters" />
@@ -327,7 +333,12 @@ export function PostersTab({
         <div className="pt-steps">
           <section className="pt-step" aria-labelledby="pt-step-code">
             {oneLine ? (
-              <StepHead phone num={1} id="pt-step-code" name={copy.steps.code}>
+              <StepHead
+                phone
+                num={1}
+                id="pt-step-code"
+                name={open ? copy.open.step : copy.steps.code}
+              >
                 <code className="pt-pcode" data-testid="poster-code-line">
                   {oneLine.code}
                 </code>
@@ -345,7 +356,7 @@ export function PostersTab({
                 phone={isPhone}
                 num={1}
                 id="pt-step-code"
-                name={copy.steps.code}
+                name={open ? copy.open.step : copy.steps.code}
               >
                 {formOpen ? null : (
                   <button
@@ -354,7 +365,7 @@ export function PostersTab({
                     onClick={() => setFormOpen(true)}
                   >
                     <Plus size={14} aria-hidden />
-                    {copy.newCode}
+                    {open ? copy.open.newCode : copy.newCode}
                   </button>
                 )}
               </StepHead>
@@ -363,6 +374,7 @@ export function PostersTab({
               <>
                 {formOpen ? (
                   <NewPosterCodeForm
+                    open={open}
                     onCancel={closeForm}
                     onMinted={setPendingMintId}
                     onBusyChange={setMintBusy}
@@ -370,7 +382,9 @@ export function PostersTab({
                   />
                 ) : null}
                 {cards.length === 0 ? (
-                  <p className="pt-note">{copy.noCodes}</p>
+                  <p className="pt-note">
+                    {open ? copy.open.noCodes : copy.noCodes}
+                  </p>
                 ) : (
                   <div
                     ref={codesRef}
@@ -409,19 +423,29 @@ export function PostersTab({
                               {on ? <Check size={13} /> : null}
                             </span>
                           </span>
-                          <span className="pt-bar" aria-hidden>
-                            <i
-                              style={{
-                                width: `${Math.min(100, (card.taken / card.max) * 100)}%`,
-                              }}
-                            />
-                          </span>
-                          <span className="pt-card-row pt-meta">
-                            <span>{copy.seatsTaken(card.taken, card.max)}</span>
-                            {card.full ? null : (
-                              <span>{expiry(card.expiresAt)}</span>
-                            )}
-                          </span>
+                          {open ? (
+                            <span className="pt-card-row pt-meta">
+                              {copy.open.scans(card.scans)}
+                            </span>
+                          ) : (
+                            <>
+                              <span className="pt-bar" aria-hidden>
+                                <i
+                                  style={{
+                                    width: `${Math.min(100, (card.taken / card.max) * 100)}%`,
+                                  }}
+                                />
+                              </span>
+                              <span className="pt-card-row pt-meta">
+                                <span>
+                                  {copy.seatsTaken(card.taken, card.max)}
+                                </span>
+                                {card.full ? null : (
+                                  <span>{expiry(card.expiresAt)}</span>
+                                )}
+                              </span>
+                            </>
+                          )}
                           {card.full ? (
                             <span className="pt-meta">{copy.full}</span>
                           ) : null}
@@ -432,7 +456,7 @@ export function PostersTab({
                 )}
                 {refused ? (
                   <p role="alert" className="pt-refused">
-                    {copy.notPrintable}
+                    {open ? copy.open.notPrintable : copy.notPrintable}
                   </p>
                 ) : null}
                 {!isPhone && selected && cards.length > 1 ? (
@@ -442,13 +466,15 @@ export function PostersTab({
                     aria-expanded={listOpen}
                     onClick={() => setListOpen((open) => !open)}
                   >
-                    {copy.moreCodes(cards.length - 1, hiddenFull)}
+                    {open
+                      ? copy.open.more(cards.length - 1)
+                      : copy.moreCodes(cards.length - 1, hiddenFull)}
                     <ChevronDown size={14} aria-hidden />
                   </button>
                 ) : null}
                 <p className="pt-note">
                   <Info size={13} aria-hidden />
-                  {copy.personalNote}
+                  {open ? copy.open.note : copy.personalNote}
                 </p>
               </>
             )}
@@ -541,7 +567,9 @@ export function PostersTab({
                   <Scissors size={18} aria-hidden className="pt-toggle-ic" />
                   <span className="pt-copy">
                     <b>{copy.tearTabs.name}</b>
-                    <small>{copy.tearTabs.hint}</small>
+                    <small>
+                      {open ? copy.open.tearTabsHint : copy.tearTabs.hint}
+                    </small>
                   </span>
                   <input
                     type="checkbox"

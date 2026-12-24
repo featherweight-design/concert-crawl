@@ -5,6 +5,7 @@ import {
   type NextRequest,
 } from 'next/server';
 import { isPublicBrowseEnabled } from '@/lib/launch-mode';
+import { countPosterScan } from '@/lib/poster/count-scan';
 import { clerkProxyOptions } from '@/lib/clerk-proxy';
 import {
   DEFAULT_RETURN_PATH,
@@ -281,6 +282,18 @@ interface MiddlewareAuth {
 /** Longer than any invite code, so a pasted essay isn't echoed into the URL. */
 const SHORT_LINK_CODE_MAX = 32;
 
+/** The code in `/i/<CODE>`: '' for the typed `/i`, null on any other path. */
+const inviteShortLinkCode = (req: NextRequest): string | null => {
+  const match = /^\/i(?:\/([^/]*))?\/?$/i.exec(req.nextUrl.pathname);
+  if (match === null) return null;
+  try {
+    return decodeURIComponent(match[1] ?? '').slice(0, SHORT_LINK_CODE_MAX);
+  } catch {
+    // A malformed escape carries no code.
+    return '';
+  }
+};
+
 /**
  * A poster's QR opens `/I/<CODE>` (uppercase, so the QR can use alphanumeric
  * mode) and people type `concertcrawl.app/i`. Both go to the invite screen with
@@ -293,18 +306,14 @@ const SHORT_LINK_CODE_MAX = 32;
 export const inviteShortLinkRedirect = (
   req: NextRequest,
 ): NextResponse | undefined => {
-  const match = /^\/i(?:\/([^/]*))?\/?$/i.exec(req.nextUrl.pathname);
-  if (match === null) return;
+  const code = inviteShortLinkCode(req);
+  if (code === null) return;
+  // Open to everyone, a scan has nothing to redeem: it lands on the shows.
+  if (isPublicBrowseEnabled()) {
+    return NextResponse.redirect(new URL('/events', req.url), 302);
+  }
   const target = new URL('/auth/code', req.url);
-  let code = '';
-  try {
-    code = decodeURIComponent(match[1] ?? '');
-  } catch {
-    // A malformed escape carries no code.
-  }
-  if (code !== '') {
-    target.searchParams.set('code', code.slice(0, SHORT_LINK_CODE_MAX));
-  }
+  if (code !== '') target.searchParams.set('code', code);
   return NextResponse.redirect(target, 302);
 };
 
@@ -454,7 +463,12 @@ const clerk = clerkMiddleware(
 );
 
 export default function proxy(req: NextRequest, event: NextFetchEvent) {
-  return inviteShortLinkRedirect(req) ?? clerk(req, event);
+  const shortLink = inviteShortLinkRedirect(req);
+  if (shortLink === undefined) return clerk(req, event);
+  const code = inviteShortLinkCode(req);
+  // After the answer, so a scan never waits on the count.
+  if (code && req.method === 'GET') event.waitUntil(countPosterScan(code));
+  return shortLink;
 }
 
 // `relay(?:/|$)` is the Sentry tunnel (SENTRY_TUNNEL_ROUTE): its events reach the rewrite without meeting Clerk or the

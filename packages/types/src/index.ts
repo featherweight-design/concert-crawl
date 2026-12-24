@@ -1589,6 +1589,8 @@ export interface InviteCode {
   // `useCount >= maxUses`, never `usedBy !== null`.
   maxUses: number;
   useCount: number;
+  // Times a poster's link was opened. Absent from an API older than the count.
+  scanCount?: number;
   label: string | null;
   // Whose code it is: an admin's (posters, personal codes) or a member's own
   // share code. Readers key off this, never off `maxUses`, which is a high
