@@ -1,0 +1,112 @@
+name: Repair artist names
+
+# Corrects `artists.name` from the spelling venues billed, by running
+# packages/db/src/scripts/run-repair-artist-names.ts against the STAGING
+# database by default, or PRODUCTION with `target: production`. Each target runs
+# in its own GitHub environment and reads that environment's own
+# CRAWLER_DATABASE_URL.
+#
+# Safe by default. Dispatching it does a DRY RUN: nothing is written, and the
+# log lists every name it would change, before and after. Writing needs the
+# `apply` input set to true, a second deliberate dispatch after that list has
+# been read. An apply logs the same list, which is the record of the old names.
+#
+# Guards:
+# - Only main's copy of this workflow and its script may read either
+#   environment's secrets: a dispatch from any other branch is skipped.
+# - The `production` environment has no required reviewers, so a production run,
+#   dry or not, refuses unless `confirm_prod` is exactly "I have Hugh's OK to
+#   write prod" (the string the other production repairs require).
+# - Only the display name is written. The canonical name, the slug and the
+#   Spotify match stay, and a name an admin locked is never touched.
+# - One run per target at a time. Re-running is safe: a repaired name is no
+#   longer a candidate.
+
+on:
+  workflow_dispatch:
+    inputs:
+      apply:
+        description: 'Write the names. Leave off for a dry run (the default).'
+        type: boolean
+        default: false
+      target:
+        description: 'Which database. Staging is the default; production also needs confirm_prod.'
+        type: choice
+        options:
+          - staging
+          - production
+        default: staging
+      confirm_prod:
+        description: "Production only: type exactly  I have Hugh's OK to write prod"
+        type: string
+        default: ''
+
+permissions:
+  contents: read
+
+concurrency:
+  group: repair-artist-names-${{ inputs.target }}
+  cancel-in-progress: false
+
+jobs:
+  repair:
+    name: ${{ inputs.apply && format('Repair artist names ({0}, APPLY)', inputs.target) || format('Repair artist names ({0}, dry run)', inputs.target) }}
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-24.04
+    environment: ${{ inputs.target }}
+    timeout-minutes: 30
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7
+
+      - name: Setup pnpm
+        uses: pnpm/action-setup@v6
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v7
+        with:
+          node-version-file: '.node-version'
+          cache: 'pnpm'
+
+      - name: Install dependencies
+        run: pnpm install --frozen-lockfile
+
+      - name: Build the db package's dependencies
+        run: pnpm exec turbo run build --filter=@concert-crawl/db^...
+
+      # Checked by name, never printed.
+      - name: Verify configuration
+        env:
+          TARGET_ENV: ${{ inputs.target }}
+          CONFIRM_PROD: ${{ inputs.confirm_prod }}
+          CRAWLER_DATABASE_URL: ${{ secrets.CRAWLER_DATABASE_URL }}
+        run: |
+          case "$TARGET_ENV" in production|staging) ;; *)
+            echo "target must be production or staging (got '$TARGET_ENV')"; exit 1 ;;
+          esac
+          # The production environment has no required reviewers, so this is
+          # the gate: a prod run needs the exact confirmation string.
+          if [ "$TARGET_ENV" = "production" ] && [ "$CONFIRM_PROD" != "I have Hugh's OK to write prod" ]; then
+            echo "Refusing production: confirm_prod must be exactly: I have Hugh's OK to write prod"
+            exit 1
+          fi
+          if [ -z "$CRAWLER_DATABASE_URL" ]; then
+            echo "Missing $TARGET_ENV-environment secret: CRAWLER_DATABASE_URL"
+            exit 1
+          fi
+
+      - name: Repair artist names (${{ inputs.apply && 'APPLY' || 'dry run' }})
+        env:
+          DATABASE_URL: ${{ secrets.CRAWLER_DATABASE_URL }}
+          APPLY: ${{ inputs.apply }}
+          TARGET_ENV: ${{ inputs.target }}
+          CONFIRM_PROD: ${{ inputs.confirm_prod }}
+        run: |
+          # The script does not check the host, so the gate is re-checked here.
+          if [ "$TARGET_ENV" = "production" ] && [ "$CONFIRM_PROD" != "I have Hugh's OK to write prod" ]; then
+            echo "Refusing production: confirm_prod does not match"; exit 1
+          fi
+          args=(--list-all)
+          [ "$APPLY" = "true" ] && args+=(--apply)
+          echo "repair-artist-names ${args[*]}"
+          pnpm --filter @concert-crawl/db run db:repair-artist-names -- "${args[@]}"
