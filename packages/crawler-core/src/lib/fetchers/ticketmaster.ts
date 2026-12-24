@@ -281,15 +281,24 @@ function isAtVenue(
   return false;
 }
 
-// Things sold beside a show, listed as events of their own: a drink deal
-// titled "Not a Concert Ticket", and a pass covering several nights. A pass is
-// left out only when its first night is listed too, so a run sold only as a
-// pass still shows.
+// Titles of things that are not a show at all: a drink deal ("Not a Concert
+// Ticket"), better seats for a show with its own listing ("Club Level Seating:
+// Nickelback"), and a walk around the building ("KSE Venue Ball Arena Tours").
+const ADD_ON_TITLES = [
+  /\bnot a concert ticket\b/i,
+  /^club level seating\b/i,
+  /^KSE venue\b.*\btours?$/i,
+];
+
+// Things sold beside a show, listed as events of their own: the titles above,
+// and a pass covering several nights. A pass is left out only when its first
+// night is listed too, so a run sold only as a pass still shows.
 function isAddOn(
   event: TicketmasterEvent,
   kept: readonly TicketmasterEvent[],
 ): boolean {
-  if (/\bnot a concert ticket\b/i.test(event.name)) return true;
+  const title = event.name.trim();
+  if (ADD_ON_TITLES.some((pattern) => pattern.test(title))) return true;
   if (!isPass(event)) return false;
   const act = event._embedded?.attractions?.[0]?.name;
   return (

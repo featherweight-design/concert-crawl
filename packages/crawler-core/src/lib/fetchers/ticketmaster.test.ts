@@ -234,6 +234,34 @@ describe('ticketmasterFetcher', () => {
     },
   );
 
+  it('leaves out club seating and building tours', async () => {
+    const act = (...names: string[]) => ({
+      _embedded: {
+        venues: [{ id: SUMMIT }],
+        attractions: names.map((name) => ({ name })),
+      },
+    });
+    fetchMock.mockResolvedValueOnce(
+      page([
+        show('club', {
+          name: 'Club Level Seating: Nickelback',
+          ...act('Club Level Seating: Ball Arena', 'Nickelback'),
+        }),
+        show('night', {
+          name: 'Nickelback: Everything Under The Sun Tour',
+          ...act('Nickelback'),
+        }),
+        show('tour', { name: 'KSE Venue Ball Arena Tours', ...act() }),
+      ]),
+    );
+
+    const { events } = await read();
+
+    expect(events.map((event) => event.ticketUrl)).toEqual([
+      'https://www.ticketmaster.com/event/night',
+    ]);
+  });
+
   it('lists a concert before a non-concert of the same act and night', async () => {
     const classed = (name: string) => ({
       // No `primary` flag: the first class stands.
