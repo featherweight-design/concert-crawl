@@ -1,3 +1,17 @@
+# [1.627.0](https://github.com/featherweight-design/concert-crawl/compare/v1.626.0...v1.627.0) (2026-12-24)
+
+
+### Bug Fixes
+
+* **admin:** read a seller's 401 as a refusal and an empty answer as no page ([1888d26](https://github.com/featherweight-design/concert-crawl/commit/1888d26385a5d06c5ec122df985aa38f34762564))
+* **crawler:** list ticket_page_checks among the tables that point at a show ([a6747d3](https://github.com/featherweight-design/concert-crawl/commit/a6747d3a549dcdfeac0d28965f14b52c376a03f9))
+* **db:** list ticket_page_checks as holding no personal data ([a736b9a](https://github.com/featherweight-design/concert-crawl/commit/a736b9a67c0f5c9a15b863f97fdb0e56a0bc81f8))
+
+
+### Features
+
+* **admin:** check a price check's ticket page now ([448651e](https://github.com/featherweight-design/concert-crawl/commit/448651e21c1c8fee9289abe4af963736fba780e3))
+
 # [1.626.0](https://github.com/featherweight-design/concert-crawl/compare/v1.625.0...v1.626.0) (2026-12-24)
 
 
