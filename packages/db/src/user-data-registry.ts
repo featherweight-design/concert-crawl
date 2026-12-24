@@ -530,6 +530,17 @@ export const USER_DATA_REGISTRY: readonly UserDataEntry[] = [
     reason: 'Automated price-fetch telemetry, no submitter.',
   },
   {
+    tableName: 'ticket_page_checks',
+    disposition: 'none',
+    userIdColumn: null,
+    otherUserIdColumns: [],
+    exportKey: null,
+    exportColumns: null,
+    reason:
+      'What a ticket seller’s page last said about a show; no person is ' +
+      'named. Who asked for the check is in the audit log.',
+  },
+  {
     tableName: 'event_reports',
     disposition: 'none',
     userIdColumn: null,
