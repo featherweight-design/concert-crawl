@@ -795,6 +795,7 @@ const WRITTEN_ACTIONS = [
   'event.lineup.update',
   'event.merge',
   'event.report.resolve',
+  'event.settings.update',
   'event.sold_out.mark',
   'event.sold_out.clear',
   'event.update',
@@ -869,6 +870,7 @@ describe('sentences', () => {
     llmBudgetWarnAtPercent: 75,
     llmBudgetFallbackToStructured: false,
     approvePricesMyself: false,
+    approveReportsMyself: false,
   };
 
   const words = (over: Partial<AuditLogItem>) => {
@@ -954,6 +956,18 @@ describe('sentences', () => {
         metadata: null,
       },
       'Changed the price settings',
+    ],
+    [
+      {
+        action: 'event.settings.update',
+        targetId: 'admin_settings',
+        target: null,
+        metadata: {
+          before: SETTINGS,
+          after: { ...SETTINGS, approveReportsMyself: true },
+        },
+      },
+      'Turned Approve every show report myself on',
     ],
     // settings.update reads the fields its before and after differ in.
     [

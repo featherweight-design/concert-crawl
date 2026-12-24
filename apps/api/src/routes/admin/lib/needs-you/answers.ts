@@ -19,6 +19,7 @@ import {
   resolveContestAnswer,
   resolveOnly,
 } from './answers-prices.js';
+import { approveReport, turnDownReport } from './answers-reports.js';
 import {
   askAgain,
   lookAtEach,
@@ -49,6 +50,8 @@ export const ANSWER_HANDLERS: ReadonlyMap<string, AnswerHandler> = new Map(
     noPhoto,
     notAConcert,
     itsAShow,
+    approveReport,
+    turnDownReport,
     resolveContestAnswer('use_checked_price', 'challenger_wins'),
     resolveContestAnswer('keep_listed_price', 'parent_wins'),
     approveAll,

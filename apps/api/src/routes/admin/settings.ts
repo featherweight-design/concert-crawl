@@ -39,6 +39,7 @@ const patchSchema = z
     }),
     llmBudgetFallbackToStructured: z.boolean(),
     approvePricesMyself: z.boolean(),
+    approveReportsMyself: z.boolean(),
   })
   .partial()
   .strict()
@@ -56,6 +57,7 @@ const toSettings = (row: AdminSettingsRow | undefined): AdminSettings => ({
   // Off by default (Hugh, 2026-11-12): keep using the LLM past the budget.
   llmBudgetFallbackToStructured: row?.llmBudgetFallbackToStructured ?? false,
   approvePricesMyself: row?.approvePricesMyself ?? false,
+  approveReportsMyself: row?.approveReportsMyself ?? false,
   updatedAt: row?.updatedAt.toISOString() ?? null,
   updatedBy: row?.updatedBy ?? null,
 });

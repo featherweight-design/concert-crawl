@@ -215,6 +215,22 @@ export const eventsListApi = (getToken: GetToken) => ({
    * reaches the dialog with its body (the counts).
    */
   remove: (id: string): Promise<void> => deleteEvent(getToken, id),
+
+  /** "Approve every show report myself", as saved. */
+  approveReports: async (): Promise<boolean> => {
+    const data = await call(getToken, '/v1/admin/settings');
+    if (!isRecord(data) || typeof data['approveReportsMyself'] !== 'boolean') {
+      throw new Error('settings');
+    }
+    return data['approveReportsMyself'];
+  },
+
+  setApproveReports: async (on: boolean): Promise<void> => {
+    await call(getToken, '/v1/admin/settings', {
+      method: 'PATCH',
+      body: { approveReportsMyself: on },
+    });
+  },
 });
 
 export type EventsListApi = ReturnType<typeof eventsListApi>;

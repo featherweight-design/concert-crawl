@@ -30,6 +30,7 @@ describe('parseItemKey', () => {
       'price-check',
       'show-dropped',
       'show-moved',
+      'show-report',
       'venue-blocked',
       'venue-failing',
       'venue-no-reply',

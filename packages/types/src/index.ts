@@ -2375,6 +2375,8 @@ export interface AdminSettings {
   // the LLM and warn.
   llmBudgetFallbackToStructured: boolean;
   approvePricesMyself: boolean;
+  // On: a fan's show report waits in Needs you once enough fans confirm it.
+  approveReportsMyself: boolean;
   updatedAt: string | null;
   updatedBy: string | null;
 }
@@ -2523,6 +2525,7 @@ export const AUDIT_ACTION_KEYS = [
   'event.fill_from_merge',
   'event.lineup.update',
   'event.merge',
+  'event.settings.update',
   'event.report.resolve',
   'event.sold_out.mark',
   'event.sold_out.clear',
@@ -2646,6 +2649,24 @@ export interface AuditLogActor {
 // Admin Needs you queue (admin redesign 2a)
 // ---------------------------------------------------------------------------
 
+/** What a fan's show report says about the show (`event_reports.status`). */
+export const SHOW_REPORT_STATUSES = [
+  'sold-out',
+  'cancelled',
+  'postponed',
+  'available',
+] as const;
+export type ShowReportStatus = (typeof SHOW_REPORT_STATUSES)[number];
+
+/** How the reporter says they know (`event_reports.evidence_method`). */
+export const SHOW_REPORT_EVIDENCE = [
+  'bought_myself',
+  'saw_listing',
+  'venue_site',
+  'other',
+] as const;
+export type ShowReportEvidence = (typeof SHOW_REPORT_EVIDENCE)[number];
+
 export type NeedsYouKind =
   | 'show-dropped'
   | 'show-moved'
@@ -2656,6 +2677,7 @@ export type NeedsYouKind =
   | 'venue-notice'
   | 'artist'
   | 'event-low-confidence'
+  | 'show-report'
   | 'price-check'
   | 'price-batch'
   | 'bug'
@@ -2906,6 +2928,24 @@ export type NeedsYouItem =
       confidence?: number | null;
       /** The auto-approve bar the crawler holds extracted events to. */
       autoApproveBar?: number;
+      evidence: NeedsYouEvidenceLine[];
+    })
+  | (NeedsYouItemBase & {
+      /** A fan's report enough fans confirmed, held for the admin to approve. */
+      kind: 'show-report';
+      eventId: string;
+      reportId: string;
+      reportStatus: ShowReportStatus;
+      showTime: string | null;
+      /** Fans who confirmed it, the reporter not counted. */
+      confirms: number;
+      evidenceMethod: ShowReportEvidence;
+      evidenceUrl: string | null;
+      note: string | null;
+      /** The reporter's handle; null when they have none or are gone. */
+      handle: string | null;
+      /** When it was filed (ISO). */
+      reportedAt: string;
       evidence: NeedsYouEvidenceLine[];
     })
   | (NeedsYouItemBase & {

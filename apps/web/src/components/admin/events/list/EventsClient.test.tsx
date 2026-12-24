@@ -58,7 +58,11 @@ const page: EventListPage = {
 };
 const list = vi.fn(async () => page);
 const hide = vi.fn(async (_id: string) => undefined);
-vi.mock('./events-api', () => ({ eventsListApi: () => ({ list, hide }) }));
+const approveReports = vi.fn(async () => false);
+const setApproveReports = vi.fn(async (_on: boolean) => undefined);
+// One object, as the memoised API is: a new one each render would reload.
+const mockApi = { list, hide, approveReports, setApproveReports };
+vi.mock('./events-api', () => ({ eventsListApi: () => mockApi }));
 
 import { EVENTS_PAGE_SIZE, EventsClient } from './EventsClient';
 
@@ -75,6 +79,33 @@ beforeEach(() => {
 afterEach(cleanup);
 
 const lastHref = () => mockReplace.mock.calls.at(-1)?.[0];
+
+describe('EventsClient show report approval', () => {
+  it('saves the switch, and puts it back when the save fails', async () => {
+    render(<EventsClient />);
+    const toggle = await screen.findByRole('switch', {
+      name: COPY.approve.label,
+    });
+    expect(toggle).toHaveAttribute('aria-checked', 'false');
+    fireEvent.click(toggle);
+    expect(setApproveReports).toHaveBeenCalledWith(true);
+    await waitFor(() => expect(toggle).toHaveAttribute('aria-checked', 'true'));
+
+    setApproveReports.mockRejectedValueOnce(new Error('500'));
+    fireEvent.click(toggle);
+    expect(
+      await screen.findByText(COPY.approve.saveFailed),
+    ).toBeInTheDocument();
+    expect(toggle).toHaveAttribute('aria-checked', 'true');
+  });
+
+  it('leaves the switch off Past', async () => {
+    mockSearch = 'when=past';
+    render(<EventsClient />);
+    await waitFor(() => expect(list).toHaveBeenCalled());
+    expect(screen.queryByRole('switch')).toBeNull();
+  });
+});
 
 describe('EventsClient filters', () => {
   it('toggles No price and Hidden through the URL', async () => {

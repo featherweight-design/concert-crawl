@@ -25,6 +25,7 @@ import { EmailPanel } from './panels/EmailPanel';
 import { BugPanel } from './panels/BugPanel';
 import { EventPanel } from './panels/EventPanel';
 import { PriceCheckPanel } from './panels/PriceCheckPanel';
+import { ShowReportPanel } from './panels/ShowReportPanel';
 import { VenueNoReplyPanel } from './panels/VenueNoReplyPanel';
 import { VenueNoticePanel } from './panels/VenueNoticePanel';
 import { VenuePanel } from './panels/VenuePanel';
@@ -69,6 +70,8 @@ const drawnPanel = (kind: QueueRow['kind']) => {
       return ArtistPanel;
     case 'event-low-confidence':
       return EventPanel;
+    case 'show-report':
+      return ShowReportPanel;
     case 'price-check':
       return PriceCheckPanel;
     case 'bug':

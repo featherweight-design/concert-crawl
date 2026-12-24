@@ -80,6 +80,7 @@ const props: HealthTilesProps = {
     llmBudgetWarnAtPercent: 75,
     llmBudgetFallbackToStructured: false,
     approvePricesMyself: false,
+    approveReportsMyself: false,
     updatedAt: null,
     updatedBy: null,
   },

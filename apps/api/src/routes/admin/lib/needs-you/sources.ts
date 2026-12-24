@@ -27,6 +27,8 @@ import {
   crawlTriggers,
   db,
   emailSendLog,
+  eventReportConfirms,
+  eventReports,
   events,
   feedback,
   priceSubmissions,
@@ -46,6 +48,7 @@ import type {
   NeedsYouItem,
   NeedsYouKind,
   NeedsYouRobotsResult,
+  ShowReportStatus,
 } from '@concert-crawl/types';
 import {
   hasUpcomingShowExpr,
@@ -1007,6 +1010,84 @@ const lowConfidenceItems: Adapter = async ({ now }) => {
 };
 
 // ---------------------------------------------------------------------------
+// Fan show reports held for the admin
+// ---------------------------------------------------------------------------
+
+const REPORT_APPROVE_LABEL: Record<ShowReportStatus, string> = {
+  'sold-out': 'Mark sold out',
+  cancelled: 'Mark cancelled',
+  postponed: 'Mark postponed',
+  available: 'Mark tickets available',
+};
+
+const showReportItems: Adapter = async ({ now }) => {
+  const rows = await db
+    .select({
+      reportId: eventReports.id,
+      status: eventReports.status,
+      evidenceMethod: eventReports.evidenceMethod,
+      evidenceUrl: eventReports.evidenceUrl,
+      note: eventReports.note,
+      createdAt: eventReports.createdAt,
+      handle: userProfiles.handle,
+      eventId: events.id,
+      title: events.title,
+      date: events.date,
+      showTime: events.showTime,
+      venueName: venues.name,
+      confirms: sql<number>`(select count(*)::int from ${eventReportConfirms} where ${eventReportConfirms.reportId} = ${eventReports.id})`,
+    })
+    .from(eventReports)
+    .innerJoin(events, eq(events.id, eventReports.eventId))
+    .leftJoin(venues, eq(venues.id, events.venueId))
+    .leftJoin(userProfiles, eq(userProfiles.userId, eventReports.reporterId))
+    .where(
+      and(
+        isNotNull(eventReports.heldForAdminAt),
+        isNull(eventReports.resolvedAt),
+        // A hidden or played show has nobody left to tell.
+        eq(events.hiddenFromConsumer, false),
+        gte(events.date, denverDate(now)),
+      ),
+    );
+  const watchers = await watcherCounts(rows.map((row) => row.eventId));
+
+  return rows.map((row): NeedsYouItem => ({
+    key: `show-report:${row.reportId}`,
+    kind: 'show-report',
+    title: row.title,
+    // No venue id, so it can't be turned off as Not useful for a venue: a
+    // held report nobody sees would never reach fans.
+    venueId: null,
+    venueName: row.venueName,
+    fanDate: row.date,
+    watchers: watchers.get(row.eventId) ?? 0,
+    eventId: row.eventId,
+    reportId: row.reportId,
+    reportStatus: row.status,
+    showTime: row.showTime,
+    confirms: row.confirms,
+    evidenceMethod: row.evidenceMethod,
+    evidenceUrl: row.evidenceUrl,
+    note: row.note,
+    handle: row.handle,
+    reportedAt: row.createdAt.toISOString(),
+    evidence: [
+      ...line('Show date', row.date),
+      ...line('Reported', row.status),
+      ...line('Fans who confirmed', row.confirms),
+    ],
+    answers: [
+      answer('approve_report', REPORT_APPROVE_LABEL[row.status], {
+        notifiesFans: true,
+        suggested: true,
+      }),
+      answer('turn_down_report', 'Turn it down', { undoable: true }),
+    ],
+  }));
+};
+
+// ---------------------------------------------------------------------------
 // Price checks (contests) and the price batch
 // ---------------------------------------------------------------------------
 
@@ -1347,6 +1428,7 @@ const GROUPS: { kinds: NeedsYouKind[]; adapter: Adapter }[] = [
   { kinds: ['venue-no-reply'], adapter: venueNoReplyItems },
   { kinds: ['artist'], adapter: artistItems },
   { kinds: ['event-low-confidence'], adapter: lowConfidenceItems },
+  { kinds: ['show-report'], adapter: showReportItems },
   { kinds: ['price-check'], adapter: priceCheckItems },
   { kinds: ['price-batch'], adapter: priceBatchItems },
   { kinds: ['bug'], adapter: bugItems },

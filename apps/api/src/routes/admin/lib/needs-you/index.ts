@@ -82,6 +82,7 @@ export const summarizeNeedsYou = async (
     'venue-notice': 0,
     artist: 0,
     'event-low-confidence': 0,
+    'show-report': 0,
     'price-check': 0,
     'price-batch': 0,
     bug: 0,

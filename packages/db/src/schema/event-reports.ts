@@ -23,6 +23,9 @@ export const eventReports = pgTable('event_reports', {
     'promoted' | 'rejected' | 'needs-more-info'
   >(),
   adminNote: varchar('admin_note', { length: 500 }),
+  // When enough fans confirmed it while the admin approves every show report:
+  // it waits in Needs you, unresolved, until they answer.
+  heldForAdminAt: timestamp('held_for_admin_at', { withTimezone: true }),
 });
 
 export type EventReport = typeof eventReports.$inferSelect;

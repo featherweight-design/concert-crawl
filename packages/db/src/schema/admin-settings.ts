@@ -40,6 +40,11 @@ export const adminSettings = pgTable(
     approvePricesMyself: boolean('approve_prices_myself')
       .notNull()
       .default(false),
+    // "Approve every show report myself": a fan report that reaches its
+    // confirms waits in Needs you (event_reports.held_for_admin_at).
+    approveReportsMyself: boolean('approve_reports_myself')
+      .notNull()
+      .default(false),
     updatedAt: timestamp('updated_at', { withTimezone: true })
       .notNull()
       .defaultNow(),
