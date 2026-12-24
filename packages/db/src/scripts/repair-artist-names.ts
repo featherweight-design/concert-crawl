@@ -55,7 +55,7 @@ export interface RepairArtistNamesResult {
    * leave this below `candidates`.
    */
   repaired: number;
-  /** Up to 25 candidates, for eyeballing before an apply run. */
+  /** Up to `sampleSize` candidates (25 by default), for reading before an apply run. */
   sample: {
     slug: string;
     from: string;
@@ -330,7 +330,7 @@ const CANDIDATES = sql`
 
 export async function repairArtistNames(
   database: Database,
-  options: { dryRun: boolean },
+  options: { dryRun: boolean; sampleSize?: number },
 ): Promise<RepairArtistNamesResult> {
   const found = await database.execute<RepairRow>(sql`
     ${CANDIDATES}
@@ -338,13 +338,15 @@ export async function repairArtistNames(
   `);
 
   const rows = [...found];
-  const sample = rows.slice(0, SAMPLE_SIZE).map((row) => ({
-    slug: row.slug,
-    from: row.current_name,
-    to: row.repaired_name,
-    kind: row.kind,
-    source: row.source,
-  }));
+  const sample = rows
+    .slice(0, options.sampleSize ?? SAMPLE_SIZE)
+    .map((row) => ({
+      slug: row.slug,
+      from: row.current_name,
+      to: row.repaired_name,
+      kind: row.kind,
+      source: row.source,
+    }));
 
   const byKind = rows.reduce<Record<string, number>>((tally, row) => {
     tally[row.kind] = (tally[row.kind] ?? 0) + 1;

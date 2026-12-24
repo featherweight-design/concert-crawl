@@ -8,6 +8,8 @@
  *
  *   DATABASE_URL=<target> pnpm --filter @concert-crawl/db db:repair-artist-names
  *   DATABASE_URL=<target> pnpm --filter @concert-crawl/db db:repair-artist-names --apply
+ *
+ * `--list-all` prints every candidate, not the first 25.
  */
 
 import path from 'node:path';
@@ -23,7 +25,11 @@ const isEntrypoint = (): boolean => {
 
 async function main(): Promise<void> {
   const dryRun = !process.argv.includes('--apply');
-  const result = await repairArtistNames(db, { dryRun });
+  const listAll = process.argv.includes('--list-all');
+  const result = await repairArtistNames(db, {
+    dryRun,
+    ...(listAll ? { sampleSize: Number.POSITIVE_INFINITY } : {}),
+  });
 
   for (const row of result.sample) {
     console.log(
