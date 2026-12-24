@@ -145,7 +145,8 @@ describe('Venues people asked for', () => {
     fireEvent.click((await row('Dazzle')).getByText(COPY.notForUs));
     const aside = await screen.findByTestId('asked-for-aside');
     expect(aside).toHaveTextContent(`Dazzle${COPY.setAside}`);
-    expect(aside).toHaveFocus();
+    // Focus moves in an effect, which can run just after the row appears.
+    await waitFor(() => expect(aside).toHaveFocus());
     fireEvent.click(within(aside).getByText(COPY.undo));
     await waitFor(() =>
       expect(screen.queryByTestId('asked-for-aside')).toBeNull(),
