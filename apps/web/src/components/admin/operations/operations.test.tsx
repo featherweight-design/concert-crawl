@@ -814,6 +814,7 @@ const WRITTEN_ACTIONS = [
   'needs_you.unsnooze',
   'notification.test_email',
   'price.promoted',
+  'price.ticket_page.check',
   'price.pipeline.run',
   'price.submission.admin_add',
   'price.submission.replace_listed',

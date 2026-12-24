@@ -19,6 +19,7 @@ export * from './user-event-dismissals.js';
 export * from './commerce.js';
 export * from './notifications.js';
 export * from './prices.js';
+export * from './ticket-page-checks.js';
 export * from './user-profiles.js';
 export * from './submission-confirms.js';
 export * from './event-reports.js';

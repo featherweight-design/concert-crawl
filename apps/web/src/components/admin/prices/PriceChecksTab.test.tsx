@@ -25,6 +25,7 @@ const OPEN: OpenCheck = {
   venueName: 'Fillmore',
   date: '2026-11-12',
   ticketUrl: 'https://tickets.example/vince',
+  ticketCheck: null,
   watching: 44,
   listed: {
     id: 's-1',

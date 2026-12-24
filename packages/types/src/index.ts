@@ -2539,6 +2539,7 @@ export const AUDIT_ACTION_KEYS = [
   'notification.test_email',
   'price.promoted',
   'price.pipeline.run',
+  'price.ticket_page.check',
   'price.submission.admin_add',
   'price.submission.replace_listed',
   'price.submission.edit_price',
@@ -2680,6 +2681,30 @@ export interface NeedsYouItemBase {
   fanDate: string | null;
   watchers: number;
   answers: NeedsYouAnswerOption[];
+}
+
+/** What an admin's "Check now" of a show's ticket page last found. */
+export interface TicketPageCheck {
+  state:
+    | 'not_checked'
+    | 'checking'
+    | 'price'
+    | 'no_price'
+    /** The seller's robots.txt says no. */
+    | 'not_allowed'
+    /** The seller answered 403 or 429; not asked again until the next day. */
+    | 'refused'
+    | 'failed';
+  /** When the check finished (ISO); null before one has. */
+  checkedAt: string | null;
+  /** Numeric strings, like every price on the wire. */
+  priceMin: string | null;
+  priceMax: string | null;
+  /** The ticket the lowest price is for ("GA"), when the page names it. */
+  priceLabel: string | null;
+  /** What the page says about fees; null when it doesn't. */
+  fees: 'extra' | 'included' | null;
+  httpStatus: number | null;
 }
 
 export interface NeedsYouEvidenceLine {
@@ -2898,6 +2923,10 @@ export type NeedsYouItem =
       checkedFans?: number;
       /** The show's ticket page, if the event has one. */
       ticketUrl?: string | null;
+      /** The show the price is for. */
+      eventId?: string;
+      /** The last check of that page; null when it is not ours to check. */
+      ticketCheck?: TicketPageCheck | null;
       /** The checking fan's prices: all, and how many are approved. */
       checkerSubmissions?: number;
       checkerApproved?: number;

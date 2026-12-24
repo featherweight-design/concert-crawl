@@ -34,6 +34,7 @@ import {
   isLeadingCounter,
   leadingCounterOrderBy,
 } from '../../lib/price-check.js';
+import { ticketPageChecksFor } from '../../lib/ticket-page/check.js';
 import { resolveContest } from './lib/contest-resolve.js';
 
 export const contestsAdminRouter = new Hono<AdminVariables>();
@@ -210,6 +211,10 @@ contestsAdminRouter.get(
     // that distinguishes admin approvals from fan confirms. No separate
     // count query needed.
 
+    const ticketChecks = await ticketPageChecksFor(
+      counterRows.map((row) => row.eventId),
+    );
+
     const items = counterRows.map((row) => ({
       contestId: row.contestId,
       eventId: row.eventId,
@@ -217,6 +222,8 @@ contestsAdminRouter.get(
       venueName: row.venueName ?? '',
       eventDate: row.eventDate ?? '',
       ticketUrl: row.ticketUrl ?? null,
+      // Null when the ticket page is not ours to check.
+      ticketCheck: ticketChecks.get(row.eventId) ?? null,
       watching: row.watching,
       tier: row.tier,
       sourceCategory: row.sourceCategory,

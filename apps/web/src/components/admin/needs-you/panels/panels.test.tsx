@@ -617,6 +617,8 @@ const priceRow = (over: Partial<PriceFacts> = {}) =>
       checkedAt: '2026-11-12T16:00:00.000Z',
       checkedFans: 2,
       listedFans: 1,
+      eventId: 'e7',
+      ticketCheck: null,
       ticketUrl: 'https://tickets.example/e',
       checkerSubmissions: 3,
       checkerApproved: 3,

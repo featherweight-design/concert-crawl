@@ -76,44 +76,53 @@ export const Prose = ({
 /** The ruled card of label and value rows (CHECKED FOR YOU). */
 export const RowCard = ({
   rows,
+  top = null,
 }: {
+  /** A row that draws itself, above the others. */
+  top?: ReactNode;
   rows: { label: string; value: string }[];
 }) => (
-  <dl
+  <div
     style={{
-      margin: 0,
       padding: '2px 14px',
       borderRadius: 14,
       border: '1px solid var(--border)',
       background: 'var(--surface-1)',
     }}
   >
-    {rows.map((row, index) => (
-      <div
-        key={row.label}
-        style={{
-          display: 'flex',
-          justifyContent: 'space-between',
-          gap: 16,
-          padding: '10px 0',
-          borderTop: index === 0 ? 'none' : '1px solid var(--border)',
-        }}
-      >
-        <dt style={{ fontSize: 13, color: 'var(--fg-muted)' }}>{row.label}</dt>
-        <dd
-          style={{
-            margin: 0,
-            fontSize: 13,
-            color: 'var(--fg)',
-            textAlign: 'right',
-            overflowWrap: 'anywhere',
-          }}
-        >
-          {row.value}
-        </dd>
-      </div>
-    ))}
-  </dl>
+    {top}
+    {rows.length > 0 && (
+      <dl style={{ margin: 0 }}>
+        {rows.map((row, index) => (
+          <div
+            key={row.label}
+            style={{
+              display: 'flex',
+              justifyContent: 'space-between',
+              gap: 16,
+              padding: '10px 0',
+              borderTop: index === 0 ? 'none' : '1px solid var(--border)',
+            }}
+          >
+            <dt style={{ fontSize: 13, color: 'var(--fg-muted)' }}>
+              {row.label}
+            </dt>
+            <dd
+              style={{
+                margin: 0,
+                fontSize: 13,
+                color: 'var(--fg)',
+                textAlign: 'right',
+                overflowWrap: 'anywhere',
+              }}
+            >
+              {row.value}
+            </dd>
+          </div>
+        ))}
+      </dl>
+    )}
+  </div>
 );
 
 /** The chips under a panel's title. */

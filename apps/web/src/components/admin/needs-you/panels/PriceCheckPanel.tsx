@@ -4,6 +4,7 @@ import { ExternalLink } from 'lucide-react';
 import { ADMIN_COPY } from '@/components/admin/definitions/copy';
 import { adminSubmittedRange } from '@/lib/admin/price-format';
 import { priceDay, todayStamp, whenChipOf, whenWord } from '../needs-you-rules';
+import { TicketCheckRow } from '../../prices/TicketPageCheck';
 import type { PanelProps } from './panel-props';
 import {
   AnswerButtons,
@@ -99,6 +100,9 @@ export const PriceCheckPanel = ({ row, today, busy, onAnswer }: PanelProps) => {
     .filter((part) => part)
     .join(' · ');
   const checkerAll = facts?.checkerSubmissions ?? 0;
+  const eventId = facts?.eventId ?? null;
+  const ticketCheck = facts?.ticketCheck ?? null;
+  const canCheckPage = eventId !== null && ticketCheck !== null;
 
   return (
     <>
@@ -134,18 +138,32 @@ export const PriceCheckPanel = ({ row, today, busy, onAnswer }: PanelProps) => {
           />
         </div>
       </Section>
-      {checkerAll > 0 && (
+      {(checkerAll > 0 || canCheckPage) && (
         <Section label={PANEL.checkedForYou}>
           <RowCard
-            rows={[
-              {
-                label: PANEL.priceCheck.checker,
-                value: PANEL.priceCheck.checkerValue(
-                  checkerAll,
-                  facts?.checkerApproved ?? 0,
-                ),
-              },
-            ]}
+            top={
+              canCheckPage ? (
+                <TicketCheckRow
+                  key={eventId}
+                  eventId={eventId}
+                  initial={ticketCheck}
+                  divided={checkerAll > 0}
+                />
+              ) : null
+            }
+            rows={
+              checkerAll > 0
+                ? [
+                    {
+                      label: PANEL.priceCheck.checker,
+                      value: PANEL.priceCheck.checkerValue(
+                        checkerAll,
+                        facts?.checkerApproved ?? 0,
+                      ),
+                    },
+                  ]
+                : []
+            }
           />
         </Section>
       )}

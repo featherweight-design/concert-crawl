@@ -4,7 +4,7 @@
  * Same contract as the Prices page's other calls (Clerk token through `call`,
  * payloads narrowed with guards so a shape drift fails into Couldn't load).
  */
-import type { AvatarColor } from '@concert-crawl/types';
+import type { AvatarColor, TicketPageCheck } from '@concert-crawl/types';
 import {
   avatarColorOrNull,
   call,
@@ -14,6 +14,7 @@ import {
   isTextOrNull,
   type GetToken,
 } from '../invite-codes/codes-api';
+import { ticketCheckFrom } from './ticket-check-api';
 
 /** One side of a check: a price and the fan who filed it. */
 export interface CheckSide {
@@ -34,6 +35,8 @@ export interface OpenCheck {
   /** `YYYY-MM-DD`, Mountain Time. */
   date: string;
   ticketUrl: string | null;
+  /** The last check of that page; null when it isn't ours to check. */
+  ticketCheck: TicketPageCheck | null;
   /** Fans Watching the show. */
   watching: number;
   listed: CheckSide;
@@ -126,6 +129,7 @@ const openFrom = (value: unknown): OpenCheck | null => {
     venueName: value['venueName'],
     date: value['eventDate'],
     ticketUrl: value['ticketUrl'],
+    ticketCheck: ticketCheckFrom(value['ticketCheck']),
     watching: value['watching'],
     listed,
     check,

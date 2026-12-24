@@ -15,7 +15,9 @@ import type {
   NeedsYouQuiet,
   NeedsYouQuietCause,
   CrawlPauseReason,
+  TicketPageCheck,
 } from '@concert-crawl/types';
+import { ticketCheckFrom } from '../prices/ticket-check-api';
 import { RUN_REASONS } from '../venues/overview/overview-data';
 import {
   call,
@@ -86,6 +88,9 @@ export interface PriceFacts {
   checkedAt: string | null;
   checkedFans: number | null;
   listedFans: number | null;
+  /** The show, and the last check of its ticket page; null when there is none to check. */
+  eventId: string | null;
+  ticketCheck: TicketPageCheck | null;
   ticketUrl: string | null;
   checkerSubmissions: number | null;
   checkerApproved: number | null;
@@ -368,6 +373,8 @@ const priceFactsFrom = (value: Record<string, unknown>): PriceFacts => ({
       )?.value,
     ),
   ),
+  eventId: textOf(value['eventId']),
+  ticketCheck: ticketCheckFrom(value['ticketCheck']),
   ticketUrl: textOf(value['ticketUrl']),
   checkerSubmissions: numberOf(value['checkerSubmissions']),
   checkerApproved: numberOf(value['checkerApproved']),
