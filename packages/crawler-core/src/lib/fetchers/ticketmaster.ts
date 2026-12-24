@@ -415,9 +415,16 @@ async function ticketmasterFetch(
   }
   // Against the shows that are kept, so a pass outlives a canceled first night.
   const kept = shows.map(({ event }) => event);
+  // Two listings for one night become one show, and the first one wins. A
+  // concert goes before a suite or parking listed under the same act, which
+  // would hide it.
   const events = shows
     .filter(({ event }) => !isAddOn(event, kept))
-    .map(({ normalized }) => normalized);
+    .map(({ normalized }) => normalized)
+    .sort(
+      (left, right) =>
+        Number(left.isConcert === false) - Number(right.isConcert === false),
+    );
 
   return {
     events,
