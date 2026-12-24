@@ -10,6 +10,8 @@
  *   DATABASE_URL=<target> pnpm --filter @concert-crawl/db db:repair-artist-names --apply
  *
  * `--list-all` prints every candidate, not the first 25.
+ * `--recase-only` leaves out every rename that shortens a name.
+ * `--trust-billed-case` also re-cases acts whose Spotify spelling was cleared.
  */
 
 import path from 'node:path';
@@ -28,6 +30,8 @@ async function main(): Promise<void> {
   const listAll = process.argv.includes('--list-all');
   const result = await repairArtistNames(db, {
     dryRun,
+    recaseOnly: process.argv.includes('--recase-only'),
+    trustBilledCase: process.argv.includes('--trust-billed-case'),
     ...(listAll ? { sampleSize: Number.POSITIVE_INFINITY } : {}),
   });
 

@@ -46,6 +46,17 @@ import { sql } from 'drizzle-orm';
 import type { Database } from '../client.js';
 import { foldedArtistName } from './artist-name-fold.js';
 
+export interface RepairArtistNamesOptions {
+  /**
+   * Re-case a matched act from its billing even though its saved Spotify
+   * spelling was cleared. An act styled in lowercase (`bbno$`) takes the venue's
+   * casing, so this is a person's call, off by default.
+   */
+  trustBilledCase?: boolean;
+  /** Leave every shorten out: `Milk & Bone` billed beside `Milk` is not `Milk`. */
+  recaseOnly?: boolean;
+}
+
 export interface RepairArtistNamesResult {
   /** Rows whose billing contradicts their stored name, as of the read. */
   candidates: number;
@@ -247,15 +258,17 @@ const SPELLING_UNKNOWN = sql`
  * `Sigur Ros` gets Spotify's accent.
  *
  * Otherwise the billing rules decide, refusals included, and a row whose
- * Spotify spelling has been cleared is never re-cased.
+ * Spotify spelling has been cleared is re-cased only when `trustBilledCase`
+ * says so, and then never from a shouted billing, which carries no casing.
  */
-const ELIGIBLE = sql`
+const eligible = (trustBilledCase: boolean) => sql`
   -- A name an admin set by hand is their answer, Spotify's spelling included.
   artists.name_locked_at IS NULL
   AND CASE
     WHEN ${USES_SPOTIFY} THEN
       ${SPOTIFY_RESPELLS_NAME} OR ${NAME_EXTENDS_BILLING}
-    ELSE ${CORROBORATED} AND NOT (${SPELLING_UNKNOWN} AND ${IS_RECASE})
+    ELSE ${CORROBORATED} AND NOT (${SPELLING_UNKNOWN} AND ${IS_RECASE}
+      ${trustBilledCase ? sql`AND billing.billed_name = upper(billing.billed_name)` : sql``})
   END
 `;
 
@@ -270,7 +283,10 @@ const ELIGIBLE = sql`
  * already its name is left alone: otherwise two corroborated spellings would
  * swap places on every run.
  */
-const CANDIDATES = sql`
+const candidatesQuery = ({
+  trustBilledCase = false,
+  recaseOnly = false,
+}: RepairArtistNamesOptions) => sql`
   WITH spotify_names AS (${SPOTIFY_NAMES}),
   billings AS (
     SELECT
@@ -302,7 +318,7 @@ const CANDIDATES = sql`
     LEFT JOIN spotify_names AS spotify ON spotify.artist_id = artists.id
     WHERE billing.billed_name IS NOT NULL
       AND billing.billed_name <> ''
-      AND ${ELIGIBLE}
+      AND ${eligible(trustBilledCase)}
     GROUP BY artists.id, artists.slug, artists.name, repaired_name, kind, source
   ),
   ranked AS (
@@ -326,14 +342,16 @@ const CANDIDATES = sql`
   FROM ranked
   WHERE rank = 1
     AND repaired_name <> current_name
+    ${recaseOnly ? sql`AND kind = 'recase'` : sql``}
 `;
 
 export async function repairArtistNames(
   database: Database,
-  options: { dryRun: boolean; sampleSize?: number },
+  options: RepairArtistNamesOptions & { dryRun: boolean; sampleSize?: number },
 ): Promise<RepairArtistNamesResult> {
+  const candidates = candidatesQuery(options);
   const found = await database.execute<RepairRow>(sql`
-    ${CANDIDATES}
+    ${candidates}
     ORDER BY current_name ASC
   `);
 
@@ -364,7 +382,7 @@ export async function repairArtistNames(
   const written = await database.execute<{ id: string }>(sql`
     UPDATE artists
     SET name = repair.repaired_name, updated_at = NOW()
-    FROM (${CANDIDATES}) AS repair
+    FROM (${candidates}) AS repair
     WHERE artists.id = repair.id
       AND artists.name <> repair.repaired_name
       -- Re-checked on the row being written, not just in the candidate read:

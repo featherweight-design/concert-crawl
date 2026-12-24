@@ -36,6 +36,14 @@ on:
           - staging
           - production
         default: staging
+      recase_only:
+        description: 'Only fix capitals and accents; never shorten a name.'
+        type: boolean
+        default: true
+      trust_billed_case:
+        description: "Also fix acts whose Spotify spelling we no longer hold, using the venue's capitals."
+        type: boolean
+        default: false
       confirm_prod:
         description: "Production only: type exactly  I have Hugh's OK to write prod"
         type: string
@@ -99,6 +107,8 @@ jobs:
         env:
           DATABASE_URL: ${{ secrets.CRAWLER_DATABASE_URL }}
           APPLY: ${{ inputs.apply }}
+          RECASE_ONLY: ${{ inputs.recase_only }}
+          TRUST_BILLED_CASE: ${{ inputs.trust_billed_case }}
           TARGET_ENV: ${{ inputs.target }}
           CONFIRM_PROD: ${{ inputs.confirm_prod }}
         run: |
@@ -107,6 +117,8 @@ jobs:
             echo "Refusing production: confirm_prod does not match"; exit 1
           fi
           args=(--list-all)
+          [ "$RECASE_ONLY" = "true" ] && args+=(--recase-only)
+          [ "$TRUST_BILLED_CASE" = "true" ] && args+=(--trust-billed-case)
           [ "$APPLY" = "true" ] && args+=(--apply)
           echo "repair-artist-names ${args[*]}"
           pnpm --filter @concert-crawl/db run db:repair-artist-names -- "${args[@]}"
