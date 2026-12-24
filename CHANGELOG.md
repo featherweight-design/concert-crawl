@@ -1,3 +1,16 @@
+# [1.629.0](https://github.com/featherweight-design/concert-crawl/compare/v1.628.1...v1.629.0) (2026-12-24)
+
+
+### Bug Fixes
+
+* **artists:** stop serving and clear saved Spotify searches past 30 days ([2bb5793](https://github.com/featherweight-design/concert-crawl/commit/2bb57939eabe35a4c1d7ad1b93f09c3d73fe9690)), closes [#1048](https://github.com/featherweight-design/concert-crawl/issues/1048) [#1051](https://github.com/featherweight-design/concert-crawl/issues/1051)
+
+
+### Features
+
+* **consumer:** credit Spotify for artist photos ([3799f49](https://github.com/featherweight-design/concert-crawl/commit/3799f49751393598a7d189fd9964f955e708f09a))
+* get sign-in wording and names ready for open sign-up ([19d6a42](https://github.com/featherweight-design/concert-crawl/commit/19d6a42424b678af7f6de7953f07550c1db797f4))
+
 ## [1.628.1](https://github.com/featherweight-design/concert-crawl/compare/v1.628.0...v1.628.1) (2026-12-24)
 
 
