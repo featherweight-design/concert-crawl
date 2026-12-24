@@ -44,6 +44,7 @@ import { loadPriceByTierByEventId } from '../lib/price-aggregation/index.js';
 import { currentPriceCondition, underCheckSql } from '../lib/price-check.js';
 import { MT_TIME_ZONE, todayInDenver, todayInTimezone } from '../lib/time.js';
 import { servableArtistPhotoUrl } from '../lib/artist-photo.js';
+import { loadSeriesByEventId, seriesSelect } from '../lib/event-series.js';
 import { publicReadLimit } from '../middleware/public-read-limit.js';
 
 export const venuesPublicRouter = new Hono();
@@ -263,6 +264,7 @@ venuesPublicRouter.get(
         createdAt: events.createdAt,
         updatedAt: events.updatedAt,
         artistPhotoUrl: servableArtistPhotoUrl(),
+        ...seriesSelect(),
       })
       .from(events)
       // Headliner portrait, on the same terms as /v1/events: `artists` is a
@@ -319,14 +321,25 @@ venuesPublicRouter.get(
       upcomingEvents.map((evt) => evt.id),
     );
 
-    const enrichedEvents = upcomingEvents.map((evt) => ({
-      ...evt,
-      priceVendor:
-        evt.priceSource === 'community'
-          ? (vendorByEventId[evt.id] ?? null)
-          : null,
-      priceByTier: priceByTierByEventId.get(evt.id) ?? null,
-    }));
+    // The Series chip, on the same terms as /v1/events: the venue's rows draw it
+    // from `series`, and the two lookup columns stay out of the response.
+    const seriesByEventId = await loadSeriesByEventId(upcomingEvents);
+
+    const enrichedEvents = upcomingEvents.map(
+      ({
+        seriesName: _seriesName,
+        seriesCanonical: _seriesCanonical,
+        ...evt
+      }) => ({
+        ...evt,
+        priceVendor:
+          evt.priceSource === 'community'
+            ? (vendorByEventId[evt.id] ?? null)
+            : null,
+        priceByTier: priceByTierByEventId.get(evt.id) ?? null,
+        series: seriesByEventId.get(evt.id) ?? null,
+      }),
+    );
 
     // #764 — has this viewer ever been to this room? `null` means "we cannot
     // know" and must never collapse to `false`, which would be a positive claim

@@ -24,6 +24,21 @@ import {
 
 const app = createApp();
 
+const venueSeriesResponse = z.object({
+  data: z.object({
+    upcomingEvents: z.array(
+      z
+        .object({
+          artist: z.string(),
+          series: z
+            .object({ name: z.string(), weekday: z.number().nullable() })
+            .nullable(),
+        })
+        .passthrough(),
+    ),
+  }),
+});
+
 describe('GET /v1/venues — integration', () => {
   beforeEach(async () => {
     await clearTables();
@@ -89,6 +104,44 @@ describe('GET /v1/venues — integration', () => {
         venue: { slug: 'own-icon-venue', glyphSvg, heroSetting: 'club' },
       },
     });
+  });
+
+  it('names the series of a series night on the venue page, and none on an ordinary show', async () => {
+    const venue = await seedVenue({ name: 'Series Hall', slug: 'series-hall' });
+    await seedArtist({
+      name: 'Swing Nights',
+      matchStatus: 'series',
+      hidden: true,
+    });
+    // Two Wednesdays with an ordinary Friday show between them.
+    await Promise.all([
+      ...['2030-06-05', '2030-06-12'].map((date) =>
+        seedEvent(venue.id, {
+          artist: 'Swing Nights',
+          canonicalArtist: 'swing nights',
+          date,
+        }),
+      ),
+      seedEvent(venue.id, {
+        artist: 'St. Vincent',
+        canonicalArtist: 'st. vincent',
+        date: '2030-06-07',
+      }),
+    ]);
+
+    const res = await app.request('/v1/venues/series-hall');
+    expect(res.status).toBe(200);
+    const { data } = venueSeriesResponse.parse(await res.json());
+    const swing = { name: 'Swing Nights', weekday: 3 };
+    // The two lookup columns stay on the server.
+    expect(data.upcomingEvents[0]).not.toHaveProperty('seriesCanonical');
+    expect(
+      data.upcomingEvents.map(({ artist, series }) => ({ artist, series })),
+    ).toEqual([
+      { artist: 'Swing Nights', series: swing },
+      { artist: 'St. Vincent', series: null },
+      { artist: 'Swing Nights', series: swing },
+    ]);
   });
 
   it('upcomingCount excludes first_missing_at rows so dupes do not inflate the venue chips', async () => {
