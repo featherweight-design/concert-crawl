@@ -51,6 +51,12 @@
 // it is the result already in hand. Genres are NOT hydrated here — that is a
 // second call per row, and the picker fills them in lazily on first open.
 //
+// Before any of that, the run clears saved searches older than
+// CANDIDATES_MAX_AGE_DAYS. The API already refuses to serve them
+// (lib/artist-candidates.ts), and Spotify's terms do not allow keeping them.
+// Only the snapshot goes: the row keeps its match, photo and verdict. This
+// makes no Spotify call, so it runs even when the client is unconfigured.
+//
 // DORMANT UNTIL PROVISIONED: createSpotifyAppClient() returns null when
 // SPOTIFY_CLIENT_ID / SPOTIFY_CLIENT_SECRET are unset, and this job then
 // returns `skipped: 'unconfigured'` without touching a row. That is the
@@ -65,6 +71,7 @@ import {
   AUTO_MATCH_AUDIT_ACTION,
 } from '@concert-crawl/db/scripts/auto-match-ambiguous';
 import { pickBestEffortCandidate } from '@concert-crawl/types';
+import { CANDIDATES_MAX_AGE_DAYS } from '../lib/artist-candidates.js';
 import { isNotExhaustedExpr } from '../lib/artist-exhaustion.js';
 import { matchArtist } from '../lib/artist-match.js';
 import { apiLogger } from '../lib/logger.js';
@@ -169,6 +176,8 @@ export interface MatchArtistsSummary {
    * The row keeps its identity and falls back to the next image in the order.
    */
   photosCleared: number;
+  /** Saved Spotify searches dropped for being past CANDIDATES_MAX_AGE_DAYS. */
+  candidatesCleared: number;
   /**
    * Rows a human changed while Spotify was searching, so the job's write was
    * refused by its `updatedAt` guard and the human's answer stands.
@@ -218,6 +227,7 @@ export const runMatchArtists = async (
     noMatch: 0,
     photosRefreshed: 0,
     photosCleared: 0,
+    candidatesCleared: 0,
     superseded: 0,
     failures: 0,
     abortedReason: null,
@@ -236,6 +246,34 @@ export const runMatchArtists = async (
       'match-artists: a human change mid-search superseded the job',
     );
   };
+
+  // Housekeeping: a failure here must not cost the day's matches and photos.
+  try {
+    // `updatedAt` is left alone: it is the concurrency token for admin writes,
+    // and nothing an admin decided has changed.
+    const cleared = await db
+      .update(artists)
+      .set({ spotifyCandidates: null, spotifyCandidatesFetchedAt: null })
+      .where(
+        and(
+          isNotNull(artists.spotifyCandidates),
+          or(
+            isNull(artists.spotifyCandidatesFetchedAt),
+            lt(
+              artists.spotifyCandidatesFetchedAt,
+              new Date(now().getTime() - CANDIDATES_MAX_AGE_DAYS * DAY_MS),
+            ),
+          ),
+        ),
+      )
+      .returning({ id: artists.id });
+    summary.candidatesCleared = cleared.length;
+  } catch (err) {
+    apiLogger.error({ err }, 'match-artists: saved search cleanup failed');
+    Sentry.captureException(err, {
+      tags: { job: 'match-artists', pass: 'candidate-cleanup' },
+    });
+  }
 
   const client =
     options.client !== undefined
