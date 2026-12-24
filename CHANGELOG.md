@@ -1,3 +1,11 @@
+# [1.630.0](https://github.com/featherweight-design/concert-crawl/compare/v1.629.0...v1.630.0) (2026-12-24)
+
+
+### Features
+
+* **admin:** let the admin approve every fan show report ([81ab5b9](https://github.com/featherweight-design/concert-crawl/commit/81ab5b932ac24e12d23f4b58b63bf72b1c01d638))
+* print posters that need no invite once sign-up is open ([c0a1baa](https://github.com/featherweight-design/concert-crawl/commit/c0a1baa80040233ae043fbe5aa854ac695b1e3ce))
+
 # [1.629.0](https://github.com/featherweight-design/concert-crawl/compare/v1.628.1...v1.629.0) (2026-12-24)
 
 
