@@ -20,11 +20,12 @@ Live canvas: https://claude.ai/artifact/DjFFjh1j5Nt9G9hJ7CWCm2. The phone addend
 
 | Tab | Categories (`apps/web/src/lib/notifications.ts`) |
 | --- | --- |
-| **Shows** | `watch.cancelled`, `watch.postponed`, `watch.soldout`, `watch.backonsale` (something changed on a show you're Watching) |
-| **Alerts** | `artist.new_show`, `artist.report_fixed`, `crew.going`, `crew.joined`, `crew.left` (news about artists you follow and your crews) |
+| **Shows** | `watch.cancelled`, `watch.postponed`, `watch.soldout`, `watch.backonsale` (something changed on a show you're Watching), `artist.new_show` (an artist you follow booked a new date) |
+| **Alerts** | `artist.report_fixed`, `crew.going`, `crew.joined`, `crew.left`, `feedback.reply` (artist page fixes, your crews and replies to your feedback) |
 | **Prices** | `watch.pricedrop`, `contest.resolved`, `contest.needs_info` (prices and Price check results) |
 
 - A price drop is under **Prices**, not Shows. That was the board's mistake.
+- **Changed 2026-12-24 (Hugh):** a new date (`artist.new_show`) moved from Alerts to Shows, and its row label is SHOWS, not ARTISTS. The `notif-alerts-m` board still draws it the old way; this table wins.
 - An unknown category (the `CATEGORY_FALLBACK` path) goes under **Alerts**.
 - The tab opens on **Shows**. The header count ("4 NEW") is the total across all three tabs, as live.
 - Each row keeps its small category label (SHOWS, ARTISTS, CREWS, PRICES).

@@ -97,14 +97,15 @@ export const CATEGORY_MAP: Record<NotificationCategory, CategoryPresentation> =
       glyph: 'tag',
       verb: 'Price check needs you',
     },
+    // A new date is a show, so it reads as one, in the tab the panel opens on
+    // (Hugh, 2026-12-24; overrides addendum 2, item 1).
     'artist.new_show': {
-      label: 'Artists',
+      label: 'Shows',
       ink: 'var(--accent)',
       glyph: 'newshow',
       verb: 'New Denver date',
     },
-    // Good news about a page the viewer reported, so success ink; the label is
-    // shared with artist.new_show because both are the Artists channel.
+    // Good news about a page the viewer reported, so success ink.
     'artist.report_fixed': {
       label: 'Artists',
       ink: 'var(--success)',
@@ -156,7 +157,8 @@ export const categoryFor = (raw: string): CategoryPresentation =>
 
 /**
  * The three tabs of the panel (addendum 2, item 1). Each category belongs to
- * exactly one. A price drop is a Prices item, not a Shows one.
+ * exactly one. A price drop is a Prices item, not a Shows one; a new date from
+ * a followed artist is a Shows item, not an Alerts one.
  */
 export type NotificationTab = 'shows' | 'alerts' | 'prices';
 
@@ -177,7 +179,7 @@ const TAB_BY_CATEGORY: Record<NotificationCategory, NotificationTab> = {
   'watch.pricedrop': 'prices',
   'contest.resolved': 'prices',
   'contest.needs_info': 'prices',
-  'artist.new_show': 'alerts',
+  'artist.new_show': 'shows',
   'artist.report_fixed': 'alerts',
   'crew.going': 'alerts',
   'crew.joined': 'alerts',

@@ -125,7 +125,8 @@ describe('NotifBody — panel states', () => {
 describe('NotifBody — tabs (addendum 2, item 1)', () => {
   const mixed = [
     notification({ id: 'show', category: 'watch.soldout', title: 'S' }),
-    notification({ id: 'alert', category: 'artist.new_show', title: 'A' }),
+    notification({ id: 'new', category: 'artist.new_show', title: 'N' }),
+    notification({ id: 'fix', category: 'artist.report_fixed', title: 'A' }),
     notification({ id: 'crew', category: 'crew.joined', title: 'C' }),
     notification({ id: 'price', category: 'watch.pricedrop', title: 'P' }),
     notification({ id: 'check', category: 'contest.resolved', title: 'R' }),
@@ -138,20 +139,26 @@ describe('NotifBody — tabs (addendum 2, item 1)', () => {
       .map((text) => text.charAt(0));
 
   it('opens on Shows with all three tabs and the total count', () => {
-    render(<NotifBody state="ready" items={mixed} unreadCount={6} now={NOW} />);
+    render(<NotifBody state="ready" items={mixed} unreadCount={7} now={NOW} />);
     expect(screen.getByRole('tab', { name: 'Shows' })).toHaveAttribute(
       'aria-selected',
       'true',
     );
     expect(screen.getByRole('tab', { name: /^Alerts/ })).toBeInTheDocument();
     expect(screen.getByRole('tab', { name: /^Prices/ })).toBeInTheDocument();
-    expect(screen.getAllByRole('listitem')).toHaveLength(1);
+    // A new date is a show: it sits in the tab the panel opens on.
+    expect(titles().sort()).toEqual(['N', 'S']);
     expect(
-      screen.getByText(NOTIFICATIONS_COPY.panelSub(6)),
+      screen.getByText(NOTIFICATIONS_COPY.panelSub(7)),
     ).toBeInTheDocument();
   });
 
-  it('puts artist.*, crew.* and unknown categories under Alerts', () => {
+  it('labels a new date Shows, matching its tab', () => {
+    expect(categoryFor('artist.new_show').label).toBe('Shows');
+    expect(categoryFor('artist.report_fixed').label).toBe('Artists');
+  });
+
+  it('puts artist.report_fixed, crew.* and unknown categories under Alerts', () => {
     render(<NotifBody state="ready" items={mixed} now={NOW} />);
     fireEvent.click(screen.getByRole('tab', { name: /^Alerts/ }));
     expect(titles().sort()).toEqual(['A', 'C', 'U']);
@@ -254,7 +261,7 @@ describe('NotifBody — tabs (addendum 2, item 1)', () => {
         state="ready"
         items={[
           notification({ id: 'a', category: 'watch.cancelled', readAt: null }),
-          notification({ id: 'b', category: 'artist.new_show', readAt: null }),
+          notification({ id: 'b', category: 'crew.joined', readAt: null }),
           notification({
             id: 'c',
             category: 'watch.pricedrop',
@@ -813,7 +820,7 @@ describe('NotifBody — B+ states', () => {
 });
 
 describe('NotifBody — tab dots from the cached per-category counts', () => {
-  const split = { 'watch.pricedrop': 2, 'artist.new_show': 1 };
+  const split = { 'watch.pricedrop': 2, 'crew.joined': 1 };
 
   it('keeps the dots while loading when a cached count is above zero', () => {
     render(<NotifBody state="loading" unreadByCategory={split} now={NOW} />);
