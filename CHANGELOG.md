@@ -1,3 +1,10 @@
+## [1.628.1](https://github.com/featherweight-design/concert-crawl/compare/v1.628.0...v1.628.1) (2026-12-24)
+
+
+### Bug Fixes
+
+* **crawler:** leave out Ball Arena club seating and building tours ([d76220d](https://github.com/featherweight-design/concert-crawl/commit/d76220d4e19b42527a2518d00568e118651804dd))
+
 # [1.628.0](https://github.com/featherweight-design/concert-crawl/compare/v1.627.0...v1.628.0) (2026-12-24)
 
 
