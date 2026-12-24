@@ -1,3 +1,15 @@
+# [1.628.0](https://github.com/featherweight-design/concert-crawl/compare/v1.627.0...v1.628.0) (2026-12-24)
+
+
+### Bug Fixes
+
+* **crawler:** keep a visible show's lineup on an unsure non-concert verdict ([e384ff2](https://github.com/featherweight-design/concert-crawl/commit/e384ff2d36da328d80a3cada59171b4834565d88))
+
+
+### Features
+
+* **crawler:** read Ball Arena from the Ticketmaster API ([155a430](https://github.com/featherweight-design/concert-crawl/commit/155a430a37d4ce4a4030afc3fac5ca06377236a1))
+
 # [1.627.0](https://github.com/featherweight-design/concert-crawl/compare/v1.626.0...v1.627.0) (2026-12-24)
 
 
