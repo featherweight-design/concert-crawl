@@ -1,3 +1,11 @@
+## [1.630.1](https://github.com/featherweight-design/concert-crawl/compare/v1.630.0...v1.630.1) (2026-12-24)
+
+
+### Bug Fixes
+
+* **admin:** say poster, not mint, once sign-up is open ([7dc0986](https://github.com/featherweight-design/concert-crawl/commit/7dc0986fa885e7922db73390be652045b62a05a4))
+* **admin:** word the line after a show report is answered ([0cb02ac](https://github.com/featherweight-design/concert-crawl/commit/0cb02acb77072c60083202256e94263ee6db9e03))
+
 # [1.630.0](https://github.com/featherweight-design/concert-crawl/compare/v1.629.0...v1.630.0) (2026-12-24)
 
 
