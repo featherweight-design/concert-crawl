@@ -182,6 +182,7 @@ export function PostersTab({
   // The phone folds Code to one line while nothing else is open in it.
   const oneLine = isPhone && folded && !formOpen ? selected : null;
   const hiddenFull = cards.filter((card) => card.full).length;
+  const formCopy = open ? copy.open : copy.form;
 
   // The URL follows the selection; with nothing selected it stays as it was.
   useEffect(() => {
@@ -285,7 +286,7 @@ export function PostersTab({
           ) : null}
           {formOpen ? (
             <p className="pt-mat-note" data-testid="poster-mat-note">
-              {mintMissing ? copy.form.mintedMissing : copy.form.previewNote}
+              {mintMissing ? formCopy.mintedMissing : formCopy.previewNote}
             </p>
           ) : null}
         </div>
@@ -378,7 +379,7 @@ export function PostersTab({
                     onCancel={closeForm}
                     onMinted={setPendingMintId}
                     onBusyChange={setMintBusy}
-                    notice={mintMissing ? copy.form.mintedMissing : null}
+                    notice={mintMissing ? formCopy.mintedMissing : null}
                   />
                 ) : null}
                 {cards.length === 0 ? (
