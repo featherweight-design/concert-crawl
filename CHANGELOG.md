@@ -1,3 +1,15 @@
+# [1.626.0](https://github.com/featherweight-design/concert-crawl/compare/v1.625.0...v1.626.0) (2026-12-24)
+
+
+### Bug Fixes
+
+* **api:** send the series on venue page rows ([d017cc9](https://github.com/featherweight-design/concert-crawl/commit/d017cc987e4a5ee715e8a08680587271c28d89da))
+
+
+### Features
+
+* **admin:** change and lock an artist's name from the Matched list ([28f1150](https://github.com/featherweight-design/concert-crawl/commit/28f11501ce9d29be165a2989ff8ec20cdd79be8b))
+
 # [1.625.0](https://github.com/featherweight-design/concert-crawl/compare/v1.624.0...v1.625.0) (2026-12-23)
 
 
