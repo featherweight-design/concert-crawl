@@ -60,6 +60,11 @@ describe('readTicketPage', () => {
     expect(await read()).toEqual({ state: 'no_price' });
   });
 
+  it('does not call an empty answer a page without a price', async () => {
+    fetchMock.mockResolvedValue(answer(202, ''));
+    expect(await read()).toEqual({ state: 'failed', httpStatus: 202 });
+  });
+
   it('never requests a page robots.txt disallows', async () => {
     vi.mocked(checkRobots).mockResolvedValue({ status: 'disallowed' });
     expect(await read()).toEqual({ state: 'not_allowed' });
@@ -77,15 +82,18 @@ describe('readTicketPage', () => {
     expect(fetchMock).not.toHaveBeenCalled();
   });
 
-  it.each([403, 429] as const)('stops at a %i, asked once', async (status) => {
-    fetchMock.mockResolvedValue(answer(status));
-    expect(await read()).toEqual({
-      state: 'refused',
-      httpStatus: status,
-      url: URL_,
-    });
-    expect(fetchMock).toHaveBeenCalledTimes(1);
-  });
+  it.each([401, 403, 429] as const)(
+    'stops at a %i, asked once',
+    async (status) => {
+      fetchMock.mockResolvedValue(answer(status));
+      expect(await read()).toEqual({
+        state: 'refused',
+        httpStatus: status,
+        url: URL_,
+      });
+      expect(fetchMock).toHaveBeenCalledTimes(1);
+    },
+  );
 
   it('takes a 429 on robots.txt as the refusal it is', async () => {
     vi.mocked(checkRobots).mockResolvedValue({

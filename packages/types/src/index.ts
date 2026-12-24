@@ -2692,7 +2692,7 @@ export interface TicketPageCheck {
     | 'no_price'
     /** The seller's robots.txt says no. */
     | 'not_allowed'
-    /** The seller answered 403 or 429; not asked again until the next day. */
+    /** The seller answered 401, 403 or 429; not asked again until the next day. */
     | 'refused'
     | 'failed';
   /** When the check finished (ISO); null before one has. */

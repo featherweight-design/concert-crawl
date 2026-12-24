@@ -20,7 +20,7 @@ The boards are captured from the admin as deployed on 2026-12-23, run locally ag
 | Price read | GA from $45.50, fees extra | Read today, 9:22 AM | Check again |
 | No price | No price on the page | Read today, 9:22 AM | Check again |
 | Seller's robots.txt says no | The seller doesn’t allow checks | Its robots.txt says no. Open the page yourself. | none |
-| 403 or 429 | The seller turned us away | It answered 403. Try again tomorrow, or open the page yourself. | none until the next day |
+| 401, 403 or 429 | The seller turned us away | It answered 403. Try again tomorrow, or open the page yourself. | none until the next day |
 | Anything else | Couldn’t open the page | Tried today, 9:22 AM | Check again |
 
 A check follows the crawl rules: robots.txt first and never overridden, our own user agent, one paced page request, no way around a refusal.
