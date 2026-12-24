@@ -97,14 +97,18 @@ const settingsChange = (
 };
 
 /**
- * Where a `price.settings.update` left the Prices page's toggle. The API
+ * Where a `price.settings.update` left the Prices page's toggle, or an
+ * `event.settings.update` the Events page's. The API
  * writes that action when a save sends only the toggle, so the row says what
  * it was set to even when the value did not change (a repeat tap).
  */
-const approveAfter = (meta: Record<string, unknown> | null): boolean | null => {
+const approveAfter = (
+  meta: Record<string, unknown> | null,
+  setting: 'approvePricesMyself' | 'approveReportsMyself',
+): boolean | null => {
   const after = meta?.['after'];
   if (typeof after !== 'object' || after === null) return null;
-  const on: unknown = Reflect.get(after, 'approvePricesMyself');
+  const on: unknown = Reflect.get(after, setting);
   return typeof on === 'boolean' ? on : null;
 };
 
@@ -126,7 +130,8 @@ export const sentenceFor = (item: AuditLogItem): Sentence => {
             range: priceRange(meta),
             role: text(meta?.['role']),
             settings: settingsChange(meta),
-            approve: approveAfter(meta),
+            approve: approveAfter(meta, 'approvePricesMyself'),
+            approveReports: approveAfter(meta, 'approveReportsMyself'),
           })
         : entry;
   if (item.target === null) {

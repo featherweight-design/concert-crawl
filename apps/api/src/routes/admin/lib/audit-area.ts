@@ -19,7 +19,8 @@ export const AUDIT_AREA_PREFIXES: Readonly<
 > = {
   'needs-you': ['needs_you'],
   // A settings save made on Health (the LLM budget). One made on Prices is
-  // written as `price.settings.update`: see settings-audit.ts.
+  // written as `price.settings.update`, one made on Events as
+  // `event.settings.update`: see settings-audit.ts.
   health: ['settings'],
   venues: ['venue'],
   events: ['event'],

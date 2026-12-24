@@ -83,6 +83,7 @@ describe('admin settings', () => {
       // "If it runs out" is off by default: keep using the LLM, and warn.
       llmBudgetFallbackToStructured: false,
       approvePricesMyself: false,
+      approveReportsMyself: false,
       updatedAt: null,
       updatedBy: null,
     });
@@ -135,12 +136,14 @@ describe('admin settings', () => {
         llmBudgetWarnAtPercent: 75,
         llmBudgetFallbackToStructured: false,
         approvePricesMyself: false,
+        approveReportsMyself: false,
       },
       after: {
         llmMonthlyBudgetUsd: 40,
         llmBudgetWarnAtPercent: 75,
         llmBudgetFallbackToStructured: false,
         approvePricesMyself: true,
+        approveReportsMyself: false,
       },
     });
   });
@@ -203,6 +206,9 @@ describe('admin settings', () => {
     // The toggle is already on: a save that changed nothing is still Prices.
     expect(await actionOf({ approvePricesMyself: true })).toBe(
       PRICE_SETTINGS_UPDATE_ACTION,
+    );
+    expect(await actionOf({ approveReportsMyself: true })).toBe(
+      'event.settings.update',
     );
     expect(await actionOf({ llmMonthlyBudgetUsd: 30 })).toBe(
       SETTINGS_UPDATE_ACTION,

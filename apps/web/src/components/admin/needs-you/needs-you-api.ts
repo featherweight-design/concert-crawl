@@ -6,6 +6,10 @@
  * card. The count comes from `/count`: the list's own `count` sits beside
  * `data`, outside the envelope `call` unwraps.
  */
+import {
+  SHOW_REPORT_EVIDENCE,
+  SHOW_REPORT_STATUSES,
+} from '@concert-crawl/types';
 import type {
   AllClearFacts,
   CrawlPauseRequest,
@@ -15,6 +19,8 @@ import type {
   NeedsYouQuiet,
   NeedsYouQuietCause,
   CrawlPauseReason,
+  ShowReportEvidence,
+  ShowReportStatus,
   TicketPageCheck,
 } from '@concert-crawl/types';
 import { ticketCheckFrom } from '../prices/ticket-check-api';
@@ -75,6 +81,18 @@ export interface EventFacts {
   autoApproveBar: number | null;
   priceMin: string | null;
   priceMax: string | null;
+}
+
+/** What a fan's held show report adds. */
+export interface ReportFacts {
+  status: ShowReportStatus;
+  confirms: number;
+  evidenceMethod: ShowReportEvidence | null;
+  /** An http(s) link the reporter gave, or null. */
+  evidenceUrl: string | null;
+  note: string | null;
+  handle: string | null;
+  reportedAt: string | null;
 }
 
 /** What a price check item adds (prices are the API's numeric strings). */
@@ -191,6 +209,8 @@ export interface QueueRow {
   artistFacts: ArtistFacts | null;
   /** A low-confidence event item's facts; null on other kinds. */
   eventFacts: EventFacts | null;
+  /** A held show report's facts; null on other kinds. */
+  reportFacts: ReportFacts | null;
   /** A price check item's facts; null on other kinds. */
   priceFacts: PriceFacts | null;
   /** A bug item's facts; null on other kinds. */
@@ -219,6 +239,7 @@ const KIND_SEEN: Record<NeedsYouKind, true> = {
   'venue-notice': true,
   artist: true,
   'event-low-confidence': true,
+  'show-report': true,
   'price-check': true,
   'price-batch': true,
   bug: true,
@@ -355,6 +376,29 @@ const eventFactsFrom = (value: Record<string, unknown>): EventFacts => ({
   priceMin: textOf(value['priceMin']),
   priceMax: textOf(value['priceMax']),
 });
+
+/** Null when the item can't say what was reported. */
+const reportFactsFrom = (
+  value: Record<string, unknown>,
+): ReportFacts | null => {
+  const status = SHOW_REPORT_STATUSES.find(
+    (known) => known === value['reportStatus'],
+  );
+  if (status === undefined) return null;
+  const link = textOf(value['evidenceUrl']);
+  return {
+    status,
+    confirms: isCount(value['confirms']) ? value['confirms'] : 0,
+    evidenceMethod:
+      SHOW_REPORT_EVIDENCE.find((known) => known === value['evidenceMethod']) ??
+      null,
+    // A fan wrote it: only a web link becomes one here.
+    evidenceUrl: link !== null && /^https?:\/\//i.test(link) ? link : null,
+    note: textOf(value['note']),
+    handle: textOf(value['handle']),
+    reportedAt: textOf(value['reportedAt']),
+  };
+};
 
 const priceFactsFrom = (value: Record<string, unknown>): PriceFacts => ({
   listed: textOf(value['listedPrice']),
@@ -512,6 +556,8 @@ const rowFrom = (value: unknown): QueueRow | null => {
     artistFacts: value['kind'] === 'artist' ? artistFactsFrom(value) : null,
     eventFacts:
       value['kind'] === 'event-low-confidence' ? eventFactsFrom(value) : null,
+    reportFacts:
+      value['kind'] === 'show-report' ? reportFactsFrom(value) : null,
     priceFacts: value['kind'] === 'price-check' ? priceFactsFrom(value) : null,
     bugFacts: value['kind'] === 'bug' ? bugFactsFrom(value) : null,
     emailFacts:
@@ -583,6 +629,7 @@ const countFrom = (value: unknown): NeedsYouCount | null => {
     'venue-notice': counts['venue-notice'] ?? 0,
     artist: counts['artist'] ?? 0,
     'event-low-confidence': counts['event-low-confidence'] ?? 0,
+    'show-report': counts['show-report'] ?? 0,
     'price-check': counts['price-check'] ?? 0,
     'price-batch': counts['price-batch'] ?? 0,
     bug: counts['bug'] ?? 0,

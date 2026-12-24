@@ -23,6 +23,7 @@ import {
   type EventListPage,
   type VenueCount,
 } from './events-api';
+import { ApproveReports } from './ApproveReports';
 import { EVENTS_HEADING_ID, EventsList } from './EventsList';
 import { EventsSkeleton } from './EventsSkeleton';
 import {
@@ -777,6 +778,7 @@ export const EventsClient = () => {
   return (
     <div style={{ display: 'flex', flexDirection: 'column', gap: 16 }}>
       {header}
+      {!past && <ApproveReports />}
       {filterRow}
       {isPhone ? (
         <div

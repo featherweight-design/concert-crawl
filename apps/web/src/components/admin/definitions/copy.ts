@@ -775,6 +775,7 @@ export const ADMIN_COPY = {
         'venue-no-reply': 'Venues that have not replied',
         'venue-notice': 'Many shows dropping at once',
         'event-low-confidence': 'Listings we’re unsure of',
+        'show-report': 'Show reports',
         artist: 'Artist matches',
         'price-check': 'Price checks',
         'price-batch': 'Submitted prices',
@@ -2447,6 +2448,8 @@ export const ADMIN_COPY = {
         `${status ?? 'No match status'}${reports ? `. ${reports} open reports.` : '.'}`,
       eventLowConfidence: (confidence: string | null) =>
         `Reads like it may not be a concert${confidence ? `. Confidence ${confidence}` : ''}.`,
+      showReport: (says: string, confirms: number) =>
+        `${says} ${confirms} ${confirms === 1 ? 'other fan has' : 'other fans have'} confirmed it.`,
       priceCheck: (listed: string | null, checked: string | null) =>
         `Listed ${listed ?? 'a price'}, a fan checked ${checked ?? 'another'}.`,
       priceBatch: (count: string | null) =>
@@ -2567,6 +2570,39 @@ export const ADMIN_COPY = {
         where: 'Where',
         note: 'Not a concert hides it for good and teaches nothing automatically. It’s a show lists it as is.',
         edit: 'Edit, then list',
+      },
+      // A fan's report held by "Approve every show report myself".
+      showReport: {
+        title: {
+          'sold-out': (name: string) => `Is ${name} sold out?`,
+          cancelled: (name: string) => `Is ${name} cancelled?`,
+          postponed: (name: string) => `Is ${name} postponed?`,
+          available: (name: string) => `Are there ${name} tickets again?`,
+        },
+        says: {
+          'sold-out': 'A fan says it’s sold out.',
+          cancelled: 'A fan says it’s cancelled.',
+          postponed: 'A fan says it’s postponed.',
+          available: 'A fan says tickets are available again.',
+        },
+        theReport: 'THE REPORT',
+        from: 'From',
+        noHandle: 'A fan',
+        handle: (name: string) => `@${name}`,
+        filed: 'Filed',
+        howTheyKnow: 'How they know',
+        evidence: {
+          bought_myself: 'They were there',
+          saw_listing: 'An email or a post',
+          venue_site: 'The venue posted it',
+          other: 'Another way',
+        },
+        confirmedBy: 'Confirmed by',
+        confirmedByValue: (count: number) =>
+          `${count} other ${count === 1 ? 'fan' : 'fans'}`,
+        theirNote: 'THEIR NOTE',
+        openLink: 'Open their link',
+        note: 'Approving changes the show and tells everyone watching it. Turning it down changes nothing.',
       },
       priceCheck: {
         titleStarts: (event: string, tier: string | null, price: string) =>
@@ -2936,6 +2972,7 @@ export const ADMIN_COPY = {
         'venue-notice': 'Shows dropped together',
         artist: 'Photo reports',
         'event-low-confidence': 'Not sure it’s a concert',
+        'show-report': 'Show report',
         'price-check': 'Price check',
         'price-batch': 'Price batch',
         bug: 'Bug report',
@@ -3638,6 +3675,14 @@ export const ADMIN_COPY = {
         'event.lineup.update': ['Edited the lineup of ', ''],
         'event.merge': ['Merged a duplicate into ', ''],
         'event.report.resolve': ['Resolved a report on ', ''],
+        // The Events page's one toggle, saved on its own.
+        'event.settings.update': (args: { approveReports: boolean | null }) =>
+          args.approveReports === null
+            ? (['Changed the show report settings', ''] as const)
+            : ([
+                `Turned Approve every show report myself ${args.approveReports ? 'on' : 'off'}`,
+                '',
+              ] as const),
         'event.sold_out.mark': ['Marked ', ' sold out'],
         'event.sold_out.clear': ['Marked ', ' not sold out'],
         'event.update': ['Edited ', ''],
@@ -4372,6 +4417,12 @@ export const ADMIN_COPY = {
   // Board strings are verbatim; the Hidden reason words are Copy's (4b#8).
   eventsList: {
     title: 'Events',
+    approve: {
+      label: 'Approve every show report myself',
+      helper:
+        'On, a sold out, cancelled or postponed report waits in Needs you once enough fans confirm it. Off, it goes live on its own.',
+      saveFailed: 'Couldn’t save that setting',
+    },
     subtitle: (count: number) =>
       `${count.toLocaleString('en-US')} upcoming · one status each, the same words fans see`,
     phoneSubtitle: (count: number) =>

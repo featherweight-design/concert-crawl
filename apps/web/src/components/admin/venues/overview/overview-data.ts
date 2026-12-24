@@ -29,6 +29,7 @@ const NEEDS_YOU_KINDS = [
   'venue-notice',
   'artist',
   'event-low-confidence',
+  'show-report',
   'price-check',
   'price-batch',
   'bug',

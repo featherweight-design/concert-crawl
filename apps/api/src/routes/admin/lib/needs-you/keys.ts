@@ -18,6 +18,7 @@ const KIND_PRESENT: Record<NeedsYouKind, true> = {
   'venue-notice': true,
   artist: true,
   'event-low-confidence': true,
+  'show-report': true,
   'price-check': true,
   'price-batch': true,
   bug: true,

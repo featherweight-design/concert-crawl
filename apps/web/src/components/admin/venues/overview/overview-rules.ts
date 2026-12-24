@@ -270,6 +270,7 @@ export const NEEDS_YOU_KIND_LABEL: Record<NeedsYouKind, Kind> = {
   'venue-no-reply': 'venue',
   'venue-notice': 'venue',
   'event-low-confidence': 'event',
+  'show-report': 'show',
   artist: 'artist',
   'price-batch': 'prices',
   'price-check': 'priceCheck',

@@ -43,6 +43,7 @@ const settings: AdminSettings = {
   llmBudgetWarnAtPercent: 75,
   llmBudgetFallbackToStructured: false,
   approvePricesMyself: false,
+  approveReportsMyself: false,
   updatedAt: null,
   updatedBy: null,
 };

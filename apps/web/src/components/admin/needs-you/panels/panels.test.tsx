@@ -22,6 +22,7 @@ import type {
   NeedsYouAnswer,
   PriceFacts,
   QueueRow,
+  ReportFacts,
 } from '../needs-you-api';
 
 const answer = (over: Partial<NeedsYouAnswer>): NeedsYouAnswer => ({
@@ -67,6 +68,7 @@ const row = (over: Partial<QueueRow>): QueueRow => ({
   otherShowsCrawledFine: null,
   artistFacts: null,
   eventFacts: null,
+  reportFacts: null,
   priceFacts: null,
   bugFacts: null,
   emailFacts: null,
@@ -526,6 +528,58 @@ describe('ArtistPanel', () => {
     expect(
       document.querySelector('[data-slug="keep_this_match"]'),
     ).not.toBeNull();
+  });
+});
+
+const reportRow = (over: Partial<ReportFacts> = {}) =>
+  row({
+    key: 'show-report:r1',
+    kind: 'show-report',
+    title: 'Mdou Moctar',
+    venueId: null,
+    answers: [
+      answer({
+        slug: 'approve_report',
+        label: 'Mark sold out',
+        notifiesFans: true,
+        undoable: false,
+        suggested: true,
+      }),
+      answer({ slug: 'turn_down_report', label: 'Turn it down' }),
+    ],
+    reportFacts: {
+      status: 'sold-out',
+      confirms: 2,
+      evidenceMethod: 'venue_site',
+      evidenceUrl: 'https://example.com/tour',
+      note: 'Box office told me',
+      handle: 'juno',
+      reportedAt: '2026-11-11T10:00:00.000Z',
+      ...over,
+    },
+  });
+
+describe('ShowReportPanel', () => {
+  it('says what was reported, by whom, and who confirmed it', () => {
+    open(reportRow());
+    expect(screen.getByText('A fan says it’s sold out.')).toBeInTheDocument();
+    expect(screen.getByText('@juno')).toBeInTheDocument();
+    expect(screen.getByText('2 other fans')).toBeInTheDocument();
+    expect(screen.getByText('“Box office told me”')).toBeInTheDocument();
+    expect(screen.getByTestId('report-link')).toHaveAttribute(
+      'href',
+      'https://example.com/tour',
+    );
+    expect(
+      screen.getByRole('button', { name: 'Mark sold out' }),
+    ).toBeInTheDocument();
+  });
+
+  it('leaves out the note, link and handle a report came without', () => {
+    open(reportRow({ note: null, evidenceUrl: null, handle: null }));
+    expect(screen.queryByTestId('report-link')).toBeNull();
+    expect(screen.queryByText('THEIR NOTE')).toBeNull();
+    expect(screen.getByText('A fan')).toBeInTheDocument();
   });
 });
 

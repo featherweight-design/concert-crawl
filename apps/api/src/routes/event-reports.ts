@@ -29,6 +29,7 @@ import { isImminentEvent } from '../lib/time.js';
 import { clearSoldOut } from '../lib/clear-sold-out.js';
 import { classifySaleRefusal } from '../lib/past-lock.js';
 import { promoteReport } from '../lib/promote-report.js';
+import { holdReportForAdmin } from '../lib/report-hold.js';
 import { apiLogger } from '../lib/logger.js';
 import { activeSoldOutWhere } from '../lib/sold-out.js';
 import { redactReportRow } from '../lib/report-privacy.js';
@@ -401,6 +402,10 @@ eventReportsRouter.post(
         success: true,
         data: { confirmed: true, confirmsCount, resolved },
       });
+
+    // An admin who approves every report decides this one in Needs you.
+    if (confirmsCount >= threshold && (await holdReportForAdmin(reportId)))
+      return confirmed(false);
 
     // Every report crossing the threshold goes through the shared writes
     // (clearSoldOut, promoteReport), which decide under the event's and the

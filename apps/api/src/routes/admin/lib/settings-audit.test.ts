@@ -1,5 +1,6 @@
 import { describe, it, expect } from 'vitest';
 import {
+  EVENT_SETTINGS_UPDATE_ACTION,
   PRICE_SETTINGS_UPDATE_ACTION,
   SETTINGS_UPDATE_ACTION,
   settingsSaveAction,
@@ -10,6 +11,15 @@ describe('settingsSaveAction', () => {
     expect(settingsSaveAction(['approvePricesMyself'])).toBe(
       PRICE_SETTINGS_UPDATE_ACTION,
     );
+  });
+
+  it('audits a patch of the show report setting as an Events save', () => {
+    expect(settingsSaveAction(['approveReportsMyself'])).toBe(
+      EVENT_SETTINGS_UPDATE_ACTION,
+    );
+    expect(
+      settingsSaveAction(['approveReportsMyself', 'approvePricesMyself']),
+    ).toBe(SETTINGS_UPDATE_ACTION);
   });
 
   it('audits a budget patch as a Health save', () => {

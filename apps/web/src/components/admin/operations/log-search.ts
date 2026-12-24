@@ -30,6 +30,11 @@ const VARIANT_WORDS: Record<VariantKey, readonly Words[]> = {
   'price.submission.edit_price': [
     SENTENCES['price.submission.edit_price']({ range: null }),
   ],
+  'event.settings.update': [
+    SENTENCES['event.settings.update']({ approveReports: null }),
+    SENTENCES['event.settings.update']({ approveReports: true }),
+    SENTENCES['event.settings.update']({ approveReports: false }),
+  ],
   'price.settings.update': [
     SENTENCES['price.settings.update']({ approve: null }),
     SENTENCES['price.settings.update']({ approve: true }),

@@ -40,6 +40,7 @@ const KIND_FILTER: Record<NeedsYouKind, Exclude<FilterKey, 'all'> | null> = {
   'show-dropped': 'shows',
   'show-moved': 'shows',
   'event-low-confidence': 'shows',
+  'show-report': 'shows',
   'venue-failing': 'venues',
   'venue-blocked': 'venues',
   'venue-quiet': 'venues',
@@ -57,6 +58,7 @@ const KIND_LABEL: Record<NeedsYouKind, Kind> = {
   'show-dropped': 'show',
   'show-moved': 'show',
   'event-low-confidence': 'event',
+  'show-report': 'show',
   'venue-failing': 'venue',
   'venue-blocked': 'venue',
   'venue-quiet': 'venue',
@@ -397,6 +399,13 @@ export const whatOf = (row: QueueRow): string => {
       );
     case 'event-low-confidence':
       return what.eventLowConfidence(evidenceValue(row, 'Confidence'));
+    case 'show-report':
+      return row.reportFacts
+        ? what.showReport(
+            PANEL.showReport.says[row.reportFacts.status],
+            row.reportFacts.confirms,
+          )
+        : '';
     case 'price-check':
       return what.priceCheck(
         adminSubmittedRange(
@@ -829,6 +838,12 @@ export const panelTitleOf = (row: QueueRow): string => {
         ? PANEL.priceCheck.titleStarts(row.title, tierWord(facts.tier), price)
         : PANEL.priceCheck.titleIs(row.title, tierWord(facts.tier), price);
     }
+    case 'show-report':
+      return row.reportFacts
+        ? PANEL.showReport.title[row.reportFacts.status](
+            answeredName(row.title),
+          )
+        : row.title;
     case 'bug':
       return `“${row.title}”`;
     case 'show-dropped':

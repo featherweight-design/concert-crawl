@@ -11,6 +11,9 @@ export const SETTINGS_UPDATE_ACTION = 'settings.update';
 /** The audit action of a settings save made on Prices. `price.*` is Prices. */
 export const PRICE_SETTINGS_UPDATE_ACTION = 'price.settings.update';
 
+/** The audit action of a settings save made on Events. `event.*` is Events. */
+export const EVENT_SETTINGS_UPDATE_ACTION = 'event.settings.update';
+
 /**
  * What a settings save's audit row records: every setting toSettings
  * returns, minus the row's own bookkeeping. Built by subtraction, so a new
@@ -28,20 +31,24 @@ export const SETTING_PAGE: Readonly<Record<keyof AuditedSettings, AuditArea>> =
     llmBudgetWarnAtPercent: 'health',
     llmBudgetFallbackToStructured: 'health',
     approvePricesMyself: 'prices',
+    approveReportsMyself: 'events',
   };
 
 const isAuditedSetting = (key: string): key is keyof AuditedSettings =>
   Object.hasOwn(SETTING_PAGE, key);
 
 /**
- * The audit action for a patch that sent `sentKeys`: Prices when every key it
- * sent is a Prices setting, whatever their values were, and Health otherwise
- * (the budget, a mix of both, or nothing).
+ * The audit action for a patch that sent `sentKeys`: Prices or Events when
+ * every key it sent is that page's setting, whatever their values were, and
+ * Health otherwise (the budget, a mix of pages, or nothing).
  */
-export const settingsSaveAction = (sentKeys: readonly string[]): string =>
-  sentKeys.length > 0 &&
-  sentKeys.every(
-    (key) => isAuditedSetting(key) && SETTING_PAGE[key] === 'prices',
-  )
-    ? PRICE_SETTINGS_UPDATE_ACTION
-    : SETTINGS_UPDATE_ACTION;
+export const settingsSaveAction = (sentKeys: readonly string[]): string => {
+  const allOn = (page: AuditArea): boolean =>
+    sentKeys.length > 0 &&
+    sentKeys.every(
+      (key) => isAuditedSetting(key) && SETTING_PAGE[key] === page,
+    );
+  if (allOn('prices')) return PRICE_SETTINGS_UPDATE_ACTION;
+  if (allOn('events')) return EVENT_SETTINGS_UPDATE_ACTION;
+  return SETTINGS_UPDATE_ACTION;
+};
