@@ -1,3 +1,10 @@
+# [1.631.0](https://github.com/featherweight-design/concert-crawl/compare/v1.630.1...v1.631.0) (2026-12-24)
+
+
+### Features
+
+* **web:** show new dates from followed artists in the Shows tab ([f7b6c4f](https://github.com/featherweight-design/concert-crawl/commit/f7b6c4f06f64569652f77c2a9be017f7175b8471))
+
 ## [1.630.1](https://github.com/featherweight-design/concert-crawl/compare/v1.630.0...v1.630.1) (2026-12-24)
 
 
