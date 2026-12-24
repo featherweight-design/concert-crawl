@@ -71,6 +71,7 @@ function show(
       start: { localDate: '2027-03-05', localTime: '19:30:00' },
       status: { code: 'onsale' },
     },
+    classifications: [{ primary: true, segment: { name: 'Music' } }],
     images: [
       { url: 'https://img.example.com/small.jpg', width: 100 },
       { url: 'https://img.example.com/large.jpg', width: 1024 },
@@ -121,6 +122,7 @@ describe('ticketmasterFetcher', () => {
       'https://www.fillmoredenver.com/shows',
       'https://summitdenver.com',
       'https://www.thejunkyard.com/',
+      'https://www.ballarena.com/misc/all-events/',
     ])('takes %s', (websiteUrl) => {
       expect(ticketmasterFetcher.canHandle(makeVenue({ websiteUrl }))).toBe(
         true,
@@ -172,6 +174,7 @@ describe('ticketmasterFetcher', () => {
         imageUrl: 'https://img.example.com/large.jpg',
         sourceUrl: 'https://www.summitdenver.com/shows',
         confidence: 1.0,
+        isConcert: true,
       },
     ]);
   });
@@ -186,6 +189,65 @@ describe('ticketmasterFetcher', () => {
     expect(event?.artist).toBe('Headliner: The Long Tour');
     expect(event?.observedPerformers).toEqual([]);
   });
+
+  it('hides a game and files it under its name, not a team', async () => {
+    fetchMock.mockResolvedValueOnce(
+      page([
+        show('a', {
+          classifications: [
+            { primary: false, segment: { name: 'Music' } },
+            { primary: true, segment: { name: 'Sports' } },
+          ],
+        }),
+      ]),
+    );
+
+    const [event] = (await read()).events;
+
+    expect(event).toMatchObject({
+      artist: 'Headliner: The Long Tour',
+      observedPerformers: [],
+      observedSupportingArtists: [],
+      isConcert: false,
+    });
+    expect(event).not.toHaveProperty('reviewNeeded');
+  });
+
+  it.each(['Arts & Theatre', 'Film', 'Miscellaneous'])(
+    'hides a %s event and asks for a review',
+    async (name) => {
+      fetchMock.mockResolvedValueOnce(
+        page([
+          show('a', {
+            classifications: [{ primary: true, segment: { name } }],
+          }),
+        ]),
+      );
+
+      const [event] = (await read()).events;
+
+      expect(event).toMatchObject({
+        artist: 'Headliner',
+        isConcert: false,
+        reviewNeeded: true,
+      });
+    },
+  );
+
+  it.each([
+    ['none', undefined],
+    ['Undefined', [{ segment: { name: 'Undefined' } }]],
+  ])(
+    'asks for a review when the class is %s',
+    async (_label, classifications) => {
+      fetchMock.mockResolvedValueOnce(page([show('a', { classifications })]));
+
+      const [event] = (await read()).events;
+
+      expect(event).toMatchObject({ artist: 'Headliner', reviewNeeded: true });
+      expect(event).not.toHaveProperty('isConcert');
+    },
+  );
 
   it('leaves out shows that are off, and those with no set date', async () => {
     const start = { localDate: '2027-03-05', localTime: '19:30:00' };

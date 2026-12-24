@@ -6,6 +6,8 @@
 // shows under a key HughDawg registered. Hugh lifted the earlier rule against
 // ticketing-vendor APIs for these venues on 2026-12-23.
 //
+// Ball Arena, whose site still answers us, was added on 2026-12-24.
+//
 // Terms this adapter keeps to (https://developer.ticketmaster.com/support/terms-of-use/):
 //   - a few calls a night, against a quota of 5,000 a day;
 //   - each show links to its Ticketmaster page;
@@ -51,6 +53,8 @@ const VENUE_IDS_BY_HOST: ReadonlyMap<string, readonly string[]> = new Map([
   ['fillmoredenver.com', ['KovZpZAE6eJA']],
   ['summitdenver.com', ['KovZpZAFFt1A', 'KovZ917AQXY']],
   ['thejunkyard.com', ['KovZ917AI2V']],
+  // Hugh chose this on 2026-12-23, so the venue doesn't depend on its site.
+  ['ballarena.com', ['KovZpZAFaJeA']],
 ]);
 
 /** The API's largest page. */
@@ -92,6 +96,20 @@ const TicketmasterEventSchema = z
         status: z.object({ code: z.string() }).passthrough().optional(),
       })
       .passthrough(),
+    classifications: z
+      .array(
+        z
+          .object({
+            primary: z.boolean().optional(),
+            // Music, Sports, Arts & Theatre, Film, Miscellaneous, Undefined.
+            segment: z
+              .object({ name: z.string().optional() })
+              .passthrough()
+              .optional(),
+          })
+          .passthrough(),
+      )
+      .optional(),
     _embedded: z
       .object({
         venues: z
@@ -165,6 +183,26 @@ const posterUrl = (images: TicketmasterEvent['images']): string | undefined => {
   return best?.url;
 };
 
+// What Ticketmaster files the event under: its primary class, else the first.
+function segmentOf(event: TicketmasterEvent): string | undefined {
+  const all = event.classifications ?? [];
+  return (all.find((item) => item.primary) ?? all[0])?.segment?.name;
+}
+
+// Games are never concerts. Comedy, theater and the rest mostly are not
+// either, but an orchestra or a film score can be filed there, so those are
+// hidden and an admin is asked. An unclassified event shows, and is asked too.
+function concertFlags(
+  segment: string | undefined,
+): Pick<NormalizedEvent, 'isConcert' | 'reviewNeeded'> {
+  if (segment === 'Music') return { isConcert: true };
+  if (segment === 'Sports') return { isConcert: false };
+  if (segment === undefined || segment === 'Undefined') {
+    return { reviewNeeded: true };
+  }
+  return { isConcert: false, reviewNeeded: true };
+}
+
 function normalize(
   event: TicketmasterEvent,
   venueCalendarUrl: string,
@@ -194,15 +232,19 @@ function normalize(
   const acts = (event._embedded?.attractions ?? [])
     .map((act) => act.name?.trim() ?? '')
     .filter((name) => name !== '');
+  const segment = segmentOf(event);
+  // A team is not an act, so a game goes by its name ("Denver Nuggets vs.
+  // Indiana Pacers"), as the rows Ball Arena's own site gave us do.
+  const billed = segment === 'Sports' ? [] : acts;
   const showTime =
     start.timeTBA || start.noSpecificTime ? undefined : start.localTime;
   const imageUrl = posterUrl(event.images);
   return {
     title,
     rawTitle: title,
-    artist: acts[0] ?? title,
-    observedPerformers: acts.slice(0, 1),
-    observedSupportingArtists: acts.slice(1),
+    artist: billed[0] ?? title,
+    observedPerformers: billed.slice(0, 1),
+    observedSupportingArtists: billed.slice(1),
     date,
     ...(showTime !== undefined && /^\d{2}:\d{2}(:\d{2})?$/.test(showTime)
       ? { showTime }
@@ -213,6 +255,7 @@ function normalize(
     ...(imageUrl !== undefined ? { imageUrl } : {}),
     sourceUrl: venueCalendarUrl,
     confidence: 1.0,
+    ...concertFlags(segment),
   };
 }
 

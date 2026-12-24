@@ -57,3 +57,4 @@ The full phase log up to 2026-10-31 is kept in the private archive. New rows go 
 | Data  | Marquis, Fillmore, Summit and The Junkyard read from the Ticketmaster Discovery API instead of their sites, once `TICKETMASTER_API_KEY` is set        | ✅     |
 | Data  | Editing a waiting price: the top can be cleared, an update keeps its tier, a changed price starts its confirms over, and Edit opens the price tapped  | ✅     |
 | UI    | A failed Confirm or Withdraw on a price says so in a toast, and a confirm names the price on screen, so an old page can't confirm an edited one       | ✅     |
+| Data  | Ball Arena reads from the Ticketmaster API; games and other non-concerts stay hidden by Ticketmaster's own category                                   | ✅     |
