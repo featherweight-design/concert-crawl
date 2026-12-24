@@ -95,6 +95,9 @@ describe('PostersTab', () => {
     fireEvent.click(screen.getByRole('button', { name: 'New poster' }));
     expect(screen.queryByText('Seats')).toBeNull();
     expect(screen.queryByText('Expires')).toBeNull();
+    expect(screen.getByTestId('poster-mat-note')).toHaveTextContent(
+      "The preview switches to the new poster once it's added.",
+    );
   });
 
   it('selects the first printable code and shows seats and expiry', () => {

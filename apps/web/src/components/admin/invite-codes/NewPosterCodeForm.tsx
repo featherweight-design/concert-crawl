@@ -41,6 +41,7 @@ export function NewPosterCodeForm({
   /** The tab's word on a mint that never showed up in the list. */
   notice: string | null;
 }) {
+  const said = open ? posterCopy.open : copy;
   const [label, setLabel] = useState('');
   const [preset, setPreset] = useState<string>('50');
   const [other, setOther] = useState('');
@@ -72,8 +73,8 @@ export function NewPosterCodeForm({
       if (res.ok) {
         setMinted(true);
         if (res.id) onMinted(res.id);
-        else setError(copy.mintedNoId);
-      } else setError(res.error ?? copy.mintFailed);
+        else setError(said.mintedNoId);
+      } else setError(res.error ?? said.mintFailed);
     });
   };
 

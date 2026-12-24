@@ -40,7 +40,12 @@ test.describe('logged-out browse (#794)', () => {
 
     await waitForHydrated(gatedEye);
     await gatedEye.click();
-    await expect(page.getByRole('dialog')).toBeVisible();
+    // The tier picker is retired: a signed-out Watch goes to sign-in, and the
+    // return path carries the show so it is watched on arrival.
+    await expect(page).toHaveURL(/\/sign-in/);
+    expect(new URL(page.url()).searchParams.get('redirect_url')).toMatch(
+      /^\/events\?intent=watch/,
+    );
   });
 
   test('a signed-out visitor is sent to sign-in from /me and can be returned after', async ({

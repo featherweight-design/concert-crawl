@@ -3341,6 +3341,11 @@ export const ADMIN_COPY = {
           'Nine tabs with the web address along the bottom. The QR shrinks to 3.5 in, so it scans from about 6 ft instead of 8.',
         submit: 'Add and preview',
         pending: 'Adding…',
+        previewNote: "The preview switches to the new poster once it's added.",
+        mintedNoId: "Added, but couldn't select it. Find it in the list.",
+        mintedMissing:
+          "Added, but the list didn't refresh. Reload the page to find it.",
+        mintFailed: "Couldn't add the poster. Try again.",
       },
       form: {
         label: "Where it's going",
