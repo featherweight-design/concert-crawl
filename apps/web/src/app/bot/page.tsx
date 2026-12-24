@@ -3,6 +3,7 @@ import Link from 'next/link';
 
 import { CCMark } from '@/components/brand/cc-mark';
 import { CONSUMER_COPY } from '@/components/consumer/definitions/copy';
+import { isPublicBrowseEnabled } from '@/lib/launch-mode';
 
 import { CopyBlock } from './CopyBlock';
 import { BOT_COPY, BOT_ROBOTS, BOT_UA } from './definitions/copy';
@@ -144,6 +145,10 @@ function ContactCard({
 
 export default function BotPage() {
   const { facts, sections, stop, footer } = BOT_COPY;
+  const launched = isPublicBrowseEnabled();
+  const footerLinks = launched
+    ? footer.links
+    : [...footer.links, footer.betaLink];
 
   return (
     <div
@@ -274,9 +279,11 @@ export default function BotPage() {
                 >
                   {facts.yourPage.link.label}
                 </Link>
-                <span className="mt-1.5 block text-[13px] text-fg-muted">
-                  {facts.yourPage.note}
-                </span>
+                {launched ? null : (
+                  <span className="mt-1.5 block text-[13px] text-fg-muted">
+                    {facts.yourPage.betaNote}
+                  </span>
+                )}
               </FactRow>
             </FactGroup>
           </section>
@@ -329,7 +336,7 @@ export default function BotPage() {
         <footer className="mt-16 flex flex-wrap items-center justify-between gap-4 border-t border-border pt-6">
           <MonoTag>{footer.updated}</MonoTag>
           <nav className="flex flex-wrap items-center gap-5">
-            {footer.links.map((link) => (
+            {footerLinks.map((link) => (
               <Link key={link.href} href={link.href} className="no-underline">
                 <MonoTag>{link.label}</MonoTag>
               </Link>

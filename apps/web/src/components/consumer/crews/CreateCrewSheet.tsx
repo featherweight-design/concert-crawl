@@ -10,7 +10,7 @@ import { useAuth } from '@clerk/nextjs';
 
 import { ModalShell } from '@/components/consumer/modal-shell';
 import { CrewPatch } from '@/components/consumer/crew-patch';
-import { createCrew } from '@/lib/crews';
+import { createCrew, isNameRefusal } from '@/lib/crews';
 import { CREWS_COPY } from './definitions/copy';
 
 const COPY = CREWS_COPY.create;
@@ -35,7 +35,7 @@ export const CreateCrewSheet = ({
   const [crewId, setCrewId] = useState(mintCrewId);
   const [name, setName] = useState('');
   const [saving, setSaving] = useState(false);
-  const [failed, setFailed] = useState(false);
+  const [failed, setFailed] = useState<string | null>(null);
 
   // A closed sheet keeps no state: reopening is a new crew, so it gets a new
   // id and a clean field rather than the last attempt's leftovers.
@@ -44,7 +44,7 @@ export const CreateCrewSheet = ({
     setCrewId(mintCrewId());
     setName('');
     setSaving(false);
-    setFailed(false);
+    setFailed(null);
   }, [open]);
 
   const trimmed = name.trim();
@@ -54,7 +54,7 @@ export const CreateCrewSheet = ({
     ev.preventDefault();
     if (!canSubmit) return;
     setSaving(true);
-    setFailed(false);
+    setFailed(null);
     try {
       const token = await getToken();
       if (token === null) throw new Error('Not signed in');
@@ -63,7 +63,7 @@ export const CreateCrewSheet = ({
     } catch (err) {
       console.error('CreateCrewSheet: could not create crew', err);
       // The id is kept on failure so a retry produces the patch they saw.
-      setFailed(true);
+      setFailed(isNameRefusal(err) ? COPY.nameNotAllowed : COPY.failed);
       setSaving(false);
     }
   };
@@ -262,7 +262,7 @@ export const CreateCrewSheet = ({
               color: 'var(--warning)',
             }}
           >
-            {COPY.failed}
+            {failed}
           </p>
         )}
 

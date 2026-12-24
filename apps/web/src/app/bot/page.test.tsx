@@ -30,6 +30,16 @@ describe('/bot', () => {
     expect(screen.getByText(BOT_UA)).toBeTruthy();
   });
 
+  it('talks about the beta only while it runs', () => {
+    const { unmount } = render(<BotPage />);
+    expect(screen.getByText(BOT_COPY.facts.yourPage.betaNote)).toBeTruthy();
+    unmount();
+    vi.stubEnv('NEXT_PUBLIC_PUBLIC_BROWSE', 'true');
+    render(<BotPage />);
+    expect(document.body.textContent).not.toMatch(/beta/i);
+    vi.unstubAllEnvs();
+  });
+
   // The page our own user agent advertises has to be findable. The /legal pages
   // each opt out of indexing and this one must never inherit that by copy-paste.
   it('does not opt out of search indexing', () => {

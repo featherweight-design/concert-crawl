@@ -22,7 +22,15 @@ interface EditProfileFormProps {
   onClose?: () => void;
 }
 
-type HandleError = 'tooShort' | 'invalidChars' | 'reserved' | 'taken' | null;
+type HandleError =
+  'tooShort' | 'invalidChars' | 'reserved' | 'notAllowed' | 'taken' | null;
+
+/** The line under the field for each reason the API gives. */
+const REASON_ERROR = {
+  reserved: 'reserved',
+  not_allowed: 'notAllowed',
+  taken: 'taken',
+} as const satisfies Record<string, HandleError>;
 
 function validateHandleLocal(handle: string): HandleError {
   if (handle.length > 0 && handle.length < 3) return 'tooShort';
@@ -70,7 +78,7 @@ export function EditProfileForm({ profile, onClose }: EditProfileFormProps) {
         if (!token) return;
         const result = await checkHandleAvailability(token, value);
         if (!result.available) {
-          setHandleError(result.reason === 'reserved' ? 'reserved' : 'taken');
+          setHandleError(REASON_ERROR[result.reason ?? 'taken']);
         } else {
           setHandleError(null);
         }

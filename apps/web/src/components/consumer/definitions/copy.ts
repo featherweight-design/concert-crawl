@@ -1418,6 +1418,7 @@ export const CONSUMER_COPY = {
       tooShort: 'Handle must be at least 3 characters.',
       invalidChars: 'Only lowercase letters, numbers, and underscores.',
       reserved: 'That handle is reserved.',
+      notAllowed: 'Pick a different handle.',
       taken: 'That handle is taken.',
     },
     cityPlaceholder: 'Denver',

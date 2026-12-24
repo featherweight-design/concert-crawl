@@ -443,6 +443,20 @@ describe('PATCH /v1/users/me', () => {
     expect(res.status).toBe(422);
   });
 
+  it('rejects a handle with a slur or hard swearing with 422', async () => {
+    setAuth();
+    const res = await app.request('/v1/users/me', {
+      method: 'PATCH',
+      headers: {
+        'Content-Type': 'application/json',
+        Authorization: 'Bearer test',
+      },
+      body: JSON.stringify({ handle: 'xx_fuck_xx' }),
+    });
+    expect(res.status).toBe(422);
+    expect(await res.json()).toMatchObject({ code: 'not_allowed' });
+  });
+
   it('rejects taken handles with 409', async () => {
     await seedUserProfile('user_other', { handle: 'taken' });
     setAuth('user_test123');
@@ -907,6 +921,16 @@ describe('GET /v1/users/handle-availability', () => {
     };
     expect(body.data.available).toBe(false);
     expect(body.data.reason).toBe('reserved');
+  });
+
+  it('returns not_allowed for a handle we would refuse', async () => {
+    const res = await app.request(
+      '/v1/users/handle-availability?handle=xx_fuck_xx',
+      { headers: { Authorization: 'Bearer test' } },
+    );
+    expect(await res.json()).toMatchObject({
+      data: { available: false, reason: 'not_allowed' },
+    });
   });
 
   it('returns available: false for taken handle', async () => {
