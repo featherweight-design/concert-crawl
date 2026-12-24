@@ -1,3 +1,10 @@
+# [1.632.0](https://github.com/featherweight-design/concert-crawl/compare/v1.631.1...v1.632.0) (2026-12-24)
+
+
+### Features
+
+* **db:** let the artist name repair re-case acts with no saved Spotify name ([9165b9f](https://github.com/featherweight-design/concert-crawl/commit/9165b9fd69036a398a51aacea794fc2b72485591))
+
 ## [1.631.1](https://github.com/featherweight-design/concert-crawl/compare/v1.631.0...v1.631.1) (2026-12-24)
 
 
