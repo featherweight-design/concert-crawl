@@ -20,6 +20,10 @@ import { useEntitlement } from '@/lib/queries/use-entitlement';
 import { usePastShows } from '@/lib/queries/use-past-shows';
 import { HISTORY_COPY } from './definitions/copy';
 import { groupHistoryByMonth } from './lib/buckets';
+import {
+  SpotifyListCredit,
+  artistPhotoOnly,
+} from '@/components/consumer/spotify-credit';
 
 const COPY = HISTORY_COPY.add;
 const SHEET_WIDTH = 560;
@@ -576,6 +580,7 @@ export const AddShowSheet = ({ open, onClose }: AddShowSheetProps) => {
                   </ul>
                 </section>
               ))}
+              <SpotifyListCredit items={rows.map(artistPhotoOnly)} />
               {hasNextPage ? (
                 <ul className="m-0 list-none p-0">
                   <li ref={sentinel} aria-hidden="true" style={{ height: 1 }} />

@@ -15,6 +15,10 @@ import { localDateString } from '@/lib/time';
 import { CONSUMER_COPY } from '@/components/consumer/definitions/copy';
 import { MissingShowLink } from '../missing-show/MissingShowLink';
 import { DayHeader } from './DayHeader';
+import {
+  SpotifyListCredit,
+  type PhotoSources,
+} from '@/components/consumer/spotify-credit';
 
 const copy = CONSUMER_COPY;
 
@@ -28,6 +32,8 @@ export interface EventsListProps {
   initialWatchedIds: string[];
   /** The one venue the list is filtered to, carried into Missing a show?. */
   missingShowVenueId?: string;
+  /** What the page draws above the list, so this credit covers it too. */
+  creditAlso?: readonly PhotoSources[];
 }
 
 export const EventsList = ({
@@ -37,6 +43,7 @@ export const EventsList = ({
   limit,
   initialWatchedIds,
   missingShowVenueId,
+  creditAlso = [],
 }: EventsListProps) => {
   const searchParams = useSearchParams();
   // Read here rather than passed down from the server page: the list refetches
@@ -137,6 +144,8 @@ export const EventsList = ({
           })}
         </div>
       )}
+
+      <SpotifyListCredit items={[...creditAlso, ...events]} />
 
       {/* B+ rule 10: the pink wave is reserved for waiting on shows at
           first load, so Load more stays quiet. While it fetches, the button

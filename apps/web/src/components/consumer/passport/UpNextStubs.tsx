@@ -7,6 +7,10 @@ import { VenueTile } from '@/components/consumer/venue-glyph';
 import { genreColor, NEUTRAL_GENRE_COLOR } from '@/lib/genre-color';
 import { daysUntil } from '@/lib/passport/booklet';
 import { stampDateParts } from '@/lib/passport/stamp';
+import {
+  SpotifyListCredit,
+  artistPhotoOnly,
+} from '@/components/consumer/spotify-credit';
 
 const COPY = CONSUMER_COPY.passport;
 
@@ -161,6 +165,7 @@ export function UpNextStubs({ queue, today }: UpNextStubsProps) {
           first={index === 0}
         />
       ))}
+      <SpotifyListCredit items={drawn.map(artistPhotoOnly)} className="" />
       {more > 0 && (
         <Link
           href="/history"

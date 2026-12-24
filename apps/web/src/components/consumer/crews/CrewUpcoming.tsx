@@ -3,6 +3,7 @@ import type { CrewShow } from '@concert-crawl/types';
 
 import { CrewComingUpRow } from './CrewComingUpRow';
 import { CREWS_COPY } from './definitions/copy';
+import { SpotifyListCredit } from '@/components/consumer/spotify-credit';
 
 const COPY = CREWS_COPY.comingUp;
 
@@ -79,6 +80,7 @@ export const CrewUpcoming = ({ shows, viewerId }: CrewUpcomingProps) => {
       {shows.map((show) => (
         <CrewComingUpRow key={show.eventId} show={show} viewerId={viewerId} />
       ))}
+      <SpotifyListCredit items={shows} className="mt-2" />
     </div>
   );
 };

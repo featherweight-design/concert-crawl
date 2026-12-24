@@ -16,6 +16,7 @@ import {
   INVITE_PAGE_WASH,
   MONO_CAPS,
 } from './definitions/styles';
+import { SpotifyListCredit } from '@/components/consumer/spotify-credit';
 
 const COPY = LANDING_COPY.invite;
 
@@ -194,6 +195,8 @@ export function InviteLanding({
 
         <div className="-mx-[22px] max-[360px]:-mx-4 lg:col-start-2 lg:row-span-2 lg:row-start-1 lg:mx-0">
           <ShowFan shows={shows} />
+          {/* The fan draws the first three. */}
+          <SpotifyListCredit items={shows.slice(0, 3)} />
         </div>
 
         <div className="flex flex-col gap-4 lg:col-start-1 lg:row-start-2 lg:max-w-[480px]">

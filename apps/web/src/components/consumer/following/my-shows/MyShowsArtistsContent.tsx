@@ -24,6 +24,7 @@ import { Mono } from './Mono';
 import { GlyphSearch } from './Glyphs';
 import { MY_SHOWS_ARTISTS_COPY } from './definitions/copy';
 import { groupFollows } from './lib/group-follows';
+import { SpotifyListCredit } from '@/components/consumer/spotify-credit';
 
 const COPY = MY_SHOWS_ARTISTS_COPY;
 
@@ -234,6 +235,8 @@ export const MyShowsArtistsContent = ({
           </>
         )}
       </div>
+
+      <SpotifyListCredit items={[...groups.dated, ...groups.undated]} />
     </main>
   );
 };

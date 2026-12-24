@@ -14,6 +14,7 @@ import {
   useListboxRows,
   ringColorFor,
 } from './ResultParts';
+import { SpotifyListCredit } from '@/components/consumer/spotify-credit';
 
 const copy = CONSUMER_COPY.search;
 
@@ -225,6 +226,7 @@ export function SearchDefaultState({
               </button>
             );
           })}
+          <SpotifyListCredit items={popularEvents} />
         </>
       )}
     </div>

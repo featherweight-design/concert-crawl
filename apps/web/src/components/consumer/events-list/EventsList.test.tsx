@@ -176,3 +176,26 @@ describe('EventsList vibe lead', () => {
     );
   });
 });
+
+describe('EventsList Spotify credit', () => {
+  it('covers what the page draws above the list', () => {
+    pages = [{ data: [eventOn('own-art', '2026-06-12')] }];
+    render(
+      <EventsList
+        initialEvents={[]}
+        initialOffset={0}
+        total={1}
+        limit={20}
+        initialWatchedIds={[]}
+        creditAlso={[{ photoUrl: 'https://i.scdn.co/image/abc' }]}
+      />,
+    );
+    expect(screen.getByTestId('spotify-list-credit')).toBeTruthy();
+  });
+
+  it('draws no credit when nothing on the page is from Spotify', () => {
+    pages = [{ data: [eventOn('own-art', '2026-06-12')] }];
+    renderList();
+    expect(screen.queryByTestId('spotify-list-credit')).toBeNull();
+  });
+});

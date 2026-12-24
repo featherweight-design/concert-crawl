@@ -19,6 +19,7 @@ import {
 } from '@/lib/queries/use-watching-dismiss';
 import { showUndoToast } from '@/components/consumer/going/lib/attendance-toasts';
 import { FOCUSABLE } from '@/lib/hooks/useFocusTrap';
+import { SpotifyListCredit } from '@/components/consumer/spotify-credit';
 
 const COPY = CONSUMER_COPY.watching;
 
@@ -414,6 +415,7 @@ export function WatchingContent({ initialShows }: WatchingContentProps) {
               </div>
             </section>
           ))}
+          <SpotifyListCredit items={displayedShows} />
         </div>
       )}
     </main>
