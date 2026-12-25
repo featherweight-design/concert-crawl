@@ -77,7 +77,11 @@ describe('refreshMbPhotos', () => {
     const summary = await run(
       clientWith(async (spotifyId) => {
         asked.push(spotifyId);
-        return { found: true, imageUrl: 'https://i.scdn.co/image/one' };
+        return {
+          found: true,
+          imageUrl: 'https://i.scdn.co/image/one',
+          name: null,
+        };
       }),
     );
 
@@ -107,7 +111,11 @@ describe('refreshMbPhotos', () => {
     await run(
       clientWith(async (spotifyId) => {
         asked.push(spotifyId);
-        return { found: true, imageUrl: 'https://i.scdn.co/image/x' };
+        return {
+          found: true,
+          imageUrl: 'https://i.scdn.co/image/x',
+          name: null,
+        };
       }),
     );
 
@@ -139,7 +147,11 @@ describe('refreshMbPhotos', () => {
     await run(
       clientWith(async (spotifyId) => {
         asked.push(spotifyId);
-        return { found: true, imageUrl: 'https://i.scdn.co/image/new' };
+        return {
+          found: true,
+          imageUrl: 'https://i.scdn.co/image/new',
+          name: null,
+        };
       }),
       2,
     );
@@ -152,7 +164,7 @@ describe('refreshMbPhotos', () => {
     await testDb.insert(mbArtists).values(act(1));
 
     const summary = await run(
-      clientWith(async () => ({ found: true, imageUrl: null })),
+      clientWith(async () => ({ found: true, imageUrl: null, name: null })),
     );
     expect(summary).toMatchObject({ refreshed: 0, empty: 1 });
     expect(await readPhotos()).toEqual([
@@ -190,7 +202,11 @@ describe('refreshMbPhotos', () => {
       clientWith(async () => {
         calls += 1;
         if (calls === 2) throw new SpotifyRateLimitError();
-        return { found: true, imageUrl: 'https://i.scdn.co/image/ok' };
+        return {
+          found: true,
+          imageUrl: 'https://i.scdn.co/image/ok',
+          name: null,
+        };
       }),
     );
 
@@ -210,7 +226,11 @@ describe('refreshMbPhotos', () => {
       clientWith(async () => {
         calls += 1;
         if (calls === 1) throw new Error('boom');
-        return { found: true, imageUrl: 'https://i.scdn.co/image/ok' };
+        return {
+          found: true,
+          imageUrl: 'https://i.scdn.co/image/ok',
+          name: null,
+        };
       }),
     );
 

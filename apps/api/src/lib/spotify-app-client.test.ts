@@ -412,6 +412,7 @@ describe('createSpotifyAppClient().fetchArtistDetails', () => {
         .mockResolvedValueOnce(
           jsonResponse({
             id: 'sp1',
+            name: 'almost monday',
             images: [
               { url: 'https://i.scdn.co/image/big' },
               { url: 'https://i.scdn.co/image/small' },
@@ -424,6 +425,7 @@ describe('createSpotifyAppClient().fetchArtistDetails', () => {
       expect(await client?.fetchArtistPhoto('sp1')).toEqual({
         found: true,
         imageUrl: 'https://i.scdn.co/image/big',
+        name: 'almost monday',
       });
       expect(fetchFn).toHaveBeenCalledTimes(2);
       expect(String(fetchFn.mock.calls[1]?.[0])).toContain('/artists/sp1');
@@ -440,6 +442,7 @@ describe('createSpotifyAppClient().fetchArtistDetails', () => {
       expect(await client?.fetchArtistPhoto('sp1')).toEqual({
         found: true,
         imageUrl: null,
+        name: null,
       });
     });
 

@@ -72,6 +72,7 @@ const bucketTotal = (summary: MatchArtistsSummary): number =>
   summary.noMatch +
   summary.photosRefreshed +
   summary.photosCleared +
+  summary.photosAbsent +
   summary.superseded +
   summary.failures;
 
@@ -188,7 +189,11 @@ describe('runMatchArtists', () => {
             updatedAt: new Date(),
           })
           .where(eq(artists.id, id));
-        return { found: true, imageUrl: 'https://i.scdn.co/image/renewed' };
+        return {
+          found: true,
+          imageUrl: 'https://i.scdn.co/image/renewed',
+          name: null,
+        };
       }),
     });
 
@@ -212,6 +217,7 @@ describe('runMatchArtists', () => {
     const lookup = vi.fn(async () => ({
       found: true as const,
       imageUrl: 'https://i.scdn.co/image/new',
+      name: null,
     }));
 
     await runMatchArtists({
@@ -225,6 +231,106 @@ describe('runMatchArtists', () => {
     expect(row?.spotifyArtistId).toBe('sp_a');
     expect(row?.photoUrl).toBe('https://i.scdn.co/image/new');
     expect(row?.photoFetchedAt).toEqual(NOW);
+  });
+
+  describe('spelling', () => {
+    const stale = {
+      matchStatus: 'matched' as const,
+      spotifyArtistId: 'sp_am',
+      photoUrl: 'https://i.scdn.co/image/old',
+      photoFetchedAt: new Date('2026-01-01T00:00:00Z'),
+    };
+    const answers =
+      (name: string | null, imageUrl: string | null = 'https://i.scdn.co/n') =>
+      async () => ({ found: true as const, imageUrl, name });
+
+    it("takes the act's own spelling from the photo lookup", async () => {
+      const lowercase = await seedArtist({
+        ...stale,
+        name: 'Almost Monday',
+        canonicalName: 'almost monday',
+      });
+
+      const summary = await runMatchArtists({
+        now: () => NOW,
+        client: stubClient(noSearch, answers('almost monday')),
+      });
+
+      expect((await readArtist(lowercase))?.name).toBe('almost monday');
+      expect(summary).toMatchObject({ namesRespelled: 1, photosRefreshed: 1 });
+      expect(bucketTotal(summary)).toBe(summary.considered);
+    });
+
+    it('leaves a name an admin locked, and still refreshes its photo', async () => {
+      const id = await seedArtist({
+        ...stale,
+        name: 'Almost Monday',
+        canonicalName: 'almost monday',
+        nameLockedAt: new Date('2026-07-01T00:00:00Z'),
+      });
+
+      const summary = await runMatchArtists({
+        now: () => NOW,
+        client: stubClient(noSearch, answers('almost monday')),
+      });
+
+      const row = await readArtist(id);
+      expect(row?.name).toBe('Almost Monday');
+      expect(row?.photoUrl).toBe('https://i.scdn.co/n');
+      expect(summary.namesRespelled).toBe(0);
+    });
+
+    it('asks a photoless matched row once per cycle, after the photos', async () => {
+      const photoless = await seedArtist({
+        canonicalName: 'mvtant',
+        matchStatus: 'matched',
+        spotifyArtistId: 'sp_mv',
+        matchCheckedAt: new Date('2026-01-01T00:00:00Z'),
+      });
+      await seedArtist({ ...stale, canonicalName: 'almost monday' });
+      const lookup = vi.fn(answers('MVTANT', null));
+      const run = (photoBudget?: number) =>
+        runMatchArtists({
+          now: () => NOW,
+          photoBudget,
+          client: stubClient(noSearch, lookup),
+        });
+
+      await run(1);
+      expect(lookup.mock.calls).toEqual([['sp_am']]);
+
+      const summary = await run();
+      expect((await readArtist(photoless))?.name).toBe('MVTANT');
+      expect(summary).toMatchObject({ photosAbsent: 1, photosCleared: 0 });
+      expect(bucketTotal(summary)).toBe(summary.considered);
+
+      expect((await run()).considered).toBe(0);
+    });
+
+    it('takes the spelling when a new artist is matched', async () => {
+      const id = await seedArtist({
+        name: 'Almost Monday',
+        canonicalName: 'almost monday',
+      });
+
+      const summary = await runMatchArtists({
+        now: () => NOW,
+        client: stubClient(async () => [
+          {
+            id: 'sp_am',
+            name: 'almost monday',
+            images: [],
+            genres: [],
+            spotifyUrl: null,
+          },
+        ]),
+      });
+
+      const row = await readArtist(id);
+      expect(row?.matchStatus).toBe('matched');
+      expect(row?.name).toBe('almost monday');
+      expect(summary.namesRespelled).toBe(1);
+    });
   });
 
   it('never auto-matches a hidden row', async () => {
@@ -663,6 +769,7 @@ describe('runMatchArtists', () => {
     const lookup = vi.fn(async () => ({
       found: true as const,
       imageUrl: 'https://i.scdn.co/image/renewed',
+      name: null,
     }));
 
     const summary = await runMatchArtists({
@@ -725,6 +832,7 @@ describe('runMatchArtists', () => {
       client: stubClient(noSearch, async () => ({
         found: true,
         imageUrl: null,
+        name: null,
       })),
     });
 
@@ -1074,6 +1182,7 @@ describe('runMatchArtists', () => {
     const lookup = vi.fn(async () => ({
       found: true as const,
       imageUrl: 'https://i.scdn.co/image/renewed',
+      name: null,
     }));
     const searched: string[] = [];
 
@@ -1113,7 +1222,11 @@ describe('runMatchArtists', () => {
       now: () => NOW,
       client: stubClient(noSearch, async (spotifyId) => {
         asked.push(spotifyId);
-        return { found: true as const, imageUrl: 'https://i.scdn.co/image/n' };
+        return {
+          found: true as const,
+          imageUrl: 'https://i.scdn.co/image/n',
+          name: null,
+        };
       }),
     });
 
@@ -1139,6 +1252,7 @@ describe('runMatchArtists', () => {
     const lookup = vi.fn(async () => ({
       found: true as const,
       imageUrl: 'https://i.scdn.co/image/renewed',
+      name: null,
     }));
 
     for (let day = 0; day < 45; day += 1) {
@@ -1187,6 +1301,7 @@ describe('runMatchArtists', () => {
           client: stubClient(noSearch, async () => ({
             found: true,
             imageUrl: 'https://i.scdn.co/image/mb',
+            name: null,
           })),
         });
 

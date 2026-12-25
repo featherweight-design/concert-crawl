@@ -87,13 +87,19 @@ const searchResponseSchema = z.object({
 // because it costs nothing extra on a call we already make.
 const artistDetailResponseSchema = z.object({
   id: z.string().min(1),
+  // Optional: a missing name must never cost the photo refresh.
+  name: z.string().nullish(),
   genres: z.array(z.string()).nullish(),
   images: z.array(artistImageSchema).nullish(),
 });
 
-/** What Spotify says about one artist id's photo, for the 30-day cache rule. */
+/**
+ * What Spotify says about one artist id: its photo, for the 30-day cache rule,
+ * and the act's own spelling of its name, carried by the same response.
+ */
 export type ArtistPhotoLookup =
-  { found: false } | { found: true; imageUrl: string | null };
+  | { found: false }
+  | { found: true; imageUrl: string | null; name: string | null };
 
 /** The fields a full artist object adds over a search result. */
 export interface ArtistDetail {
@@ -404,7 +410,11 @@ export const createSpotifyAppClient = async (
       );
     }
     const first = (parsed.data.images ?? []).find((image) => image !== null);
-    return { found: true, imageUrl: first?.url ?? null };
+    return {
+      found: true,
+      imageUrl: first?.url ?? null,
+      name: parsed.data.name ?? null,
+    };
   };
 
   return {
