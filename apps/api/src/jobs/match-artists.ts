@@ -22,6 +22,9 @@
 //                  keeps its identity and the public readers fall back to the
 //                  next image. Readers also refuse any photo older than 30
 //                  days (lib/artist-photo.ts), so a down job cannot extend it.
+//                  The same response carries the act's own spelling of its
+//                  name, which replaces a venue's (lib/spotify-spelling.ts);
+//                  matched rows with no photo are asked too, last, for both.
 //   3. RETRY     — 'no_match' rows last checked more than NO_MATCH_RETRY_DAYS
 //                  ago, and 'ambiguous' rows past AMBIGUOUS_RECHECK_DAYS, in
 //                  both cases only while not yet exhausted. Without this they
@@ -75,6 +78,7 @@ import { CANDIDATES_MAX_AGE_DAYS } from '../lib/artist-candidates.js';
 import { isNotExhaustedExpr } from '../lib/artist-exhaustion.js';
 import { matchArtist } from '../lib/artist-match.js';
 import { apiLogger } from '../lib/logger.js';
+import { spotifySpelling } from '../lib/spotify-spelling.js';
 import { describeDbError } from '../lib/pg-errors.js';
 import { sweepExpiredRateLimitBuckets } from '../lib/rate-limit.js';
 import { refreshMbPhotos } from './refresh-mb-photos.js';
@@ -176,6 +180,13 @@ export interface MatchArtistsSummary {
    * The row keeps its identity and falls back to the next image in the order.
    */
   photosCleared: number;
+  /** Matched rows with no photo, asked again, that Spotify still has none for. */
+  photosAbsent: number;
+  /**
+   * Names respelled to match Spotify (lib/spotify-spelling.ts). Not a bucket:
+   * the row is also counted by what its lookup or search decided.
+   */
+  namesRespelled: number;
   /** Saved Spotify searches dropped for being past CANDIDATES_MAX_AGE_DAYS. */
   candidatesCleared: number;
   /**
@@ -227,6 +238,8 @@ export const runMatchArtists = async (
     noMatch: 0,
     photosRefreshed: 0,
     photosCleared: 0,
+    photosAbsent: 0,
+    namesRespelled: 0,
     candidatesCleared: 0,
     superseded: 0,
     failures: 0,
@@ -304,6 +317,8 @@ export const runMatchArtists = async (
     id: artists.id,
     name: artists.name,
     canonicalName: artists.canonicalName,
+    nameLockedAt: artists.nameLockedAt,
+    photoUrl: artists.photoUrl,
     matchStatus: artists.matchStatus,
     spotifyArtistId: artists.spotifyArtistId,
     hidden: artists.hidden,
@@ -371,19 +386,38 @@ export const runMatchArtists = async (
     .select(rowFields)
     .from(artists)
     .where(
-      and(
-        refreshablePhoto,
-        // A photo with no fetch stamp has no age to trust, so it is refreshed
-        // too (every writer stamps it; this repairs a stray row).
-        or(
-          isNull(artists.photoFetchedAt),
-          lt(artists.photoFetchedAt, staleBefore),
+      or(
+        and(
+          refreshablePhoto,
+          // A photo with no fetch stamp has no age to trust, so it is refreshed
+          // too (every writer stamps it; this repairs a stray row).
+          or(
+            isNull(artists.photoFetchedAt),
+            lt(artists.photoFetchedAt, staleBefore),
+          ),
+        ),
+        // A matched act with no photo is asked again on the same clock: it may
+        // have added one, and this is the only call that reads its spelling.
+        and(
+          eq(artists.matchStatus, 'matched'),
+          isNull(artists.photoUrl),
+          isNotNull(artists.spotifyArtistId),
+          or(
+            isNull(artists.matchCheckedAt),
+            lt(artists.matchCheckedAt, staleBefore),
+          ),
         ),
       ),
     )
-    // Oldest photo first, unstamped ones ahead of all: the rows the readers
-    // already hide come back before the ones still showing.
-    .orderBy(sql`${artists.photoFetchedAt} asc nulls first`, artists.createdAt)
+    // Rows with a photo to keep alive go first, so the photoless ones only use
+    // what is left. Then oldest photo first, unstamped ones ahead of all: the
+    // rows the readers already hide come back before the ones still showing.
+    .orderBy(
+      sql`(${artists.photoUrl} is null) asc`,
+      sql`${artists.photoFetchedAt} asc nulls first`,
+      sql`${artists.matchCheckedAt} asc nulls first`,
+      artists.createdAt,
+    )
     .limit(photoBudget);
 
   // Photos first: they are the user-visible regression, and a rate-limit abort
@@ -395,18 +429,23 @@ export const runMatchArtists = async (
   // re-searching by name, so a photo can never outlive its source. One call per
   // row, the same spend as the name search it replaces. Guarded on `updatedAt`
   // so a human change mid-refresh is never overwritten. Identity is never
-  // touched: only the photo and its clock move.
+  // touched: only the photo, its clock and the name's spelling move.
   const refreshPhoto = async (row: {
     id: string;
     spotifyArtistId: string;
+    name: string;
+    nameLockedAt: Date | null;
+    photoUrl: string | null;
     updatedAt: Date;
   }): Promise<void> => {
     const lookup = await client.fetchArtistPhoto(row.spotifyArtistId);
     const checkedAt = now();
     const imageUrl = lookup.found ? lookup.imageUrl : null;
+    const respelled = spotifySpelling(row, lookup.found ? lookup.name : null);
     const written = await db
       .update(artists)
       .set({
+        ...(respelled === null ? {} : { name: respelled }),
         photoUrl: imageUrl,
         photoFetchedAt: imageUrl === null ? null : checkedAt,
         matchCheckedAt: checkedAt,
@@ -416,10 +455,15 @@ export const runMatchArtists = async (
       .returning({ id: artists.id });
     if (written.length === 0) {
       supersede(row.id);
-    } else if (imageUrl === null) {
-      summary.photosCleared += 1;
-    } else {
+      return;
+    }
+    if (respelled !== null) summary.namesRespelled += 1;
+    if (imageUrl !== null) {
       summary.photosRefreshed += 1;
+    } else if (row.photoUrl === null) {
+      summary.photosAbsent += 1;
+    } else {
+      summary.photosCleared += 1;
     }
   };
 
@@ -444,9 +488,16 @@ export const runMatchArtists = async (
       const checkedAt = now();
 
       if (result.status === 'matched') {
+        const respelled = spotifySpelling(
+          row,
+          result.candidates.find(
+            (candidate) => candidate.id === result.spotifyArtistId,
+          )?.name,
+        );
         const written = await db
           .update(artists)
           .set({
+            ...(respelled === null ? {} : { name: respelled }),
             matchStatus: 'matched',
             spotifyArtistId: result.spotifyArtistId,
             matchConfidence:
@@ -472,6 +523,7 @@ export const runMatchArtists = async (
           continue;
         }
         summary.matched += 1;
+        if (respelled !== null) summary.namesRespelled += 1;
         continue;
       }
 
@@ -481,10 +533,12 @@ export const runMatchArtists = async (
       if (result.status === 'ambiguous' && !row.hidden) {
         const verdict = pickBestEffortCandidate(result.candidates, row);
         if ('picked' in verdict) {
+          const respelled = spotifySpelling(row, verdict.picked.name);
           const picked = await db.transaction(async (tx) => {
             const written = await tx
               .update(artists)
               .set({
+                ...(respelled === null ? {} : { name: respelled }),
                 matchStatus: 'matched',
                 spotifyArtistId: verdict.picked.id,
                 matchConfidence: null,
@@ -522,6 +576,7 @@ export const runMatchArtists = async (
           });
           if (picked > 0) {
             summary.autoMatched += 1;
+            if (respelled !== null) summary.namesRespelled += 1;
           } else {
             supersede(row.id);
           }
