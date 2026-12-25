@@ -1,3 +1,10 @@
+# [1.633.0](https://github.com/featherweight-design/concert-crawl/compare/v1.632.0...v1.633.0) (2026-12-25)
+
+
+### Features
+
+* **api:** take each act's own spelling from Spotify ([8aa4345](https://github.com/featherweight-design/concert-crawl/commit/8aa4345a5975f6059969167c446a30b13a1a5d7b))
+
 # [1.632.0](https://github.com/featherweight-design/concert-crawl/compare/v1.631.1...v1.632.0) (2026-12-24)
 
 
