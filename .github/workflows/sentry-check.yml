@@ -1,0 +1,25 @@
+name: Sentry check
+
+# Once a day, reads the unresolved production errors Sentry saw in the last 24 hours and keeps one
+# issue about them, labelled `sentry:daily`. The check itself is fwd-stack's
+# (scripts/sentry-check.mjs there). This repo is public, so the issue holds Sentry ids, classes,
+# counts and links, never error text.
+on:
+  schedule:
+    # 13:23 UTC daily, after the daily crawl (09:07) and its backup (12:07).
+    - cron: '23 13 * * *'
+  workflow_dispatch:
+
+permissions: {}
+
+jobs:
+  sentry:
+    permissions:
+      contents: read
+      issues: write
+    uses: featherweight-design/fwd-stack/.github/workflows/sentry-check.yml@main
+    with:
+      org: fw-design
+      projects: concert-crawl-web concert-crawl-api concert-crawl-crawler
+    secrets:
+      sentry-token: ${{ secrets.SENTRY_READ_TOKEN }}
