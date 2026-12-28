@@ -21,5 +21,7 @@ jobs:
     with:
       org: fw-design
       projects: concert-crawl-web concert-crawl-api concert-crawl-crawler
+      # Nobody watches this repo, so the assignee is the only person GitHub mails.
+      assignee: HartiganHM
     secrets:
       sentry-token: ${{ secrets.SENTRY_READ_TOKEN }}
