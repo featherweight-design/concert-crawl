@@ -441,6 +441,7 @@ The staging API deploys from `deploy-api-staging.yml` to Vercel on API pushes to
 | `SENTRY_DSN_SMOKE`       | Sentry DSN for smoke test error reporting                                                                                    |
 | `E2E_TEST_USER_EMAIL`    | Email of the test Clerk user (staging instance) for staging E2E runs                                                         |
 | `E2E_TEST_USER_PASSWORD` | Password of the test Clerk user for staging E2E runs                                                                         |
+| `SENTRY_READ_TOKEN`      | Sentry internal integration token, Project: Read and Issue & Event: Read only. Read by `sentry-check.yml` (daily errors)     |
 | `ANTHROPIC_API_KEY`      | Pre-provisioned for future crawler GHA jobs                                                                                  |
 
 ### Repository-level variables (Settings → Variables → Actions)
