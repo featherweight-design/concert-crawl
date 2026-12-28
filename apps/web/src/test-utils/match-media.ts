@@ -1,5 +1,6 @@
-// jsdom ships no matchMedia, so anything reading useIsMobileViewport (or any
-// other media-query hook) needs it stubbed. Returns a setter that flips the
+// jsdom answers media queries from a fixed 1024px window (and had no matchMedia
+// before 31.3), so anything reading useIsMobileViewport (or any other
+// media-query hook) needs it stubbed. Returns a setter that flips the
 // viewport and notifies live listeners, so a test can change it after mount and
 // not just between renders.
 

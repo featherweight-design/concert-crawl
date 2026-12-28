@@ -1,9 +1,14 @@
 // @vitest-environment jsdom
 import '@testing-library/jest-dom';
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { cleanup, fireEvent, render, screen } from '@testing-library/react';
+import { stubMatchMedia } from '@/test-utils/match-media';
 import { SidePanel } from './SidePanel';
 
+// jsdom's window is 1024 wide, too narrow to dock the inline panel.
+beforeEach(() => {
+  stubMatchMedia(false);
+});
 afterEach(cleanup);
 
 const renderPanel = (props: Partial<Parameters<typeof SidePanel>[0]> = {}) => {
