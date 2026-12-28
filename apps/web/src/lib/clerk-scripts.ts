@@ -11,11 +11,11 @@
 // speaks. Within the major, bumping these is how a reader gets Clerk's fixes: request the tag
 // (`/npm/@clerk/clerk-js@6/dist/clerk.browser.js`) and read the redirect for the current release.
 //
-// Set to the releases the major tags resolved to on 2026-11-12, so pinning changes where the
-// browser gets them from and not what it runs.
+// First set on 2026-11-12 to the releases the major tags resolved to, so pinning changed where the
+// browser gets them from and not what it runs. Last raised 2026-12-28.
 //
 // How they are kept current: a pin does not move by itself, so `clerk-scripts.test.ts` fails when
 // the installed `@clerk/nextjs` (which Dependabot bumps) was built against a newer release than
 // the pin. Raise the pin to the tag's current release (read the redirect above) in that bump's PR.
-export const CLERK_JS_VERSION = '6.50.1';
-export const CLERK_UI_VERSION = '1.47.2';
+export const CLERK_JS_VERSION = '6.50.6';
+export const CLERK_UI_VERSION = '1.48.0';
